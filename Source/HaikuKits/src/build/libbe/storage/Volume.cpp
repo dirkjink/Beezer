@@ -19,7 +19,6 @@
 #include <errno.h>
 #include <string.h>
 
-#include <Bitmap.h>
 #include <Directory.h>
 #include <Node.h>
 #include <Path.h>
@@ -132,7 +131,8 @@ BVolume::SetTo(dev_t device)
 	// uninitialize
 	Unset();
 	// check the parameter
-	status_t error = (device >= 0 ? B_OK : B_BAD_VALUE);
+	status_t error = (device != (dev_t)-1 ? B_OK : B_BAD_VALUE);
+		// Beezer: dev_t is unsigned on Linux, an invalid device is -1
 	if (error == B_OK) {
 // 		fs_info info;
 // 		if (fs_stat_dev(device, &info) != 0)

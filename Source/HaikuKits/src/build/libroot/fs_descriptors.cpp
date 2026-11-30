@@ -138,7 +138,7 @@ FileDescriptor::Dup(Descriptor *&clone)
 
 // GetStat
 status_t
-FileDescriptor::GetStat(bool traverseLink, struct stat *st)
+FileDescriptor::GetStat(bool /*traverseLink*/, struct stat *st)
 {
 	if (fstat(fd, st) < 0)
 		return errno;
@@ -202,7 +202,7 @@ DirectoryDescriptor::Dup(Descriptor *&clone)
 
 // GetStat
 status_t
-DirectoryDescriptor::GetStat(bool traverseLink, struct stat *st)
+DirectoryDescriptor::GetStat(bool /*traverseLink*/, struct stat *st)
 {
 	// get a usable path
 	string realPath;
@@ -412,14 +412,14 @@ AttributeDescriptor::Close()
 
 
 status_t
-AttributeDescriptor::Dup(Descriptor*& clone)
+AttributeDescriptor::Dup(Descriptor*& /*clone*/)
 {
 	return B_NOT_SUPPORTED;
 }
 
 
 status_t
-AttributeDescriptor::GetStat(bool traverseLink, struct stat* st)
+AttributeDescriptor::GetStat(bool /*traverseLink*/, struct stat* /*st*/)
 {
 	return B_NOT_SUPPORTED;
 }
@@ -456,7 +456,7 @@ AttrDirDescriptor::Close()
 
 // Dup
 status_t
-AttrDirDescriptor::Dup(Descriptor *&clone)
+AttrDirDescriptor::Dup(Descriptor *&/*clone*/)
 {
 	// we don't allow dup()int attr dir descriptors
 	return B_FILE_ERROR;
@@ -464,7 +464,7 @@ AttrDirDescriptor::Dup(Descriptor *&clone)
 
 // GetStat
 status_t
-AttrDirDescriptor::GetStat(bool traverseLink, struct stat *st)
+AttrDirDescriptor::GetStat(bool /*traverseLink*/, struct stat */*st*/)
 {
 	// we don't allow stat()int attr dir descriptors
 	return B_FILE_ERROR;

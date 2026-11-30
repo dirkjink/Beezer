@@ -195,11 +195,13 @@ _haiku_to_host_error(int error)
 
 
 BuildErrnoWrapper build_errno;
-static int sPreviousErrno = 0;
-static int sLocalErrno = 0;
+// Beezer: per thread, as errno itself; Haiku's build tools have one thread,
+// Beezer's archivers run in threads of their own.
+static thread_local int sPreviousErrno = 0;
+static thread_local int sLocalErrno = 0;
 
 
-const int
+int
 _haiku_build_errno()
 {
 	int currentErrno = errno;

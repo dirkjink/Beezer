@@ -33,6 +33,7 @@ BDirectory::BDirectory()
 
 BDirectory::BDirectory(const BDirectory& dir)
 	:
+	BNode(),
 	fDirFd(-1)
 {
 	*this = dir;

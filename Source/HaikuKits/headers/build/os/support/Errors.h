@@ -502,7 +502,7 @@
 extern "C" {
 #endif
 
-extern const int _haiku_build_errno();
+extern int _haiku_build_errno();
 extern void _haiku_build_set_errno(int error);
 extern int _haiku_to_host_error(int error);
 

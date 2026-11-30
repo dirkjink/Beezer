@@ -73,29 +73,8 @@ enum {
 // Since you are not able to parse BMessages from plain C, there is no
 // API exported.
 
-#if defined(__cplusplus) && !defined(_KERNEL_MODE)
-
-// these are only needed for the function exports
-#include <Node.h>
-#include <Messenger.h>
-
-class BLooper;
-class BHandler;
-
-
-extern status_t watch_volume(dev_t volume, uint32 flags, BMessenger target);
-extern status_t watch_volume(dev_t volume, uint32 flags,
-	const BHandler* handler, const BLooper* looper = NULL);
-
-extern status_t watch_node(const node_ref* node, uint32 flags,
-	BMessenger target);
-extern status_t watch_node(const node_ref* node, uint32 flags,
-	const BHandler* handler, const BLooper* looper = NULL);
-
-extern status_t stop_watching(BMessenger target);
-extern status_t stop_watching(const BHandler* handler, const BLooper* looper = NULL);
-
-#endif	// __cplusplus && !_KERNEL_MODE
+// Beezer: no node monitoring (watch_node() and friends); BMessenger,
+// BHandler and BLooper come from NewGUI.
 
 
 #endif	// _NODE_MONITOR_H

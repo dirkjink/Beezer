@@ -832,7 +832,7 @@ BString::InsertChars(const BString& string, int32 fromCharOffset,
 
 
 BString&
-BString::Truncate(int32 newLength, bool lazy)
+BString::Truncate(int32 newLength, bool /*lazy*/)
 {
 	if (newLength < 0)
 		newLength = 0;
@@ -847,7 +847,7 @@ BString::Truncate(int32 newLength, bool lazy)
 
 
 BString&
-BString::TruncateChars(int32 newCharCount, bool lazy)
+BString::TruncateChars(int32 newCharCount, bool /*lazy*/)
 {
 	return Truncate(UTF8CountBytes(fPrivateData, newCharCount));
 }
@@ -2247,7 +2247,7 @@ BString::operator<<(double value)
 //	#pragma mark - Private or reserved
 
 
-BString::BString(char* privateData, PrivateDataTag tag)
+BString::BString(char* privateData, PrivateDataTag /*tag*/)
 	:
 	fPrivateData(privateData)
 {
@@ -2490,7 +2490,7 @@ BString::_DoInsert(const char* string, int32 offset, int32 length)
 
 
 int32
-BString::_ShortFindAfter(const char* string, int32 len) const
+BString::_ShortFindAfter(const char* string, int32 /*len*/) const
 {
 	const char* ptr = strstr(String(), string);
 
@@ -2502,7 +2502,7 @@ BString::_ShortFindAfter(const char* string, int32 len) const
 
 
 int32
-BString::_FindAfter(const char* string, int32 offset, int32 length) const
+BString::_FindAfter(const char* string, int32 offset, int32 /*length*/) const
 {
 	const char* ptr = strstr(String() + offset, string);
 
@@ -2514,7 +2514,7 @@ BString::_FindAfter(const char* string, int32 offset, int32 length) const
 
 
 int32
-BString::_IFindAfter(const char* string, int32 offset, int32 length) const
+BString::_IFindAfter(const char* string, int32 offset, int32 /*length*/) const
 {
 	const char* ptr = strcasestr(String() + offset, string);
 

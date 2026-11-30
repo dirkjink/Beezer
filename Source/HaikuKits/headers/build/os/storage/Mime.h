@@ -29,8 +29,6 @@ int update_mime_info(const char *path, int recursive, int synchronous,
 status_t create_app_meta_mime(const char *path, int recursive, int synchronous,
 							  int force);
 
-status_t get_device_icon(const char *dev, void *icon, int32 size);
-
 
 enum icon_size {
 	B_LARGE_ICON	= 32,
@@ -48,18 +46,14 @@ enum {
 }
 #endif
 
-// Haiku only!
+// Beezer: no get_device_icon() for a BBitmap and no C++ API (MimeType.h);
+// bitmaps and BMimeType come from NewGUI. BNodeInfo's verbs, from MimeType.h:
 #ifdef __cplusplus
 
-class BBitmap;
+enum app_verb {
+	B_OPEN
+};
 
-status_t get_device_icon(const char *dev, BBitmap *icon, icon_size which);
-
-#endif
-
-// include the C++ API
-#ifdef __cplusplus
-#include <MimeType.h>
 #endif
 
 #endif	// _MIME_H

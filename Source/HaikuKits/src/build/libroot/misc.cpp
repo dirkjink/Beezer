@@ -53,8 +53,10 @@ snooze(bigtime_t amount)
 	int64 secs = amount / 1000000LL;
 	int64 usecs = amount % 1000000LL;
 	if (secs > 0) {
-		if (sleep((unsigned)secs) < 0)
-			return errno;
+		// Beezer: sleep() returns the seconds left when a signal woke it
+		// (it is unsigned, the "< 0" of Haiku's version never held)
+		if (sleep((unsigned)secs) != 0)
+			return B_INTERRUPTED;
 	}
 
 	if (usecs > 0) {
@@ -67,7 +69,7 @@ snooze(bigtime_t amount)
 
 // snooze_until
 status_t
-snooze_until(bigtime_t time, int timeBase)
+snooze_until(bigtime_t time, int /*timeBase*/)
 {
 	return snooze(time - system_time());
 }

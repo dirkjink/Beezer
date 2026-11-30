@@ -492,7 +492,7 @@ fs_close_attr(int fd)
 
 // fs_read_attr
 ssize_t
-fs_read_attr(int fd, const char *_attribute, uint32 type, off_t pos,
+fs_read_attr(int fd, const char *_attribute, uint32 /*type*/, off_t pos,
 	void *buffer, size_t readBytes)
 {
 	// check params
@@ -744,8 +744,8 @@ _kern_open_attr_dir(int fd, const char *path)
 
 // _kern_rename_attr
 status_t
-_kern_rename_attr(int fromFile, const char *fromName, int toFile,
-	const char *toName)
+_kern_rename_attr(int /*fromFile*/, const char */*fromName*/, int /*toFile*/,
+	const char */*toName*/)
 {
 	// not supported ATM
 	return B_BAD_VALUE;

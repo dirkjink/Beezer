@@ -9,3 +9,9 @@ GPATH
 GRTAGS
 GTAGS
 ID
+
+# CMake/vcpkg build of the NewGUI port
+/build/
+/vcpkg_installed/
+/CMakeUserPresets.json
+compile_commands.json

@@ -823,7 +823,7 @@ _kern_dup(int fd)
 
 // _kern_fsync
 status_t
-_kern_fsync(int fd, bool dataOnly)
+_kern_fsync(int fd, bool /*dataOnly*/)
 {
 	// get the descriptor
 	FileDescriptor *descriptor
@@ -841,7 +841,7 @@ _kern_fsync(int fd, bool dataOnly)
 // _kern_read_stat
 status_t
 _kern_read_stat(int fd, const char *path, bool traverseLink,
-	struct stat *st, size_t statSize)
+	struct stat *st, size_t /*statSize*/)
 {
 	if (path) {
 		// get a usable path
@@ -873,7 +873,7 @@ _kern_read_stat(int fd, const char *path, bool traverseLink,
 // _kern_write_stat
 status_t
 _kern_write_stat(int fd, const char *path, bool traverseLink,
-	const struct stat *st, size_t statSize, int statMask)
+	const struct stat *st, size_t /*statSize*/, int statMask)
 {
 	// get a usable path
 	int realFD = -1;
@@ -1010,7 +1010,7 @@ _kern_write_stat(int fd, const char *path, bool traverseLink,
 
 // _kern_create_symlink
 status_t
-_kern_create_symlink(int fd, const char *path, const char *toPath, int mode)
+_kern_create_symlink(int fd, const char *path, const char *toPath, int /*mode*/)
 {
 	// Note: path must not be NULL, so this will always work.
 	// get a usable path
@@ -1106,14 +1106,14 @@ _kern_rename(int oldDir, const char *oldPath, int newDir, const char *newPath)
 
 // _kern_lock_node
 status_t
-_kern_lock_node(int fd)
+_kern_lock_node(int /*fd*/)
 {
 	return B_ERROR;
 }
 
 // _kern_unlock_node
 status_t
-_kern_unlock_node(int fd)
+_kern_unlock_node(int /*fd*/)
 {
 	return B_ERROR;
 }
@@ -1213,8 +1213,13 @@ _haiku_build_fchmod(int fd, mode_t mode)
 int
 _haiku_build_fchmodat(int fd, const char* path, mode_t mode, int flag)
 {
-	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL)
+	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL) {
+		// Beezer: without a path the descriptor itself, as the *at()
+		// functions take no NULL path on Linux
+		if (path == NULL)
+			return fchmod(fd, mode);
 		return fchmodat(fd, path, mode, flag);
+	}
 
 	struct stat st;
 	st.st_mode = mode;
@@ -1234,8 +1239,13 @@ _haiku_build_fstat(int fd, struct stat* st)
 int
 _haiku_build_fstatat(int fd, const char* path, struct stat* st, int flag)
 {
-	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL)
+	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL) {
+		// Beezer: without a path the descriptor itself, as the *at()
+		// functions take no NULL path on Linux
+		if (path == NULL)
+			return fstat(fd, st);
 		return fstatat(fd, path, st, flag);
+	}
 
 	RETURN_AND_SET_ERRNO(_kern_read_stat(fd, path,
 		(flag & AT_SYMLINK_NOFOLLOW) == 0, st, sizeof(*st)));
@@ -1496,8 +1506,13 @@ int
 _haiku_build_fchownat(int fd, const char* path, uid_t owner, gid_t group,
 	int flag)
 {
-	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL)
+	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL) {
+		// Beezer: without a path the descriptor itself, as the *at()
+		// functions take no NULL path on Linux
+		if (path == NULL)
+			return fchown(fd, owner, group);
 		return fchownat(fd, path, owner, group, flag);
+	}
 
 	struct stat st;
 	st.st_uid = owner;

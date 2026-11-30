@@ -34,14 +34,14 @@ BDataIO::~BDataIO()
 
 
 ssize_t
-BDataIO::Read(void* buffer, size_t size)
+BDataIO::Read(void* /*buffer*/, size_t /*size*/)
 {
 	return B_NOT_SUPPORTED;
 }
 
 
 ssize_t
-BDataIO::Write(const void* buffer, size_t size)
+BDataIO::Write(const void* /*buffer*/, size_t /*size*/)
 {
 	return B_NOT_SUPPORTED;
 }
@@ -275,7 +275,7 @@ BPositionIO::WriteAtExactly(off_t position, const void* buffer, size_t size,
 
 
 status_t
-BPositionIO::SetSize(off_t size)
+BPositionIO::SetSize(off_t /*size*/)
 {
 	return B_ERROR;
 }

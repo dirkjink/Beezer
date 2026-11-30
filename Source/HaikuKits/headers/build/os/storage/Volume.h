@@ -25,7 +25,6 @@ namespace OpenBeOS {
 #endif
 
 class BDirectory;
-class BBitmap;
 
 class BVolume {
 public:

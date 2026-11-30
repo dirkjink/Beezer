@@ -15,7 +15,7 @@
 #endif
 #include <SupportDefs.h>
 #include <Mime.h>
-#include <Message.h>
+#include <TypeConstants.h>
 #include <File.h>
 #include <Entry.h>
 
@@ -23,7 +23,6 @@
 namespace OpenBeOS {
 #endif // USE_OPENBEOS_NAMESPACE
 
-class BBitmap;
 class BResources;
 
 
@@ -52,8 +51,7 @@ public:
 
 	virtual status_t GetType(char *type) const;
 	virtual status_t SetType(const char *type);
-	virtual status_t GetIcon(BBitmap *icon, icon_size k = B_LARGE_ICON) const;
-	virtual status_t SetIcon(const BBitmap *icon, icon_size k = B_LARGE_ICON);
+	// Beezer: no GetIcon()/SetIcon(), icons come from NewGUI's BIconUtils
 
 	status_t GetPreferredApp(char *signature,
 								app_verb verb = B_OPEN) const;
@@ -62,11 +60,7 @@ public:
 	status_t GetAppHint(entry_ref *ref) const;
 	status_t SetAppHint(const entry_ref *ref);
 
-	status_t GetTrackerIcon(BBitmap *icon,
-							icon_size k = B_LARGE_ICON) const;
-	static status_t GetTrackerIcon(const entry_ref *ref,
-									BBitmap *icon,
-									icon_size k = B_LARGE_ICON);
+	// Beezer: no GetTrackerIcon(), see NewGUI's BIconUtils::GetFileIcon()
 private:
 	friend class BAppFileInfo;
   

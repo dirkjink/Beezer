@@ -7,7 +7,7 @@
 
 
 #include <Flattenable.h>
-#include <Message.h>
+#include <TypeConstants.h>
 #include <StorageDefs.h>
 
 

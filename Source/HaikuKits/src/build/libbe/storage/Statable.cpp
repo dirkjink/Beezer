@@ -228,7 +228,7 @@ BStatable::GetCreationTime(time_t *ctime) const
 
 
 status_t
-BStatable::SetCreationTime(time_t ctime)
+BStatable::SetCreationTime(time_t /*ctime*/)
 {
 	return B_ERROR;
 }

@@ -214,8 +214,10 @@ extern const char *B_EMPTY_STRING;
 #endif
 
 /* min() and max() are functions in C++ */
-#define min_c(a,b) ((a)>(b)?(b):(a))
-#define max_c(a,b) ((a)>(b)?(a):(b))
+// Beezer: spaced as NewGUI's SupportDefs.h defines them, so that either
+// may come first without a warning about a different redefinition.
+#define min_c(a, b) ((a) > (b) ? (b) : (a))
+#define max_c(a, b) ((a) > (b) ? (a) : (b))
 
 
 /* Grandfathering */

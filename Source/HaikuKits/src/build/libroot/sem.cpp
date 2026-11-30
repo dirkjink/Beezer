@@ -135,7 +135,7 @@ release_sem(sem_id id)
 
 // release_sem_etc
 status_t
-release_sem_etc(sem_id id, int32 count, uint32 flags)
+release_sem_etc(sem_id id, int32 count, uint32 /*flags*/)
 {
 	if (!check_sem(id))
 		return B_BAD_SEM_ID;
@@ -165,7 +165,7 @@ get_sem_count(sem_id id, int32 *threadCount)
 
 // set_sem_owner
 status_t
-set_sem_owner(sem_id id, team_id team)
+set_sem_owner(sem_id id, team_id /*team*/)
 {
 	if (!check_sem(id))
 		return B_BAD_SEM_ID;
@@ -175,7 +175,7 @@ set_sem_owner(sem_id id, team_id team)
 
 // _get_sem_info
 status_t
-_get_sem_info(sem_id id, struct sem_info *info, size_t infoSize)
+_get_sem_info(sem_id id, struct sem_info *info, size_t /*infoSize*/)
 {
 	if (!check_sem(id))
 		return B_BAD_SEM_ID;
