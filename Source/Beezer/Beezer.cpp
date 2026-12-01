@@ -43,6 +43,8 @@
 
 #include "AboutWindow.h"
 #include "AppConstants.h"
+#include "Archiver.h"
+#include "ArchiverMgr.h"
 #include "Beezer.h"
 #include "BitmapPool.h"
 #include "ImageLoader.h"
@@ -98,6 +100,7 @@ Beezer::Beezer(int argc, char** argv)
 Beezer::~Beezer()
 {
     m_openFilePanel.reset();
+    m_createFilePanel.reset();
     _glob_bitmap_pool = NULL;
 }
 
@@ -126,11 +129,22 @@ void Beezer::MessageReceived(BMessage* message)
     switch (message->what)
     {
         case M_FILE_NEW:
+        {
+            ShowCreatePanel();
+            break;
+        }
+
+        case M_CREATE_REQUESTED:
+        {
+            CreateArchive(message);
+            break;
+        }
+
         case M_EDIT_PREFERENCES:
         case M_TOOLS_FILE_SPLITTER:
         case M_TOOLS_FILE_JOINER:
         {
-            // NewGUI port: creating archives, the preferences and the tools are not ported yet
+            // NewGUI port: the preferences and the tools are not ported yet
             break;
         }
 
@@ -399,6 +413,55 @@ void Beezer::ShowOpenPanel()
     }
 
     (void)m_openFilePanel->Show();
+}
+
+
+
+void Beezer::ShowCreatePanel()
+{
+    // NewGUI port: the system's save dialog, with a filter for each archive type; the name's
+    // extension tells the type (Haiku's panel had a menu of the types, which set the extension)
+    if (m_createFilePanel == NULL)
+    {
+        m_createFilePanel = std::make_unique<BFilePanel>(BFilePanelMode::Save, BMessenger(this),
+                                                         _prefs_paths.GetString(kPfDefOpenPath, ""),
+                                                         BNodeFlavor::File, false,
+                                                         std::make_unique<BMessage>(M_CREATE_REQUESTED));
+        m_createFilePanel->SetTitle(str(S_CREATE_PANEL_TITLE));
+        m_createFilePanel->SetButtonLabel(BFilePanelButton::Default, str(S_CREATE));
+        for (const auto& [type, extension] : ArchiveTypesAndExtensions())
+            m_createFilePanel->AddFilter(type, "*" + extension);
+    }
+
+    // The name starts with the default type's extension
+    std::string name = str(S_UNTITLED);
+    (void)ArchiveTypeForNewName(name);
+    m_createFilePanel->SetSaveText(name);
+    (void)m_createFilePanel->Show();
+}
+
+
+
+void Beezer::CreateArchive(const BMessage* message)
+{
+    std::string directory(message->GetString("directory", ""));
+    std::string name(message->GetString("name", ""));
+    if (directory.empty() || name.empty())
+        return;
+
+    std::string type = ArchiveTypeForNewName(name);
+    status_t result;
+    std::unique_ptr<Archiver> ark(NewArchiver(type.c_str(), true, &result));
+    if (ark == NULL || result == BZR_BINARY_MISSING)
+        return;
+
+    // The window makes its own archiver and asks for the files
+    BMessenger window = RegisterWindow();
+    BMessage create(M_CREATE_REQUESTED);
+    (void)create.AddString("directory", directory);
+    (void)create.AddString("name", name);
+    (void)create.AddString(kText, type);
+    (void)window.SendMessage(create);
 }
 
 

@@ -25,8 +25,10 @@ listet, entpackt (alles oder die Auswahl), testet, löscht aus Archiven und füg
 Rückfragen von Haikus Fassung; Dateien öffnet es mit `xdg-open`, den Papierkorb erreicht es über
 `gio trash`. Einträge lassen sich in den Dateimanager ziehen (Beezer entpackt sie dafür vorher in
 ein temporäres Verzeichnis), auf die Liste abgelegte Dateien kommen in den Ordner der Zeile.
-Noch nicht portiert (die Befehle sind ausgegraut): Archive anlegen, Suche, Kommentar, Archivinfo,
-Passwort, Einstellungen, Ordner im Archiv anlegen, Datei teilen und zusammenfügen.
+Neue Archive legt Beezer über den Speichern-Dialog des Systems an; den Typ bestimmt die Endung des
+Namens (ohne bekannte Endung der Standardtyp), danach wählt der Hinzufügen-Dialog die Dateien.
+Noch nicht portiert (die Befehle sind ausgegraut): Suche, Kommentar, Archivinfo, Passwort,
+Einstellungen, Ordner im Archiv anlegen, Datei teilen und zusammenfügen.
 
 Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;
 es öffnet die Archive, die ihm auf der Kommandozeile genannt werden.

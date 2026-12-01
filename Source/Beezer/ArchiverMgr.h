@@ -36,6 +36,9 @@
 #include <ngui/Messenger.h>
 
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "Archivers.h"
 #include "NewGUI.h"
@@ -47,5 +50,12 @@ class Archiver;
 std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(BMessenger target, BList* extensionStrings);
 Archiver* NewArchiver(const char* name, bool popupErrors, status_t* returnCode);
 void ShowArchiverErrors(status_t result);
+
+// NewGUI port: the save dialog of the system takes no menu of archive types (Haiku's panel had
+// one), so the name tells the type: the archive types with their extensions (for the dialog's
+// filters), and the type of a new archive named \a name; a name without a known extension gets
+// that of the default type (kPfDefaultArk, else the last type, as Haiku's panel chose it).
+std::vector<std::pair<std::string, std::string>> ArchiveTypesAndExtensions();
+std::string ArchiveTypeForNewName(std::string& name);
 
 #endif /* _ARCHIVER_MGR_H */
