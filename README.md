@@ -32,8 +32,8 @@ Kommentare (beim Öffnen gezeigt, wenn das Archiv einen hat), die Archivinfo und
 der Dialog des Systems nimmt keine eigenen Views auf (das Passwort aus „Datei“ gilt auch dort).
 Die Suche wählt Einträge nach Anfang, Ende, Teil, Platzhaltern oder regulärem Ausdruck in einer
 Spalte aus (mit `RegExString` aus OpenTracker, wie Haikus Fassung).
-Noch nicht portiert (die Befehle sind ausgegraut): Einstellungen, Ordner im Archiv anlegen,
-Datei teilen und zusammenfügen.
+Neue Ordner im Archiv legt Beezer im ausgewählten Ordner an.
+Noch nicht portiert (die Befehle sind ausgegraut): Einstellungen, Datei teilen und zusammenfügen.
 
 Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;
 es öffnet die Archive, die ihm auf der Kommandozeile genannt werden.

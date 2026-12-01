@@ -54,6 +54,8 @@
 #include <ngui/SeparatorItem.h>
 #include <ngui/ScrollView.h>
 #include <ngui/SplitView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
 
 #include <spawn.h>
 #include <stdio.h>
@@ -131,6 +133,7 @@ const uint32 M_ANSWER_CRITICAL = 'acrt';
 const uint32 M_ANSWER_DROP_ADD = 'adra';
 const uint32 M_ANSWER_PASSWORD = 'apwd';
 const uint32 M_ANSWER_SEARCH_ERROR = 'aser';
+const uint32 M_ANSWER_NEW_FOLDER = 'anfd';
 const uint32 M_ANSWER_PASSWORD_ERROR = 'apwe';
 
 
@@ -258,7 +261,7 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
     UpdateListItemNeeders(false);
 
     // NewGUI port: commands whose windows are not ported yet
-    for (uint32 command : {M_ACTIONS_CREATE_FOLDER, M_EDIT_PREFERENCES})
+    for (uint32 command : {M_EDIT_PREFERENCES})
     {
         if (BMenuItem* item = m_mainMenu->FindItem(command))
             item->SetEnabled(false);
@@ -1015,7 +1018,8 @@ void MainWindow::MessageReceived(BMessage* message)
 
         case M_ADD_DONE:
         {
-            if (ThreadFinished() == false)
+            // From _adder, or directly from CreateFolder()
+            if (message->GetBool("bzr:direct", false) == false && ThreadFinished() == false)
                 break;
 
             int32 result = message->GetInt32(kResult, BZR_DONE);
@@ -1238,6 +1242,19 @@ void MainWindow::MessageReceived(BMessage* message)
         {
             if (message->GetInt32(kWhich, 0) == 1L)
                 (void)PostMessage(M_FILE_PASSWORD);
+            break;
+        }
+
+        case M_ACTIONS_CREATE_FOLDER:
+        {
+            AddNewFolder();
+            break;
+        }
+
+        case M_ANSWER_NEW_FOLDER:
+        {
+            if (message->GetInt32(kButtonIndex, 0) == 1L)
+                CreateFolder(message);
             break;
         }
 
@@ -1861,6 +1878,7 @@ void MainWindow::UpdateValidArchiveNeeders(bool enable)
         enable = false;
 
     m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_ADD)->SetEnabled(enable);
+    m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_CREATE_FOLDER)->SetEnabled(enable);
 }
 
 
@@ -3831,6 +3849,110 @@ int32 MainWindow::_opener(void* arg)
 
 
 // --- Miscellaneous ---
+
+void MainWindow::AddNewFolder()
+{
+    // Create a new blank folder and add it to the archive
+    if (m_archiver == NULL || m_runningThreads > 0)
+        return;
+
+    if (m_archiveEntry.Exists() == false)
+    {
+        ShowArkPathError();
+        return;
+    }
+
+    // Check if archiver can add files
+    if (CanAddFiles() == false)
+        return;
+
+    // 0.06: Check if the archiver can add empty folders
+    if (m_archiver->CanAddEmptyFolders() == false)
+    {
+        ShowOpNotSupported();
+        return;
+    }
+
+    // Check if archive is on writeable partition
+    if (CanWriteArchive() == false)
+        return;
+
+    ListEntry* selectedItem = m_listView->FirstSelected();
+    bool addingAtRoot = false;
+    if (!selectedItem)
+        addingAtRoot = true;
+    else if (selectedItem->IsSuperItem() == false && selectedItem->OutlineLevel() == 0L)
+        addingAtRoot = true;
+
+    BString parentPath;
+    if (addingAtRoot == false)
+        parentPath = selectedItem->IsSuperItem() ? selectedItem->m_fullPath : selectedItem->m_dirPath;
+
+    BString createDirStr = str(S_CREATE_DIRECTORY_UNDER);
+    createDirStr.ReplaceAll("%s", addingAtRoot ? str(S_ROOT) : parentPath.String());
+
+    // NewGUI port: the name comes back as M_ANSWER_NEW_FOLDER (Haiku's GetInput() waited for it)
+    auto answer = std::make_unique<BMessage>(M_ANSWER_NEW_FOLDER);
+    (void)answer->AddString(kSuperItemPath, parentPath.String());
+    auto dirAlert = std::make_unique<InputAlert>(createDirStr.String(), str(S_DIRECTORY_NAME), "", false,
+                                                 str(S_CANCEL), str(S_CREATE), nullptr, BMessenger(this),
+                                                 std::move(answer));
+    BTextView* textView = dirAlert->TextControl()->TextView();
+    for (char character : {':', '*', '/', '\\'})
+        textView->DisallowChar(character);
+    textView->SetMaxBytes(B_FILE_NAME_LENGTH);
+    dirAlert->Show();
+    (void)BLooper::Run(std::move(dirAlert));
+}
+
+
+
+void MainWindow::CreateFolder(BMessage* message)
+{
+    // The answer of AddNewFolder(): the folder is made in the temporary folder and added from there
+    std::string folderName(message->GetString(kInputText, ""));
+    BString parentPath(std::string(message->GetString(kSuperItemPath, "")).c_str());
+    if (m_archiver == NULL || folderName.empty() || m_runningThreads > 0)
+        return;
+
+    MakeTempDirectory();
+    BString mkdirPath = m_tempDirPath;
+    mkdirPath << "/";
+    BString folderPath;
+    if (parentPath.Length() > 0)
+    {
+        mkdirPath << parentPath << "/";
+        folderPath << parentPath << "/";
+    }
+    folderPath << folderName.c_str();
+    mkdirPath << folderName.c_str();
+
+    // Make sure folderPath is unique
+    if (m_archiver->Table()->Find(folderPath.String()) != NULL)
+    {
+        Tell(MakeAlert("Error", str(S_FOLDER_ALREADY_EXISTS), str(S_OK)));
+        return;
+    }
+
+    Log(str(S_CREATING_FOLDER), true, false, false);
+    Log(" ", false, false, false);
+
+    // NewGUI port: the archiver adds it here at once (Haiku's version showed a status window
+    // meanwhile, which could not draw while the window's thread was busy)
+    create_directory(mkdirPath.String(), 0777);
+    BMessage addMsg;
+    (void)addMsg.AddString(kPath, folderPath.String());
+    BMessage newlyAddedPaths;
+    status_t result = m_archiver->Add(false, m_tempDirPath.String(), &addMsg, &newlyAddedPaths, NULL, NULL);
+
+    BMessage doneMsg(M_ADD_DONE);
+    (void)doneMsg.AddInt32(kResult, result);
+    (void)doneMsg.AddMessage(kFileList, newlyAddedPaths);
+    (void)doneMsg.AddBool("bzr:direct", true);
+    (void)PostMessage(doneMsg);
+}
+
+
 
 void MainWindow::EditComment(bool failIfNoComment)
 {

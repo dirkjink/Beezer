@@ -676,6 +676,45 @@ TEST_F(MainWindowTest, SearchesByEachKindOfExpression)
 }
 
 
+TEST_F(MainWindowTest, CreatesAFolderInTheArchive)
+{
+	OpenArchive();
+	auto askForName = [this]() {
+		WindowRef ask;
+		EXPECT_TRUE(WaitFor([&]() {
+			for (WindowRef window : fDriver.Windows()) {
+				if (window.Find("InputAlert:Input").IsValid())
+					ask = window;
+			}
+			return ask.IsValid();
+		}));
+		return ask;
+	};
+
+	// a new folder in dir/sub
+	Select("dir/sub");
+	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_CREATE_FOLDER).has_value());
+	WindowRef ask = askForName();
+	ASSERT_TRUE(ask.IsValid());
+	EXPECT_NE(ask.Title().find("dir/sub"), std::string::npos) << ask.Title();
+	ASSERT_TRUE(fDriver.Type(ask.Find("InputAlert:Input"), "new").has_value());
+	ASSERT_TRUE(fDriver.Click(ask.FindByLabel(str(S_CREATE))).has_value());
+	ASSERT_TRUE(WaitFor([this]() {
+		const std::vector<std::string> entries = Entries();
+		return std::find(entries.begin(), entries.end(), "dir/sub/new") != entries.end();
+	}));
+	EXPECT_NE(ArchiveListing().find("dir/sub/new/"), std::string::npos) << ArchiveListing();
+
+	// a folder that is there already is refused
+	Select("dir");
+	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_CREATE_FOLDER).has_value());
+	ask = askForName();
+	ASSERT_TRUE(fDriver.Type(ask.Find("InputAlert:Input"), "sub").has_value());
+	ASSERT_TRUE(fDriver.Click(ask.FindByLabel(str(S_CREATE))).has_value());
+	ASSERT_TRUE(Answer("Error", str(S_OK)));
+}
+
+
 TEST_F(MainWindowTest, TogglesTheBarsAndTheLog)
 {
 	OpenArchive();
