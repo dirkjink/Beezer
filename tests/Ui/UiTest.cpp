@@ -51,6 +51,13 @@ SetUpOnce()
 } // namespace
 
 
+void
+SetUpNewGui()
+{
+	SetUpOnce();
+}
+
+
 ngui::test::SnapshotOptions
 WindowSnapshot()
 {

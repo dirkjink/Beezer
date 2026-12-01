@@ -252,7 +252,7 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
 
     // NewGUI port: commands whose windows are not ported yet
     for (uint32 command : {M_ACTIONS_SEARCH_ARCHIVE, M_ACTIONS_CREATE_FOLDER, M_FILE_ARCHIVE_INFO,
-                           M_FILE_NEW, M_EDIT_PREFERENCES})
+                           M_EDIT_PREFERENCES})
     {
         if (BMenuItem* item = m_mainMenu->FindItem(command))
             item->SetEnabled(false);
@@ -267,7 +267,6 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
     }
     for (int32 i = 0; i < m_mainMenu->m_toolsMenu->CountItems(); i++)
         m_mainMenu->m_toolsMenu->ItemAt(i)->SetEnabled(false);
-    m_newButton->SetEnabled(false);
 
     // Center window on-screen if its the first window
     if (m_windowMgr->CountWindows() == 0)
@@ -546,6 +545,34 @@ void MainWindow::MessageReceived(BMessage* message)
                 // NewGUI port: the application learns of the failed open from M_UNREG_WINDOW
                 (void)PostMessage(kQuitRequested);
             }
+            break;
+        }
+
+        case M_CREATE_REQUESTED:
+        {
+            // A new archive (from the application): the archiver of its type, then the files to
+            // add; the archive comes into being with them
+            if (m_archiver != NULL)
+                break;
+
+            status_t result;
+            BString type = StringAt(*message, kText, 0);
+            m_archiver = NewArchiver(type.String(), false, &result);
+            if (m_archiver == NULL)
+            {
+                (void)PostMessage(kQuitRequested);
+                break;
+            }
+
+            m_createMode = true;
+            BPath path(StringAt(*message, "directory", 0).String(), StringAt(*message, "name", 0).String());
+            m_archivePath = path;
+            m_archiveEntry.SetTo(m_archivePath.Path());
+            m_archiveEntry.GetRef(&m_archiveRef);
+            SetTitle(m_archivePath.Leaf());
+            UpdateWindowManager();
+            InitArchiver();
+            (void)PostMessage(M_ACTIONS_ADD);
             break;
         }
 
@@ -999,6 +1026,12 @@ void MainWindow::MessageReceived(BMessage* message)
             }
 
             BMessage addedFiles = message->FindMessage(kFileList).value_or(BMessage());
+            if (m_createMode)
+            {
+                // the archive exists now
+                m_archiveEntry.SetTo(ArchivePath());
+                m_archiveEntry.GetRef(&m_archiveRef);
+            }
             SetBusyState(true);
             EmptyListViewIfNeeded();
             m_archiver->Open(&m_archiveRef, &addedFiles);
@@ -1071,8 +1104,6 @@ void MainWindow::MessageReceived(BMessage* message)
                     // Now update the window manager and recent file manager, now that creation is over
                     UpdateNewWindow();
                     m_createMode = false;
-                    if (m_archiver->SettingsMenu())
-                        AddArchiverMenu();
                 }
             }
             break;
@@ -2496,7 +2527,8 @@ void MainWindow::InitArchiver()
         m_archiver->SetSettingsState(arkState);
     }
 
-    if (m_archiver->SettingsMenu() != NULL && m_createMode == false)
+    // NewGUI port: also while creating (Haiku's version put the menu into the add panel then)
+    if (m_archiver->SettingsMenu() != NULL)
         AddArchiverMenu();
 }
 
@@ -2504,7 +2536,7 @@ void MainWindow::InitArchiver()
 
 void MainWindow::AddArchiverMenu()
 {
-    if (m_createMode == true || m_archiver->SettingsMenu() == NULL)
+    if (m_archiver->SettingsMenu() == NULL)
         return;
 
     // NewGUI port: the window's menu bar takes the archiver's menu (a menu owns its submenus)

@@ -38,6 +38,10 @@
 #include "ArchiverMgr.h"
 #include "LangStrings.h"
 #include "MsgConstants.h"
+#include "Preferences.h"
+#include "PrefsFields.h"
+
+#include <strings.h>
 
 
 
@@ -93,4 +97,56 @@ Archiver* NewArchiver(const char* name, bool popupErrors, status_t* returnCode)
 
     *returnCode = result;
     return ark;
+}
+
+
+
+std::vector<std::pair<std::string, std::string>> ArchiveTypesAndExtensions()
+{
+    std::vector<std::pair<std::string, std::string>> types;
+    BList extensions;
+    BList names = ArchiversInstalled(&extensions);
+    for (int32 i = 0; i < names.CountItems(); i++)
+    {
+        types.emplace_back((const char*)names.ItemAtFast(i), (const char*)extensions.ItemAtFast(i));
+        free(names.ItemAtFast(i));
+        free(extensions.ItemAtFast(i));
+    }
+
+    return types;
+}
+
+
+
+std::string ArchiveTypeForNewName(std::string& name)
+{
+    const std::vector<std::pair<std::string, std::string>> types = ArchiveTypesAndExtensions();
+    if (types.empty())
+        return std::string();
+
+    // The longest extension the name ends with (".tar.gz" before ".gz")
+    const std::pair<std::string, std::string>* found = NULL;
+    for (const auto& type : types)
+    {
+        const std::string& extension = type.second;
+        if (name.size() > extension.size()
+            && strcasecmp(name.c_str() + name.size() - extension.size(), extension.c_str()) == 0
+            && (found == NULL || extension.size() > found->second.size()))
+        {
+            found = &type;
+        }
+    }
+    if (found != NULL)
+        return found->first;
+
+    // The default type, whose extension the name gets
+    std::string defaultType(_prefs_misc.GetString(kPfDefaultArk, ""));
+    const std::pair<std::string, std::string>* chosen = &types.back();
+    for (const auto& type : types)
+    {
+        if (type.first == defaultType)
+            chosen = &type;
+    }
+    name += chosen->second;
+    return chosen->first;
 }

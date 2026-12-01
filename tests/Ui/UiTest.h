@@ -31,6 +31,10 @@ ngui::test::SnapshotOptions WindowSnapshot();
 bool WaitUntilClosed(const ngui::test::WindowRef& window);
 
 
+// Sets NewGUI up once per process as Beezer's main() does (for a test with Beezer's application,
+// which makes the bitmap pool itself).
+void SetUpNewGui();
+
 // Sets NewGUI up once per process and makes the global bitmap pool for the test.
 class UiEnvironment {
 public:

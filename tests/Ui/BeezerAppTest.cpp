@@ -1,0 +1,129 @@
+/*
+ * Copyright 2026, Beezer contributors.
+ * Distributed under the terms of the MIT License.
+ */
+
+// Beezer's application with its windows: a new archive is created from the save dialog and the
+// add dialog (answered by the headless platform, as the system's dialogs would).
+
+#include <Directory.h>
+#include <Entry.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Message.h>
+#include <ngui/Messenger.h>
+#include <ngui/platform/HeadlessPlatform.h>
+#include <ngui/test/Driver.h>
+
+#include <gtest/gtest.h>
+
+#include <stdlib.h>
+
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "Beezer.h"
+#include "LangStrings.h"
+#include "MsgConstants.h"
+#include "Preferences.h"
+#include "PrefsFields.h"
+#include "UiTest.h"
+#include "../HaikuKits/TempDirectory.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+
+
+std::string
+Shell(const std::string& command)
+{
+	std::string output;
+	if (FILE* pipe = popen((command + " 2>&1").c_str(), "r")) {
+		char buffer[256];
+		while (fgets(buffer, sizeof(buffer), pipe) != nullptr)
+			output += buffer;
+		pclose(pipe);
+	}
+	return output;
+}
+
+
+TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs)
+{
+	if (Shell("command -v zip && command -v unzip").find("unzip") == std::string::npos)
+		GTEST_SKIP() << "zip and unzip are missing";
+
+	// Given: the settings in a folder of the test, two files to add
+	TempDirectory temp;
+	ASSERT_EQ(create_directory(temp.Child("config").c_str(), 0755), B_OK);
+	ASSERT_EQ(create_directory(temp.Child("source").c_str(), 0755), B_OK);
+	setenv("XDG_CONFIG_HOME", temp.Child("config").c_str(), 1);
+	std::ofstream(temp.Child("source/one.txt")) << "one\n";
+	std::ofstream(temp.Child("source/two.txt")) << "two\n";
+	beezer_test::SetUpNewGui();
+
+	std::mutex lock;
+	std::vector<platform::FileDialogSpec> dialogs;
+	{
+		Beezer app;
+		(void)_prefs_misc.SetString(kPfDefaultArk, "zip");
+		(void)_prefs_extract.SetBool(kPfOpen, false);
+		Driver driver(app);
+		driver.Platform().SetFileDialogAnswer([&](const platform::FileDialogSpec& spec)
+			-> platform::FileDialogResult {
+			std::lock_guard<std::mutex> locker(lock);
+			dialogs.push_back(spec);
+			if (spec.kind == platform::FileDialogSpec::Kind::Save)
+				return std::vector<std::string>{temp.Child("backup")};
+			return std::vector<std::string>{temp.Child("source/one.txt"),
+				temp.Child("source/two.txt")};
+		});
+		ASSERT_TRUE(driver.WaitForIdle().has_value());
+
+		// When: New, as the startup window's button and the menu ask for it
+		ASSERT_TRUE(AppMessenger().SendMessage(M_FILE_NEW).has_value());
+
+		// Then: the archive has the files, its window shows them under its name
+		bool created = false;
+		for (int i = 0; i < 1000 && !created; i++) {
+			(void)driver.WaitForIdle();
+			created = Shell("unzip -Z1 '" + temp.Child("backup.zip") + "'").find("two.txt")
+				!= std::string::npos && driver.Window("backup.zip").IsValid();
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		EXPECT_TRUE(created);
+		const std::string listing = Shell("unzip -Z1 '" + temp.Child("backup.zip") + "'");
+		EXPECT_NE(listing.find("one.txt"), std::string::npos) << listing;
+		EXPECT_EQ(Shell("unzip -p '" + temp.Child("backup.zip") + "' two.txt"), "two\n");
+		EXPECT_EQ(app.CountMainWindows(), 1);
+
+		// the application quits with its window, which must be gone before the driver
+		WindowRef window = driver.Window("backup.zip");
+		ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
+		EXPECT_TRUE(beezer_test::WaitUntilClosed(window));
+	}
+
+	std::lock_guard<std::mutex> locker(lock);
+	ASSERT_EQ(dialogs.size(), 2u);
+	EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Save);
+	EXPECT_EQ(dialogs[0].title, str(S_CREATE_PANEL_TITLE));
+	EXPECT_NE(dialogs[0].location.find("Untitled.zip"), std::string::npos) << dialogs[0].location;
+	EXPECT_GE(dialogs[0].filters.size(), 5u) << "a filter for each archive type";
+	EXPECT_EQ(dialogs[1].kind, platform::FileDialogSpec::Kind::Open);
+	EXPECT_TRUE(dialogs[1].many);
+	unsetenv("XDG_CONFIG_HOME");
+}
+
+
+} // namespace
