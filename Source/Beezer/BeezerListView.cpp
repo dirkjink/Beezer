@@ -230,6 +230,41 @@ void BeezerListView::ItemInvoked()
 
 
 
+bool BeezerListView::InitiateDrag(gfx::Point where, bool /*wasSelected*/)
+{
+    // The window extracts the selection and starts the drag (Haiku's version dragged a message
+    // that Tracker answered with the folder to extract to)
+    return m_dragHandler ? m_dragHandler(where) : false;
+}
+
+
+
+void BeezerListView::SetDragHandler(std::function<bool(gfx::Point)> handler)
+{
+    m_dragHandler = std::move(handler);
+}
+
+
+
+void BeezerListView::MessageDropped(BMessage* message, gfx::Point where)
+{
+    // Files dropped on the rows are added: in the folder dropped on, in the folder of the file
+    // dropped on, at the top below the rows (Haiku's version drew a line to show where)
+    if (message->HasString("paths") == false || Window() == NULL)
+        return;
+
+    BString folder;
+    if (ListEntry* entry = AsEntry(RowAt(where)))
+        folder = entry->IsSuperItem() ? entry->m_fullPath : entry->m_dirPath;
+
+    BMessage add(*message);
+    add.what = M_ADD;
+    (void)add.SetString(kDropFolder, folder.String());
+    (void)Window()->PostMessage(add);
+}
+
+
+
 void BeezerListView::PostSelectionMessage(int32 count, int64 bytes)
 {
     if (Window() == NULL)

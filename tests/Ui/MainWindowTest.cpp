@@ -5,7 +5,8 @@
 
 // The window of an archive with a real zip archive (zip and unzip): it opens and lists the
 // archive, extracts all or the selection, tests it, deletes from it and adds to it, asking what
-// it asks in alerts; the bars and the log are toggled.
+// it asks in alerts; entries are dragged out as files and files dropped on it are added; the bars
+// and the log are toggled.
 
 #include <Directory.h>
 #include <Entry.h>
@@ -15,6 +16,7 @@
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
 #include <ngui/Window.h>
+#include <ngui/platform/HeadlessPlatform.h>
 #include <ngui/test/Driver.h>
 #include <ngui/test/GTest.h>
 
@@ -31,6 +33,7 @@
 #include <functional>
 #include <memory>
 #include <iterator>
+#include <sstream>
 #include <string>
 #include <thread>
 
@@ -247,8 +250,49 @@ protected:
 
 	std::string ArchiveListing() { return Shell(fTemp.Path(), "unzip -Z1 archive.zip"); }
 
+	// The point in the window at the middle of the row of entry \a path
+	gfx::Point RowCenter(const std::string& path)
+	{
+		return List().With<BeezerListView>([&path](BeezerListView& list) {
+			for (ListEntry* entry : list.AllEntries()) {
+				gfx::Rect rect;
+				if (path == entry->m_fullPath.String() && list.GetRowRect(entry, &rect)) {
+					return list.ScrollView()->ConvertToWindow(
+						gfx::Point{40, (rect.y0 + rect.y1) / 2});
+				}
+			}
+			return gfx::Point{-1, -1};
+		}).value_or(gfx::Point{-1, -1});
+	}
+
+	// The files the window dragged to other programs, in the order they were dragged
+	std::vector<std::vector<std::string>> DraggedFiles()
+	{
+		std::vector<std::vector<std::string>> drags;
+		for (const auto& items : Window().PlatformWindow()->SystemDrags()) {
+			std::vector<std::string> files;
+			for (const auto& item : items) {
+				if (item.type != "text/uri-list")
+					continue;
+				std::string list(reinterpret_cast<const char*>(item.data.data()), item.data.size());
+				std::istringstream lines(list);
+				for (std::string line; std::getline(lines, line);) {
+					if (!line.empty() && line.back() == '\r')
+						line.pop_back();
+					if (line.rfind("file://", 0) == 0)
+						files.push_back(line.substr(7));
+				}
+			}
+			drags.push_back(files);
+		}
+		return drags;
+	}
+
 	UiEnvironment fEnvironment;
 	RecordingApp fApp;
+	// a platform whose drags go on to other programs
+	bool fPlatform = fApp.UsePlatform(std::make_unique<platform::HeadlessPlatform>(
+		platform::HeadlessPlatform::Options{.systemDrag = true})).has_value();
 	Driver fDriver{fApp};
 	TempDirectory fTemp;
 	WindowMgr fWindowMgr;
@@ -442,6 +486,60 @@ TEST_F(MainWindowTest, AsksBeforeReplacingAFile)
 		return !Busy() && InLog(str(S_ADDING_DONE)) > done;
 	})) << Log();
 	EXPECT_EQ(Shell(fTemp.Path(), "unzip -p archive.zip a.txt"), "replaced\n");
+}
+
+
+TEST_F(MainWindowTest, DragsEntriesOutAsFiles)
+{
+	ASSERT_TRUE(fPlatform);
+	OpenArchive();
+
+	// a file at the top, then a file in a folder: with full paths (the default) its top folder
+	const gfx::Point a = RowCenter("a.txt");
+	ASSERT_TRUE(fDriver.Drag(Window(), a, {a.x + 900, a.y + 900}).has_value());
+	ASSERT_TRUE(WaitFor([this]() { return DraggedFiles().size() == 1; }));
+	const gfx::Point c = RowCenter("dir/sub/c.txt");
+	ASSERT_TRUE(fDriver.Drag(Window(), c, {c.x + 900, c.y + 900}).has_value());
+	ASSERT_TRUE(WaitFor([this]() { return DraggedFiles().size() == 2; }));
+
+	const std::vector<std::vector<std::string>> drags = DraggedFiles();
+	ASSERT_EQ(drags[0].size(), 1u);
+	EXPECT_EQ(std::filesystem::path(drags[0][0]).filename(), "a.txt");
+	EXPECT_EQ(ReadFile(drags[0][0]), "alpha\n");
+	ASSERT_EQ(drags[1].size(), 1u);
+	EXPECT_EQ(std::filesystem::path(drags[1][0]).filename(), "dir");
+	EXPECT_EQ(ReadFile(drags[1][0] + "/sub/c.txt"), "gamma gamma gamma\n");
+	EXPECT_FALSE(BEntry((drags[1][0] + "/b.c").c_str()).Exists()) << "only what was dragged";
+}
+
+
+TEST_F(MainWindowTest, AddsFilesDroppedOnAFolder)
+{
+	OpenArchive();
+	const size_t done = InLog(str(S_ADDING_DONE));
+	WriteFile(fTemp.Child("e.txt"), "epsilon\n");
+
+	// files from the file manager, dropped on the row of dir/sub
+	const gfx::Point where = RowCenter("dir/sub");
+	auto event = [&](uint32 what, const char* path = nullptr) {
+		BMessage message(what);
+		(void)message.AddPoint("where", where);
+		if (path != nullptr)
+			(void)message.AddString("path", path);
+		ASSERT_TRUE(fWindow.SendMessage(message).has_value());
+	};
+	event(kDropBegin);
+	event(kDropPosition);
+	event(kDropFile, fTemp.Child("e.txt").c_str());
+	event(kDropComplete);
+	ASSERT_TRUE(Answer("confirm", str(S_YES_ADD)));
+
+	ASSERT_TRUE(WaitFor([this, done]() {
+		return !Busy() && InLog(str(S_ADDING_DONE)) > done;
+	})) << Log();
+	const std::vector<std::string> entries = Entries();
+	EXPECT_NE(std::find(entries.begin(), entries.end(), "dir/sub/e.txt"), entries.end());
+	EXPECT_NE(ArchiveListing().find("dir/sub/e.txt"), std::string::npos);
 }
 
 
