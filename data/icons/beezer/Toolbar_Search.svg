@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>Toolbar_Search</title>
+<defs>
+<linearGradient id="g1" gradientUnits="userSpaceOnUse" x1="-64" y1="0" x2="64" y2="0" gradientTransform="matrix(0.032224 -0.057782 0.177403 0.098935 43.752739 47.013012)" color-interpolation="sRGB"><stop offset="0" stop-color="#505050"/><stop offset="0.0952" stop-color="#525252"/><stop offset="0.1903" stop-color="#575757"/><stop offset="0.2855" stop-color="#5f5f5f"/><stop offset="0.3807" stop-color="#6a6a6a"/><stop offset="0.4759" stop-color="#767676"/><stop offset="0.571" stop-color="#7e7e7e"/><stop offset="0.6662" stop-color="#838383"/><stop offset="0.7614" stop-color="#858585"/><stop offset="0.7912" stop-color="#848484"/><stop offset="0.821" stop-color="#7f7f7f"/><stop offset="0.8509" stop-color="#787878"/><stop offset="0.8807" stop-color="#6d6d6d"/><stop offset="0.9105" stop-color="#626262"/><stop offset="0.9403" stop-color="#5b5b5b"/><stop offset="0.9702" stop-color="#565656"/><stop offset="1" stop-color="#555555"/></linearGradient>
+<radialGradient id="g2" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="64" gradientTransform="matrix(0.25 0 0 0.25 35 37)" color-interpolation="sRGB"><stop offset="0" stop-color="#dcf4ff"/><stop offset="0.125" stop-color="#d8f1fc"/><stop offset="0.25" stop-color="#cce8f4"/><stop offset="0.375" stop-color="#b9d9e7"/><stop offset="0.5" stop-color="#9ec4d4"/><stop offset="0.625" stop-color="#83afc2"/><stop offset="0.75" stop-color="#70a0b5"/><stop offset="0.875" stop-color="#6497ad"/><stop offset="1" stop-color="#6094aa"/></radialGradient>
+</defs>
+<path d="M44 49L54 59C54 59 55.492 58.492 56 58C56.508 57.508 57 56 57 56L47 46L43 45Z" transform="matrix(1.509621 0 0 1.509458 -29.211514 -32.226837)" stroke="#010000" fill="none" stroke-width="4"/>
+<path d="M44 49L54 59C54 59 55.492 58.492 56 58C56.508 57.508 57 56 57 56L47 46L43 45Z" transform="matrix(1.509621 0 0 1.509458 -29.211514 -32.226837)" fill="url(#g1)"/>
+<path d="M34 26C28.477 26 24 30.477 24 36C24 41.523 28.477 46 34 46C39.523 46 44 41.523 44 36C44 30.477 39.523 26 34 26Z" transform="matrix(1.509621 0 0 1.509458 -29.211514 -32.226837)" stroke="#010000" fill="none" stroke-width="4"/>
+<path d="M34 26C28.477 26 24 30.477 24 36C24 41.523 28.477 46 34 46C39.523 46 44 41.523 44 36C44 30.477 39.523 26 34 26Z" transform="matrix(1.509621 0 0 1.509458 -29.211514 -32.226837)" fill="url(#g2)"/>
+<path d="M34 26C28.477 26 24 30.477 24 36C24 41.523 28.477 46 34 46C39.523 46 44 41.523 44 36C44 30.477 39.523 26 34 26Z" transform="matrix(0.377405 0 0 0.377364 3.245338 3.245416)" fill="#ffffff"/>
+</svg>
