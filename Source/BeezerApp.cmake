@@ -1,6 +1,4 @@
-# Beezer's windows and the program (NewGUI port). beezer_ui grows with the
-# port; the Haiku build in Source/CMakeLists.txt keeps the files not yet
-# ported.
+# Beezer's windows and the program (NewGUI port).
 
 set(beezerUiSource "${CMAKE_CURRENT_LIST_DIR}/Beezer")
 
