@@ -10,7 +10,8 @@ Beezer wird von Haiku auf [NewGUI](https://github.com/dirkjink/NewGUI) portiert,
 plattformübergreifendes UI-Toolkit nach dem Vorbild von Haikus Interface Kit, zunächst für Linux.
 Der Haiku-Build ist entfernt, ebenso was nur er brauchte: Beezers alte `ColumnListView` (jetzt
 NewGUIs `BColumnListView`), `SplitPane` (`BSplitView`), `URLView`, der `JoinerStub` und die
-Ressourcendatei `Beezer.rdef`; Haikus Fassung bleibt in der Git-Historie.
+Ressourcendatei `Beezer.rdef`, das Tracker-Add-on (jetzt `beezer --create`); Haikus Fassung bleibt
+in der Git-Historie.
 
 | Teil | Inhalt |
 |---|---|
@@ -41,8 +42,13 @@ Dateien teilen und zusammenfügen geht wie bei Haiku; das „selbst zusammenfüg
 den Teilen ist unter Linux ein Shell-Skript (`_Create_<Name>`), das sie mit `cat` zusammenfügt
 (Haikus `JoinerStub` war ein Haiku-Programm mit Ressourcen).
 
-Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;
-es öffnet die Archive, die ihm auf der Kommandozeile genannt werden.
+QuickCreate, bei Haiku ein Tracker-Add-on, ist `beezer --create <Dateien>`: Es packt die
+Dateien in ein Archiv in ihrem Ordner (Dateien aus mehreren Ordnern unter dem gemeinsamen Ordner);
+ohne Dateien wartet das Fenster auf Dateien, die darauf abgelegt werden.
+
+Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons, Bilder und das
+Handbuch (`docs`, das „Hilfe“ öffnet); es öffnet die Archive, die ihm auf der Kommandozeile genannt
+werden.
 Die Archivierer rufen die Programme des Systems auf (`zip`/`unzip`/`zipnote`, `tar`, `gzip`,
 `bzip2`, `xz`, `7za`, `lha`, `unrar`); ihre Tests überspringen ein Format, dessen Programme
 fehlen.

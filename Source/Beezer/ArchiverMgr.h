@@ -51,6 +51,10 @@ std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(BMessenger target, BList* exte
 Archiver* NewArchiver(const char* name, bool popupErrors, status_t* returnCode);
 void ShowArchiverErrors(status_t result);
 
+// An item of the archiver's settings menu that was chosen (BZR_MENUITEM_SELECTED, \a message): a
+// check item is toggled, if it is still one of that menu (radio items mark themselves)
+void ToggleArchiverMenuItem(const Archiver* archiver, const BMessage* message);
+
 // NewGUI port: the save dialog of the system takes no menu of archive types (Haiku's panel had
 // one), so the name tells the type: the archive types with their extensions (for the dialog's
 // filters), and the type of a new archive named \a name; a name without a known extension gets

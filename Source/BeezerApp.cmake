@@ -4,6 +4,7 @@ set(beezerUiSource "${CMAKE_CURRENT_LIST_DIR}/Beezer")
 
 add_library(beezer_ui STATIC
     ${beezerUiSource}/AboutWindow.cpp
+    ${beezerUiSource}/AddOnWindow.cpp
     ${beezerUiSource}/ArchiverMgr.cpp
     ${beezerUiSource}/ArkInfoWindow.cpp
     ${beezerUiSource}/BarberPole.cpp
@@ -68,7 +69,8 @@ target_link_libraries(beezer_ui
 beezer_configure_target(beezer_ui)
 
 # The program. Beside it: Beezer's icons (icons/beezer), Haiku's icons that NewGUI does not build in
-# (icons/haiku) and Beezer's pictures (images), where BitmapPool and ImageLoader look for them.
+# (icons/haiku) and Beezer's pictures (images), where BitmapPool and ImageLoader look for them, and
+# the manual (docs), which Help opens.
 add_executable(beezer ${beezerUiSource}/main.cpp)
 target_link_libraries(beezer
     PRIVATE
@@ -90,4 +92,6 @@ add_custom_command(TARGET beezer POST_BUILD
         "${PROJECT_SOURCE_DIR}/external/NewGUI/data/icons/haiku/svg" "$<TARGET_FILE_DIR:beezer>/icons/haiku"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PROJECT_SOURCE_DIR}/data/images" "$<TARGET_FILE_DIR:beezer>/images"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${beezerUiSource}/docs" "$<TARGET_FILE_DIR:beezer>/docs"
     VERBATIM)

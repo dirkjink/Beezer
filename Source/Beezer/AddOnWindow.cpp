@@ -27,302 +27,342 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Alert.h>
-#include <Application.h>
-#include <Bitmap.h>
-#include <Button.h>
-#include <Debug.h>
+#include <Directory.h>
 #include <Entry.h>
-#include <Font.h>
-#include <List.h>
-#include <MenuField.h>
-#include <MenuItem.h>
+#include <OS.h>
 #include <Path.h>
-#include <PopUpMenu.h>
-#include <String.h>
-#include <TextControl.h>
-#include <TranslationUtils.h>
-#include <interface/StringView.h>
+
+#include <ngui/Alert.h>
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Button.h>
+#include <ngui/Font.h>
+#include <ngui/Invoker.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/PopUpMenu.h>
+#include <ngui/StringView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
+
+#include <algorithm>
+#include <filesystem>
+#include <system_error>
 
 #include "AddOnWindow.h"
 #include "AppConstants.h"
-#include "ArchiveRep.h"
 #include "Archiver.h"
 #include "ArchiverMgr.h"
 #include "BarberPole.h"
+#include "BeezerStringView.h"
 #include "BevelView.h"
+#include "BitmapPool.h"
+#include "FSUtils.h"
+#include "ImageLoader.h"
 #include "LangStrings.h"
 #include "LocalUtils.h"
 #include "MsgConstants.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
+#include "Shared.h"
 #include "UIConstants.h"
 
 
 
-AddOnWindow::AddOnWindow(BMessage* refsMessage)
-    : BWindow(BRect(10, 10, 420, 475), str(S_TA_TITLE), B_TITLED_WINDOW,
-              B_NOT_ZOOMABLE | B_NOT_V_RESIZABLE | B_ASYNCHRONOUS_CONTROLS),
-    m_arkSettingsMenuField(NULL),
-    m_archive(NULL),
-    m_readyMode(true),
-    m_inProgress(false),
-    m_quitNow(false)
+namespace {
+
+
+const uint32 M_ANSWER_FORCE_CLOSE = 'afcl';
+const uint32 M_CREATE_DONE = 'qcdn';
+
+// The fields of the thread's message (MsgConstants' kCancel would be ambiguous with NewGUI's)
+const char* const kArchiverField = "bzr:archiver";
+const char* const kCancelField = "bzr:cancel";
+const char* const kWindowField = "bzr:window";
+const char* const kArchiveField = "bzr:archive_path";
+
+// B_FOLLOW_LEFT_RIGHT, B_FOLLOW_LEFT | B_FOLLOW_BOTTOM and B_FOLLOW_RIGHT | B_FOLLOW_BOTTOM
+constexpr BResizingMode kFollowLeftRight = {BHorizontalFollow::LeftRight, BVerticalFollow::Top};
+constexpr BResizingMode kFollowLeftRightBottom = {BHorizontalFollow::LeftRight, BVerticalFollow::Bottom};
+constexpr BResizingMode kFollowLeftBottom = {BHorizontalFollow::Left, BVerticalFollow::Bottom};
+constexpr BResizingMode kFollowRightBottom = {BHorizontalFollow::Right, BVerticalFollow::Bottom};
+
+// The colors of the status line
+constexpr gfx::Color SC_READY = gfx::Color::FromRgba8(0, 128, 0, 255);
+constexpr gfx::Color SC_NOT_READY = gfx::Color::FromRgba8(0, 0, 0, 255);
+constexpr gfx::Color SC_DIR_MISSING = gfx::Color::FromRgba8(182, 0, 0, 255);
+constexpr gfx::Color SC_OVERWRITE = gfx::Color::FromRgba8(128, 0, 0, 255);
+constexpr gfx::Color SC_BUSY = gfx::Color::FromRgba8(0, 0, 128, 255);
+
+
+// The folder the paths have in common
+std::filesystem::path CommonFolder(const std::vector<std::string>& paths)
 {
-    m_backView = new BevelView(Bounds(), "AddOnWindow:BackView", btOutset, B_FOLLOW_ALL_SIDES, B_WILL_DRAW);
-    AddChild(m_backView);
+    std::filesystem::path common = std::filesystem::path(paths.front()).parent_path();
+    for (const std::string& path : paths)
+    {
+        std::filesystem::path parent = std::filesystem::path(path).parent_path();
+        while (common.has_relative_path()
+               && std::mismatch(common.begin(), common.end(), parent.begin(), parent.end()).first != common.end())
+        {
+            common = common.parent_path();
+        }
+    }
+    return common;
+}
+
+
+} // namespace
+
+
+
+AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
+    : BWindow(gfx::Rect{10, 10, 420, 475}, str(S_TA_TITLE), BWindowLook::Titled, BWindowFeel::Normal,
+              BWindowFlag::NotZoomable),
+      m_backViewAlt(NULL),
+      m_arkSettingsMenuField(NULL),
+      m_tempDir(NULL),
+      m_readyMode(true),
+      m_inProgress(false),
+      m_quitNow(false),
+      m_cancel(false),
+      m_strWidthOfArkTypes(0)
+{
+    auto add = [](BView* parent, auto view) { auto* raw = view.get(); parent->AddChild(std::move(view)); return raw; };
+
+    gfx::Rect bounds = Bounds();
+    auto backView = std::make_unique<BevelView>(bounds, "AddOnWindow:BackView", btOutset, kFollowAll,
+                                                BViewFlag::WillDraw);
+    m_backView = backView.get();
     m_backView->SetViewColor(K_BACKGROUND_COLOR);
+    AddChild(std::move(backView));
 
     // backViewMain will hold all controls that are to be shown when files/folders are really selected
     // otherwise it will be hidden and a message like "Drop files here to archive" will be shown using
     // the alternate Back View
-    m_backViewMain = new BevelView(Bounds().InsetByCopy(4, 2),
-                                   "AddOnWindow:BackViewMain", btNoBevel, B_FOLLOW_ALL_SIDES, B_WILL_DRAW);
-    m_backView->AddChild(m_backViewMain);
+    m_backViewMain = add(m_backView, std::make_unique<BevelView>(bounds.InsetByCopy(4, 2), "AddOnWindow:BackViewMain",
+                                                                 btNoBevel, kFollowAll, BViewFlag::WillDraw));
     m_backViewMain->SetViewColor(K_BACKGROUND_COLOR);
+    float mainWidth = m_backViewMain->Frame().Width();
 
     float divider = 0;
-    divider = MAX(divider, m_backViewMain->StringWidth(str(S_TA_ARCHIVE_NAME)));
-    divider = MAX(divider, m_backViewMain->StringWidth(str(S_TA_ARCHIVE_TYPE)));
-    divider = MAX(divider, m_backViewMain->StringWidth(str(S_TA_PASSWORD)));
+    for (const char* label : {str(S_TA_ARCHIVE_NAME), str(S_TA_ARCHIVE_TYPE), str(S_TA_PASSWORD)})
+        divider = std::max(divider, m_backViewMain->StringWidth(label));
     divider += 10;
 
-    m_fileName = new BTextControl(BRect(K_MARGIN, 2 * K_MARGIN, 0, 0), "AddOnWindow:fileName",
-                                  str(S_TA_ARCHIVE_NAME), NULL, NULL, B_FOLLOW_LEFT_RIGHT,
-                                  B_WILL_DRAW);
-    m_backViewMain->AddChild(m_fileName);
-    m_fileName->SetModificationMessage(new BMessage(M_FILENAME_CHANGED));
-    m_fileName->ResizeToPreferred();
-    m_fileName->ResizeTo(m_backViewMain->Frame().Width() - 2 * K_MARGIN, m_fileName->Frame().Height());
-    m_fileName->SetDivider(divider);
-    m_fileName->TextView()->DisallowChar(':');
-    m_fileName->TextView()->DisallowChar('*');
-    m_fileName->TextView()->DisallowChar('?');
+    auto fileName = std::make_unique<BTextControl>(gfx::Rect{K_MARGIN, 2 * K_MARGIN, mainWidth - K_MARGIN,
+                                                             2 * K_MARGIN + 1},
+                                                   "AddOnWindow:fileName", str(S_TA_ARCHIVE_NAME), "", nullptr,
+                                                   kFollowLeftRight);
+    fileName->SetModificationMessage(std::make_unique<BMessage>(M_FILENAME_CHANGED));
+    fileName->ResizeToPreferred();
+    fileName->ResizeTo(mainWidth - 2 * K_MARGIN, fileName->Frame().Height());
+    fileName->SetDivider(divider);
+    for (char character : {':', '*', '?'})
+        fileName->TextView()->DisallowChar(character);
+    m_fileName = add(m_backViewMain, std::move(fileName));
 
-    m_arkTypes = ArchiversInstalled(&m_arkExtensions);
-    m_arkTypePopUp = BuildArchiveTypesMenu(this, &m_arkExtensions);
-    m_arkTypeField = new BMenuField(BRect(K_MARGIN, m_fileName->Frame().bottom + K_MARGIN,
-                                          m_backViewMain->Frame().right, 0), "AddOnWindow:ArkTypeField",
-                                    str(S_TA_ARCHIVE_TYPE), (BMenu*)m_arkTypePopUp, B_FOLLOW_LEFT, B_WILL_DRAW);
-    m_backViewMain->AddChild(m_arkTypeField);
+    // The archive types; the default one from the preferences, else the last one (NewGUI port: the
+    // window's own menu, whose items come to the window)
+    m_arkTypes = ArchiveTypesAndExtensions();
+    auto arkTypePopUp = std::make_unique<BPopUpMenu>("");
+    m_arkTypePopUp = arkTypePopUp.get();
+    for (const auto& [type, extension] : m_arkTypes)
+    {
+        auto clickMsg = std::make_unique<BMessage>(M_ARK_TYPE_SELECTED);
+        (void)clickMsg->AddString(kText, extension);
+        m_arkTypePopUp->AddItem(std::make_unique<BMenuItem>(type, std::move(clickMsg)));
+    }
+    float typeTop = m_fileName->Frame().y1 + K_MARGIN;
+    m_arkTypeField = add(m_backViewMain, std::make_unique<BMenuField>(gfx::Rect{K_MARGIN, typeTop, mainWidth,
+                                                                                typeTop + 1},
+                                                                      "AddOnWindow:ArkTypeField",
+                                                                      str(S_TA_ARCHIVE_TYPE), std::move(arkTypePopUp)));
     m_arkTypeField->ResizeToPreferred();
     m_arkTypeField->SetDivider(divider + 2);
 
-    if (m_arkTypes.CountItems() > 0)
+    if (m_arkTypes.empty() == false)
     {
-        // Restore default archiver from prefs or set it to the LAST archiver on the list
-        BString arkType;
-        BMenuItem* item = NULL;
-        status_t wasFound = _prefs_misc.FindString(kPfDefaultArk, &arkType);
-        if (wasFound == B_OK)
-            item = m_arkTypePopUp->FindItem(arkType.String());
-
-        if (wasFound != B_OK || item == NULL)
+        std::string arkType(_prefs_misc.GetString(kPfDefaultArk, ""));
+        BMenuItem* item = arkType.empty() ? NULL : m_arkTypePopUp->FindItem(arkType);
+        if (item == NULL)
             item = m_arkTypePopUp->ItemAt(m_arkTypePopUp->CountItems() - 1);
-
         item->SetMarked(true);
-        m_fileName->SetText((char*)m_arkExtensions.ItemAtFast(m_arkTypePopUp->IndexOf(item)));
+        m_fileName->SetText(m_arkTypes[m_arkTypePopUp->IndexOf(item)].second);
 
         // Interface headache! Calculate maximum width of labels of each archiver listed in the
         // ark types field, grr!!
-        m_strWidthOfArkTypes = 0.0f;
-        for (int32 i = 0; i < m_arkTypes.CountItems(); i++)
-        {
-            const char* name = (const char*)m_arkTypes.ItemAtFast(i);
-            m_strWidthOfArkTypes = MAX(m_strWidthOfArkTypes, m_backViewMain->StringWidth(name));
-        }
+        for (const auto& type : m_arkTypes)
+            m_strWidthOfArkTypes = std::max(m_strWidthOfArkTypes, m_backViewMain->StringWidth(type.first));
         m_strWidthOfArkTypes += m_arkTypeField->Divider() + 2 * K_MARGIN + 35;
     }
     else
     {
-        // We've seen enough there are no add-ons installed, no use proceeding!!! Call it quits NOW
-        (new BAlert("error", str(S_TA_FATAL), str(S_OK), NULL, NULL, B_WIDTH_AS_USUAL, B_STOP_ALERT))->Go();
-        PostMessage(B_QUIT_REQUESTED);
-        Show();
-        return;
+        // NewGUI port: the window stays, unable to create (Haiku's version closed it)
+        m_readyMode = false;
+        (void)BAlert::Go(std::make_unique<BAlert>("error", str(S_TA_FATAL), str(S_OK), "", "", BButtonWidth::AsUsual,
+                                                  BAlertType::Stop));
     }
 
-    m_password = new BTextControl(BRect(K_MARGIN, m_arkTypeField->Frame().bottom + K_MARGIN,
-                                        divider + 2 * K_MARGIN + 80, 0), "AddOnWindow:Password", str(S_TA_PASSWORD), NULL,
-                                  NULL, B_FOLLOW_LEFT, B_WILL_DRAW | B_NAVIGABLE);
-    m_backViewMain->AddChild(m_password);
+    float passwordTop = m_arkTypeField->Frame().y1 + K_MARGIN;
+    m_password = add(m_backViewMain, std::make_unique<BTextControl>(gfx::Rect{K_MARGIN, passwordTop,
+                                                                              divider + 2 * K_MARGIN + 80,
+                                                                              passwordTop + 1},
+                                                                    "AddOnWindow:Password", str(S_TA_PASSWORD), "",
+                                                                    nullptr));
+    m_password->ResizeToPreferred();
+    m_password->ResizeTo(divider + K_MARGIN + 80, m_password->Frame().Height());
     m_password->TextView()->HideTyping(true);
     m_password->SetDivider(divider);
 
-    m_backViewMain->ResizeTo(m_backViewMain->Frame().Width(), m_password->Frame().bottom + K_MARGIN);
-
-    BFont font;
-    m_backView->GetFont(&font);
-    font_height fntHt;
-    font.GetHeight(&fntHt);
+    FontHeight fntHt;
+    BFont::Plain().GetHeight(&fntHt);
     float fontHeight = fntHt.ascent + fntHt.descent + 1;
-    BevelView* sepView2 = new BevelView(BRect(-1, Bounds().bottom - fontHeight - 4, Bounds().right,
-                                        Bounds().bottom - fontHeight - 3),
-                                        "AddOnWindow:sepView2", btInset, B_FOLLOW_LEFT_RIGHT | B_FOLLOW_BOTTOM,
-                                        B_WILL_DRAW);
-    m_backView->AddChild(sepView2);
+    float sepTop = bounds.y1 - fontHeight - 4;
+    auto* sepView2 = add(m_backView, std::make_unique<BevelView>(gfx::Rect{-1, sepTop, bounds.x1, sepTop + 1},
+                                                                 "AddOnWindow:sepView2", btInset,
+                                                                 kFollowLeftRightBottom, BViewFlag::WillDraw));
+    float sepBottom = sepView2->Frame().y1;
 
-    BevelView* sepView = new BevelView(BRect(-1, sepView2->Frame().bottom - 2 * K_MARGIN - K_BUTTON_HEIGHT -
-                                       4 - 8, Bounds().right, sepView2->Frame().bottom - 2 * K_MARGIN
-                                       - K_BUTTON_HEIGHT - 3 - 8),    "AddOnWindow:sepView", btInset,
-                                       B_FOLLOW_LEFT_RIGHT | B_FOLLOW_BOTTOM, B_WILL_DRAW);
-    m_backViewMain->AddChild(sepView);
-    sepView->Hide();
-
-    m_helpBtn = new BButton(BRect(K_MARGIN, sepView2->Frame().bottom - K_MARGIN - K_BUTTON_HEIGHT,
-                                  K_MARGIN + K_BUTTON_WIDTH, sepView2->Frame().bottom - K_MARGIN),
-                            "AddOnWindow:HelpButton", str(S_TA_HELP), new BMessage(M_ADDON_HELP),
-                            B_FOLLOW_LEFT | B_FOLLOW_BOTTOM, B_WILL_DRAW | B_NAVIGABLE);
-    m_backView->AddChild(m_helpBtn);
-
-    m_createBtn = new BButton(BRect(Bounds().right - K_MARGIN - 4 - K_BUTTON_WIDTH,
-                                    sepView2->Frame().bottom - K_MARGIN - K_BUTTON_HEIGHT - 4,
-                                    Bounds().right - K_MARGIN - 4, sepView2->Frame().bottom - K_MARGIN - 4),
-                              "AddOnWindow:CreateBtn", str(S_TA_CREATE), new BMessage(M_ADDON_CREATE),
-                              B_FOLLOW_RIGHT | B_FOLLOW_BOTTOM, B_WILL_DRAW | B_NAVIGABLE);
-    m_backView->AddChild(m_createBtn);
-    m_createBtn->MakeDefault(true);
+    m_helpBtn = add(m_backView, std::make_unique<BButton>(gfx::Rect{K_MARGIN, sepBottom - K_MARGIN - K_BUTTON_HEIGHT - 4,
+                                                                    K_MARGIN + K_BUTTON_WIDTH, sepBottom - K_MARGIN - 4},
+                                                          "AddOnWindow:HelpButton", str(S_TA_HELP),
+                                                          std::make_unique<BMessage>(M_ADDON_HELP), kFollowLeftBottom));
+    m_createBtn = add(m_backView, std::make_unique<BButton>(gfx::Rect{bounds.x1 - K_MARGIN - 4 - K_BUTTON_WIDTH,
+                                                                      sepBottom - K_MARGIN - K_BUTTON_HEIGHT - 4,
+                                                                      bounds.x1 - K_MARGIN - 4, sepBottom - K_MARGIN - 4},
+                                                            "AddOnWindow:CreateBtn", str(S_TA_CREATE),
+                                                            std::make_unique<BMessage>(M_ADDON_CREATE),
+                                                            kFollowRightBottom));
+    SetDefaultButton(m_createBtn);
     m_createBtn->SetEnabled(false);
 
-    m_helpBtn->MoveBy(0, -4);
-
-    if (refsMessage->CountNames(B_REF_TYPE) == 0)            // No refs were selected
+    if (paths.empty())
     {
+        // No files yet: a prompt to drop them
         m_readyMode = false;
         m_backViewMain->Hide();
 
-        // Add a control to ask for dropping of files
-        m_backViewAlt = new BevelView(Bounds().InsetByCopy(2, 2),
-                                      "AddOnWindow:BackViewAlt", btInset, B_FOLLOW_LEFT, B_WILL_DRAW);
-        m_backViewAlt->ResizeBy(0, -(2 * K_MARGIN + K_BUTTON_HEIGHT + 4 + fontHeight + 2));
-        m_backViewAlt->SetResizingMode(B_FOLLOW_ALL_SIDES);
-        m_backViewAlt->SetViewColor(0, 0, 0, 255);
+        float altBottom = bounds.y1 - 2 - (2 * K_MARGIN + K_BUTTON_HEIGHT + 4 + fontHeight + 2);
+        m_backViewAlt = add(m_backView, std::make_unique<BevelView>(gfx::Rect{2, 2, bounds.x1 - 2, altBottom},
+                                                                    "AddOnWindow:BackViewAlt", btInset, kFollowAll,
+                                                                    BViewFlag::WillDraw));
+        m_backViewAlt->SetViewColor(gfx::Color::FromRgba8(0, 0, 0, 255));
 
-        BStringView* shadowStr = new BStringView(BRect(2 * K_MARGIN, 4 * K_MARGIN, 0, 0),
-                "AddOnWindow:DropStr", str(S_TA_PROMPT_DROP), B_FOLLOW_LEFT,
-                B_WILL_DRAW);
-        shadowStr->SetFont(be_bold_font);
-        shadowStr->SetFontSize(font.Size() + 4);
-        shadowStr->SetHighColor(145, 149, 183, 255);
-        shadowStr->ResizeToPreferred();
-        m_backViewAlt->AddChild(shadowStr);
-
-        BStringView* dropStr = new BStringView(BRect(2 * K_MARGIN, 4 * K_MARGIN, 0, 0), "AddOnWindow:DropStr",
-                                               str(S_TA_PROMPT_DROP), B_FOLLOW_LEFT, B_WILL_DRAW);
-        dropStr->SetFont(be_bold_font);
-        dropStr->SetFontSize(font.Size() + 4);
+        auto dropStr = std::make_unique<BeezerStringView>(gfx::Rect{2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN + 1,
+                                                                    4 * K_MARGIN + 1},
+                                                          "AddOnWindow:DropStr", str(S_TA_PROMPT_DROP));
+        BFont font = BFont::Bold();
+        font.SetSize(BFont::Plain().Size() + 4);
+        dropStr->SetFont(font);
         dropStr->SetHighColor(K_STARTUP_MAIN_HEADING);
         dropStr->ResizeToPreferred();
-        m_backViewAlt->AddChild(dropStr);
-
-        m_backView->AddChild(m_backViewAlt);
-
-        BBitmap* bmp = BTranslationUtils::GetBitmap('PNG ', "Img:Background");
-        m_backViewAlt->SetViewBitmap(bmp);
-        dropStr->SetViewBitmap(bmp);
-        shadowStr->SetViewBitmap(bmp);
-        delete bmp;
+        if (std::shared_ptr<BBitmap> bmp = LoadPng(ImageDirectory() / "Background.png"))
+        {
+            m_backViewAlt->SetViewBitmap(*bmp);
+            dropStr->SetViewBitmap(*bmp);
+        }
+        BeezerStringView* drop = add(m_backViewAlt, std::move(dropStr));
 
         // Resize window
-        ResizeTo(MAX(350, dropStr->Frame().right + 2 * K_MARGIN + 2), Frame().Height());
+        ResizeTo(std::max(350.0f, drop->Frame().x1 + 2 * K_MARGIN + 2), Frame().Height());
     }
 
-    BString statusString = str(S_TA_READY);
-    m_statusColor = SC_READY;
-    if (m_readyMode == false)
-    {
-        statusString = str(S_TA_NOT_READY);
-        m_statusColor = SC_NOT_READY;
-    }
+    bounds = Bounds();
+    m_statusStr = add(m_backView, std::make_unique<BeezerStringView>(gfx::Rect{K_MARGIN, bounds.y1 - 2 - fontHeight,
+                                                                               bounds.x1 - K_MARGIN, bounds.y1 - 1},
+                                                                     "AddOnWindow:StatusStr", "", kFollowLeftRightBottom));
+    m_statusStr->SetViewColor(K_BACKGROUND_COLOR);
+    m_statusStr->SetFontSize(std::min(10.0f, BFont::Plain().Size() - 1));
+    gfx::Rect statusFrame = m_statusStr->Frame();
+    float width, height;
+    m_statusStr->GetPreferredSize(&width, &height);
+    m_statusStr->MoveTo(gfx::Point{statusFrame.x0, bounds.y1 - height + 2});
+    m_statusStr->ResizeTo(statusFrame.Width(), height - 2);
+    UpdateStatus(m_readyMode ? str(S_TA_READY) : str(S_TA_NOT_READY));
 
-    m_statusStr = new BStringView(BRect(K_MARGIN, Bounds().bottom - 2 - fontHeight, 0, 0),
-                                  "AddOnWindow:StatusStr", statusString.String(),
-                                  B_FOLLOW_LEFT | B_FOLLOW_BOTTOM, B_WILL_DRAW);
-    m_backView->AddChild(m_statusStr);
-    m_statusStr->SetLowColor(m_backView->ViewColor());
-    m_statusStr->SetHighColor(m_statusColor);
-    m_statusStr->SetFontSize(MIN(10, be_plain_font->Size() - 1));
-    m_statusStr->ResizeToPreferred();
-
-    m_addView = new BevelView(BRect(K_MARGIN, m_password->Frame().bottom + K_MARGIN,
-                                    m_backViewMain->Bounds().right - K_MARGIN, sepView->Frame().top - K_MARGIN),
-                              "AddOnWindow:AddView", btInset, B_FOLLOW_LEFT_RIGHT, B_WILL_DRAW);
-    m_backViewMain->AddChild(m_addView);
-
-    m_barberPole = new BarberPole(BRect(K_MARGIN, K_MARGIN, 0, K_MARGIN + fontHeight + K_MARGIN),
-                                  "AddOnWindow:BarberPole");
+    // The progress: a barber pole and the file being added, shown while creating
+    float addTop = m_password->Frame().y1 + K_MARGIN;
+    m_addView = add(m_backViewMain, std::make_unique<BevelView>(gfx::Rect{K_MARGIN, addTop,
+                                                                          m_backViewMain->Bounds().x1 - K_MARGIN,
+                                                                          addTop + 1},
+                                                                "AddOnWindow:AddView", btInset, kFollowLeftRight,
+                                                                BViewFlag::WillDraw));
+    m_barberPole = add(m_addView, std::make_unique<BarberPole>(gfx::Rect{K_MARGIN, K_MARGIN, K_MARGIN + 1,
+                                                                         K_MARGIN + fontHeight + K_MARGIN},
+                                                               "AddOnWindow:BarberPole"));
     m_barberPole->ResizeToPreferred();
-    m_addView->AddChild(m_barberPole);
-
-    m_addingFileStr = new BStringView(BRect(m_barberPole->Frame().right + K_MARGIN, K_MARGIN + 1, 0, 0),
-                                      "AddOnWindow:AddingFileStr", str(S_TA_ADDING), B_FOLLOW_LEFT,
-                                      B_WILL_DRAW);
-    m_addingFileStr->ResizeToPreferred();
-    m_addView->AddChild(m_addingFileStr);
-
-    m_addView->ResizeTo(m_addView->Frame().Width(), m_barberPole->Frame().bottom + K_MARGIN);
+    gfx::Rect poleFrame = m_barberPole->Frame();
+    m_addingFileStr = add(m_addView, std::make_unique<BStringView>(gfx::Rect{poleFrame.x1 + K_MARGIN, K_MARGIN + 1,
+                                                                             m_addView->Bounds().x1 - K_MARGIN,
+                                                                             poleFrame.y1},
+                                                                   "AddOnWindow:AddingFileStr", str(S_TA_ADDING),
+                                                                   kFollowLeftRight));
+    m_addView->ResizeTo(m_addView->Frame().Width(), poleFrame.y1 + K_MARGIN);
     m_addView->Hide();
 
-    ResizeTo(Frame().Width(), m_password->Frame().bottom + 3 * K_MARGIN + K_BUTTON_HEIGHT +
-             m_statusStr->Frame().Height() + 8);
-    m_backViewMain->ResizeTo(m_backViewMain->Frame().Width(), m_helpBtn->Frame().top - K_MARGIN);
+    ResizeTo(Frame().Width(), m_password->Frame().y1 + 3 * K_MARGIN + K_BUTTON_HEIGHT + m_statusStr->Frame().Height()
+             + 12);
 
     // Center window on-screen
     CenterOnScreen();
 
-    // Constrain the size of the window
-    float minH, maxH, minV, maxV;
-    float w = 3 * K_MARGIN + 2 * K_BUTTON_WIDTH + 16;
-    w = MAX(w, Bounds().Width());
-    GetSizeLimits(&minH, &maxH, &minV, &maxV);
-    SetSizeLimits(w, maxH, Bounds().Height(), maxV);
+    // Constrain the size of the window: as wide as the buttons need, the height fixed (NewGUI has no
+    // B_NOT_V_RESIZABLE, the size limits keep it)
+    float w = std::max(3 * K_MARGIN + 2 * K_BUTTON_WIDTH + 16, Bounds().Width());
+    SetSizeLimits(w, kSizeUnlimited, Bounds().Height(), Bounds().Height());
 
-    if (m_readyMode == true)
-        RefsReceived(refsMessage);
+    if (paths.empty() == false && m_arkTypes.empty() == false)
+        SetPaths(paths);
 
-    // Show could also be called ABOVE!!!! (when no addons are found)
-    CreateArchiveRepAndMenus();
-    Show();
+    CreateArchiverAndMenus();
+    ValidateData();
+}
+
+
+
+AddOnWindow::~AddOnWindow()
+{
+    // NewGUI port: the application hears of it here (Haiku's Quit() told it). The settings menu
+    // goes with the window's views; the archiver does not touch it.
+    m_archiver.reset();
+    if (m_tempDir)
+    {
+        RemoveDirectory(m_tempDir);
+        delete m_tempDir;
+    }
+    (void)AppMessenger().SendMessage(M_CLOSE_ADDON);
+}
+
+
+
+std::string AddOnWindow::ArchivePath() const
+{
+    return std::string(m_fileName->Text());
 }
 
 
 
 bool AddOnWindow::QuitRequested()
 {
-    if (m_inProgress == true && m_quitNow == false)    // m_quitNow is checked so this isn't called twice
+    // NewGUI port: the question does not wait; the window closes when the archive is done (or cancelled)
+    if (m_inProgress)
     {
-        // We cannot pause the creation thread as we cannot get "zip", "gzip"s thread ID, atbest we can
-        // only get thread ID of the thread that spawned zip etc., so forget it for the time being
-        BAlert* alert = new BAlert("Quit", str(S_FORCE_ADDON_CLOSE_WARNING), str(S_DONT_FORCE_CLOSE),
-                                   str(S_FORCE_CLOSE), NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
-        alert->SetShortcut(0L, B_ESCAPE);
-        alert->SetDefaultButton(alert->ButtonAt(1L));
-        int32 index = alert->Go();
-        if (index == 1L)
+        if (m_quitNow == false)
         {
-            m_cancel = true;
-            m_createBtn->SetEnabled(false);
+            auto alert = std::make_unique<BAlert>("Quit", str(S_FORCE_ADDON_CLOSE_WARNING), str(S_DONT_FORCE_CLOSE),
+                                                  str(S_FORCE_CLOSE), "", BButtonWidth::AsUsual, BAlertType::Warning);
+            alert->SetShortcut(0L, keys::kEscape);
+            (void)BAlert::Go(std::move(alert), std::make_unique<BInvoker>(
+                std::make_unique<BMessage>(M_ANSWER_FORCE_CLOSE), BMessenger(this)));
+            m_quitNow = true;
         }
-
-        m_quitNow = true;
         return false;
     }
-    else if (m_quitNow)    // Incase QuitRequested is called a second time, still don't do anything silly
-        return false;
-    else
-        return BWindow::QuitRequested();
-}
 
-
-
-void AddOnWindow::Quit()
-{
-    m_cancel = true;
-    for (int32 i = 0; i < m_arkExtensions.CountItems(); i++)
-        free((char*)m_arkExtensions.ItemAtFast(i));
-
-    be_app_messenger.SendMessage(M_CLOSE_ADDON);
-    return BWindow::Quit();
+    return BWindow::QuitRequested();
 }
 
 
@@ -333,94 +373,42 @@ void AddOnWindow::MessageReceived(BMessage* message)
     {
         case BZR_UPDATE_PROGRESS:
         {
-            const char* mainText;
-            if (message->FindString("text", &mainText) != B_OK)
-                mainText = "";
-
             BString buf = str(S_TA_ADDING);
-            buf << mainText;
+            buf << std::string(message->GetString("text", "")).c_str();
             m_addingFileStr->SetText(buf.String());
-            m_addingFileStr->ResizeToPreferred();
+            (void)message->SendReply(BMessage('DUMB'));
             break;
         }
 
-        case M_CLOSE:
+        case M_CREATE_DONE:
         {
-            m_inProgress = false;
-            Quit();
+            CreateDone(message);
             break;
         }
 
         case M_ADDON_CREATE:
         {
             if (m_inProgress == false)
-            {
-                if (m_archive)
-                {
-                    m_inProgress = true;
-                    UpdateStatus(str(S_TA_BUSY));
-                    m_createBtn->SetLabel(str(S_CANCEL));
-                    m_createBtn->MakeDefault(false);
-                    m_cancel = false;
-                    EnableControls(false);
-
-                    BMessage* addMessage = new BMessage('addd');     // no need to delete as it will be posted to
-                    // us as M_ADD_DONE
-
-                    // Pull the first ref's directory from the list of refs
-                    entry_ref ref;
-                    m_refsMessage.FindRef("refs", 0, &ref);
-                    BEntry entry(&ref, false);
-                    entry.GetParent(&entry);         // strange, but legal
-                    BPath launchDirPath;
-                    entry.GetPath(&launchDirPath);
-
-                    BMessenger messenger(this);
-                    addMessage->AddMessenger(kProgressMessenger, messenger);
-                    addMessage->AddString(kArchivePath, m_fileName->Text());
-                    addMessage->AddPointer(kLooperPtr, this);
-                    addMessage->AddPointer(kCancel, (void*)&m_cancel);
-                    addMessage->AddString(kLaunchDir, launchDirPath.Path());
-                    if (m_password->TextView()->TextLength() > 0)
-                        m_archive->Ark()->SetPassword(m_password->Text());
-
-                    uint32 type;
-                    int32 count;
-                    entry_ref tmpRef;
-                    m_refsMessage.GetInfo("refs", &type, &count);
-                    for (int32 i = --count; i >= 0; i--)
-                        if (m_refsMessage.FindRef("refs", i, &tmpRef) == B_OK)
-                            addMessage->AddString(kPath, tmpRef.name);
-
-                    // Deleting existing file if any
-                    BEntry temp(m_fileName->Text());
-                    if (temp.Exists())
-                        temp.Remove();
-
-                    ResizeBy(0, m_addView->Frame().Height());
-                    m_barberPole->SetValue(true, false);
-                    m_addView->Show();
-
-                    m_archive->Create(addMessage);
-                }
-            }
+                StartCreating();
             else
             {
+                // Cancel: the window closes when the thread is done
                 m_cancel = true;
-                m_inProgress = false;
-                m_createBtn->MakeDefault(true);
-                m_createBtn->SetLabel(str(S_TA_CREATE));
-
-                EnableControls(true);
-                PostMessage(B_QUIT_REQUESTED);
+                m_createBtn->SetEnabled(false);
+                m_quitNow = true;
             }
-
             break;
         }
 
-        case B_REFS_RECEIVED:
+        case M_ANSWER_FORCE_CLOSE:
         {
-            RefsReceived(message);
+            if (m_inProgress == false)
+                (void)PostMessage(kQuitRequested);
+            else if (message->GetInt32("which", 0) == 1L)
+            {
+                m_cancel = true;
+                m_createBtn->SetEnabled(false);
+            }
             break;
         }
 
@@ -433,48 +421,165 @@ void AddOnWindow::MessageReceived(BMessage* message)
         case M_ADDON_HELP:
         {
             // A cry for help! we aren't very helpful but atleast we can pass on the message :)
-            be_app->PostMessage(message);
+            (void)AppMessenger().SendMessage(*message);
             break;
         }
 
         case M_ARK_TYPE_SELECTED:
         {
-            ReplaceExtensionWith(message->FindString(kText));
-            CreateArchiveRepAndMenus();
+            ReplaceExtensionWith(std::string(message->GetString(kText, "")).c_str());
+            CreateArchiverAndMenus();
+            ValidateData();
             break;
         }
 
         case BZR_MENUITEM_SELECTED:
         {
-            // An archiver (add-on)'s menu item has been toggled (we should toggle it to be precise)
-            // Get the source and toggle it
-            BMenuItem* source_item = NULL;
-            message->FindPointer("source", reinterpret_cast<void**>(&source_item));
-            if (source_item)
-                source_item->SetMarked(!(source_item->IsMarked()));
-
+            // An archiver's menu item has been toggled (we should toggle it to be precise)
+            ToggleArchiverMenuItem(m_archiver.get(), message);
             break;
         }
 
-        case B_SIMPLE_DATA:
+        case kSimpleData:
         {
-            if (m_readyMode == false && m_inProgress == false)
+            // Files dropped on the window, while it waits for them (NewGUI: their paths in "paths")
+            if (m_readyMode == false && m_inProgress == false && m_arkTypes.empty() == false
+                && message->WasDropped() && message->HasData("paths"))
             {
+                std::vector<std::string> paths;
+                for (int32 i = 0; auto value = message->FindString("paths", i); i++)
+                    paths.emplace_back(*value);
+                if (paths.empty())
+                    break;
+
                 m_backViewAlt->Hide();
                 m_backViewMain->Show();
-                message->what = B_REFS_RECEIVED;
-                m_readyMode = true;
-                CreateArchiveRepAndMenus();
-                PostMessage(message);
+                SetPaths(paths);
+                CreateArchiverAndMenus();
+                ValidateData();
             }
-
             break;
         }
 
         default:
-            return BWindow::MessageReceived(message);
+            BWindow::MessageReceived(message);
             break;
     }
+}
+
+
+
+void AddOnWindow::StartCreating()
+{
+    if (m_archiver == NULL || m_paths.empty())
+        return;
+
+    // The files relative to the folder they have in common
+    std::filesystem::path launchDir = CommonFolder(m_paths);
+    auto data = std::make_unique<BMessage>(M_ADDON_CREATE);
+    for (const std::string& path : m_paths)
+        (void)data->AddString(kPath, std::filesystem::path(path).lexically_relative(launchDir).string());
+    (void)data->AddString(kLaunchDir, launchDir.string());
+    (void)data->AddString(kArchiveField, ArchivePath());
+    (void)data->AddPointer(kArchiverField, m_archiver.get());
+    (void)data->AddPointer(kCancelField, (const void*)&m_cancel);
+    (void)data->AddMessenger(kWindowField, BMessenger(this));
+
+    if (m_password->TextView()->TextLength() > 0)
+        m_archiver->SetPassword(std::string(m_password->Text()).c_str());
+    else
+        m_archiver->SetPassword("");
+
+    // Deleting existing file if any
+    BEntry existing(ArchivePath().c_str());
+    if (existing.Exists())
+        (void)existing.Remove();
+
+    m_cancel = false;
+    BMessage* threadData = data.release();
+    thread_id thread = spawn_thread(_creator, "_creator", B_NORMAL_PRIORITY, threadData);
+    if (thread < 0)
+    {
+        delete threadData;
+        return;
+    }
+
+    m_inProgress = true;
+    UpdateStatus(str(S_TA_BUSY));
+    m_createBtn->SetLabel(str(S_CANCEL));
+    SetDefaultButton(nullptr);
+    EnableControls(false);
+
+    float grow = m_addView->Frame().Height() + K_MARGIN;
+    SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
+    ResizeBy(0, grow);
+    SetSizeLimits(std::max(3 * K_MARGIN + 2 * K_BUTTON_WIDTH + 16, Bounds().Width()), kSizeUnlimited,
+                  Bounds().Height(), Bounds().Height());
+    m_addingFileStr->SetText(str(S_TA_ADDING));
+    m_barberPole->SetValue(true, false);
+    m_addView->Show();
+
+    resume_thread(thread);
+}
+
+
+
+void AddOnWindow::CreateDone(const BMessage* message)
+{
+    m_inProgress = false;
+    m_barberPole->SetValue(false, false);
+    status_t result = message->GetInt32(kResult, BZR_ERROR);
+
+    // Cancelled: no half archive is left (an archive of that name was removed before creating)
+    if (m_cancel)
+    {
+        BEntry partial(ArchivePath().c_str());
+        if (partial.Exists())
+            (void)partial.Remove();
+    }
+
+    // NewGUI port: an error keeps the window open with the error in the status line (Haiku's
+    // version closed it whatever came of it)
+    if (result == BZR_DONE || m_cancel || m_quitNow)
+    {
+        (void)PostMessage(kQuitRequested);
+        return;
+    }
+
+    m_addView->Hide();
+    float shrink = m_addView->Frame().Height() + K_MARGIN;
+    SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
+    ResizeBy(0, -shrink);
+    SetSizeLimits(std::max(3 * K_MARGIN + 2 * K_BUTTON_WIDTH + 16, Bounds().Width()), kSizeUnlimited,
+                  Bounds().Height(), Bounds().Height());
+    m_createBtn->SetLabel(str(S_TA_CREATE));
+    m_createBtn->SetEnabled(true);
+    SetDefaultButton(m_createBtn);
+    EnableControls(true);
+    if (m_archiver && m_archiver->SupportsPassword() == false)
+        m_password->SetEnabled(false);
+    UpdateStatus(str(S_TA_ERROR));
+}
+
+
+
+int32 AddOnWindow::_creator(void* arg)
+{
+    // Thread that creates the archive and tells the window
+    std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
+    Archiver* ark = static_cast<Archiver*>(const_cast<void*>(msg->GetPointer(kArchiverField, NULL)));
+    volatile bool* cancel = static_cast<volatile bool*>(const_cast<void*>(msg->GetPointer(kCancelField, NULL)));
+    BMessenger window = msg->GetMessenger(kWindowField, BMessenger());
+    BPath archivePath(std::string(msg->GetString(kArchiveField, "")).c_str());
+    std::string launchDir(msg->GetString(kLaunchDir, ""));
+
+    BMessage newlyAddedPaths;
+    status_t result = ark->Create(&archivePath, launchDir.c_str(), msg.get(), &newlyAddedPaths, &window, cancel);
+
+    BMessage backMessage(M_CREATE_DONE);
+    (void)backMessage.AddInt32(kResult, result);
+    (void)window.SendMessage(backMessage);
+    return result;
 }
 
 
@@ -492,54 +597,62 @@ void AddOnWindow::EnableControls(bool enable)
 
 
 
-void AddOnWindow::CreateArchiveRepAndMenus()
+void AddOnWindow::CreateArchiverAndMenus()
 {
     if (m_readyMode == false)
         return;
 
     if (m_arkSettingsMenuField)
     {
-        m_backViewMain->RemoveChild(m_arkSettingsMenuField);
-        delete m_arkSettingsMenuField;
+        (void)m_backViewMain->RemoveChild(m_arkSettingsMenuField);
         m_arkSettingsMenuField = NULL;
     }
+    m_archiver.reset();
 
-    if (m_archive != NULL)
+    BMenuItem* marked = m_arkTypePopUp->FindMarked();
+    if (marked == NULL)
+        return;
+
+    status_t result;
+    m_archiver.reset(NewArchiver(marked->Label().c_str(), true, &result));
+    if (result != BZR_DONE)
     {
-        delete m_archive;
-        m_archive = NULL;
+        m_archiver.reset();
+        m_password->SetEnabled(false);
+        return;
     }
 
-    m_archive = new ArchiveRep();
-    status_t result = m_archive->InitArchiver(m_arkTypePopUp->FindMarked()->Label(), true);
-    if (result == BZR_DONE)
+    m_archiver->SetIconList(_glob_bitmap_pool->m_iconList);
+    m_archiver->SetSettingsDirectoryPath(SettingsDirectory());
+    if (m_archiver->NeedsTempDirectory())
     {
-        // **** Later move this to the place where all archivers are added to the m_arkType menu!!!!!!
-        if (m_archive->Ark()->SettingsMenu())
-        {
-            m_arkSettingsMenuField = new BMenuField(BRect(m_strWidthOfArkTypes,
-                                                    m_arkTypeField->Frame().top, m_backViewMain->Frame().right, 0),
-                                                    "AddOnWindow:ArkSettingsMenuField", str(S_TA_SETTINGS),
-                                                    m_archive->Ark()->SettingsMenu(), B_FOLLOW_LEFT,
-                                                    B_WILL_DRAW | B_NAVIGABLE);
-            m_backViewMain->AddChild(m_arkSettingsMenuField);
-            m_arkSettingsMenuField->ResizeToPreferred();
-            m_arkSettingsMenuField->SetDivider(m_backViewMain->StringWidth(m_arkSettingsMenuField->Label()) + 10);
-            SetTargetForMenuRecursive(m_archive->Ark()->SettingsMenu(), this);
-        }
-
-        if (m_archive && m_archive->Ark()->SupportsPassword() == true)
-            m_password->SetEnabled(true);
-        else
-        {
-            m_password->SetEnabled(false);
-            m_password->SetText(NULL);
-        }
+        if (m_tempDir == NULL)
+            m_tempDirPath = CreateTempDirectory(NULL, &m_tempDir, true);
+        m_archiver->SetTempDirectoryPath(m_tempDirPath.String());
     }
+    m_archiver->LoadSettingsMenu();
+
+    // The archiver's settings beside its type (NewGUI port: the field owns the menu, the archiver
+    // still reads it)
+    if (std::unique_ptr<BMenu> settingsMenu = m_archiver->ReleaseSettingsMenu())
+    {
+        gfx::Rect typeFrame = m_arkTypeField->Frame();
+        auto field = std::make_unique<BMenuField>(gfx::Rect{m_strWidthOfArkTypes, typeFrame.y0,
+                                                            m_backViewMain->Bounds().x1 - K_MARGIN, typeFrame.y0 + 1},
+                                                  "AddOnWindow:ArkSettingsMenuField", str(S_TA_SETTINGS),
+                                                  std::move(settingsMenu));
+        field->ResizeToPreferred();
+        field->SetDivider(m_backViewMain->StringWidth(str(S_TA_SETTINGS)) + 10);
+        m_arkSettingsMenuField = field.get();
+        m_backViewMain->AddChild(std::move(field));
+    }
+
+    if (m_archiver->SupportsPassword())
+        m_password->SetEnabled(true);
     else
     {
-        delete m_archive;
-        m_archive = NULL;
+        m_password->SetEnabled(false);
+        m_password->SetText("");
     }
 }
 
@@ -551,42 +664,33 @@ bool AddOnWindow::ReplaceExtensionWith(const char* newExt)
     BTextView* fileNameView = m_fileName->TextView();
     fileNameView->GetSelection(&start, &end);
 
-    BString existingName = m_fileName->Text();
-    const char* newExtStr = newExt;
+    std::string existingName(m_fileName->Text());
     bool replacedExt = false;
 
-    for (int32 i = 0; i < m_arkExtensions.CountItems(); i++)
+    // The longest extension the name ends with (".tar.gz" before ".gz")
+    const std::string* found = NULL;
+    for (const auto& type : m_arkTypes)
     {
-        int32 extLocation = existingName.FindLast((char*)m_arkExtensions.ItemAtFast(i));
-        if (extLocation >= 0L
-                // make sure it's exactly the same. otherwise extensions like tar get found before tar.xz
-                && (existingName.Length() - extLocation == strlen((char*)m_arkExtensions.ItemAtFast(i)))
-                && existingName != newExtStr)
+        const std::string& extension = type.second;
+        if (existingName.size() >= extension.size()
+            && existingName.compare(existingName.size() - extension.size(), extension.size(), extension) == 0
+            && (found == NULL || extension.size() > found->size()))
         {
-            BString newExtension = existingName;
-            newExtension.ReplaceLast((char*)m_arkExtensions.ItemAtFast(i), newExtStr);
-
-            // overcome a bug in BString in BeOS R5's (libbe.so), BONE/DANO fixes this bug
-#if !B_BEOS_VERSION_DANO
-            if (newExtension == (char*)m_arkExtensions.ItemAtFast(i))
-                newExtension = newExtStr;
-#endif
-
-            fileNameView->SetText(newExtension.String());
-            fileNameView->Select(start, end);
-            replacedExt = true;
-            break;
+            found = &extension;
         }
     }
 
-    if (replacedExt == false)
+    std::string newName = existingName;
+    if (found != NULL)
     {
-        BString buf = existingName;
-        buf << newExtStr;
-        fileNameView->SetText(buf.String());
-        fileNameView->Select(start, end);
+        newName.replace(newName.size() - found->size(), found->size(), newExt);
+        replacedExt = true;
     }
+    else
+        newName += newExt;
 
+    m_fileName->SetText(newName);
+    fileNameView->Select(start, end);
     return replacedExt;
 }
 
@@ -598,15 +702,14 @@ void AddOnWindow::UpdateStatus(const char* text)
         m_statusStr->SetHighColor(SC_OVERWRITE);
     else if (strcmp(text, str(S_TA_READY)) == 0)
         m_statusStr->SetHighColor(SC_READY);
-    else if (strcmp(text, str(S_TA_DIR_MISSING)) == 0)
+    else if (strcmp(text, str(S_TA_DIR_MISSING)) == 0 || strcmp(text, str(S_TA_ERROR)) == 0)
         m_statusStr->SetHighColor(SC_DIR_MISSING);
     else if (strcmp(text, str(S_TA_BUSY)) == 0)
         m_statusStr->SetHighColor(SC_BUSY);
     else
-        m_statusStr->SetHighColor(0, 0, 0, 255);
+        m_statusStr->SetHighColor(SC_NOT_READY);
 
     m_statusStr->SetText(text);
-    m_statusStr->ResizeToPreferred();
 }
 
 
@@ -619,89 +722,73 @@ void AddOnWindow::ValidateData()
     bool valid = true;
     if (m_readyMode == true)
     {
-        BEntry entry(m_fileName->Text(), false);
+        BEntry entry(ArchivePath().c_str(), false);
         if (entry.Exists() == true)
             UpdateStatus(str(S_TA_OVERWRITE));
         else
             UpdateStatus(str(S_TA_READY));
 
-        BString buf = m_fileName->Text();
-        int32 found = buf.FindLast('/');
-        buf.Remove(found, buf.Length() - found);
-
-        m_archiveDirPath = buf;
-        bool doubleSlash = false;
-        if (m_archiveDirPath[m_archiveDirPath.Length() - 1] == '/')    // error as it is like /boot//a.zip
-            doubleSlash = true;
+        // The folder of the archive must be there, given by a full path (NewGUI port: the root folder
+        // too, which Haiku's version took for a missing one)
+        const std::string name = ArchivePath();
+        std::filesystem::path archivePath(name);
+        m_archiveDirPath = archivePath.parent_path().c_str();
+        bool badName = archivePath.is_absolute() == false || archivePath.has_filename() == false
+                       || name.find("//") != std::string::npos;    // error as it is like /boot//a.zip
 
         BEntry dirEntry(m_archiveDirPath.String(), false);
-
-        if (dirEntry.Exists() == false || dirEntry.IsDirectory() == false || doubleSlash == true)
+        if (badName || dirEntry.Exists() == false || dirEntry.IsDirectory() == false)
         {
             UpdateStatus(str(S_TA_DIR_MISSING));
             valid = false;
         }
+
+        if (m_archiver == NULL)
+            valid = false;
     }
     else
     {
         valid = false;
-        UpdateStatus(str(S_TA_NOT_READY));
+        if (m_arkTypes.empty() == false)
+            UpdateStatus(str(S_TA_NOT_READY));
     }
 
-    if (m_readyMode && valid == true)
-        m_createBtn->SetEnabled(true);
-    else
-        m_createBtn->SetEnabled(false);
+    m_createBtn->SetEnabled(m_readyMode && valid);
 }
 
 
 
-void AddOnWindow::RefsReceived(BMessage* message)
+void AddOnWindow::SetPaths(const std::vector<std::string>& paths)
 {
     // It is now in ready mode
-    uint32 type;
-    int32 count;
-    entry_ref ref;
-
-    message->GetInfo("refs", &type, &count);
-    if (type != B_REF_TYPE)
-        return;
-
-    // Pull the first ref's directory from the list of refs
-    message->FindRef("refs", 0, &ref);
-    BEntry entry(&ref, false);
-    entry.GetParent(&entry);         // strange, but legal
-    BPath path;
-    entry.GetPath(&path);
-    m_archiveDirPath = path.Path();
-
-    // OKAY get name of ref and append extension to it
-    if (count == 1)
+    m_paths.clear();
+    for (const std::string& path : paths)
     {
-        if (message->FindRef("refs", &ref) == B_OK)
-        {
-            BEntry entry(&ref, false);         // No traversal link
-            BPath path;
-            entry.GetPath(&path);
-            m_fileName->SetText(path.Path());
-        }
+        std::error_code error;
+        std::filesystem::path absolute = std::filesystem::absolute(path, error);
+        std::string normal = (error ? std::filesystem::path(path) : absolute.lexically_normal()).string();
+        while (normal.size() > 1 && normal.back() == '/')
+            normal.pop_back();
+        m_paths.push_back(normal);
     }
-    else if (count > 1)
+    m_archiveDirPath = CommonFolder(m_paths).c_str();
+
+    // One file: its name with the extension; more: "Archive" in their folder
+    if (m_paths.size() == 1)
     {
-        // Get the first ref and pull the directory name from it
+        m_fileName->SetText(m_paths.front());
+    }
+    else
+    {
         BString buf = m_archiveDirPath;
-        buf << "/" << "Archive";
+        if (buf != "/")
+            buf << "/";
+        buf << "Archive";
         m_fileName->SetText(buf.String());
     }
 
     BMenuItem* marked = m_arkTypePopUp->FindMarked();
-    if (marked)
-        ReplaceExtensionWith((const char*)m_arkExtensions.ItemAt(m_arkTypePopUp->IndexOf(marked)));
-    else
-        ReplaceExtensionWith((const char*)m_arkExtensions.ItemAt(0L));
-
-    m_refsMessage = *message;
+    int32 index = marked ? m_arkTypePopUp->IndexOf(marked) : 0;
+    ReplaceExtensionWith(m_arkTypes[index].second.c_str());
     m_readyMode = true;
 }
-
-

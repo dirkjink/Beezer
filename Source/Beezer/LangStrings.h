@@ -520,6 +520,7 @@ enum LanguageStrings
     S_TA_SETTINGS,
     S_TA_PASSWORD,
     S_FORCE_ADDON_CLOSE_WARNING,
+    S_TA_ERROR,                                    // NewGUI port
 
     S_PREFS_INTERFACE_DEFAULTS,                      // 0.09 preference::interface!!
     S_PREFS_INTERFACE_TOOLBAR,

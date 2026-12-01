@@ -42,6 +42,7 @@
 #include <filesystem>
 
 #include "AboutWindow.h"
+#include "AddOnWindow.h"
 #include "AppConstants.h"
 #include "Archiver.h"
 #include "ArchiverMgr.h"
@@ -115,7 +116,7 @@ Beezer::~Beezer()
 
 void Beezer::ReadyToRun()
 {
-    if (m_nWindows == 0 && m_startupWnd.IsValid() == false)
+    if (m_nWindows == 0 && m_startupWnd.IsValid() == false && m_addOnWnd.IsValid() == false)
         ShowStartupWindow(true);
 }
 
@@ -189,6 +190,24 @@ void Beezer::MessageReceived(BMessage* message)
             }
             else
                 (void)m_splitWnd.SendMessage(M_SWITCH_WINDOW);
+            break;
+        }
+
+        case M_LAUNCH_TRACKER_ADDON:
+        {
+            // QuickCreate for the files in "paths" (Haiku's Tracker add-on sent their refs)
+            std::vector<std::string> paths;
+            for (int32 i = 0; auto value = message->FindString("paths", i); i++)
+                paths.emplace_back(*value);
+            ShowAddOnWindow(paths);
+            break;
+        }
+
+        case M_CLOSE_ADDON:
+        {
+            m_addOnWnd = BMessenger();
+            if (m_nWindows == 0 && m_startupWnd.IsValid() == false)
+                (void)PostMessage(kQuitRequested);
             break;
         }
 
@@ -284,7 +303,7 @@ void Beezer::MessageReceived(BMessage* message)
             break;
         }
 
-        case M_FILE_HELP: case M_PREFS_HELP:
+        case M_FILE_HELP: case M_PREFS_HELP: case M_ADDON_HELP:
         {
             BPath helpFilePath(m_docsPath.c_str(), "Index.html");
             BEntry helpFileEntry(helpFilePath.Path(), true);
@@ -316,14 +335,45 @@ void Beezer::RefsReceived(BMessage* message)
 
 void Beezer::ArgvReceived(std::span<const std::string> arguments)
 {
-    // The archives named on the command line (the first argument is the program)
-    for (size_t i = 1; i < arguments.size(); i++)
+    // "--create <files>": QuickCreate, an archive of the files (Haiku's Tracker add-on)
+    if (arguments.empty() == false && (arguments[0] == "--create" || arguments[0] == "-c"))
+    {
+        ShowAddOnWindow(std::vector<std::string>(arguments.begin() + 1, arguments.end()));
+        return;
+    }
+
+    // The archives named on the command line (NewGUI passes the arguments after the program's name)
+    for (size_t i = 0; i < arguments.size(); i++)
     {
         BEntry entry(arguments[i].c_str(), true);
         BPath path;
         if (entry.Exists() && entry.GetPath(&path) == B_OK)
             RegisterWindow(path.Path());
     }
+}
+
+
+
+void Beezer::ShowAddOnWindow(const std::vector<std::string>& paths)
+{
+    if (m_addOnWnd.IsValid())
+    {
+        (void)m_addOnWnd.SendMessage(M_SWITCH_WINDOW);
+        return;
+    }
+
+    // The files that are there (none: the window waits for files dropped on it)
+    std::vector<std::string> existing;
+    for (const std::string& path : paths)
+    {
+        if (BEntry(path.c_str(), false).Exists())
+            existing.push_back(path);
+    }
+
+    auto addOnWnd = std::make_unique<AddOnWindow>(existing);
+    addOnWnd->Show();
+    if (auto messenger = BLooper::Run(std::move(addOnWnd)))
+        m_addOnWnd = *messenger;
 }
 
 
