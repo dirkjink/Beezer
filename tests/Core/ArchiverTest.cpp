@@ -28,6 +28,7 @@
 #include <chrono>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -53,6 +54,9 @@ struct ArchiverCase {
 	const char*	extension;
 	bool		canTest;
 	bool		canDelete;
+	// how exactly the listing shows a date: lha shows the day only for files older than half a
+	// year (as ls does)
+	double		datePrecision = 60;
 };
 
 
@@ -120,6 +124,14 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
 protected:
 	void SetUp() override
 	{
+		// A time zone with daylight saving time, so that the dates in summer test the conversion
+		// of each program's listing (7-Zip 23 converts with today's offset), also where the tests
+		// run in UTC
+		if (const char* timeZone = getenv("TZ"))
+			fTimeZone = timeZone;
+		setenv("TZ", "Europe/Berlin", 1);
+		tzset();
+
 		fArchiver.reset(ArchiverForType(GetParam().type));
 		ASSERT_NE(fArchiver, nullptr);
 		if (fArchiver->InitCheck() == BZR_BINARY_MISSING)
@@ -149,9 +161,19 @@ protected:
 		fArchivePath = fTemp.Child(std::string("archive") + GetParam().extension);
 	}
 
-	// Creates the archive of the source directory's "a.txt" and "dir".
+	// Creates the archive of the source directory's "a.txt" and "dir". An archiver that cannot
+	// make archives (lha with lhasa) gets the ready-made one of tests/Core/data, with the same
+	// files and dates, and the test is skipped without one.
 	void Create(BMessenger* progress = nullptr)
 	{
+		if (fArchiver->CanCreateArchives() == false) {
+			const std::string ready = std::string(BEEZER_TEST_DATA_DIR) + "/archive" + GetParam().extension;
+			if (!BEntry(ready.c_str()).Exists())
+				GTEST_SKIP() << GetParam().type << " cannot make archives here";
+			std::ofstream(fArchivePath, std::ios::binary) << ReadFile(ready);
+			return;
+		}
+
 		BMessage files;
 		(void)files.AddString(kPath, "a.txt");
 		(void)files.AddString(kPath, "dir");
@@ -208,12 +230,22 @@ protected:
 		return files;
 	}
 
+	void TearDown() override
+	{
+		if (fTimeZone.has_value())
+			setenv("TZ", fTimeZone->c_str(), 1);
+		else
+			unsetenv("TZ");
+		tzset();
+	}
+
 	static ListEntry* HashEntryRow(HashEntry* entry);
 
 	TempDirectory fTemp;
 	std::unique_ptr<Archiver> fArchiver;
 	std::string fArchivePath;
 	time_t fDate = 0;
+	std::optional<std::string> fTimeZone;
 };
 
 
@@ -236,6 +268,8 @@ namespace {
 TEST_P(ArchiverTest, CreatesListsAndExtracts)
 {
 	Create();
+	if (IsSkipped())
+		return;
 
 	std::set<std::string> folders;
 	std::map<std::string, time_t> dates;
@@ -243,7 +277,7 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts)
 	EXPECT_EQ(folders, (std::set<std::string>{"dir", "dir/sub"}));
 	// the files' dates as the program lists them (to the minute at least)
 	for (const auto& [path, date] : dates)
-		EXPECT_NEAR((double)date, (double)fDate, 60) << path;
+		EXPECT_NEAR((double)date, (double)fDate, GetParam().datePrecision) << path;
 
 	ASSERT_EQ(create_directory(fTemp.Child("out").c_str(), 0755), B_OK);
 	entry_ref archiveRef, outRef;
@@ -262,6 +296,8 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting)
 	if (menu == nullptr)
 		GTEST_SKIP() << GetParam().type << " has no settings";
 	Create();
+	if (IsSkipped())
+		return;
 
 	// every item that is not in a radio menu turned the other way (Haiku's unzip had options
 	// Linux' has not)
@@ -290,6 +326,8 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting)
 
 TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress)
 {
+	if (fArchiver->CanCreateArchives() == false)
+		GTEST_SKIP() << GetParam().type << " cannot make archives here";
 	// more output than a pipe holds: the programs print a line per file
 	ASSERT_EQ(create_directory(fTemp.Child("many/files").c_str(), 0755), B_OK);
 	for (int i = 0; i < 1500; i++)
@@ -313,6 +351,8 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress)
 TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress)
 {
 	Create();
+	if (IsSkipped())
+		return;
 
 	auto texts = std::make_shared<std::vector<std::string>>();
 	BMessenger progress = *BLooper::Run(std::make_unique<ProgressLooper>(texts));
@@ -338,9 +378,11 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress)
 
 TEST_P(ArchiverTest, DeletesAndAdds)
 {
-	if (!GetParam().canDelete)
-		GTEST_SKIP() << GetParam().type << " cannot delete";
+	if (!GetParam().canDelete || fArchiver->CanDeleteFiles() == false || fArchiver->CanAddFiles() == false)
+		GTEST_SKIP() << GetParam().type << " cannot delete or add here";
 	Create();
+	if (IsSkipped())
+		return;
 
 	entry_ref archiveRef;
 	ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
@@ -366,6 +408,8 @@ TEST_P(ArchiverTest, DeletesAndAdds)
 TEST_P(ArchiverTest, Tests)
 {
 	Create();
+	if (IsSkipped())
+		return;
 	entry_ref archiveRef;
 	ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
 	ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
@@ -445,7 +489,7 @@ INSTANTIATE_TEST_SUITE_P(Archivers, ArchiverTest,
 		ArchiverCase{"bzip2", ".tar.bz2", true, true},
 		ArchiverCase{"xz", ".tar.xz", true, true},
 		ArchiverCase{"7zip", ".7z", true, true},
-		ArchiverCase{"lha", ".lzh", true, true}),
+		ArchiverCase{"lha", ".lzh", true, true, 24 * 60 * 60}),
 	[](const testing::TestParamInfo<ArchiverCase>& info) {
 		return std::string(info.param.type == std::string("7zip") ? "sevenzip" : info.param.type);
 	});
@@ -463,6 +507,9 @@ TEST(Archivers, KnowsTheirTypes)
 	}
 	EXPECT_TRUE(names.count("zip"));
 	EXPECT_TRUE(names.count("tar"));
+	EXPECT_FALSE(names.count("rar")) << "offered for creating, which unrar cannot";
+	std::unique_ptr<Archiver> lha(ArchiverForType("lha"));
+	EXPECT_EQ(names.count("lha") == 1, lha->CanCreateArchives()) << "lha only where it can make archives";
 
 	std::unique_ptr<Archiver> zip(ArchiverForMime("application/zip"));
 	ASSERT_NE(zip, nullptr);

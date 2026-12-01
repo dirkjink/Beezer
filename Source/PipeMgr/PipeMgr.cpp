@@ -37,6 +37,8 @@
 #include <stdio.h>
 #include <unistd.h>
 
+#include <vector>
+
 #include "PipeMgr.h"
 
 extern char** environ;
@@ -78,6 +80,15 @@ void PipeMgr::FlushArgs()
     m_workingDirectory = "";
     m_inputFile = "";
     m_outputFile = "";
+    m_environment = "";
+}
+
+
+
+void PipeMgr::SetEnvironment(const char* name, const char* value)
+{
+    m_environment = name;
+    m_environment << "=" << value;
 }
 
 
@@ -145,8 +156,23 @@ thread_id PipeMgr::Spawn(int* outdes, int* errdes) const
     if (m_workingDirectory.Length() > 0)
         posix_spawn_file_actions_addchdir_np(&actions, m_workingDirectory.String());
 
+    // The environment: Beezer's, with the variable of SetEnvironment() in place of its own
+    std::vector<char*> environment;
+    if (m_environment.Length() > 0)
+    {
+        size_t nameLength = m_environment.FindFirst('=') + 1;
+        for (char** variable = environ; *variable != NULL; variable++)
+        {
+            if (strncmp(*variable, m_environment.String(), nameLength) != 0)
+                environment.push_back(*variable);
+        }
+        environment.push_back(const_cast<char*>(m_environment.String()));
+        environment.push_back(NULL);
+    }
+
     pid_t pid = -1;
-    int result = posix_spawnp(&pid, argv[0], &actions, NULL, argv, environ);
+    int result = posix_spawnp(&pid, argv[0], &actions, NULL, argv,
+                              environment.empty() ? environ : environment.data());
     posix_spawn_file_actions_destroy(&actions);
     free(argv);
 

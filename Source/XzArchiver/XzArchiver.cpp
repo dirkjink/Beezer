@@ -78,7 +78,7 @@ XzArchiver::XzArchiver()
 
 status_t XzArchiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
+    const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
          sizeStr[15], methodStr[15], packedStr[15], ratioStr[10], dayStr[5],
          monthStr[5], hourStr[5], minuteStr[5], dateStr[80], crcStr[15],

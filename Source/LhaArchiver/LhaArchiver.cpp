@@ -33,6 +33,8 @@
 #include <Path.h>
 #include <string.h>
 #include <strings.h>
+#include <limits.h>
+#include <stdlib.h>
 #include <File.h>
 #include <NodeInfo.h>
 #include <ngui/Messenger.h>
@@ -69,19 +71,49 @@ LhaArchiver::LhaArchiver()
     SetArchiveExtension(".lzh");
 
     m_error = BZR_DONE;
+    m_extractOnly = false;
     // Detect lha binary
     if (IsBinaryFound(m_lhaPath, BZR_ARK) == false)
     {
         m_error = BZR_BINARY_MISSING;
         return;
     }
+
+    // NewGUI port: lhasa, whose lha (a link to lhasa) cannot make or change archives
+    char realPath[PATH_MAX];
+    if (realpath(m_lhaPath, realPath) != NULL)
+    {
+        const char* leaf = strrchr(realPath, '/');
+        m_extractOnly = strncmp(leaf != NULL ? leaf + 1 : realPath, "lhasa", 5) == 0;
+    }
+}
+
+
+
+bool LhaArchiver::CanCreateArchives() const
+{
+    return m_extractOnly == false;
+}
+
+
+
+bool LhaArchiver::CanAddFiles() const
+{
+    return m_extractOnly == false;
+}
+
+
+
+bool LhaArchiver::CanDeleteFiles() const
+{
+    return m_extractOnly == false;
 }
 
 
 
 status_t LhaArchiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
+    const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
          permStr[25], sizeStr[25], uidgidStr[20], methodStr[25], packedStr[25], ratioStr[15], dayStr[5],
          monthStr[5], yearStr[8], hourStr[5], minuteStr[5], secondStr[5], dateStr[90], crcStr[25],
@@ -435,6 +467,10 @@ bool LhaArchiver::CanPartiallyOpen() const
 status_t LhaArchiver::Add(bool /*createMode*/, const char* relativePath, BMessage* message, BMessage* addedPaths,
                           BMessenger* progress, volatile bool* cancel)
 {
+    // NewGUI port: lhasa cannot
+    if (m_extractOnly)
+        return BZR_NOT_SUPPORTED;
+
     // Don't EVER check if archive exist (FOR LHA ONLY) this is because when all files from an open lha ark are
     // deleted, (lha binary) deletes the archive itself
     m_pipeMgr.FlushArgs();
@@ -546,6 +582,10 @@ status_t LhaArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
 status_t LhaArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* progress,
                              volatile bool* cancel)
 {
+    // NewGUI port: lhasa cannot
+    if (m_extractOnly)
+        return BZR_NOT_SUPPORTED;
+
     // Setup deleting process
     BEntry archiveEntry(&m_archiveRef, true);
     if (archiveEntry.Exists() == false)
@@ -613,7 +653,7 @@ status_t LhaArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
 status_t LhaArchiver::ReadDelete(FILE* fp, char*& /*outputStr*/, BMessenger* progress,
                                  volatile bool* cancel)
 {
-    int32 len = B_PATH_NAME_LENGTH + strlen("Delete ") + 2;
+    const int32 len = B_PATH_NAME_LENGTH + sizeof("Delete ") - 1 + 2;
     char lineString[len];
 
 
@@ -637,6 +677,10 @@ status_t LhaArchiver::ReadDelete(FILE* fp, char*& /*outputStr*/, BMessenger* pro
 status_t LhaArchiver::Create(BPath* archivePath, const char* relPath, BMessage* fileList, BMessage* addedPaths,
                              BMessenger* progress, volatile bool* cancel)
 {
+    // NewGUI port: lhasa cannot
+    if (m_extractOnly)
+        return BZR_NOT_SUPPORTED;
+
     // true=>normalize path, which means everything otherthan the leaf must exist,
     // meaning we have everything ready and only need to create the leaf (by add)
     m_archivePath.SetTo(archivePath->Path(), NULL, true);

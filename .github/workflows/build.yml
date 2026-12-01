@@ -39,8 +39,10 @@ env:
   WINDOW_SYSTEM_HEADERS: libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
   # The archive programs Beezer calls; the tests of a format whose programs
   # are missing are skipped. zip, unzip, tar, gzip, bzip2 and xz are on the
-  # runner image already.
-  ARCHIVE_PROGRAMS: zip unzip p7zip-full lhasa
+  # runner image already; 7-Zip is 7-Zip 23 (p7zip is gone from Ubuntu), lha
+  # is lhasa, which only lists, tests and extracts (the lha tests read
+  # tests/Core/data/archive.lzh).
+  ARCHIVE_PROGRAMS: zip unzip 7zip lhasa
 
 jobs:
   linux:
