@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" color-interpolation="linearRGB">
+<title>Heartbeat</title>
+<path d="M10 18C8 20 8 24 8 24L8 40C8 40 8 44 10 46C12 48 16 48 16 48L48 48C48 48 52 48 54 46C56 44 56 40 56 40L56 24C56 24 56 20 54 18C52 16 48 16 48 16L16 16C16 16 12 16 10 18Z" fill="#000000"/>
+<path d="M10 32L14 32L16 25L20 43L23 32L28 32L31 21L37 44L40 32L44 32L47 26L50 32L54 32" stroke="#00ff00" fill="none" stroke-width="2"/>
+</svg>

@@ -29,8 +29,10 @@
 #ifndef _RULE_MGR_H
 #define _RULE_MGR_H
 
-class BList;
-class BString;
+#include <Directory.h>
+#include <List.h>
+#include <Path.h>
+#include <String.h>
 
 class MimeRule
 {
@@ -41,6 +43,7 @@ class MimeRule
         BString            m_mime,
                            m_extension;
 };
+
 
 class RuleMgr
 {
@@ -57,7 +60,6 @@ class RuleMgr
 
         // Private members
         BList*             m_ruleList;
-
         static int32        m_runCount;
 };
 

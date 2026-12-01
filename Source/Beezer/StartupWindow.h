@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,40 +30,64 @@
 #ifndef _STARTUP_WINDOW_H
 #define _STARTUP_WINDOW_H
 
-#include <Window.h>
+#include <ngui/Window.h>
 
-class BBitmap;
-class BPopUpMenu;
+#include <string>
 
-class BeezerStringView;
-class BevelView;
+#include "NewGUI.h"
+
 class ImageButton;
 class RecentMgr;
 
-
 #define M_CLOSE_STARTUP 'stcl'
+
+// A label in a color of its own (Haiku's version set the high color of a BStringView, which
+// NewGUI's has not)
+class HeadingView : public BView
+{
+    public:
+        HeadingView(const char* name, const char* text, const gfx::Color& color);
+
+        void                Draw(DrawContext& context) override;
+        void                GetPreferredSize(float* width, float* height) override;
+        const std::string&  Text() const;
+
+    private:
+        std::string         m_text;
+        gfx::Color          m_color;
+};
+
 
 class StartupWindow : public BWindow
 {
     public:
+        // NewGUI port: the window shows itself only when Show() is called (after BLooper::Run());
+        // Haiku's showed itself in the constructor. WantsToShow() says whether the preferences
+        // want it shown (startup action 0), else the constructor asked the application for a new
+        // or opened archive instead.
         StartupWindow(RecentMgr* recentMgr, bool startup);
+        // Tells the application it is gone (Haiku's version did in Quit(), which NewGUI's
+        // windows do not let override)
+        ~StartupWindow() override;
 
         // Inherited hooks
-        virtual void        MessageReceived(BMessage* message);
-        virtual void        Quit();
-        virtual bool        QuitRequested();
+        void                MessageReceived(BMessage* message) override;
+        bool                QuitRequested() override;
+
+        bool                WantsToShow() const;
 
     protected:
+        void                ShowMenuBelow(std::unique_ptr<BPopUpMenu> menu, ImageButton* button);
+
         // Protected members
-        BStringView*    m_headingView;
+        HeadingView*    m_headingView;
         ImageButton*    m_createBtn,
                         *m_openBtn,
                         *m_openRecentBtn,
                         *m_toolsBtn,
                         *m_prefsBtn;
         RecentMgr*      m_recentMgr;
-        BPopUpMenu*     m_recentMenu,
-                        *m_toolsMenu;
+        bool            m_wantsToShow;
 };
 
 #endif /* _STARTUP_WINDOW_H */

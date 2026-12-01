@@ -27,6 +27,8 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <OS.h>
+
 #include "AppConstants.h"
 #include "LangStrings.h"
 

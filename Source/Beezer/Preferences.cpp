@@ -27,17 +27,17 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Debug.h>
 #include <Directory.h>
 #include <Entry.h>
 #include <File.h>
 #include <Path.h>
 #include <String.h>
 
-#include <malloc.h>
-#include <string.h>
+#include <cmath>
+#include <vector>
 
 #include "Preferences.h"
+
 
 Preferences _prefs_colors,
             _prefs_paths,
@@ -64,7 +64,6 @@ Preferences::Preferences(const char* dir, const char* file)
 
 
 Preferences::Preferences()
-    : m_prefsPathStr(NULL)
 {
 }
 
@@ -74,17 +73,6 @@ Preferences::~Preferences()
 {
     // Write settings to the file before dying
     WritePrefs();
-    FreePathString();
-}
-
-
-
-void Preferences::FreePathString()
-{
-    if (m_prefsPathStr)
-        free((char*)m_prefsPathStr);
-
-    m_prefsPathStr = NULL;
 }
 
 
@@ -102,15 +90,14 @@ void Preferences::Init(const char* dir, const char* file)
 
 void Preferences::SetLocation(const char* path)
 {
-    FreePathString();
-    m_prefsPathStr = strdup(path);
+    m_prefsPathStr = path;
 }
 
 
 
 const char* Preferences::Location() const
 {
-    return m_prefsPathStr;
+    return m_prefsPathStr.Length() > 0 ? m_prefsPathStr.String() : NULL;
 }
 
 
@@ -118,20 +105,23 @@ const char* Preferences::Location() const
 void Preferences::WritePrefs()
 {
     // Serialize contents of "prefs" to a file on disk
-    if (m_prefsPathStr && IsEmpty() == false)
+    if (m_prefsPathStr.Length() > 0 && IsEmpty() == false)
     {
         // Create settings directory if need be
-        BPath filePath(m_prefsPathStr);
+        BPath filePath(m_prefsPathStr.String());
         BPath settingsDirPath;
         filePath.GetParent(&settingsDirPath);
-
         BEntry settingsDirEntry(settingsDirPath.Path(), true);
         if (settingsDirEntry.Exists() == false)
             create_directory(settingsDirPath.Path(), 0777);
 
-        BFile file(m_prefsPathStr, B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
+        // NewGUI port: NewGUI's BMessage flattens into bytes (its own format, not Haiku's)
+        auto flattened = Flatten();
+        if (!flattened)
+            return;
+        BFile file(m_prefsPathStr.String(), B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
         if (file.InitCheck() == B_OK)
-            Flatten(&file);
+            file.Write(flattened->data(), flattened->size());
     }
 }
 
@@ -140,196 +130,61 @@ void Preferences::WritePrefs()
 void Preferences::ReadPrefs()
 {
     // Load "prefs" from the preferences file
-    if (m_prefsPathStr)
+    if (m_prefsPathStr.Length() == 0)
+        return;
+
+    BFile file(m_prefsPathStr.String(), B_READ_ONLY);
+    off_t size = 0;
+    if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size <= 0 || size > 16 * 1024 * 1024)
+        return;
+
+    std::vector<std::byte> data((size_t)size);
+    if (file.Read(data.data(), data.size()) == (ssize_t)data.size())
+        (void)Unflatten(data);
+}
+
+
+
+void Preferences::SetColor(const char* name, const gfx::Color& color)
+{
+    auto component = [](float value) -> uint32
     {
-        BFile file(m_prefsPathStr, B_READ_ONLY);
-        Unflatten(&file);
-    }
+        return (uint32)std::lround(std::fmin(std::fmax(value, 0.0f), 1.0f) * 255.0f);
+    };
+    (void)SetInt32(name, (int32)((component(color.r) << 24) | (component(color.g) << 16)
+                                 | (component(color.b) << 8) | component(color.a)));
 }
 
 
 
-status_t Preferences::SetBool(const char* name, bool b)
+bool Preferences::FindBoolDef(const char* name, bool defaultValue) const
 {
-    if (HasBool(name) == true)
-        return ReplaceBool(name, 0, b);
-
-    return AddBool(name, b);
+    return GetBool(name, defaultValue);
 }
 
 
 
-status_t Preferences::SetInt8(const char* name, int8 i)
+int8 Preferences::FindInt8Def(const char* name, int8 defaultValue) const
 {
-    if (HasInt8(name) == true)
-        return ReplaceInt8(name, 0, i);
-
-    return AddInt8(name, i);
+    return GetInt8(name, defaultValue);
 }
 
 
 
-status_t Preferences::SetInt16(const char* name, int16 i)
+int16 Preferences::FindInt16Def(const char* name, int16 defaultValue) const
 {
-    if (HasInt16(name) == true)
-        return ReplaceInt16(name, 0, i);
-
-    return AddInt16(name, i);
+    return GetInt16(name, defaultValue);
 }
 
 
 
-status_t Preferences::SetInt32(const char* name, int32 i)
+gfx::Color Preferences::FindColorDef(const char* name, const gfx::Color& defaultValue) const
 {
-    if (HasInt32(name) == true)
-        return ReplaceInt32(name, 0, i);
-
-    return AddInt32(name, i);
-}
-
-
-
-status_t Preferences::SetInt64(const char* name, int64 i)
-{
-    if (HasInt64(name) == true)
-        return ReplaceInt64(name, 0, i);
-
-    return AddInt64(name, i);
-}
-
-
-
-status_t Preferences::SetFloat(const char* name, float f)
-{
-    if (HasFloat(name) == true)
-        return ReplaceFloat(name, 0, f);
-
-    return AddFloat(name, f);
-}
-
-
-
-status_t Preferences::SetDouble(const char* name, double f)
-{
-    if (HasDouble(name) == true)
-        return ReplaceDouble(name, 0, f);
-
-    return AddDouble(name, f);
-}
-
-
-
-status_t Preferences::SetString(const char* name, const char* s)
-{
-    if (HasString(name) == true)
-        return ReplaceString(name, 0, s);
-
-    return AddString(name, s);
-}
-
-
-
-status_t Preferences::SetPoint(const char* name, BPoint p)
-{
-    if (HasPoint(name) == true)
-        return ReplacePoint(name, 0, p);
-
-    return AddPoint(name, p);
-}
-
-
-
-status_t Preferences::SetRect(const char* name, BRect r)
-{
-    if (HasRect(name) == true)
-        return ReplaceRect(name, 0, r);
-
-    return AddRect(name, r);
-}
-
-
-
-status_t Preferences::SetMessage(const char* name, const BMessage* message)
-{
-    if (HasMessage(name) == true)
-        return ReplaceMessage(name, 0, message);
-
-    return AddMessage(name, message);
-}
-
-
-
-status_t Preferences::SetColor(const char* name, rgb_color& col)
-{
-    RemoveName(name);
-    return AddInt32(name, (((uint32)col.red) << 24) | (((uint32)col.green) << 16)
-                    | (((uint32)col.blue) << 8)    | (((uint32)col.alpha) << 0));
-}
-
-
-
-status_t Preferences::SetFlat(const char* name, const BFlattenable* obj)
-{
-    if (HasFlat(name, obj) == true)
-        return ReplaceFlat(name, 0, (BFlattenable*)obj);
-
-    return AddFlat(name, (BFlattenable*) obj);
-}
-
-
-
-bool Preferences::FindBoolDef(const char* name, bool defaultValue)
-{
-    bool v;
-    status_t result = FindBool(name, &v);
-    if (result == B_OK)
-        return v;
-    else
+    auto value = FindInt32(name);
+    if (!value)
         return defaultValue;
+
+    const uint32 val = (uint32)*value;
+    return gfx::Color::FromRgba8((uint8)(val >> 24), (uint8)(val >> 16), (uint8)(val >> 8),
+                                 (uint8)val);
 }
-
-
-
-int8 Preferences::FindInt8Def(const char* name, int8 defaultValue)
-{
-    int8 v;
-    status_t result = FindInt8(name, &v);
-    if (result == B_OK)
-        return v;
-    else
-        return defaultValue;
-}
-
-
-
-int16 Preferences::FindInt16Def(const char* name, int16 defaultValue)
-{
-    int16 v;
-    status_t result = FindInt16(name, &v);
-    if (result == B_OK)
-        return v;
-    else
-        return defaultValue;
-}
-
-
-
-rgb_color Preferences::FindColorDef(const char* name, rgb_color defaultValue)
-{
-    uint32 val;
-    rgb_color retCol;
-
-    if (FindInt32(name, (int32*)&val) == B_NO_ERROR)
-    {
-        retCol.red   = (val >> 24);
-        retCol.green = (val >> 16);
-        retCol.blue  = (val >> 8);
-        retCol.alpha = (val >> 0);
-    }
-    else
-        retCol = defaultValue;
-
-    return retCol;
-}
-
-

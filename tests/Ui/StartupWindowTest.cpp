@@ -1,0 +1,131 @@
+/*
+ * Copyright 2026, Beezer contributors.
+ * Distributed under the terms of the MIT License.
+ */
+
+// The window Beezer greets with when it starts without an archive: a heading, a line and five
+// buttons with Beezer's icons (new, open, open recent, tools, preferences) that ask the
+// application.
+
+#include <ngui/Window.h>
+#include <ngui/platform/HeadlessPlatform.h>
+#include <ngui/test/Driver.h>
+#include <ngui/test/GTest.h>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <memory>
+
+#include "MsgConstants.h"
+#include "Preferences.h"
+#include "PrefsFields.h"
+#include "RecentMgr.h"
+#include "StartupWindow.h"
+#include "UiTest.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+using beezer_test::RecordingApp;
+using beezer_test::UiEnvironment;
+
+
+bool
+Contains(const std::vector<uint32>& commands, uint32 command)
+{
+	return std::find(commands.begin(), commands.end(), command) != commands.end();
+}
+
+
+class StartupWindowTest : public testing::Test {
+protected:
+	void SetUp() override
+	{
+		_prefs_windows.MakeEmpty();
+		_prefs_misc.MakeEmpty();
+	}
+
+	// Opens the startup window as Beezer does when it starts.
+	void Open()
+	{
+		auto window = std::make_unique<StartupWindow>(&fRecent, true);
+		ASSERT_TRUE(window->WantsToShow());
+		window->Show();
+		fWindow = *BLooper::Run(std::move(window));
+		ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+	}
+
+	UiEnvironment fEnvironment;
+	RecordingApp fApp;
+	Driver fDriver{fApp};
+	RecentMgr fRecent{10, nullptr, ritFile, false};
+	BMessenger fWindow;
+};
+
+
+TEST_F(StartupWindowTest, ShowsHeadingAndButtons)
+{
+	Open();
+	WindowRef window = fDriver.Window("Beezer");
+	ASSERT_TRUE(window.IsValid());
+	for (const char* name : {"StartupWindow:HeadingView", "StartupWindow:New", "StartupWindow:Open",
+			"StartupWindow:OpenRecent", "StartupWindow:Tools", "StartupWindow:Prefs"}) {
+		ViewRef view = window.Find(name);
+		ASSERT_TRUE(view.IsValid()) << name;
+		EXPECT_TRUE(view.IsVisible()) << name;
+		EXPECT_GT(view.Frame()->Width(), 20) << name;
+	}
+
+	EXPECT_IMAGE_SNAPSHOT(window, "StartupWindow", beezer_test::WindowSnapshot());
+}
+
+
+TEST_F(StartupWindowTest, ButtonsAskTheApplication)
+{
+	Open();
+	WindowRef window = fDriver.Window("Beezer");
+	ASSERT_TRUE(fDriver.Click(window.Find("StartupWindow:New")).has_value());
+	ASSERT_TRUE(fDriver.Click(window.Find("StartupWindow:Open")).has_value());
+	ASSERT_TRUE(fDriver.Click(window.Find("StartupWindow:Prefs")).has_value());
+	ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+
+	const std::vector<uint32> commands = fApp.Commands();
+	EXPECT_TRUE(Contains(commands, M_FILE_NEW));
+	EXPECT_TRUE(Contains(commands, M_FILE_OPEN));
+	EXPECT_TRUE(Contains(commands, M_EDIT_PREFERENCES));
+}
+
+
+TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame)
+{
+	Open();
+	WindowRef window = fDriver.Window("Beezer");
+	const gfx::Rect frame = window.Frame();
+	ASSERT_TRUE(window.PlatformWindow()->RequestClose().has_value());
+	ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+
+	EXPECT_TRUE(beezer_test::WaitUntilClosed(window));
+	EXPECT_TRUE(Contains(fApp.Commands(), M_CLOSE_STARTUP));
+	auto saved = _prefs_windows.FindRect(kPfWelcomeWndFrame);
+	ASSERT_TRUE(saved.has_value());
+	EXPECT_EQ(saved->Width(), frame.Width());
+}
+
+
+TEST_F(StartupWindowTest, StartupActionOpensInstead)
+{
+	// "Open an archive" as what Beezer does when it starts
+	(void)_prefs_misc.SetInt8(kPfStartup, 2);
+	auto window = std::make_unique<StartupWindow>(&fRecent, true);
+	EXPECT_FALSE(window->WantsToShow());
+	const BMessenger hidden = *BLooper::Run(std::move(window));
+	ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+	EXPECT_TRUE(Contains(fApp.Commands(), M_FILE_OPEN));
+}
+
+
+} // namespace

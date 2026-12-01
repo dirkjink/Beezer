@@ -1,0 +1,64 @@
+/*
+ * Copyright 2026, Beezer contributors.
+ * Distributed under the terms of the MIT License.
+ */
+#pragma once
+
+// What the tests of Beezer's windows share: NewGUI set up as Beezer's main() sets it up (Skia,
+// the bundled fonts so that text measures the same everywhere, lunasvg for the icons, Haiku's
+// icons and Beezer's own from the source tree), and an application that records the messages
+// it gets.
+
+#include <ngui/Application.h>
+#include <ngui/Message.h>
+#include <ngui/test/Driver.h>
+#include <ngui/test/GTest.h>
+
+#include <cstdint>
+#include <mutex>
+#include <vector>
+
+
+namespace beezer_test {
+
+
+// The snapshot options of Beezer's windows: Be's look, drawn by Skia, with the tolerance for text
+ngui::test::SnapshotOptions WindowSnapshot();
+
+
+// Waits until \a window has closed: the driver's WaitForIdle() returns once the window's loop has
+// ended, while its platform window closes at the end of BWindow's destructor.
+bool WaitUntilClosed(const ngui::test::WindowRef& window);
+
+
+// Sets NewGUI up once per process and makes the global bitmap pool for the test.
+class UiEnvironment {
+public:
+	UiEnvironment();
+	~UiEnvironment();
+
+	UiEnvironment(const UiEnvironment&) = delete;
+	UiEnvironment& operator=(const UiEnvironment&) = delete;
+
+private:
+	ngui::test::TestEnvironment fEnvironment;
+};
+
+
+// An application that keeps the commands of the messages sent to it.
+class RecordingApp : public ngui::BApplication {
+public:
+	RecordingApp();
+
+	void MessageReceived(ngui::BMessage* message) override;
+
+	std::vector<std::uint32_t> Commands() const;
+	std::vector<ngui::BMessage> Messages() const;
+
+private:
+	mutable std::mutex fLock;
+	std::vector<ngui::BMessage> fMessages;
+};
+
+
+} // namespace beezer_test

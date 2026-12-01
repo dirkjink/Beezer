@@ -2,16 +2,64 @@
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "beezer",
   "version-semver": "0.9.9",
-  "description": "Archive manager, ported from Haiku to NewGUI",
+  "description": "Archive manager, ported from Haiku to NewGUI. The dependencies are NewGUI's for the features skia, text, svg, sdl3 and accessibility (its vcpkg.json says why each is configured as it is).",
   "homepage": "https://github.com/dirkjink/Beezer",
   "license": "BSD-3-Clause",
   "builtin-baseline": "277978ad2eddc3b05ecf288dcd33071968cd2f79",
-  "dependencies": [],
+  "dependencies": [
+    {
+      "name": "skia",
+      "default-features": false,
+      "features": [
+        "png",
+        "freetype",
+        "gl",
+        "pdf"
+      ]
+    },
+    {
+      "name": "freetype",
+      "default-features": false
+    },
+    {
+      "name": "harfbuzz",
+      "default-features": false
+    },
+    "libunibreak",
+    "sheenbidi",
+    "lunasvg",
+    {
+      "name": "sdl3",
+      "default-features": false,
+      "features": [
+        {
+          "name": "x11",
+          "platform": "linux"
+        },
+        {
+          "name": "wayland",
+          "platform": "linux"
+        },
+        {
+          "name": "dbus",
+          "platform": "linux"
+        }
+      ]
+    },
+    {
+      "name": "dbus",
+      "default-features": false,
+      "platform": "linux"
+    },
+    "accesskit-c",
+    "libpng"
+  ],
   "features": {
     "tests": {
-      "description": "Unit tests: GoogleTest",
+      "description": "Unit tests: GoogleTest, and libpng for NewGUI's test kit (image snapshots)",
       "dependencies": [
-        "gtest"
+        "gtest",
+        "libpng"
       ]
     }
   }

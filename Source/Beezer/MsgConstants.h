@@ -29,6 +29,8 @@
 #ifndef _MSG_CONSTANTS_H
 #define _MSG_CONSTANTS_H
 
+#include <SupportDefs.h>
+
 // Do NOT put constants that need to be used in Archiver here,
 // Put only Beezer specific constants, for common ones that are used
 // both by Beezer & Archiver (add-ons) use Shared.h
