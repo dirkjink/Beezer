@@ -260,8 +260,6 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
     UpdateValidArchiveNeeders(false);
     UpdateListItemNeeders(false);
 
-    for (int32 i = 0; i < m_mainMenu->m_toolsMenu->CountItems(); i++)
-        m_mainMenu->m_toolsMenu->ItemAt(i)->SetEnabled(false);
 
     // Center window on-screen if its the first window
     if (m_windowMgr->CountWindows() == 0)

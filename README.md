@@ -35,7 +35,9 @@ Spalte aus (mit `RegExString` aus OpenTracker, wie Haikus Fassung).
 Neue Ordner im Archiv legt Beezer im ausgewählten Ordner an.
 Die Einstellungen haben ihre acht Seiten wie in Haikus Fassung, ohne das Registrieren der
 Dateitypen (Haikus MIME-Datenbank gibt es unter Linux nicht).
-Noch nicht portiert (die Befehle sind ausgegraut): Datei teilen und zusammenfügen.
+Dateien teilen und zusammenfügen geht wie bei Haiku; das „selbst zusammenfügende Programm“ neben
+den Teilen ist unter Linux ein Shell-Skript (`_Create_<Name>`), das sie mit `cat` zusammenfügt
+(Haikus `JoinerStub` war ein Haiku-Programm mit Ressourcen).
 
 Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;
 es öffnet die Archive, die ihm auf der Kommandozeile genannt werden.
