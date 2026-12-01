@@ -2,3 +2,5 @@
 *.h linguist-language=C++
 # Beezer's manual from Haiku's version (HTML) is documentation, not code.
 Source/Beezer/docs/** linguist-documentation
+# Archives the tests read, byte for byte.
+tests/Core/data/*.lzh binary

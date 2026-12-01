@@ -57,7 +57,11 @@ Handbuch (`docs`, das „Hilfe“ öffnet); es öffnet die Archive, die ihm auf 
 werden.
 Die Archivierer rufen die Programme des Systems auf (`zip`/`unzip`/`zipnote`, `tar`, `gzip`,
 `bzip2`, `xz`, `7za`, `lha`, `unrar`); ihre Tests überspringen ein Format, dessen Programme
-fehlen.
+fehlen. 7-Zip ist auf heutigen Distributionen 7-Zip 23 (statt p7zip), das seine Dateien nur mit
+`-bb1` nennt und Zeiten mit dem heutigen Versatz zur UTC umrechnet; Beezer listet deshalb in UTC.
+Das `lha` der Distributionen ist lhasa, das nur auflistet, testet und entpackt: Mit ihm bietet
+Beezer lha nicht zum Anlegen an und kann nichts hinzufügen oder löschen. rar-Archive legt Beezer
+nicht an (`unrar` entpackt nur); Haikus Fassung bot rar trotzdem an.
 
 **Bauen** (CMake 3.27+, Ninja, GCC 13+ oder Clang 19+, [vcpkg](https://github.com/microsoft/vcpkg) mit `VCPKG_ROOT`):
 
