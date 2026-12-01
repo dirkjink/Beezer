@@ -57,7 +57,7 @@ und, wenn es entschieden ist, als PR nach NewGUI.
 | Keine Bilddateien laden (Haikus `BTranslationUtils::GetBitmap()`) | offen; Beezer liest PNGs vorerst selbst mit libpng (`ImageLoader`) |
 | `BStringView` ohne eigene Textfarbe (Haikus `SetHighColor()`) | offen; Beezer hat eine eigene Überschrift-View |
 | Kein `B_NOT_MINIMIZABLE` | offen; Beezers About-Fenster ist modal und braucht es nicht |
-| Kinder, die eine View in `AttachedToWindow()` anlegt, wurden doppelt eingehängt (Assertion) | behoben, [NewGUI#244](https://github.com/dirkjink/NewGUI/pull/244) |
+| Kinder, die eine View in `AttachedToWindow()` anlegt, wurden doppelt eingehängt (Assertion) | behoben in NewGUI ([NewGUI#235](https://github.com/dirkjink/NewGUI/pull/235)) |
 | `BColumnListView` ohne `InitiateDrag()`/`MessageDropped()` (Haikus `BColumnListView` hat beides nicht, Beezers alte Liste schon) | offen; Ziehen aus der Liste und Ablegen auf ihr fehlen vorerst |
 | Kein `B_NOT_V_RESIZABLE` | offen; Beezers Fortschrittsfenster lässt sich in der Höhe ändern |
 | Kein `BScreen` | offen; neue Fenster nehmen Haikus Größe für große Bildschirme, `MoveOnScreen()` hält sie auf kleinen |
