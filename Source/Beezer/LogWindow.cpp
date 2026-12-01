@@ -27,58 +27,61 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <ngui/AppDefs.h>
+#include <ngui/GroupLayout.h>
+#include <ngui/LayoutBuilder.h>
+#include <ngui/Message.h>
+#include <ngui/ScrollView.h>
+#include <ngui/TextView.h>
+
 #include "LogWindow.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
 
-#include <GroupLayoutBuilder.h>
-#include <ScrollView.h>
-#include <TextView.h>
 
 
-LogWindow::LogWindow(BWindow* callerWindow, const char* title, const char* logText, BFont* displayFont)
-    : BWindow(BRect(80, 140, 605, 355), title, B_FLOATING_WINDOW_LOOK, B_MODAL_APP_WINDOW_FEEL, B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS)
+LogWindow::LogWindow(const BMessenger& callerWindow, const char* title, const char* logText,
+                     const BFont* displayFont)
+    : BWindow(gfx::Rect{80, 140, 606, 356}, title, BWindowLook::Floating,
+              callerWindow.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::ModalApp,
+              BWindowFlag::AutoUpdateSizeLimits)
 {
-    if (callerWindow)
-    {
-        SetFeel(B_MODAL_SUBSET_WINDOW_FEEL);
-        AddToSubset(callerWindow);
-    }
+    if (callerWindow.IsValid())
+        (void)AddToSubset(callerWindow);
 
-    SetLayout(new BGroupLayout(B_VERTICAL));
+    auto textView = std::make_unique<BTextView>("LogWindow:TextView", displayFont, nullptr,
+                                                BViewFlag::WillDraw | BViewFlag::FrameEvents);
+    BTextView* text = textView.get();
+    text->SetText(logText != NULL ? logText : "");
+    text->SetWordWrap(false);
+    text->MakeEditable(false);
+    auto scrollView = std::make_unique<BScrollView>("LogWindow:ScrollView", std::move(textView),
+                                                    BViewFlag::WillDraw, true, true, BBorderStyle::Plain);
+    BLayoutBuilder::Group<>(this, BOrientation::Vertical)
+        .Add(std::move(scrollView));
 
-    BTextView* textView = new BTextView("LogWindow:TextView", displayFont, NULL, B_WILL_DRAW | B_FRAME_EVENTS);
-
-    BScrollView* scrollView = new BScrollView("LogWindow:ScrollView", textView, B_WILL_DRAW, true, true, B_PLAIN_BORDER);
-
-    textView->SetText(logText);
-    textView->SetWordWrap(false);
-    textView->MakeEditable(false);
-
-    AddChild(scrollView);
-
-    AddShortcut('w', B_COMMAND_KEY, new BMessage(B_QUIT_REQUESTED));
+    AddShortcut('w', BModifier::Command, std::make_unique<BMessage>(kQuitRequested));
 
     // Center window on-screen
     CenterOnScreen();
 
     // Load from prefs if it allows
-    BRect frame;
     if (_prefs_windows.FindBoolDef(kPfLogWnd, true))
-        if (_prefs_windows.FindRect(kPfLogWndFrame, &frame) == B_OK)
+    {
+        if (auto frame = _prefs_windows.FindRect(kPfLogWndFrame))
         {
-            MoveTo(frame.LeftTop());
-            ResizeTo(frame.Width(), frame.Height());
+            MoveTo({frame->x0, frame->y0});
+            ResizeTo(frame->Width(), frame->Height());
         }
-
-    Show();
+    }
 }
+
 
 
 bool LogWindow::QuitRequested()
 {
     if (_prefs_windows.FindBoolDef(kPfLogWnd, true))
-        _prefs_windows.SetRect(kPfLogWndFrame, Frame());
+        (void)_prefs_windows.SetRect(kPfLogWndFrame, Frame());
 
     return BWindow::QuitRequested();
 }

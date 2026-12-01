@@ -34,10 +34,18 @@
 
 
 
-ListEntryNameField::ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon)
+ListEntryNameField::ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon, bool folder)
     : BStringField(name != NULL ? name : ""),
-    m_icon(std::move(icon))
+    m_icon(std::move(icon)),
+    m_folder(folder)
 {
+}
+
+
+
+bool ListEntryNameField::IsFolder() const
+{
+    return m_folder;
 }
 
 
@@ -57,7 +65,7 @@ ListEntry::ListEntry(uint32 level, bool superitem, bool expanded, std::shared_pt
     m_superItem(superitem),
     m_expanded(expanded)
 {
-    SetField(std::make_unique<ListEntryNameField>(name, std::move(icon)), kNameField);
+    SetField(std::make_unique<ListEntryNameField>(name, std::move(icon), superitem), kNameField);
 
     m_length = length;
     m_packed = packed;

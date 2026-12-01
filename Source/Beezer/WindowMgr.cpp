@@ -27,26 +27,26 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Application.h>
-#include <Autolock.h>
-#include <List.h>
-#include <Message.h>
-#include <Window.h>
+#include <OS.h>
+
+#include <ngui/Application.h>
+#include <ngui/Message.h>
+
+#include <algorithm>
 
 #include "MsgConstants.h"
 #include "WindowMgr.h"
 
+
+
 int32 WindowMgr::m_runCount = 0;
-BLocker _wnd_locker("_window_mgr_lock", true);
 
 
 
 WindowMgr::WindowMgr()
 {
     // You only need one instance per application - critical for proper window management
-    if (atomic_add(&m_runCount, 1) == 0)
-        m_windowList = new BList(5L);
-    else
+    if (atomic_add(&m_runCount, 1) != 0)
         debugger("only one WindowMgr instance allowed/necessary");
 }
 
@@ -54,86 +54,89 @@ WindowMgr::WindowMgr()
 
 WindowMgr::~WindowMgr()
 {
-    delete m_windowList;
+    atomic_add(&m_runCount, -1);
 }
 
 
 
-bool WindowMgr::AddWindow(BWindow* wnd)
+bool WindowMgr::AddWindow(const BMessenger& window, const std::string& title)
 {
-    BAutolock autolocker(_wnd_locker);
-
-    if (autolocker.IsLocked())
-        if (m_windowList->HasItem(reinterpret_cast<void*>(wnd)) == false)
-            return m_windowList->AddItem(reinterpret_cast<void*>(wnd));
-
-    return false;
-}
-
-
-
-bool WindowMgr::RemoveWindow(BWindow* wnd)
-{
-    BAutolock autolocker(_wnd_locker);
-    bool result = false;
-
-    if (autolocker.IsLocked())
+    std::lock_guard<std::mutex> locker(m_lock);
+    for (const Window& known : m_windows)
     {
-        result = m_windowList->RemoveItem(reinterpret_cast<void*>(wnd));
-        UpdateFrom(wnd, false);
+        if (known.messenger == window)
+            return false;
     }
 
+    m_windows.push_back({window, title});
+    return true;
+}
+
+
+
+bool WindowMgr::RemoveWindow(const BMessenger& window)
+{
+    bool result = false;
+    {
+        std::lock_guard<std::mutex> locker(m_lock);
+        auto found = std::find_if(m_windows.begin(), m_windows.end(),
+                                  [&window](const Window& known) { return known.messenger == window; });
+        if (found != m_windows.end())
+        {
+            m_windows.erase(found);
+            result = true;
+        }
+    }
+
+    UpdateFrom(window, false);
     return result;
 }
 
 
 
-BWindow* WindowMgr::WindowAt(int32 index) const
+void WindowMgr::SetTitle(const BMessenger& window, const std::string& title)
 {
-    return reinterpret_cast<BWindow*>(m_windowList->ItemAtFast(index));
+    std::lock_guard<std::mutex> locker(m_lock);
+    for (Window& known : m_windows)
+    {
+        if (known.messenger == window)
+            known.title = title;
+    }
+}
+
+
+
+std::vector<WindowMgr::Window> WindowMgr::Windows() const
+{
+    std::lock_guard<std::mutex> locker(m_lock);
+    return m_windows;
 }
 
 
 
 int32 WindowMgr::CountWindows() const
 {
-    return m_windowList->CountItems();
+    std::lock_guard<std::mutex> locker(m_lock);
+    return (int32)m_windows.size();
 }
 
 
 
-void WindowMgr::UpdateFrom(BWindow* sourceWnd, bool updateBeApp)
+void WindowMgr::UpdateFrom(const BMessenger& sourceWnd, bool updateBeApp)
 {
-    BAutolock autolocker(_wnd_locker);
-    if (!autolocker.IsLocked())
-        return;
-
-    BMessage msg(M_BROADCAST_STATUS);
-    msg.AddPointer(kWindowList, reinterpret_cast<void**>(&m_windowList));
-    UpdateFrom(sourceWnd, &msg, updateBeApp);
+    UpdateFrom(sourceWnd, BMessage(M_BROADCAST_STATUS), updateBeApp);
 }
 
 
 
-void WindowMgr::UpdateFrom(BWindow* sourceWnd, BMessage* message, bool updateBeApp)
+void WindowMgr::UpdateFrom(const BMessenger& sourceWnd, const BMessage& message, bool updateBeApp)
 {
-    BAutolock autolocker(_wnd_locker);
-    if (!autolocker.IsLocked())
-        return;
-
-    int32 winCount = m_windowList->CountItems();
-    BWindow* destWnd = NULL;
-    message->AddPointer(kWindowList, reinterpret_cast<void**>(&m_windowList));
-
-    for (int32 i = 0; i < winCount; i++)
+    for (const Window& window : Windows())
     {
-        destWnd = reinterpret_cast<BWindow*>(m_windowList->ItemAtFast(i));
-        if (destWnd != NULL && sourceWnd != destWnd)
-            destWnd->PostMessage(message);
+        if (window.messenger != sourceWnd)
+            (void)window.messenger.SendMessage(message);
     }
 
     if (updateBeApp)
-        be_app->PostMessage(message);
+        (void)AppMessenger().SendMessage(message);
 }
-
-

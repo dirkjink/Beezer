@@ -29,17 +29,12 @@
 #ifndef _FS_UTILS_H
 #define _FS_UTILS_H
 
-#if __GNUC__ > 2
 #define _FS_IMPEXP
-#else
-#if _FS_BUILD
-#define _FS_IMPEXP __declspec (dllexport)
-#else
-#define _FS_IMPEXP __declspec (dllimport)
-#endif
-#endif
 
-class BMessenger;
+#include <SupportDefs.h>
+
+#include "NewGUI.h"
+
 class BEntry;
 class BDirectory;
 class BNode;

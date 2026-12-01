@@ -28,14 +28,14 @@
 
 #include <Entry.h>
 #include <Node.h>
-#include <Message.h>
-#include <Messenger.h>
+#include <ngui/Message.h>
+#include <ngui/Messenger.h>
 #include <File.h>
 #include <Directory.h>
 #include <FindDirectory.h>
 #include <SymLink.h>
-#include <Locker.h>
-#include <Autolock.h>
+#include <ngui/Locker.h>
+#include <ngui/Autolock.h>
 #include <String.h>
 #include <Path.h>
 #include <Debug.h>
@@ -45,14 +45,16 @@
 #include <sys/stat.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 
 #include "FSUtils.h"
+#include "NewGUI.h"
 #include "Shared.h"
 
 typedef struct stat StatStruct;
 
 // Global object declares
-BLocker _fs_utils_locker("_fs_utils_lock", true);
+BLocker _fs_utils_locker("_fs_utils_lock");
 
 
 
@@ -178,16 +180,24 @@ BString CreateTempDirectory(const char* prefix, BDirectory** createdDir, bool cr
 
     BPath tmpPath;
     find_directory(B_SYSTEM_TEMP_DIRECTORY, &tmpPath, true);
-    BString tempDirName = tempnam(const_cast<char*>(tmpPath.Path()), const_cast<char*>(prefixStr.String()));
 
-    // Further random the dir name (the below number is a prime)
-    tempDirName << "_" << rand() % 1646237;
+    // NewGUI port: mkdtemp() makes a directory with a unique name (Haiku's version took a name from
+    // tempnam() and a random number, which glibc's linker warns of)
+    BString tempDirName = tmpPath.Path();
+    tempDirName << "/" << prefixStr << "XXXXXX";
+    char* name = tempDirName.LockBuffer(0);
+    bool made = mkdtemp(name) != NULL;
+    tempDirName.UnlockBuffer();
+    if (made == false)
+        return BString();
+
     if (createNow)
     {
-        create_directory(tempDirName.String(), 0777);
         if (createdDir)
             *createdDir = new BDirectory(tempDirName.String());
     }
+    else
+        rmdir(tempDirName.String());
 
     return tempDirName;
 }
@@ -206,9 +216,9 @@ status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,  
     if (progress)
     {
         BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-        updateMessage.AddString("text", destLeaf);
-        updateMessage.AddFloat("delta", 1.0f);
-        progress->SendMessage(&updateMessage, &reply);
+        (void)updateMessage.AddString("text", destLeaf);
+        (void)updateMessage.AddFloat("delta", 1.0f);
+        (void)progress->SendMessage(updateMessage, &reply);
     }
 
     if (srcEntry->IsSymLink())                  // Handle copying of symlink
@@ -237,7 +247,7 @@ status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,  
 
         size_t bufSize = kMinBufferSize;
 
-        if (bufSize < srcStat.st_size)
+        if ((off_t)bufSize < srcStat.st_size)
         {
             // File is bigger than buffer size; find an optimal buffer size for copying
             system_info sysInfo;
@@ -273,13 +283,12 @@ status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,  
             ssize_t bytes = srcFile.Read(buffer, bufSize);
             if (bytes > 0)
             {
-                ssize_t updateBytes = 0;
-                if (bytes > 32 * 1024)
-                    updateBytes = bytes / 2;
-
                 ssize_t result = destFile.Write(buffer, (size_t)bytes);
                 if (result != bytes)
+                {
+                    delete[] buffer;    // NewGUI port: Haiku's version leaked it here
                     return B_ERROR;
+                }
             }
             else
                 break;
@@ -292,7 +301,7 @@ status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,  
         destFile.SetOwner(srcStat.st_uid);
         destFile.SetGroup(srcStat.st_gid);
         destFile.SetModificationTime(srcStat.st_mtime);
-        destFile.SetCreationTime(srcStat.st_crtime);
+        // NewGUI port: Linux has no creation time in struct stat (Haiku: st_crtime)
     }
     return BZR_DONE;
 }
@@ -368,7 +377,7 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress, 
 
     size_t bufSize = kMinBufferSize;
 
-    if (bufSize < srcStat.st_size)
+    if ((off_t)bufSize < srcStat.st_size)
     {
         // File is bigger than buffer size; find an optimal buffer size for copying
         system_info sysInfo;
@@ -387,12 +396,11 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress, 
         bufSize = fragmentSize;
 
     size_t bufSizeOriginal = bufSize;
-    char bufFileName[B_FILE_NAME_LENGTH+1];
     for (uint16 i = 0; i < fragmentCount; i++)
     {
         BFile destFile;
-        sprintf(bufFileName, "%s%s%0*d", destLeaf, sepString, width, i + 1);
-        BString destFileName = bufFileName;
+        BString destFileName;
+        destFileName.SetToFormat("%s%s%0*d", destLeaf, sepString, (int)width, i + 1);
 
         status_t err = destFile.SetTo(destDir, destFileName.String(),
                                       B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
@@ -437,9 +445,9 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress, 
                 if (progress)
                 {
                     BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-                    updateMessage.AddString("text", destFileName.String());
-                    updateMessage.AddFloat("delta", (float)result);
-                    progress->SendMessage(&updateMessage, &reply);
+                    (void)updateMessage.AddString("text", destFileName.String());
+                    (void)updateMessage.AddFloat("delta", (float)result);
+                    (void)progress->SendMessage(updateMessage, &reply);
                 }
 
                 if (result != bytes)
@@ -457,9 +465,10 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress, 
         // Copy attributes only for the first file
         if (i == 0)
         {
-            sprintf(bufFileName, "%s%s%0*d", destLeaf, sepString, width, 1);
+            BString bufFileName;
+            bufFileName.SetToFormat("%s%s%0*d", destLeaf, sepString, (int)width, 1);
             destFile.Unset();
-            status_t err = destFile.SetTo(destDir, bufFileName, B_READ_WRITE);
+            status_t err = destFile.SetTo(destDir, bufFileName.String(), B_READ_WRITE);
 
             if (err == B_OK)
                 CopyAttributes(&srcFile, &destFile, buffer, bufSize);
@@ -473,7 +482,7 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress, 
         destFile.SetOwner(srcStat.st_uid);
         destFile.SetGroup(srcStat.st_gid);
         destFile.SetModificationTime(srcStat.st_mtime);
-        destFile.SetCreationTime(srcStat.st_crtime);
+        // NewGUI port: Linux has no creation time in struct stat (Haiku: st_crtime)
     }
 
     return BZR_DONE;

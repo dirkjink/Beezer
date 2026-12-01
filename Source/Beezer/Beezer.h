@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,92 +30,68 @@
 #ifndef _BEEZER_H
 #define _BEEZER_H
 
-#include <Application.h>
-#include <FilePanel.h>
+#include <ngui/Application.h>
+#include <ngui/Messenger.h>
 
-class BDirectory;
-class BFile;
-class BMenuField;
-class BPopUpMenu;
-class BString;
+#include <map>
+#include <memory>
+#include <span>
+#include <string>
 
-class AboutWindow;
-class AddOnWindow;
-class FileJoinerWindow;
-class FileSplitterWindow;
-class MainWindow;
-class PrefsWindow;
+#include "NewGUI.h"
+
+class BitmapPool;
 class RecentMgr;
 class RuleMgr;
-class StartupWindow;
 class WindowMgr;
 
-
+// NewGUI port: the application. It knows its windows by their messengers (NewGUI has no pointers
+// to windows of other threads) and the archives by their paths. Not ported yet: creating archives
+// (the panel with the archive types), the preferences, the file splitter and joiner, the Tracker
+// add-on window and registering the file types (Haiku's MIME database).
 class Beezer : public BApplication
 {
     public:
-        Beezer();
-        virtual ~Beezer();
+        Beezer(int argc = 0, char** argv = NULL);
+        ~Beezer() override;
 
         // Inherited hooks
-        virtual void        MessageReceived(BMessage* message);
-        virtual void        RefsReceived(BMessage* message);
-        virtual void        ReadyToRun();
-        virtual void        Quit();
+        void                MessageReceived(BMessage* message) override;
+        void                RefsReceived(BMessage* message) override;
+        void                ArgvReceived(std::span<const std::string> arguments) override;
+        void                ReadyToRun() override;
+        bool                QuitRequested() override;
 
         // Additional hooks
-        MainWindow*         RegisterWindow(entry_ref* ref = NULL);
-        void                UnRegisterWindow(bool closeApp);
-        void                CreateFilePanel(BFilePanel*& panel, file_panel_mode mode);
-        void                DeleteFilePanel(BFilePanel*& panel);
-        MainWindow*         IsFirstWindowADummy();
-        MainWindow*         WindowForRef(entry_ref* ref);
-        MainWindow*         CreateWindow(entry_ref* ref);
-        BMenu*              BuildToolsMenu() const;
-        BPopUpMenu*         BuildToolsPopUpMenu() const;
-
-        // Public members
-        BString             m_settingsPathStr;
-        BDirectory          m_addonsDir,
-                            m_docsDir,
-                            m_settingsDir,
-                            m_stubDir;
+        BMessenger          RegisterWindow(const char* path = NULL);
+        void                UnRegisterWindow();
+        int32               CountMainWindows() const;
+        BMessenger          WindowForPath(const char* path) const;
 
     private:
         // Private members
         void                InitPaths();
         void                InitPrefs();
-        void                LoadArchivers();
-        void                UnloadArchivers();
-        const char*         CompileTimeString(bool writeToResIfNeeded) const;
-        void                WriteToCTFile(BFile* ctFile, BString* compileTimeStr) const;
-        void                ShowCreateFilePanel();
-        int8                RegisterFileTypes() const;
+        BMessenger          CreateWindow(const char* path);
+        void                ShowStartupWindow(bool startup);
+        void                ShowOpenPanel();
+        void                OpenPaths(const BMessage* message, const char* field);
 
-        AboutWindow*        m_aboutWnd;
-        StartupWindow*      m_startupWnd;
-        PrefsWindow*        m_prefsWnd;
-        FileSplitterWindow* m_splitWnd;
-        FileJoinerWindow*   m_joinWnd;
-        AddOnWindow*        m_addOnWnd;
-
-        uint32              m_nextWindowID,
-                            m_nWindows;
-        BRect               m_defaultWindowRect,
+        BMessenger          m_aboutWnd,
+                            m_startupWnd;
+        uint32              m_nWindows;
+        bool                m_quitting;
+        gfx::Rect           m_defaultWindowRect,
                             m_newWindowRect;
-        BFilePanel*         m_openFilePanel,
-                            *m_createFilePanel;
-        WindowMgr*          m_windowMgr;
-        RecentMgr*          m_recentMgr,
-                            *m_extractMgr,
-                            *m_splitFilesMgr,
-                            *m_splitDirsMgr;
-        RuleMgr*            m_ruleMgr;
-        BPopUpMenu*         m_arkTypePopUp;
-        BMenu*              m_toolsMenu;
-        BMenuField*         m_arkTypeField;
-        BList               m_arkTypes,
-                            m_arkExtensions;
+        std::string         m_settingsPath,
+                            m_docsPath;
+        std::unique_ptr<BFilePanel> m_openFilePanel;
+        std::unique_ptr<BitmapPool> m_bitmapPool;
+        std::unique_ptr<WindowMgr> m_windowMgr;
+        std::unique_ptr<RecentMgr> m_recentMgr,
+                            m_extractMgr;
+        std::unique_ptr<RuleMgr> m_ruleMgr;
+        std::map<std::string, BMessenger> m_windowPaths;
 };
 
 #endif /* _BEEZER_H */

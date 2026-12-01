@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,18 +30,23 @@
 #ifndef _STATUS_WINDOW_H
 #define _STATUS_WINDOW_H
 
-#include <Window.h>
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
+
+#include "NewGUI.h"
 
 class BarberPole;
 
+// NewGUI port: the window that makes it modal comes as a messenger (Haiku's version took the
+// BWindow*); the caller shows it and hands it to BLooper::Run(), then talks to it with messages
+// (M_CLOSE ends it).
 class StatusWindow : public BWindow
 {
     public:
-        StatusWindow(const char* title, BWindow* callerWindow, const char* text, volatile bool* cancel,
-                     bool showWindow = true);
+        StatusWindow(const char* title, const BMessenger& callerWindow, const char* text, volatile bool* cancel);
 
         // Inherited hooks
-        virtual void        MessageReceived(BMessage* message);
+        void                MessageReceived(BMessage* message) override;
 
     private:
         BarberPole*        m_barberPole;

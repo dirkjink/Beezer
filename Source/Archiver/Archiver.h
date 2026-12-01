@@ -84,6 +84,10 @@ class Archiver
         std::unique_ptr<BMenu> ReleaseSettingsMenu();
         void                SaveSettingsMenu();
         void                LoadSettingsMenu();
+        // Which items of the settings menu are marked (NewGUI port: the windows keep them in the
+        // archive's attribute, where Haiku's version kept the archived menu)
+        void                GetSettingsState(BMessage& state) const;
+        void                SetSettingsState(const BMessage& state);
         void                SetTempDirectoryPath(const char* path);
         const char*         TempDirectoryPath() const;
         void                SetPassword(const char* password);

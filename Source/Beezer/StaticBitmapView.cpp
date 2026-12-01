@@ -27,41 +27,44 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Bitmap.h>
+#include <ngui/Bitmap.h>
+#include <ngui/ControlLook.h>
+#include <ngui/Palette.h>
 
 #include "StaticBitmapView.h"
 
 
 
-StaticBitmapView::StaticBitmapView(BRect frame, const char* name, BBitmap* bmp,
-                                   uint32 resizeMask, uint32 flags)
-    : BView(frame, name, resizeMask, flags),
-      m_bitmap(bmp)
+StaticBitmapView::StaticBitmapView(gfx::Rect frame, const char* name, SharedBitmap bmp,
+                                   BResizingMode resizeMask, BViewFlags flags)
+    : BView(frame, name, resizeMask, flags | BViewFlag::WillDraw),
+      m_bitmap(std::move(bmp))
 {
-    SetViewColor(ui_color(B_PANEL_BACKGROUND_COLOR));
+    SetViewUIColor(BColorWhich::PanelBackground);
 }
 
 
 
 StaticBitmapView::~StaticBitmapView()
 {
-    delete m_bitmap;
 }
 
 
 
-void StaticBitmapView::AttachedToWindow()
+void StaticBitmapView::Draw(DrawContext& context)
 {
-    SetDrawingMode(B_OP_ALPHA);
+    if (!m_bitmap)
+        return;
+
+    const gfx::Rect pixels = m_bitmap->Bounds();
+    context.canvas.DrawImage(m_bitmap->Image(), {0, 0, pixels.Width(), pixels.Height()},
+                             {0, 0, pixels.Width(), pixels.Height()});
 }
 
 
 
-void StaticBitmapView::Draw(BRect updateRect)
+void StaticBitmapView::GetPreferredSize(float* width, float* height)
 {
-    SetHighColor(ViewColor());
-    FillRect(updateRect);
-    DrawBitmap(m_bitmap);
+    *width = m_bitmap ? m_bitmap->Bounds().Width() : 0;
+    *height = m_bitmap ? m_bitmap->Bounds().Height() : 0;
 }
-
-

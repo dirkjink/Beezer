@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,22 +30,25 @@
 #ifndef _BITMAP_MENU_ITEM_H
 #define _BITMAP_MENU_ITEM_H
 
-#include <MenuItem.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 
-class BBitmap;
+#include <memory>
 
+#include "BitmapPool.h"
+
+// A menu item that shows a bitmap instead of a label (Beezer's system menu with the app icon)
 class BitmapMenuItem : public BMenuItem
 {
     public:
-        BitmapMenuItem(BMenu* subMenu, BBitmap* bitmap);
+        BitmapMenuItem(std::unique_ptr<BMenu> subMenu, SharedBitmap bitmap);
 
         // Inherited hooks
-        virtual void        DrawContent();
-        virtual void        GetContentSize(float* width, float* height);
+        void                DrawContent(DrawContext& context) override;
+        void                GetContentSize(float* width, float* height) override;
 
     private:
-        // Private members
-        BBitmap*            m_bitmap;
+        SharedBitmap        m_bitmap;
 };
 
 #endif /* _BITMAP_MENU_ITEM_H */

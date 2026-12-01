@@ -188,3 +188,21 @@ gfx::Color Preferences::FindColorDef(const char* name, const gfx::Color& default
     return gfx::Color::FromRgba8((uint8)(val >> 24), (uint8)(val >> 16), (uint8)(val >> 8),
                                  (uint8)val);
 }
+
+
+
+static BString sSettingsDirectory;
+
+
+
+void SetSettingsDirectory(const char* path)
+{
+    sSettingsDirectory = path != NULL ? path : "";
+}
+
+
+
+const char* SettingsDirectory()
+{
+    return sSettingsDirectory.String();
+}

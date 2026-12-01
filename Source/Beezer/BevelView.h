@@ -29,7 +29,10 @@
 #ifndef _BEVEL_VIEW_H
 #define _BEVEL_VIEW_H
 
-#include <View.h>
+#include <ngui/View.h>
+#include <ngui/gfx/Color.h>
+
+#include "NewGUI.h"
 
 enum BevelThickness
 {
@@ -49,25 +52,29 @@ enum BevelType
     btNoBevel
 };
 
+// NewGUI port: draws its edges on NewGUI's canvas; the colors follow the parent's background when
+// attached (Haiku's version took it in the constructor, before it had a parent). NewGUI keeps
+// what a view drew, so FrameResized() needs no partial redraw.
 class BevelView : public BView
 {
     public:
-        BevelView(BRect frame, const char* name, BevelType bevelMode, uint32 resizeMask = B_FOLLOW_LEFT,
-                  uint32 flags = B_WILL_DRAW);
+        BevelView(gfx::Rect frame, const char* name, BevelType bevelMode,
+                  BResizingMode resizeMask = kFollowLeftTop, BViewFlags flags = BViewFlag::WillDraw);
 
         // Inherited hooks
-        virtual void        Draw(BRect updateRect);
-        virtual void        FrameResized(float newWidth, float newHeight);
-        virtual void        AttachedToWindow();
+        void                Draw(DrawContext& context) override;
+        void                FrameResized(float newWidth, float newHeight) override;
+        void                AttachedToWindow() override;
 
         // Additional hooks
-        float                EdgeThickness() const;
+        float               EdgeThickness() const;
 
     private:
+        void                SetColors(const gfx::Color& backColor);
+
         // Private members
-        BRect               m_cachedRect;
         BevelType           m_bevelType;
-        rgb_color           m_darkEdge1,
+        gfx::Color          m_darkEdge1,
                             m_darkEdge2,
                             m_lightEdge;
         float               m_edgeThickness;

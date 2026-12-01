@@ -27,31 +27,25 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Clipboard.h>
-#include <MenuItem.h>
-#include <Message.h>
-#include <PopUpMenu.h>
 #include <String.h>
-#include <Window.h>
+
+#include <ngui/Clipboard.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/PopUpMenu.h>
+#include <ngui/Window.h>
 
 #include <ctype.h>
+#include <span>
+#include <string.h>
 
 #include "LogTextView.h"
 #include "MsgConstants.h"
 
 
 
-LogTextView::LogTextView(BRect frame, const char* name, uint32 resizeMask, uint32 flags)
+LogTextView::LogTextView(gfx::Rect frame, const char* name, BResizingMode resizeMask, BViewFlags flags)
     : BTextView(frame, name, kInternalTextRect, resizeMask, flags)
-{
-    InitSelf();
-}
-
-
-
-LogTextView::LogTextView(BRect frame, const char* name, const BFont* initialFont,
-                         const rgb_color* initialColor, uint32 resizeMask, uint32 flags)
-    : BTextView(frame, name, kInternalTextRect, initialFont, initialColor, resizeMask, flags)
 {
     InitSelf();
 }
@@ -60,10 +54,7 @@ LogTextView::LogTextView(BRect frame, const char* name, const BFont* initialFont
 
 void LogTextView::InitSelf()
 {
-    // Initialise members
     m_contextMenu = NULL;
-
-    // Initialise methods
     MakeEditable(false);
     SetWordWrap(false);
 }
@@ -79,18 +70,13 @@ void LogTextView::SetContextMenu(BPopUpMenu* contextMenu)
 
 void LogTextView::AddText(const char* text, bool newLine, bool capitalizeFirstLetter, bool trimLeadingSpaces)
 {
-    int32 textLen = TextLength() - 1;
+    // NewGUI port: appends at the end (Haiku's version inserted before the last character, which
+    // put a newline before the text of the first line too and the text before the end of the last)
+    if (text == NULL)
+        return;
 
-    if (newLine == true)
-    {
-        Insert(textLen, "\n", 1);
-        textLen++;
-    }
-
-    // Count trailing newline character if any
-    int32 byteLenOfText = strlen(text);
-    if (text[byteLenOfText - 1] == '\n')
-        byteLenOfText--;
+    if (newLine == true && TextLength() > 0)
+        Insert(TextLength(), "\n");
 
     // Skip all leading spaces
     if (trimLeadingSpaces == true)
@@ -99,34 +85,31 @@ void LogTextView::AddText(const char* text, bool newLine, bool capitalizeFirstLe
 
     BString outText = text;
     outText.RemoveAll("\n");
+    if (capitalizeFirstLetter == true && outText.Length() > 0)
+        outText.SetByteAt(0, (char)toupper(outText.ByteAt(0)));
 
-    if (capitalizeFirstLetter == true)
-        outText[0] = toupper(outText[0]);
-
-    Insert(textLen, outText.String(), byteLenOfText);
+    Insert(TextLength(), outText.String());
+    Select(TextLength(), TextLength());
     ScrollToSelection();
 }
 
 
 
-void LogTextView::MouseDown(BPoint point)
+void LogTextView::MouseDown(gfx::Point point)
 {
-    BMessage* msg = Window()->CurrentMessage();
-    int32 button = msg->FindInt32("buttons");
+    const BMessage* msg = Window()->CurrentMessage();
+    const int32 button = msg != NULL ? msg->GetInt32("buttons", 1) : 1;
 
     // Detect right click for context menu popup
-    if (button == B_SECONDARY_MOUSE_BUTTON && m_contextMenu != NULL && TextLength() > 0)
+    if (button == 2 && m_contextMenu != NULL && TextLength() > 0)
     {
-        BPoint screenPt = point;
-        BRect openRect(point.x - 2, point.y - 2, point.x + 2, point.y + 2);
-
-        ConvertToScreen(&screenPt);
-        ConvertToScreen(&openRect);
-
-        m_contextMenu->SetAsyncAutoDestruct(true);
-        BMenuItem* selectedItem = m_contextMenu->Go(screenPt, false, true, openRect, false);
-        if (selectedItem && Window())
-            Window()->PostMessage(selectedItem->Message());
+        BMessenger window(Window());
+        BPopUpMenu::GoOptions options;
+        (void)m_contextMenu->Go(ConvertToScreen(point), options, [window](BMenuItem* selectedItem)
+        {
+            if (selectedItem != NULL && selectedItem->Message() != NULL)
+                (void)window.SendMessage(*selectedItem->Message());
+        });
     }
     else           // Bug Fix -- else added, otherwise selection will take place after RIGHT-click
         BTextView::MouseDown(point);
@@ -141,32 +124,28 @@ void LogTextView::Copy()
     GetSelection(&selStart, &selEnd);
     if (selStart == selEnd)
     {
-        const char* text = Text();
-        uint32 len = strlen(text);
+        std::string_view text = Text();
+        if (text.empty())
+            return;
 
-        if (len > 0L)
+        BClipboard& clipboard = BClipboard::System();
+        if (clipboard.Lock())
         {
-            // Now copy the buffer to the clipboard
-            BMessage* clip = NULL;
-            if (be_clipboard->Lock())
+            (void)clipboard.Clear();
+            if (BMessage* clip = clipboard.Data())
             {
-                be_clipboard->Clear();
-                if ((clip = be_clipboard->Data()))
-                {
-                    clip->AddData("text/plain", B_MIME_TYPE, text, len);
-                    be_clipboard->Commit();
-                }
-                be_clipboard->Unlock();
+                (void)clip->AddData("text/plain", BTypeCode::Mime, std::as_bytes(std::span(text.data(), text.size())));
+                (void)clipboard.Commit();
             }
+            clipboard.Unlock();
         }
     }
     else
     {
-        BTextView::Copy(be_clipboard);
+        BTextView::Copy(&BClipboard::System());
 
         // Now remove the selection (if there was any)
-        if (selStart != selEnd)
-            Select(selEnd, selEnd);
+        Select(selEnd, selEnd);
     }
 }
 
@@ -174,8 +153,7 @@ void LogTextView::Copy()
 
 void LogTextView::MakeFocus(bool focused)
 {
-    Window()->PostMessage(M_GOT_FOCUS);
-    return BTextView::MakeFocus(focused);
+    if (Window() != NULL)
+        (void)Window()->PostMessage(M_GOT_FOCUS);
+    BTextView::MakeFocus(focused);
 }
-
-

@@ -83,4 +83,9 @@ extern Preferences _prefs_interface;
 extern Preferences _prefs_recent_splitfiles;
 extern Preferences _prefs_recent_splitdirs;
 
+// The folder of Beezer's settings (NewGUI port: Haiku's version kept it in the application object,
+// _bzr()->m_settingsPathStr); empty until the application sets it
+void SetSettingsDirectory(const char* path);
+const char* SettingsDirectory();
+
 #endif /* _PREFERENCES_H */

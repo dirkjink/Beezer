@@ -115,6 +115,17 @@ status_t ZipArchiver::ReadOpen(FILE* fp)
         BString pathString = pathStr;
         pathString.Remove(0, 2);
 
+        // NewGUI port: Info-ZIP's unzip on Linux lists the date as year-month-day, Haiku's as
+        // month-day-year; the order of the three numbers is told by the year's four digits
+        if (strlen(monthStr) == 4)
+        {
+            char first[sizeof(monthStr)];
+            strcpy(first, monthStr);
+            strcpy(monthStr, dayStr);
+            strcpy(dayStr, yearStr);
+            strcpy(yearStr, first);
+        }
+
         struct tm timeStruct; time_t timeValue;
         MakeTime(&timeStruct, &timeValue, dayStr, monthStr, yearStr, hourStr, minuteStr, "00");
         FormatDate(dateStr, 60, &timeStruct);

@@ -6,18 +6,38 @@ set(beezerUiSource "${CMAKE_CURRENT_LIST_DIR}/Beezer")
 
 add_library(beezer_ui STATIC
     ${beezerUiSource}/AboutWindow.cpp
+    ${beezerUiSource}/ArchiverMgr.cpp
+    ${beezerUiSource}/BarberPole.cpp
+    ${beezerUiSource}/Beezer.cpp
+    ${beezerUiSource}/BeezerListView.cpp
+    ${beezerUiSource}/BeezerStringView.cpp
+    ${beezerUiSource}/BevelView.cpp
+    ${beezerUiSource}/BitmapMenuItem.cpp
     ${beezerUiSource}/BitmapPool.cpp
+    ${beezerUiSource}/FSUtils/FSUtils.cpp
     ${beezerUiSource}/ImageButton.cpp
     ${beezerUiSource}/ImageLoader.cpp
+    ${beezerUiSource}/InfoBar.cpp
     ${beezerUiSource}/LangStrings.cpp
+    ${beezerUiSource}/LocalUtils.cpp
+    ${beezerUiSource}/LogTextView.cpp
+    ${beezerUiSource}/LogWindow.cpp
+    ${beezerUiSource}/MainMenu.cpp
+    ${beezerUiSource}/MainWindow.cpp
     ${beezerUiSource}/Preferences.cpp
+    ${beezerUiSource}/ProgressWindow.cpp
     ${beezerUiSource}/RecentMgr.cpp
     ${beezerUiSource}/RuleMgr.cpp
+    ${beezerUiSource}/SelectDirPanel.cpp
     ${beezerUiSource}/StartupWindow.cpp
-    ${beezerUiSource}/ToolsMenu.cpp)
+    ${beezerUiSource}/StaticBitmapView.cpp
+    ${beezerUiSource}/StatusWindow.cpp
+    ${beezerUiSource}/ToolBar.cpp
+    ${beezerUiSource}/ToolsMenu.cpp
+    ${beezerUiSource}/WindowMgr.cpp)
 add_library(beezer::ui ALIAS beezer_ui)
 
-target_include_directories(beezer_ui PUBLIC ${beezerUiSource})
+target_include_directories(beezer_ui PUBLIC ${beezerUiSource} ${beezerUiSource}/FSUtils)
 find_package(PNG REQUIRED)
 target_link_libraries(beezer_ui
     PUBLIC
@@ -27,3 +47,28 @@ target_link_libraries(beezer_ui
     PRIVATE
         PNG::PNG)
 beezer_configure_target(beezer_ui)
+
+# The program. Beside it: Beezer's icons (icons/beezer), Haiku's icons that NewGUI does not build in
+# (icons/haiku) and Beezer's pictures (images), where BitmapPool and ImageLoader look for them.
+add_executable(beezer ${beezerUiSource}/main.cpp)
+target_link_libraries(beezer
+    PRIVATE
+        beezer::ui
+        ngui::sdl3
+        ngui::skia
+        ngui::svg
+        ngui::text)
+# The build date of the about window; string(TIMESTAMP) follows SOURCE_DATE_EPOCH, so a
+# reproducible build has the date of its sources
+string(TIMESTAMP beezerBuildDate "%Y-%m-%d" UTC)
+set_property(SOURCE ${beezerUiSource}/Beezer.cpp APPEND PROPERTY
+    COMPILE_DEFINITIONS BEEZER_BUILD_DATE="${beezerBuildDate}")
+beezer_configure_target(beezer)
+add_custom_command(TARGET beezer POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${PROJECT_SOURCE_DIR}/data/icons/beezer" "$<TARGET_FILE_DIR:beezer>/icons/beezer"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${PROJECT_SOURCE_DIR}/external/NewGUI/data/icons/haiku/svg" "$<TARGET_FILE_DIR:beezer>/icons/haiku"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory
+        "${PROJECT_SOURCE_DIR}/data/images" "$<TARGET_FILE_DIR:beezer>/images"
+    VERBATIM)

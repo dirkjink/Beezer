@@ -804,8 +804,23 @@ void Archiver::LoadSettingsMenu()
     if (!settingsMsg)
         return;
 
-    for (const BFieldInfo& info : settingsMsg->Fields(BTypeCode::Bool))
-        MarkSettingsItem(info.name.c_str(), settingsMsg->GetBool(info.name, false));
+    SetSettingsState(*settingsMsg);
+}
+
+
+
+void Archiver::GetSettingsState(BMessage& state) const
+{
+    if (m_settingsMenu != NULL)
+        MarkedItemsOf(m_settingsMenu, state);
+}
+
+
+
+void Archiver::SetSettingsState(const BMessage& state)
+{
+    for (const BFieldInfo& info : state.Fields(BTypeCode::Bool))
+        MarkSettingsItem(info.name.c_str(), state.GetBool(info.name, false));
 }
 
 
@@ -897,6 +912,9 @@ void Archiver::MakeTime(struct tm* timeStruct, time_t* timeValue, const char* da
     timeStruct->tm_year = numYear;
     timeStruct->tm_mday = atoi(day);
 
+    // NewGUI port: the listings show local time, with or without daylight saving time as it was
+    // then; mktime() knows which (Haiku's version took standard time, an hour off in summer)
+    timeStruct->tm_isdst = -1;
     *timeValue = mktime(timeStruct);
 }
 

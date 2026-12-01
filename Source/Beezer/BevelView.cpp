@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Ramshankar (aka Teknomancer)
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -26,57 +26,64 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <ngui/Palette.h>
+
 #include "BevelView.h"
+#include "DrawUtils.h"
 #include "UIConstants.h"
 
 
-
-BevelView::BevelView(BRect frame, const char* name, BevelType bevelMode, uint32 resizeMask, uint32 flags)
-    : BView(frame, name, resizeMask, flags | B_FRAME_EVENTS)
+BevelView::BevelView(gfx::Rect frame, const char* name, BevelType bevelMode, BResizingMode resizeMask,
+                     BViewFlags flags)
+    : BView(frame, name, resizeMask, flags | BViewFlag::WillDraw | BViewFlag::FrameEvents),
+      m_bevelType(bevelMode),
+      m_edgeThickness(btNoBevelThickness)
 {
-    // Set up colors, edges and cache the Bounds() rectangle
-    m_bevelType = bevelMode;
-    rgb_color backColor;
+    SetColors(K_BACKGROUND_COLOR);
+}
 
-    if (Parent())
-        backColor = ViewColor();
-    else
-        backColor = K_BACKGROUND_COLOR;
 
+
+void BevelView::SetColors(const gfx::Color& backColor)
+{
+    // Set up colors and edges
     switch (m_bevelType)
     {
         case btDeep: case btInset:
-            m_darkEdge1 = tint_color(backColor, B_DARKEN_2_TINT);
-            m_darkEdge2 = tint_color(backColor, B_DARKEN_3_TINT);
+            m_darkEdge1 = TintColor(backColor, kDarken2Tint);
+            m_darkEdge2 = TintColor(backColor, kDarken3Tint);
             m_lightEdge = K_WHITE_COLOR;
             m_edgeThickness = m_bevelType == btInset ? btInsetThickness : btDeepThickness;
             break;
 
         case btOutset:
             m_darkEdge1 = K_WHITE_COLOR;
-            m_darkEdge2 = tint_color(backColor, B_DARKEN_3_TINT);
-            m_lightEdge = tint_color(backColor, B_DARKEN_2_TINT);
+            m_darkEdge2 = TintColor(backColor, kDarken3Tint);
+            m_lightEdge = TintColor(backColor, kDarken2Tint);
             m_edgeThickness = btOutsetThickness;
             break;
 
         case btBulge:
-            m_lightEdge = tint_color(backColor, B_DARKEN_3_TINT);
-            m_darkEdge2 = tint_color(backColor, B_DARKEN_2_TINT);
-            m_darkEdge1 = tint_color(backColor, B_LIGHTEN_1_TINT);
+            m_lightEdge = TintColor(backColor, kDarken3Tint);
+            m_darkEdge2 = TintColor(backColor, kDarken2Tint);
+            m_darkEdge1 = TintColor(backColor, kLighten1Tint);
             m_edgeThickness = btBulgeThickness;
             break;
 
         case btNoBevel:
             break;
     }
-
-    m_cachedRect = Bounds();
 }
 
 
 
-void BevelView::Draw(BRect updateRect)
+void BevelView::Draw(DrawContext& context)
 {
+    gfx::Canvas& canvas = context.canvas;
+    const gfx::Rect bounds = Bounds();
+    const float right = bounds.x1 - 1;
+    const float bottom = bounds.y1 - 1;
+
     // Draw the edges based on the type of edge specified
     switch (m_bevelType)
     {
@@ -85,59 +92,31 @@ void BevelView::Draw(BRect updateRect)
 
         case btDeep: case btBulge:
         {
-            SetHighColor(m_darkEdge2);
-            StrokeRect(BRect(m_cachedRect.left + 1, m_cachedRect.top + 1, m_cachedRect.right - 1,
-                             m_cachedRect.bottom - 1));
-
-            BeginLineArray(4L);
-            AddLine(m_cachedRect.LeftTop(), m_cachedRect.RightTop(), m_darkEdge1);
-            AddLine(m_cachedRect.LeftTop(), m_cachedRect.LeftBottom(), m_darkEdge1);
-
-            AddLine(m_cachedRect.RightTop(), m_cachedRect.RightBottom(), m_lightEdge);
-            AddLine(m_cachedRect.RightBottom(), m_cachedRect.LeftBottom(), m_lightEdge);
-            EndLineArray();
+            DrawPixelRect(canvas, 1, 1, right - 1, bottom - 1, m_darkEdge2);
+            DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge1);
+            DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge1);
+            DrawPixelLine(canvas, right, 0, right, bottom, m_lightEdge);
+            DrawPixelLine(canvas, 0, bottom, right, bottom, m_lightEdge);
             break;
         }
 
         case btInset: case btOutset:
         {
-            rgb_color c = m_lightEdge;
-            c.red += 30; c.green += 30; c.blue += 30;
-            SetHighColor(m_bevelType == btInset ? m_lightEdge : c);
-            StrokeRect(Bounds());
-
-            SetHighColor(m_darkEdge1);
-            StrokeLine(m_cachedRect.LeftTop(), m_cachedRect.RightTop());
-            StrokeLine(m_cachedRect.LeftTop(), m_cachedRect.LeftBottom());
+            DrawPixelRect(canvas, 0, 0, right, bottom,
+                          m_bevelType == btInset ? m_lightEdge : OffsetColor(m_lightEdge, 30));
+            DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge1);
+            DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge1);
             break;
         }
     }
-
-    BView::Draw(updateRect);
 }
 
 
 
 void BevelView::FrameResized(float newWidth, float newHeight)
 {
-    // Cached drawing. Draw only when the "extra" area
-    BRect newRect(Bounds());
-    float minX, maxX, minY, maxY;
-
-    // Capture the new co-ords of the "extra" rect
-    minX = newRect.right > m_cachedRect.right ? m_cachedRect.right : newRect.right;
-    maxX = newRect.right < m_cachedRect.right ? m_cachedRect.right : newRect.right;
-    minY = newRect.bottom > m_cachedRect.bottom ? m_cachedRect.bottom : newRect.bottom;
-    maxY = newRect.bottom < m_cachedRect.bottom ? m_cachedRect.bottom : newRect.bottom;
-
-    // Draw if the rectangle is really valid
-    m_cachedRect = newRect;
-    if (minX != maxX)
-        Invalidate(BRect(minX - 1, newRect.top, maxX, maxY));
-
-    if (minY != maxY)
-        Invalidate(BRect(newRect.left, minY - 1, maxX, maxY));
-
+    // The edges move with the size
+    Invalidate();
     BView::FrameResized(newWidth, newHeight);
 }
 
@@ -153,9 +132,11 @@ float BevelView::EdgeThickness() const
 void BevelView::AttachedToWindow()
 {
     if (Parent())
-        SetViewColor(Parent()->ViewColor());
+    {
+        const gfx::Color parentColor = Parent()->ViewColor().value_or(K_BACKGROUND_COLOR);
+        SetViewColor(parentColor);
+        SetColors(parentColor);
+    }
 
     BView::AttachedToWindow();
 }
-
-

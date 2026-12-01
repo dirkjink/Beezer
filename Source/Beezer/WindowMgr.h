@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,30 +30,42 @@
 #ifndef _WINDOW_MGR_H
 #define _WINDOW_MGR_H
 
-class BList;
-class BLocker;
-class BWindow;
+#include <ngui/Messenger.h>
 
-extern BLocker _wnd_locker;
+#include <mutex>
+#include <string>
+#include <vector>
 
+#include "NewGUI.h"
+
+// NewGUI port: the windows are known by their messengers and titles; NewGUI's windows belong to
+// their threads, so another thread sends them messages instead of calling them (Haiku's version kept
+// BWindow pointers, posted to them and passed its list in the messages). Thread-safe.
 class WindowMgr
 {
     public:
+        struct Window
+        {
+            BMessenger      messenger;
+            std::string     title;
+        };
+
         WindowMgr();
         ~WindowMgr();
 
         // Public hooks
-        bool               AddWindow(BWindow* wnd);
-        bool               RemoveWindow(BWindow* wnd);
-        void               UpdateFrom(BWindow* sourceWnd, bool updateBeApp);
-        void               UpdateFrom(BWindow* sourceWnd, BMessage* message, bool updateBeApp);
+        bool               AddWindow(const BMessenger& window, const std::string& title);
+        bool               RemoveWindow(const BMessenger& window);
+        void               SetTitle(const BMessenger& window, const std::string& title);
+        void               UpdateFrom(const BMessenger& sourceWnd, bool updateBeApp);
+        void               UpdateFrom(const BMessenger& sourceWnd, const BMessage& message, bool updateBeApp);
         int32              CountWindows() const;
-        BWindow*           WindowAt(int32 index) const;
+        std::vector<Window> Windows() const;
 
     private:
         // Private members
-        BList*             m_windowList;
-
+        mutable std::mutex  m_lock;
+        std::vector<Window> m_windows;
         static int32        m_runCount;
 };
 

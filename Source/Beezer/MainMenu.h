@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,22 +30,28 @@
 #ifndef _MAIN_MENU_H
 #define _MAIN_MENU_H
 
-#include <MenuBar.h>
+#include <ngui/MenuBar.h>
+#include <ngui/PopUpMenu.h>
+
+#include <memory>
+
+#include "NewGUI.h"
 
 class BitmapMenuItem;
 
-
-
+// NewGUI port: the menu bar owns its menus (NewGUI's menus own their items), the members point into
+// it. The "extract to" and "extract selected" menus come in a pair from the caller (Haiku's version
+// copied one into the other by archiving it).
 class MainMenu : public BMenuBar
 {
     public:
-        MainMenu(BRect frame);
+        MainMenu(gfx::Rect frame);
         virtual ~MainMenu();
 
         // Public hooks
-        void                SetRecentMenu(BMenu* menu);
-        void                SetExtractPathsMenu(BMenu* menu);
-        void                SetExtractSelPathsMenu(BMenu* menu);
+        void                SetRecentMenu(std::unique_ptr<BMenu> menu);
+        void                SetExtractPathsMenus(std::unique_ptr<BMenu> extractTo,
+                                                 std::unique_ptr<BMenu> extractSelected);
         BMenu*              RecentMenu() const;
         BMenu*              ExtractPathsMenu() const;
 
@@ -64,11 +70,9 @@ class MainMenu : public BMenuBar
                             *m_toolsMenu,
                             *m_windowsMenu,
                             *m_settingsMenu;
-        BPopUpMenu*         m_archiveContextMenu,
-                            *m_logContextMenu;
+        std::unique_ptr<BPopUpMenu> m_archiveContextMenu,
+                            m_logContextMenu;
         BitmapMenuItem*     m_systemMenu;
 };
-
-
 
 #endif /* _MAIN_MENU_H */

@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -29,24 +30,26 @@
 #ifndef _LOG_TEXT_VIEW_H
 #define _LOG_TEXT_VIEW_H
 
-#include <TextView.h>
+#include <ngui/TextView.h>
 
-class BPopUpMenu;
+#include "NewGUI.h"
 
-const BRect kInternalTextRect(2, 2, 6000, 0);
+inline constexpr gfx::Rect kInternalTextRect{2, 2, 6000, 0};
 
+// NewGUI port: the context menu belongs to the main menu, the log only shows it (asynchronous, as
+// NewGUI's pop-up menus are; the chosen item's message goes to the window).
 class LogTextView : public BTextView
 {
     public:
-        LogTextView(BRect frame, const char* name, uint32 resizeMask, uint32 flags = B_WILL_DRAW);
-        LogTextView(BRect frame, const char* name, const BFont* initialFont,
-                    const rgb_color* initialColor, uint32 resizeMask, uint32 flags);
+        LogTextView(gfx::Rect frame, const char* name, BResizingMode resizeMask,
+                    BViewFlags flags = BViewFlag::WillDraw);
 
         // Inherited hooks
-        virtual void        MakeFocus(bool focused = true);
-        virtual void        MouseDown(BPoint point);
+        void                MakeFocus(bool focused = true) override;
+        void                MouseDown(gfx::Point point) override;
 
         // Additional hooks
+        using BTextView::Copy;
         void                Copy();
         void                SetContextMenu(BPopUpMenu* contextMenu);
         void                AddText(const char* text, bool newLine = true,

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,24 +30,22 @@
 #ifndef _ARCHIVER_MGR_H
 #define _ARCHIVER_MGR_H
 
-class BList;
-class BLocker;
-class BPopUpMenu;
-class BString;
+#include <List.h>
+#include <SupportDefs.h>
+
+#include <ngui/Messenger.h>
+
+#include <memory>
+
+#include "Archivers.h"
+#include "NewGUI.h"
 
 class Archiver;
-class Beezer;
 
-
-const char* const kLoaderFunc =        "load_archiver";
-
-extern BLocker _ark_locker;
-
-Beezer* _bzr();
-Archiver* ArchiverForMime(const char* mimeType);
-Archiver* ArchiverForType(const char* archiverType);
-BList ArchiversInstalled(BList* extensionStrings);
-BPopUpMenu* BuildArchiveTypesMenu(BHandler* targetHandler, BList* extensionStrings);
+// NewGUI port: the archivers are part of Beezer (Archivers.h); what is left here is for the
+// windows: the menu of archive types and making an archiver with the user told of missing programs.
+std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(BMessenger target, BList* extensionStrings);
 Archiver* NewArchiver(const char* name, bool popupErrors, status_t* returnCode);
+void ShowArchiverErrors(status_t result);
 
 #endif /* _ARCHIVER_MGR_H */

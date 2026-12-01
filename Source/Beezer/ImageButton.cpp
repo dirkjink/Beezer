@@ -36,33 +36,12 @@
 
 #include <cmath>
 
+#include "DrawUtils.h"
 #include "ImageButton.h"
 #include "UIConstants.h"
 
 
 namespace {
-
-
-// A line one pixel wide from (x0, y0) to (x1, y1), both included, horizontal or vertical (Haiku's
-// StrokeLine() of the pixels of a line)
-void
-Line(gfx::Canvas& canvas, float x0, float y0, float x1, float y1, const gfx::Color& color)
-{
-    canvas.FillRect({std::fmin(x0, x1), std::fmin(y0, y1), std::fmax(x0, x1) + 1,
-                     std::fmax(y0, y1) + 1}, gfx::Paint{.color = color});
-}
-
-
-gfx::Color
-Offset(const gfx::Color& color, int delta)
-{
-    auto channel = [delta](float value)
-    {
-        return (uint8)std::lround(std::fmin(std::fmax(value * 255.0f + (float)delta, 0.0f), 255.0f));
-    };
-    return gfx::Color::FromRgba8(channel(color.r), channel(color.g), channel(color.b),
-                                 (uint8)std::lround(color.a * 255.0f));
-}
 
 
 constexpr float kIconSize = 20;
@@ -143,7 +122,7 @@ void ImageButton::InitObject()
 
     // Calculate the tinted colours for our edges
     m_lightEdge = K_WHITE_COLOR;
-    m_lightEdge2 = Offset(m_backColor, -40);
+    m_lightEdge2 = OffsetColor(m_backColor, -40);
     m_darkEdge1 = TintColor(m_backColor, kDarken2Tint);
     m_darkEdge2 = TintColor(m_backColor, kDarken4Tint);
 
@@ -247,12 +226,12 @@ void ImageButton::DrawOutsideEdge(gfx::Canvas& canvas, const gfx::Rect& bounds)
 
     const float right = bounds.x1 - 1;
     const float bottom = bounds.y1 - 1;
-    Line(canvas, 0, 0, right, 0, m_darkEdge2);
-    Line(canvas, 0, bottom, right, bottom, m_darkEdge2);
-    Line(canvas, 0, 0, 0, bottom, m_darkEdge2);
-    Line(canvas, right, 0, right, bottom, m_darkEdge2);
-    Line(canvas, 0, 0, right, 0, m_darkEdge1);
-    Line(canvas, 0, 0, 0, bottom, m_darkEdge1);
+    DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge2);
+    DrawPixelLine(canvas, 0, bottom, right, bottom, m_darkEdge2);
+    DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge2);
+    DrawPixelLine(canvas, right, 0, right, bottom, m_darkEdge2);
+    DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge1);
+    DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge1);
 }
 
 
@@ -267,28 +246,28 @@ void ImageButton::DrawShinyEdge(gfx::Canvas& canvas, const gfx::Rect& bounds, bo
     const float bottom = bounds.y1 - 1;
     if (isPressing == false)
     {
-        Line(canvas, 1, 1, right - 1, 1, m_lightEdge);
-        Line(canvas, 1, 1, 1, bottom - 1, m_lightEdge);
-        Line(canvas, 2, bottom - 1, right - 1, bottom - 1, m_lightEdge2);
-        Line(canvas, right - 1, 1, right - 1, bottom - 1, m_lightEdge2);
+        DrawPixelLine(canvas, 1, 1, right - 1, 1, m_lightEdge);
+        DrawPixelLine(canvas, 1, 1, 1, bottom - 1, m_lightEdge);
+        DrawPixelLine(canvas, 2, bottom - 1, right - 1, bottom - 1, m_lightEdge2);
+        DrawPixelLine(canvas, right - 1, 1, right - 1, bottom - 1, m_lightEdge2);
 
         // Draw popup menu separator line
         if (m_popUpMenu == true)
         {
             const float x = right - kContextWidth - 3;
-            Line(canvas, x, 1, x, bottom - 1, m_lightEdge2);
-            Line(canvas, x + 1, 0, x + 1, bottom - 1, m_darkEdge1);
-            Line(canvas, x + 2, 1, x + 2, bottom - 1, m_lightEdge);
+            DrawPixelLine(canvas, x, 1, x, bottom - 1, m_lightEdge2);
+            DrawPixelLine(canvas, x + 1, 0, x + 1, bottom - 1, m_darkEdge1);
+            DrawPixelLine(canvas, x + 2, 1, x + 2, bottom - 1, m_lightEdge);
         }
     }
     else
     {
-        Line(canvas, 1, 1, right - 1, 1, m_darkEdge2);
-        Line(canvas, 1, 1, 1, bottom - 1, m_darkEdge2);
-        Line(canvas, 1, bottom, right, bottom, m_lightEdge);
-        Line(canvas, right, 1, right, bottom - 1, m_lightEdge);
-        Line(canvas, 2, bottom - 1, right - 1, bottom - 1, m_backColor);
-        Line(canvas, right - 1, 1, right - 1, bottom - 1, m_backColor);
+        DrawPixelLine(canvas, 1, 1, right - 1, 1, m_darkEdge2);
+        DrawPixelLine(canvas, 1, 1, 1, bottom - 1, m_darkEdge2);
+        DrawPixelLine(canvas, 1, bottom, right, bottom, m_lightEdge);
+        DrawPixelLine(canvas, right, 1, right, bottom - 1, m_lightEdge);
+        DrawPixelLine(canvas, 2, bottom - 1, right - 1, bottom - 1, m_backColor);
+        DrawPixelLine(canvas, right - 1, 1, right - 1, bottom - 1, m_backColor);
     }
 }
 
@@ -298,15 +277,15 @@ void ImageButton::DrawContextMenuTriangle(gfx::Canvas& canvas, gfx::Point topLef
 {
     // Draws the down-pointing triangle: its outline, then a light edge on the upper and the left
     // side and a darker one on the right side
-    const gfx::Color slightlyDarker = Offset(m_darkEdge1, -30);
+    const gfx::Color slightlyDarker = OffsetColor(m_darkEdge1, -30);
     const gfx::Point points[] = {{topLeft.x + 0.5f, topLeft.y + 0.5f}, {topLeft.x + 8.5f, topLeft.y + 0.5f},
                                  {topLeft.x + 4.5f, topLeft.y + 9.5f}};
     canvas.StrokePolyline(points, true, gfx::Paint{.color = slightlyDarker});
-    Line(canvas, topLeft.x + 1, topLeft.y + 1, topLeft.x + 7, topLeft.y + 1, m_lightEdge);
+    DrawPixelLine(canvas, topLeft.x + 1, topLeft.y + 1, topLeft.x + 7, topLeft.y + 1, m_lightEdge);
     const gfx::Point light[] = {{topLeft.x + 2.5f, topLeft.y + 2.5f}, {topLeft.x + 4.5f, topLeft.y + 7.5f}};
     canvas.StrokePolyline(light, false, gfx::Paint{.color = m_lightEdge});
     const gfx::Point dark[] = {{topLeft.x + 6.5f, topLeft.y + 2.5f}, {topLeft.x + 5.5f, topLeft.y + 6.5f}};
-    canvas.StrokePolyline(dark, false, gfx::Paint{.color = Offset(m_lightEdge2, -18)});
+    canvas.StrokePolyline(dark, false, gfx::Paint{.color = OffsetColor(m_lightEdge2, -18)});
 }
 
 

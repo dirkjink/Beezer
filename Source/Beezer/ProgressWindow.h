@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,22 +30,25 @@
 #ifndef _PROGRESS_WINDOW_H
 #define _PROGRESS_WINDOW_H
 
-#include <Window.h>
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
 
-class BButton;
-class BMessenger;
+#include "NewGUI.h"
 
 class BarberPole;
 
+// NewGUI port: the window that makes it modal comes as a messenger; the caller shows it, hands it to
+// BLooper::Run() and gives the archiver that messenger for the progress (Haiku's version made a
+// BMessenger on the heap for the caller). The cancel flag stays the window's, as before: the
+// worker that reads it ends before the window gets M_CLOSE.
 class ProgressWindow : public BWindow
 {
     public:
-        ProgressWindow(BWindow* callerWindow, BMessage* actionMessage,
-                       BMessenger*& messenger, volatile bool*& cancel);
+        ProgressWindow(const BMessenger& callerWindow, BMessage* actionMessage, volatile bool*& cancel);
         virtual ~ProgressWindow();
 
         // Inherited hooks
-        virtual void        MessageReceived(BMessage* message);
+        void                MessageReceived(BMessage* message) override;
 
     protected:
         // Protected members
@@ -54,9 +57,7 @@ class ProgressWindow : public BWindow
         BButton*            m_cancelButton;
         int32               m_fileCount,
                             m_progressCount;
-        char                m_updateText[B_PATH_NAME_LENGTH + 1];
-        volatile bool        m_cancel;
-        BMessenger*         m_messenger;
+        volatile bool       m_cancel;
 };
 
 #endif /* _PROGRESS_WINDOW_H */

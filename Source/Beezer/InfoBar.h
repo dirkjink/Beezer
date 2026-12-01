@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,40 +30,50 @@
 #ifndef _INFO_BAR_H
 #define _INFO_BAR_H
 
-#include <View.h>
+#include <List.h>
+
+#include <ngui/View.h>
+#include <ngui/gfx/Color.h>
+
+#include "NewGUI.h"
 
 class BarberPole;
 class BeezerStringView;
 
+// NewGUI port: draws on NewGUI's canvas; the counts of bytes are 64 bits (Haiku's version took
+// 32-bit ones and showed archives over 4 GiB wrongly), the height to restore is the bar's own (it
+// was a static shared by all windows). The unused list of slot positions is gone.
 class InfoBar : public BView
 {
     public:
-        InfoBar(BRect frame, BList* slotPositions, const char* name, rgb_color backColor);
+        InfoBar(gfx::Rect frame, const char* name, const gfx::Color& backColor);
         virtual ~InfoBar();
 
         // Inherited hooks
-        virtual void        Draw(BRect updateRect);
-        virtual void        AttachedToWindow();
-        virtual void        MouseDown(BPoint point);
+        void                Draw(DrawContext& context) override;
+        void                AttachedToWindow() override;
+        void                MouseDown(gfx::Point point) override;
 
         // Additional hooks
         virtual void        Redraw();
         virtual void        UpdateFilesDisplay(int32 selectedCount, int32 totalCount, bool setTotalCount);
-        virtual void        UpdateBytesDisplay(uint32 selectedCount, uint32 totalBytes, bool setTotalBytes);
-        virtual void        UpdateBy(int32 countBy, uint32 bytesBy);
+        virtual void        UpdateBytesDisplay(int64 selectedBytes, int64 totalBytes, bool setTotalBytes);
+        virtual void        UpdateBy(int32 countBy, int64 bytesBy);
         virtual void        Toggle();
         virtual bool        IsShown() const;
         virtual float       Height() const;
         BarberPole*         LoadIndicator() const;
 
         // Static constants
-        static const float  mk_vertSpacing = 3;
-        static const float  mk_horizSpacing = 2;
+        static constexpr float mk_vertSpacing = 3;
+        static constexpr float mk_horizSpacing = 2;
 
     protected:
         // Protected members
-        void                RenderEdges();
+        void                RenderEdges(gfx::Canvas& canvas);
         void                AddSeparatorItem(float wherex, bool finalSeparator);
+        BView*              AddSeparatorView(float x, float top, float bottomInset, const gfx::Color& color,
+                                             const char* name);
 
         BView*              m_finalSep,
                             *m_finalSepEdge;
@@ -75,12 +85,12 @@ class InfoBar : public BView
                             m_vertGap,
                             m_filesTotal,
                             m_selectedFiles;
-        float               m_finalX;
-        BList               m_separatorList,
-                            *m_slotPositions;
-        off_t               m_totalBytes,
+        float               m_finalX,
+                            m_unHiddenHeight;
+        BList               m_separatorList;
+        int64               m_totalBytes,
                             m_selectedBytes;
-        rgb_color           m_backColor,
+        gfx::Color          m_backColor,
                             m_lightEdge,
                             m_darkEdge1,
                             m_darkEdge2,

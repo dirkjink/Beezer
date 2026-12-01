@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -29,46 +30,41 @@
 #ifndef _BEEZER_STRING_VIEW_H
 #define _BEEZER_STRING_VIEW_H
 
-#include <View.h>
+#include <ngui/Font.h>
+#include <ngui/View.h>
+#include <ngui/gfx/Color.h>
 
-class BBitmap;
+#include <string>
 
+#include "NewGUI.h"
+
+// NewGUI port: a label with a text color of its own (Haiku's version kept the high color and drew
+// through a bitmap against flicker, which NewGUI's views do not need); mouse downs can go to
+// another view, as before.
 class BeezerStringView : public BView
 {
     public:
-        BeezerStringView(BRect frame, const char* name, const char* label, uint32 rmask = B_FOLLOW_LEFT,
-                         uint32 flags = B_WILL_DRAW);
+        BeezerStringView(gfx::Rect frame, const char* name, const char* label,
+                         BResizingMode rmask = kFollowLeftTop, BViewFlags flags = BViewFlag::WillDraw);
         virtual ~BeezerStringView();
 
         // Inherited hooks
-        virtual void        MouseDown(BPoint point);
-        virtual void        Draw(BRect frame);
-        virtual void        GetPreferredSize(float* width, float* height);
-        virtual void        Invalidate(BRect rect);
-        virtual void        AttachedToWindow();
-        virtual void        SetHighColor(rgb_color a_color);
-        virtual void        SetHighColor(uchar r, uchar g, uchar b, uchar a = 255);
-        virtual void        SetFont(const BFont* font, uint32 mask = B_FONT_ALL);
+        void                MouseDown(gfx::Point point) override;
+        void                Draw(DrawContext& context) override;
+        void                GetPreferredSize(float* width, float* height) override;
+        void                AttachedToWindow() override;
 
         // Additional hooks
+        virtual void        SetHighColor(const gfx::Color& color);
         virtual void        SetText(const char* text);
-        virtual const char*  Text() const;
+        virtual const char* Text() const;
         virtual void        SendMouseEventsTo(BView* targetView);
 
     protected:
-        // Protected hooks
-        virtual void        RenderView(bool firstTime = false);
-
         // Data members
-        BView*              m_backView,
-                            *m_mouseTargetView;
-        BBitmap*            m_backBitmap;
-        BFont               m_font;
-        char*               m_text,
-                            *m_oldText;
-        bool                m_selected;
-        rgb_color           m_foreground,
-                            m_background;
+        BView*              m_mouseTargetView;
+        std::string         m_text;
+        gfx::Color          m_foreground;
 };
 
 #endif    /* _BEEZER_STRING_VIEW_H */
