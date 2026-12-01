@@ -1,0 +1,138 @@
+# Nightly time-boxed fuzzing of the fuzz targets (tests/fuzz/<Name>Fuzz.cpp,
+# tests/README.md) with libFuzzer, AddressSanitizer and
+# UndefinedBehaviorSanitizer - on the project's own toolchain, no OSS-Fuzz
+# containers. In every regular test run the same targets run in cheap
+# regression mode (the empty input plus the checked-in corpus); here they
+# explore. Taken from NewGUI's fuzz.yml.
+
+name: Fuzz
+
+on:
+  schedule:
+    - cron: "11 3 * * *"
+  # A pull request that changes the targets, their corpus, the readers they
+  # fuzz or this workflow fuzzes for a minute per target, so that the fuzz
+  # build is known to work before the night.
+  pull_request:
+    paths:
+      - tests/fuzz/**
+      - Source/Archiver/**
+      - Source/*Archiver/**
+      - Source/ArchiveEntry/**
+      - Source/AppUtils/**
+      - .github/workflows/fuzz.yml
+  # Manual runs for trying out new fuzz targets.
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: Fuzzing time per target in seconds
+        required: false
+        default: "600"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  targets:
+    name: List targets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The file name is the convention (tests/CMakeLists.txt finds the
+      # targets the same way), so there is no list to keep in sync.
+      - name: List the fuzz targets
+        id: list
+        run: |
+          targets=$(python3 -c 'import json, pathlib; print(json.dumps(sorted(p.name.removesuffix("Fuzz.cpp") for p in pathlib.Path("tests/fuzz").glob("*Fuzz.cpp"))))')
+          echo "targets: $targets"
+          echo "targets=$targets" >> "$GITHUB_OUTPUT"
+
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    needs: targets
+    if: needs.targets.outputs.targets != '[]'
+    runs-on: ubuntu-24.04
+    # vcpkg's packages come from the cache of the Build workflow's job
+    # "linux" with clang-20 (Skia from source on a cold cache); libFuzzer
+    # itself stops after SECONDS_PER_TARGET.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.targets) }}
+    env:
+      CC: clang-20
+      CXX: clang++-20
+      TARGET: ${{ matrix.target }}
+      SECONDS_PER_TARGET: ${{ inputs.seconds || (github.event_name == 'pull_request' && '60') || '600' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      # The newest Clang of the Ubuntu archive, with the runtimes of
+      # libFuzzer and the sanitizers; SDL3 (a dependency of the configure
+      # step, not of the targets) builds against the window system headers.
+      - name: Install the compiler and the headers
+        run: .github/scripts/apt-install.sh clang-20 libclang-rt-20-dev libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: clang-20
+
+      - name: Build the fuzz target
+        run: |
+          cmake --preset fuzz
+          cmake --build --preset fuzz --target "beezer_fuzz_$TARGET"
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+      # The working corpus comes first: libFuzzer adds new inputs to the
+      # first directory only, so the checked-in corpus stays untouched.
+      - name: Fuzz ${{ matrix.target }}
+        run: |
+          mkdir -p fuzz-work/corpus fuzz-work/findings
+          seeds=()
+          if [ -d "tests/fuzz/corpus/$TARGET" ]; then seeds+=("tests/fuzz/corpus/$TARGET"); fi
+          "build/fuzz/tests/beezer_fuzz_$TARGET" \
+            -max_total_time="$SECONDS_PER_TARGET" -timeout=25 -rss_limit_mb=2048 \
+            -artifact_prefix=fuzz-work/findings/ \
+            fuzz-work/corpus "${seeds[@]}"
+
+      # A finding is the input that crashed or broke an invariant. Committed
+      # to tests/fuzz/corpus/<Name>/, it becomes a permanent regression
+      # input of the normal test run; then fix the code.
+      - name: Upload finding (reproducing input)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-finding-${{ matrix.target }}
+          path: fuzz-work/findings/
+          if-no-files-found: warn
+
+      # The grown corpus, for seeding the checked-in one by hand.
+      - name: Upload corpus
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-corpus-${{ matrix.target }}
+          path: fuzz-work/corpus/
+          retention-days: 7
+          if-no-files-found: ignore

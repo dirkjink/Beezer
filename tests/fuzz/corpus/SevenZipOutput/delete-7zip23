@@ -1,0 +1,25 @@
+
+7-Zip (a) 23.01 (x64) : Copyright (c) 1999-2023 Igor Pavlov : 2023-06-20
+ 64-bit locale=C.UTF-8 Threads:24 OPEN_MAX:1048576
+
+Open archive: a.7z
+--
+Path = a.7z
+Type = 7z
+Physical Size = 190
+Headers Size = 178
+Method = LZMA2:12
+Solid = +
+Blocks = 1
+
+Updating archive: a.7z
+
+
+Delete data from archive: 1 file, 6 bytes (1 KiB)
+Keep old data in archive: 1 folder, 1 file, 2 bytes (1 KiB)
+Add new data to archive: 0 files, 0 bytes
+
+
+Files read from disk: 0
+Archive size: 173 bytes (1 KiB)
+Everything is Ok

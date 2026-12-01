@@ -39,6 +39,7 @@
 #include <stdio.h>
 #include <time.h>
 
+#include <initializer_list>
 #include <memory>
 #include <vector>
 
@@ -115,6 +116,16 @@ class Archiver
         // Helper functions
         virtual status_t     ReadErrStream(FILE* fp, const char* escapeLine = NULL);
         virtual void        ReadStream(FILE* fp, BString& str) const;
+        // NewGUI port: removes the line break that ends a line fgets() read, if there is one
+        // (Haiku's readers cut the last character whatever it was, before the start of an empty
+        // line too)
+        static void         StripNewline(char* line);
+        // NewGUI port: empties the fields a reader fills with sscanf(), so that a field the line does
+        // not reach is empty (Haiku's readers kept what was there, or nothing initialized)
+        static void         ClearFields(std::initializer_list<char*> fields);
+        // NewGUI port: the text from offset on, or "" if the text is shorter (Haiku's readers skipped
+        // a prefix of fixed length whether the line had it or not)
+        static const char*  TextAfter(const char* text, size_t offset);
         bool                IsBinaryFound(char* path, const char* binaryFileName) const;
 
         // Abstract functions

@@ -83,9 +83,12 @@ status_t GZipArchiver::ReadOpen(FILE* fp)
 {
     const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
-         sizeStr[15], methodStr[15], packedStr[15], ratioStr[10], dayStr[5],
-         monthStr[5], hourStr[5], minuteStr[5], dateStr[80], crcStr[15],
-         pathStr[B_PATH_NAME_LENGTH + 1];
+         sizeStr[len], methodStr[len], packedStr[len], ratioStr[len], dayStr[len],
+         monthStr[len], hourStr[len], minuteStr[len], dateStr[80], crcStr[len],
+         pathStr[len];
+    // NewGUI port: every field as long as a line, so that no field of a line overruns its buffer
+    // (Haiku's fixed sizes were overrun by a long name or size), and empty when sscanf() does not
+    // reach it
 
     // Skip first header line
     if (fgets(lineString, len, fp) == NULL)
@@ -93,8 +96,10 @@ status_t GZipArchiver::ReadOpen(FILE* fp)
 
     while (fgets(lineString, len, fp))
     {
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
 
+        ClearFields({sizeStr, methodStr, packedStr, ratioStr, dayStr, monthStr, hourStr, minuteStr, crcStr,
+                    pathStr});
         sscanf(lineString,
                "%[^ ] %[^ ] %[^ ] %[^ ] %[0-9]:%[0-9] %[0-9] %[0-9] %[^ ]%[^\n]",
                methodStr, crcStr, monthStr, dayStr, hourStr, minuteStr, packedStr, sizeStr, ratioStr,
@@ -114,8 +119,8 @@ status_t GZipArchiver::ReadOpen(FILE* fp)
         FormatDate(dateStr, 60, &mod_tm);
 
         // Check to see if last char of pathStr = '/' add it as folder, else as a file
-        uint16 pathLength = pathString.Length() - 1;
-        if (pathString[pathLength] == '/')
+        int32 pathLength = pathString.Length() - 1;
+        if (pathLength >= 0 && pathString[pathLength] == '/')
         {
             m_entriesList.AddItem(new ArchiveEntry(true, pathString.String(), sizeStr, packedStr, dateStr,
                                                    modTime, methodStr, crcStr));

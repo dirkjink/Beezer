@@ -577,6 +577,48 @@ TEST(Archivers, KnowsTheirTypes)
 }
 
 
+TEST(Archivers, OpensACompressedFile)
+{
+	// What is tested: The gzip, bzip2 and xz archivers opening a single compressed file (a.txt.gz,
+	//   a.txt.bz2, a.txt.xz), not a compressed tar archive.
+	// Success criteria: Open() succeeds and the listing has exactly one file, a.txt, without
+	//   folders.
+	// Why it matters: A compressed file is the common case for these formats; xz's listing (xz -l)
+	//   is not gzip's, and its parser took one for the other and crashed on it.
+	for (const char* type : {"gzip", "bzip2", "xz"}) {
+		SCOPED_TRACE(type);
+		std::unique_ptr<Archiver> archiver(ArchiverForType(type));
+		ASSERT_NE(archiver, nullptr);
+		if (archiver->InitCheck() == BZR_BINARY_MISSING)
+			continue;
+
+		TempDirectory temp;
+		WriteFile(temp.Child("a.txt"), "alpha\n");
+		const std::string program = std::string(type) == "bzip2" ? "bzip2" : type;
+		ASSERT_EQ(system(("cd '" + temp.Path() + "' && " + program + " a.txt").c_str()), 0);
+		const std::string extension = std::string(type) == "gzip" ? ".gz"
+			: std::string(type) == "bzip2" ? ".bz2" : ".xz";
+
+		archiver->LoadSettingsMenu();
+		archiver->SetTempDirectoryPath(temp.Path().c_str());
+		entry_ref ref;
+		ASSERT_EQ(get_ref_for_path(temp.Child("a.txt" + extension).c_str(), &ref), B_OK);
+		ASSERT_EQ(archiver->Open(&ref), BZR_DONE);
+		BList fileList, folderList;
+		archiver->FillLists(&fileList, &folderList);
+		BList* files;
+		BList* folders;
+		archiver->GetLists(files, folders);
+		ASSERT_EQ(files->CountItems(), 1);
+		EXPECT_EQ(folders->CountItems(), 0);
+		ListEntry* row = static_cast<HashEntry*>(files->ItemAt(0))->m_clvItem;
+		ASSERT_NE(row, nullptr);
+		EXPECT_STREQ(row->m_fullPath.String(), "a.txt");
+		delete row;
+	}
+}
+
+
 TEST(Archivers, ZipKeepsComments)
 {
 	// What is tested: The zip archiver's SetComment() and GetComment() on an archive whose name

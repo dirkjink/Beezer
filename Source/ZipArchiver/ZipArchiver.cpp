@@ -89,9 +89,12 @@ status_t ZipArchiver::ReadOpen(FILE* fp)
 {
     const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
-         sizeStr[25], methodStr[25], packedStr[25], ratioStr[15], dayStr[5],
-         monthStr[5], yearStr[8], hourStr[5], minuteStr[5], dateStr[90], crcStr[25],
-         pathStr[B_PATH_NAME_LENGTH + 1];
+         sizeStr[len], methodStr[len], packedStr[len], ratioStr[len], dayStr[len],
+         monthStr[len], yearStr[len], hourStr[len], minuteStr[len], dateStr[90], crcStr[len],
+         pathStr[len];
+    // NewGUI port: every field as long as a line, so that no field of a line overruns its buffer
+    // (Haiku's fixed sizes were overrun by a long name or size), and empty when sscanf() does not
+    // reach it
 
     // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went on with the last
     // line, or with an uninitialized one for an empty listing, until feof())
@@ -104,8 +107,10 @@ status_t ZipArchiver::ReadOpen(FILE* fp)
 
     while (more && (strstr(lineString, "--------") == NULL))
     {
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
 
+        ClearFields({sizeStr, methodStr, packedStr, ratioStr, dayStr, monthStr, yearStr, hourStr, minuteStr,
+                    crcStr, pathStr});
         sscanf(lineString,
                " %[0-9]  %[^ ] %[0-9]  %[^ ]  %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]  %[^ ]%[^\n]",
                sizeStr, methodStr, packedStr, ratioStr, monthStr, dayStr, yearStr, hourStr, minuteStr, crcStr,
@@ -131,8 +136,8 @@ status_t ZipArchiver::ReadOpen(FILE* fp)
         FormatDate(dateStr, 60, &timeStruct);
 
         // Check to see if last char of pathStr = '/' add it as folder, else as a file
-        uint16 pathLength = pathString.Length() - 1;
-        if (pathString[pathLength] == '/')
+        int32 pathLength = pathString.Length() - 1;
+        if (pathLength >= 0 && pathString[pathLength] == '/')
         {
             m_entriesList.AddItem(new ArchiveEntry(true, pathString.String(), sizeStr, packedStr, dateStr,
                                                    timeValue, methodStr, crcStr));
@@ -303,8 +308,10 @@ status_t ZipArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
-        // The following -2 is because we somehow get 2 characters extra after filename
-        lineString[strlen(lineString) - 3] = '\0';
+        // The following -2 is because we somehow get 2 characters extra after filename (NewGUI port:
+        // unzip ends the name with two spaces before the line break; a shorter line is no name)
+        size_t lineLength = strlen(lineString);
+        lineString[lineLength >= 3 ? lineLength - 3 : 0] = '\0';
 
         // Later must handle "error" and "file #no: error at offset" strings in unzip output
         if (strncmp(lineString, "  inflating:", 12) == 0 ||
@@ -378,7 +385,7 @@ status_t ZipArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
             break;
         }
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         fullOutputStr << lineString << "\n";
         lineCount++;
 
@@ -396,12 +403,12 @@ status_t ZipArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
                 BString pathStr = testingStr;
                 pathStr.RemoveLast("OK");
                 pathStr.RemoveLast("   ");
-                while (pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
+                while (pathStr.Length() > 0 && pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
                     pathStr.RemoveLast(" ");
 
                 if (pathStr.ByteAt(pathStr.Length() - 1) != '/')
                 {
-                    SendProgress(progress, FinalPathComponent(pathStr.String() + 9));
+                    SendProgress(progress, FinalPathComponent(TextAfter(pathStr.String(), 9)));
                 }
             }
             else if (strncmp(testingStr, "No errors detected in", 21) == 0 && errFlag == false)
@@ -646,10 +653,10 @@ status_t ZipArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
         }
 
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         if (strncmp(lineString, "  adding:", 9) == 0 || strncmp(lineString, "updating:", 9) == 0)
         {
-            BString filePath = lineString + 10;
+            BString filePath = TextAfter(lineString, 10);
             int32 openBraceIndex = filePath.FindLast('(');
             if (openBraceIndex != B_ERROR)
                 filePath.Remove(openBraceIndex - 1, filePath.Length() - openBraceIndex + 1);
@@ -657,7 +664,7 @@ status_t ZipArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
             const char* fileName = FinalPathComponent(filePath.String());
 
             // Don't update progress bar for folders
-            if (fileName[strlen(fileName) - 1] != '/' && progress)
+            if (fileName[0] != '\0' && fileName[strlen(fileName) - 1] != '/' && progress)
             {
                 SendProgress(progress, fileName);
             }
@@ -757,14 +764,14 @@ status_t ZipArchiver::ReadDelete(FILE* fp, char*& /*outputStr*/, BMessenger* pro
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         fullStr.Append(lineString);
 
         // Later must handle "error" and "file #no: error at offset" strings in unzip output. We shall
         // do this as soon as we get an erroraneous zip file. If we code this now, we can't test it
         if (strncmp(lineString, "deleting:", 9) == 0)
         {
-            SendProgress(progress, FinalPathComponent(lineString + 9));
+            SendProgress(progress, FinalPathComponent(TextAfter(lineString, 9)));
         }
     }
 

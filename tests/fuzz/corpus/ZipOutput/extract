@@ -1,0 +1,4 @@
+Archive:  a.zip
+ extracting: x/a.txt                 
+   creating: x/dir/
+ extracting: x/dir/b c.txt           

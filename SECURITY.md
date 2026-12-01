@@ -50,6 +50,11 @@ Bereits umgesetzte Maßnahmen:
   wöchentlich. Ausnahmen stehen begründet und befristet in `osv-scanner.toml`. Die SBOM liegt
   jedem Lauf als Artefakt bei. Dependabot schlägt Aktualisierungen der vcpkg-Baseline, des
   NewGUI-Submoduls und der per SHA gepinnten Actions vor.
+- **Die Leser der Archivierer werden gefuzzt.** Jedes Format hat ein libFuzzer-Ziel, das
+  beliebige Bytes als Ausgabe des Archivprogramms in alle seine Leser gibt und den Baum des
+  Archivfensters daraus baut (`tests/fuzz`, `tests/README.md`). Der Workflow Fuzz untersucht sie
+  jede Nacht mit AddressSanitizer und UndefinedBehaviorSanitizer, jeder Testlauf spielt die
+  eingecheckten Funde erneut ab.
 - **Jede Änderung läuft durch AddressSanitizer und UndefinedBehaviorSanitizer.** Der
   Build-Workflow führt alle Tests auch im Preset `asan` aus.
 - **Der Build ist reproduzierbar.** Gleicher Commit und gleicher Compiler ergeben ein

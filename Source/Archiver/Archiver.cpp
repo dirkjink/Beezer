@@ -305,8 +305,9 @@ void Archiver::FillLists(BList* files, BList* dirs)
             else
             {
                 // Or else update old listentry with new one
+                // NewGUI port: an empty path was never added, so there may be no entry to update
                 HashEntry* existingItem = m_hashTable->Find(entry->m_pathStr);
-                ListEntry* existingEntry = existingItem->m_clvItem;
+                ListEntry* existingEntry = existingItem != NULL ? existingItem->m_clvItem : NULL;
                 if (existingEntry && existingEntry->IsSuperItem() == false)
                     existingItem->m_clvItem->Update(listItem);
 
@@ -502,15 +503,35 @@ status_t Archiver::ReadErrStream(FILE* fp, const char* escapeSeq)
 
 void Archiver::ReadStream(FILE* fp, BString& str) const
 {
-    // Read entire stream into a BString
-    while (!feof(fp))
-    {
-        unsigned char c = fgetc(fp);
+    // Read entire stream into a BString (NewGUI port: up to EOF; Haiku's version took a byte 255
+    // for the end and dropped it)
+    int c;
+    while ((c = fgetc(fp)) != EOF)
+        str << (char)c;
+}
 
-        // Check for end of pipe, else append
-        if (c != 255)
-            str << (char)c;
-    }
+
+
+void Archiver::ClearFields(std::initializer_list<char*> fields)
+{
+    for (char* field : fields)
+        field[0] = '\0';
+}
+
+
+
+const char* Archiver::TextAfter(const char* text, size_t offset)
+{
+    return strnlen(text, offset) == offset ? text + offset : "";
+}
+
+
+
+void Archiver::StripNewline(char* line)
+{
+    size_t length = strlen(line);
+    if (length > 0 && line[length - 1] == '\n')
+        line[length - 1] = '\0';
 }
 
 

@@ -84,10 +84,12 @@ status_t z7Archiver::ReadOpen(FILE* fp)
 {
     const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
-         attrStr[25], sizeStr[25], packedStr[20], dayStr[5],
-         monthStr[5], yearStr[8], hourStr[5], minuteStr[5], secondStr[5], dateStr[90],
-         pathStr[B_PATH_NAME_LENGTH + 1];
-    // NewGUI port: the rows between the two lines of dashes; Haiku's version skipped 17 lines of
+         attrStr[len], sizeStr[len], packedStr[len], dayStr[len],
+         monthStr[len], yearStr[len], hourStr[len], minuteStr[len], secondStr[len], dateStr[90],
+         pathStr[len];
+    // NewGUI port: every field as long as a line, so that no field of a line overruns its buffer
+    // (Haiku's fixed sizes were overrun by a long name or size), and empty when sscanf() does not
+    // reach it. The rows are those between the two lines of dashes; Haiku's version skipped 17 lines of
     // p7zip's header, which 7-Zip 23 (Linux distributions since 2024) prints with other lines
     bool inTable = false;
 
@@ -103,9 +105,11 @@ status_t z7Archiver::ReadOpen(FILE* fp)
         if (inTable == false)
             continue;
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         packedStr[0] = 0;
 
+        ClearFields({attrStr, sizeStr, packedStr, dayStr, monthStr, yearStr, hourStr, minuteStr, secondStr,
+                    pathStr});
         sscanf(lineString,
                "%[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]:%[0-9] %[^ ] %[0-9] %[0-9]", yearStr, monthStr, dayStr,
                hourStr, minuteStr, secondStr, attrStr, sizeStr, packedStr);
@@ -303,7 +307,7 @@ status_t z7Archiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool* 
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         buf = lineString;
         int32 found = buf.FindFirst("Extracting");
 
@@ -412,7 +416,7 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
             break;
         }
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         fullOutputStr << lineString << "\n";
 
         // Skip blank lines
@@ -429,7 +433,7 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
                 pathStr.Remove(0, testingStr[1] == ' ' ? 2 : 12);         // Removes "T " or "Testing     "
 
                 // Trim right side spaces as this is only a test operation
-                while (pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
+                while (pathStr.Length() > 0 && pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
                     pathStr.RemoveLast(" ");
 
                 SendProgress(progress, FinalPathComponent(pathStr.String()));
@@ -604,15 +608,15 @@ status_t z7Archiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progres
             break;
         }
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         bool newFormat = strncmp(lineString, "+ ", 2) == 0;         // NewGUI port: 7-Zip 23
         if (newFormat || strncmp(lineString, "Compressing  ", 13) == 0)
         {
-            BString filePath = lineString + (newFormat ? 2 : 13);
+            BString filePath = TextAfter(lineString, newFormat ? 2 : 13);
             const char* fileName = FinalPathComponent(filePath.String());
 
             // Don't update progress bar for folders
-            if (fileName[strlen(fileName) - 1] != '/' && progress)
+            if (fileName[0] != '\0' && fileName[strlen(fileName) - 1] != '/' && progress)
             {
                 SendProgress(progress, fileName);
             }
@@ -802,7 +806,7 @@ status_t z7Archiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* /*progre
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         fullOutputStr << lineString << "\n";
 
         if (strstr(lineString, "Everything is Ok") == lineString)

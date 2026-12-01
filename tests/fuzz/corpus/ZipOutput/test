@@ -1,0 +1,5 @@
+Archive:  a.zip
+    testing: a.txt                    OK
+    testing: dir/                     OK
+    testing: dir/b c.txt              OK
+No errors detected in compressed data of a.zip.
