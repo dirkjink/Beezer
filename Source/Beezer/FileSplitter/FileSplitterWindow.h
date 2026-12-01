@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,18 +30,20 @@
 #ifndef _FILE_SPLITTER_WINDOW_H
 #define _FILE_SPLITTER_WINDOW_H
 
-#include <Window.h>
+#include <Directory.h>
+#include <Entry.h>
 #include <String.h>
 
-class BStringView;
-class BCheckBox;
-class BTextControl;
-class BStatusBar;
-class BString;
+#include <ngui/Window.h>
 
+#include <memory>
+
+#include "NewGUI.h"
+
+class BeezerStringView;
 class BevelView;
-class SelectDirPanel;
 class RecentMgr;
+class SelectDirPanel;
 
 #define M_SPLIT_NOW                      'splt'
 #define M_SELECT_SPLIT_FILE               'file'
@@ -54,18 +56,19 @@ class RecentMgr;
 #define M_OPERATION_COMPLETE              'opcc'
 #define M_SEPARATOR_CHANGED               'spch'
 
-#define K_WINDOW                        "split_wnd"
-
+// NewGUI port: the caller shows it and hands it to BLooper::Run(). The thread gets copies of what it
+// needs and answers with a message; the self-joining "executable" is a shell script (Haiku's version
+// copied its JoinerStub program beside the pieces). The window shows the progress without Haiku's
+// animation; its height stays fixed (NewGUI has no B_NOT_V_RESIZABLE, the size limits keep it).
 class FileSplitterWindow : public BWindow
 {
     public:
         FileSplitterWindow(RecentMgr* files, RecentMgr* dirs);
-        virtual ~FileSplitterWindow();
+        ~FileSplitterWindow() override;
 
         // Inherited hooks
-        virtual void        MessageReceived(BMessage* message);
-        virtual void        Quit();
-        virtual bool        QuitRequested();
+        void                MessageReceived(BMessage* message) override;
+        bool                QuitRequested() override;
 
     private:
         // Private hooks
@@ -85,46 +88,38 @@ class FileSplitterWindow : public BWindow
         BMenuField*         m_fileField,
                             *m_folderField,
                             *m_sizeField,
-                            *m_prefixField,
-                            *m_separatorField;
+                            *m_prefixField;
         BPopUpMenu*         m_sizePopUp,
-                            *m_prefixPopUp,
-                            *m_separatorPopUp;
-        BTextControl*        m_filePathView,
-                             *m_folderPathView,
-                             *m_customSizeView,
-                             *m_separatorView;
+                            *m_prefixPopUp;
+        BTextControl*       m_filePathView,
+                            *m_folderPathView,
+                            *m_customSizeView,
+                            *m_separatorView;
         BButton*            m_selectFileBtn,
                             *m_selectFolderBtn,
                             *m_splitBtn;
         BStringView*        m_descStr,
                             *m_descStr2,
-                            *m_piecesStr,
                             *m_sizeStr;
+        BeezerStringView*   m_piecesStr;
         BCheckBox*          m_createChk,
                             *m_openDirChk,
                             *m_closeChk;
         BStatusBar*         m_statusBar;
-
-        SelectDirPanel*      m_dirPanel;
-        BFilePanel*         m_filePanel;
-
+        std::unique_ptr<SelectDirPanel> m_dirPanel;
+        std::unique_ptr<BFilePanel> m_filePanel;
         float               m_hideProgress,
-                            m_showProgress;
-
+                            m_showProgress,
+                            m_minWidth;
         BEntry              m_fileEntry;
         BDirectory          m_destDir;
         BString             m_firstChunkName;
-
         uint64              m_fragmentSize;
         uint16              m_fragmentCount;
-        char*               m_sepString;
-        volatile bool        m_cancel;
+        BString             m_sepString;
+        volatile bool       m_cancel;
         bool                m_splitInProgress,
                             m_quitNow;
-        BMessenger*         m_messenger;
-        thread_id           m_thread;
-
         RecentMgr*          m_recentSplitFiles,
                             *m_recentSplitDirs;
 };

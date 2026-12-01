@@ -17,6 +17,9 @@ add_library(beezer_ui STATIC
     ${beezerUiSource}/BitmapPool.cpp
     ${beezerUiSource}/CommentWindow.cpp
     ${beezerUiSource}/FSUtils/FSUtils.cpp
+    ${beezerUiSource}/FileJoiner/FileJoinerWindow.cpp
+    ${beezerUiSource}/FileJoiner/Joiner.cpp
+    ${beezerUiSource}/FileSplitter/FileSplitterWindow.cpp
     ${beezerUiSource}/ImageButton.cpp
     ${beezerUiSource}/ImageLoader.cpp
     ${beezerUiSource}/InfoBar.cpp
@@ -55,7 +58,7 @@ add_library(beezer_ui STATIC
 add_library(beezer::ui ALIAS beezer_ui)
 
 target_include_directories(beezer_ui PUBLIC ${beezerUiSource} ${beezerUiSource}/FSUtils
-    ${beezerUiSource}/RegExString)
+    ${beezerUiSource}/RegExString ${beezerUiSource}/FileJoiner ${beezerUiSource}/FileSplitter)
 find_package(PNG REQUIRED)
 target_link_libraries(beezer_ui
     PUBLIC

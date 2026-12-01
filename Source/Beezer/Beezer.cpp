@@ -47,6 +47,8 @@
 #include "ArchiverMgr.h"
 #include "Beezer.h"
 #include "BitmapPool.h"
+#include "FileJoinerWindow.h"
+#include "FileSplitterWindow.h"
 #include "ImageLoader.h"
 #include "LangStrings.h"
 #include "LocalUtils.h"
@@ -91,6 +93,10 @@ Beezer::Beezer(int argc, char** argv)
                                               _prefs_recent.FindBoolDef(kPfShowPathInRecent, false));
     m_extractMgr = std::make_unique<RecentMgr>(numExt, &_prefs_recent_extract, ritFolder, true);
     m_extractMgr->SetCommand(M_RECENT_EXTRACT_ITEM);
+    m_splitFilesMgr = std::make_unique<RecentMgr>(5, &_prefs_recent_splitfiles, ritFile, true);
+    m_splitDirsMgr = std::make_unique<RecentMgr>(5, &_prefs_recent_splitdirs, ritFolder, true);
+    m_splitFilesMgr->SetCommand(M_RECENT_SPLIT_FILE);
+    m_splitDirsMgr->SetCommand(M_RECENT_SPLIT_DIR);
 
     BDirectory settingsDir(m_settingsPath.c_str());
     m_ruleMgr = std::make_unique<RuleMgr>(&settingsDir, K_RULE_FILE);
@@ -169,9 +175,46 @@ void Beezer::MessageReceived(BMessage* message)
         }
 
         case M_TOOLS_FILE_SPLITTER:
+        {
+            if (m_splitWnd.IsValid() == false)
+            {
+                auto splitWnd = std::make_unique<FileSplitterWindow>(m_splitFilesMgr.get(), m_splitDirsMgr.get());
+                splitWnd->Show();
+                if (auto messenger = BLooper::Run(std::move(splitWnd)))
+                    m_splitWnd = *messenger;
+
+                // message might have the path of a file (an archive's window sends it), so pass it on
+                if (message->HasString("paths"))
+                    (void)m_splitWnd.SendMessage(*message);
+            }
+            else
+                (void)m_splitWnd.SendMessage(M_SWITCH_WINDOW);
+            break;
+        }
+
+        case M_CLOSE_FILE_SPLITTER:
+        {
+            m_splitWnd = BMessenger();
+            break;
+        }
+
         case M_TOOLS_FILE_JOINER:
         {
-            // NewGUI port: the tools are not ported yet
+            if (m_joinWnd.IsValid() == false)
+            {
+                auto joinWnd = std::make_unique<FileJoinerWindow>(m_splitDirsMgr.get());
+                joinWnd->Show();
+                if (auto messenger = BLooper::Run(std::move(joinWnd)))
+                    m_joinWnd = *messenger;
+            }
+            else
+                (void)m_joinWnd.SendMessage(M_SWITCH_WINDOW);
+            break;
+        }
+
+        case M_CLOSE_FILE_JOINER:
+        {
+            m_joinWnd = BMessenger();
             break;
         }
 

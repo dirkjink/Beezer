@@ -1,6 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
- * Copyright (c) 2011, Chris Roberts
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -30,29 +29,23 @@
 #ifndef _JOINER_H
 #define _JOINER_H
 
-#if __GNUC__ > 2
-#define _JOINER_IMPEXP
-#else
-#ifdef _JOINER_BUILD
-#define _JOINER_IMPEXP __declspec (dllexport)
-#else
-#define _JOINER_IMPEXP __declspec (dllimport)
-#endif
-#endif
+#include <String.h>
+#include <SupportDefs.h>
 
-class BMessenger;
-class BEntry;
-class BDirectory;
+#include <string>
+#include <vector>
+
+#include "NewGUI.h"
+
 class BNode;
-class BString;
 
-extern "C" _JOINER_IMPEXP status_t JoinFile(const char* firstChunkPathStr, const char* outputDir,
-        const char* separator, BMessenger* progress, volatile bool* cancel);
-
-extern "C" _JOINER_IMPEXP void JoinCopyAttributes(BNode* srcNode, BNode* destNode, void* buffer, size_t bufSize);
-
-extern "C" _JOINER_IMPEXP void FindChunks(const char* firstChunkPathStr, const char* separator, int32& fileCount,
-        off_t& totalSize, volatile bool* cancel);
-
+// NewGUI port: the pieces of a split file ("name<separator>001" ...) and joining them.
+status_t JoinFile(const char* firstChunkPathStr, const char* outputDir, const char* separator,
+                  BMessenger* progress, volatile bool* cancel);
+void JoinCopyAttributes(BNode* srcNode, BNode* destNode, void* buffer, size_t bufSize);
+void FindChunks(const char* firstChunkPathStr, const char* separator, int32& fileCount, off_t& totalSize,
+                volatile bool* cancel);
+// The paths of the pieces from the first on, in order, and the name of the joined file
+std::vector<std::string> ChunkPaths(const char* firstChunkPathStr, const char* separator, BString* baseName = NULL);
 
 #endif /* _JOINER_H */

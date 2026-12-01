@@ -47,9 +47,8 @@ class WindowMgr;
 
 // NewGUI port: the application. It knows its windows by their messengers (NewGUI has no pointers
 // to windows of other threads) and the archives by their paths. A new archive's type comes from
-// the name chosen in the save dialog (the system's dialog has no menu of types). Not ported yet:
-// the file splitter and joiner, the Tracker add-on window and registering the file types (Haiku's
-// MIME database).
+// the name chosen in the save dialog (the system's dialog has no menu of types). Not ported: the
+// Tracker add-on window and registering the file types (Haiku's MIME database).
 class Beezer : public BApplication
 {
     public:
@@ -82,7 +81,9 @@ class Beezer : public BApplication
 
         BMessenger          m_aboutWnd,
                             m_startupWnd,
-                            m_prefsWnd;
+                            m_prefsWnd,
+                            m_splitWnd,
+                            m_joinWnd;
         uint32              m_nWindows;
         bool                m_quitting;
         gfx::Rect           m_defaultWindowRect,
@@ -94,7 +95,9 @@ class Beezer : public BApplication
         std::unique_ptr<BitmapPool> m_bitmapPool;
         std::unique_ptr<WindowMgr> m_windowMgr;
         std::unique_ptr<RecentMgr> m_recentMgr,
-                            m_extractMgr;
+                            m_extractMgr,
+                            m_splitFilesMgr,
+                            m_splitDirsMgr;
         std::unique_ptr<RuleMgr> m_ruleMgr;
         std::map<std::string, BMessenger> m_windowPaths;
 };
