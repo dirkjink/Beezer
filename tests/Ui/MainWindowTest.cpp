@@ -1,0 +1,487 @@
+/*
+ * Copyright 2026, Beezer contributors.
+ * Distributed under the terms of the MIT License.
+ */
+
+// The window of an archive with a real zip archive (zip and unzip): it opens and lists the
+// archive, extracts all or the selection, tests it, deletes from it and adds to it, asking what
+// it asks in alerts; the bars and the log are toggled.
+
+#include <Directory.h>
+#include <Entry.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Looper.h>
+#include <ngui/Message.h>
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
+#include <ngui/test/Driver.h>
+#include <ngui/test/GTest.h>
+
+#include <gtest/gtest.h>
+
+#include <stdlib.h>
+#include <sys/time.h>
+#include <time.h>
+
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <memory>
+#include <iterator>
+#include <string>
+#include <thread>
+
+#include "AppConstants.h"
+#include "BeezerListView.h"
+#include "ImageButton.h"
+#include "LangStrings.h"
+#include "ListEntry.h"
+#include "LogTextView.h"
+#include "MainWindow.h"
+#include "MsgConstants.h"
+#include "Preferences.h"
+#include "PrefsFields.h"
+#include "RecentMgr.h"
+#include "RuleMgr.h"
+#include "Shared.h"
+#include "UiTest.h"
+#include "WindowMgr.h"
+#include "../HaikuKits/TempDirectory.h"
+
+
+namespace {
+
+
+using namespace ngui;
+using namespace ngui::test;
+using beezer_test::RecordingApp;
+using beezer_test::UiEnvironment;
+
+
+void
+WriteFile(const std::string& path, const std::string& content)
+{
+	std::ofstream out(path, std::ios::binary);
+	out << content;
+}
+
+
+std::string
+ReadFile(const std::string& path)
+{
+	// (not through a stringstream: Beezer's str() macro would take its str())
+	std::ifstream in(path, std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+
+// The output of a command run in \a directory
+std::string
+Shell(const std::string& directory, const std::string& command)
+{
+	std::string output;
+	const std::string line = "cd '" + directory + "' && " + command + " 2>&1";
+	if (FILE* pipe = popen(line.c_str(), "r")) {
+		char buffer[256];
+		while (fgets(buffer, sizeof(buffer), pipe) != nullptr)
+			output += buffer;
+		pclose(pipe);
+	}
+	return output;
+}
+
+
+class MainWindowTest : public testing::Test {
+protected:
+	void SetUp() override
+	{
+		if (Shell("/", "command -v zip && command -v unzip").find("unzip") == std::string::npos)
+			GTEST_SKIP() << "zip and unzip are missing";
+
+		// the dates of the files are fixed and shown in UTC, so that the window looks the same
+		// everywhere
+		setenv("TZ", "UTC", 1);
+		tzset();
+
+		for (Preferences* prefs : {&_prefs_state, &_prefs_windows, &_prefs_extract, &_prefs_add,
+				&_prefs_paths, &_prefs_misc, &_prefs_interface}) {
+			prefs->MakeEmpty();
+		}
+		// the tests open no file manager after extracting
+		(void)_prefs_extract.SetBool(kPfOpen, false);
+
+		ASSERT_EQ(create_directory(fTemp.Child("settings").c_str(), 0755), B_OK);
+		SetSettingsDirectory(fTemp.Child("settings").c_str());
+		BDirectory settings(fTemp.Child("settings").c_str());
+		fRules = std::make_unique<RuleMgr>(&settings, K_RULE_FILE);
+
+		ASSERT_EQ(create_directory(fTemp.Child("source/dir/sub").c_str(), 0755), B_OK);
+		WriteFile(fTemp.Child("source/a.txt"), "alpha\n");
+		WriteFile(fTemp.Child("source/dir/b.c"), "int b;\n");
+		WriteFile(fTemp.Child("source/dir/sub/c.txt"), "gamma gamma gamma\n");
+		// 2023-07-12 08:32 UTC
+		const struct timeval date[2] = {{1689150720, 0}, {1689150720, 0}};
+		for (const char* path : {"a.txt", "dir/b.c", "dir/sub/c.txt"})
+			ASSERT_EQ(utimes(fTemp.Child(std::string("source/") + path).c_str(), date), 0);
+		fArchive = fTemp.Child("archive.zip");
+		Shell(fTemp.Child("source"), "TZ=UTC zip -qrX '" + fArchive + "' a.txt dir");
+		ASSERT_TRUE(BEntry(fArchive.c_str()).Exists());
+	}
+
+	void TearDown() override
+	{
+		if (fWindow.IsValid()) {
+			(void)fWindow.SendMessage(kQuitRequested);
+			for (int i = 0; i < 500 && fWindow.IsValid(); i++)
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		SetSettingsDirectory(NULL);
+	}
+
+	// Opens the archive in a window as the application does and waits until it is listed.
+	void Open(const std::string& path)
+	{
+		auto window = std::make_unique<MainWindow>(gfx::Rect{0, 0, 711, 501}, &fWindowMgr, &fRecent,
+			&fExtract, fRules.get());
+		window->LoadDefaultSettings();
+		window->Show();
+		fWindow = *BLooper::Run(std::move(window));
+		fWindowMgr.AddWindow(fWindow, str(S_UNTITLED));
+		BMessage open(M_OPEN_REQUESTED);
+		(void)open.AddString(kPath, path);
+		ASSERT_TRUE(fWindow.SendMessage(open).has_value());
+	}
+
+	void OpenArchive()
+	{
+		Open(fArchive);
+		ASSERT_TRUE(WaitFor([this]() { return Entries().size() == 5 && !Busy(); }));
+	}
+
+	WindowRef Window() { return fDriver.Window("archive.zip"); }
+
+	ViewRef List() { return Window().Find("MainWindow:ListView"); }
+
+	// Waits until \a condition holds, with the windows idle.
+	bool WaitFor(const std::function<bool()>& condition)
+	{
+		for (int i = 0; i < 1000; i++) {
+			(void)fDriver.WaitForIdle();
+			if (condition())
+				return true;
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		}
+		return false;
+	}
+
+	// The paths of the entries in the list
+	std::vector<std::string> Entries()
+	{
+		return List().With<BeezerListView>([](BeezerListView& list) {
+			std::vector<std::string> paths;
+			for (ListEntry* entry : list.AllEntries())
+				paths.push_back(entry->m_fullPath.String());
+			return paths;
+		}).value_or(std::vector<std::string>());
+	}
+
+	bool Busy()
+	{
+		return List().With<BeezerListView>([](BeezerListView& list) {
+			return static_cast<MainWindow*>(list.Window())->IsBusy();
+		}).value_or(true);
+	}
+
+	std::string Log()
+	{
+		return Window().Find("MainWindow:LogTextView").With<BTextView>([](BTextView& text) {
+			return std::string(text.Text());
+		}).value_or(std::string());
+	}
+
+	// How often \a text is in the log
+	size_t InLog(const char* text)
+	{
+		const std::string log = Log();
+		size_t count = 0;
+		for (size_t at = log.find(text); at != std::string::npos; at = log.find(text, at + 1))
+			count++;
+		return count;
+	}
+
+	// Whether the tool bar's button \a name is enabled (ViewRef::IsEnabled() knows BControls only)
+	bool ButtonEnabled(const char* name)
+	{
+		return Window().Find(name).With<ImageButton>([](ImageButton& button) {
+			return button.IsEnabled();
+		}).value_or(false);
+	}
+
+	// Selects the entry with \a path (only it).
+	void Select(const std::string& path)
+	{
+		(void)List().With<BeezerListView>([&path](BeezerListView& list) {
+			list.DeselectAll();
+			for (ListEntry* entry : list.AllEntries()) {
+				if (path == entry->m_fullPath.String())
+					list.AddToSelection(entry);
+			}
+			return true;
+		});
+	}
+
+	// Presses the button \a label of the alert titled \a title once it shows.
+	bool Answer(const char* title, const char* label)
+	{
+		WindowRef alert;
+		if (!WaitFor([&]() { alert = fDriver.Window(title); return alert.IsValid(); }))
+			return false;
+		ViewRef button = alert.FindByLabel(label);
+		if (!button.IsValid())
+			return false;
+		return fDriver.Click(button).has_value();
+	}
+
+	std::string ArchiveListing() { return Shell(fTemp.Path(), "unzip -Z1 archive.zip"); }
+
+	UiEnvironment fEnvironment;
+	RecordingApp fApp;
+	Driver fDriver{fApp};
+	TempDirectory fTemp;
+	WindowMgr fWindowMgr;
+	RecentMgr fRecent{10, nullptr, ritFile, false};
+	RecentMgr fExtract{5, nullptr, ritFolder, true};
+	std::unique_ptr<RuleMgr> fRules;
+	std::string fArchive;
+	BMessenger fWindow;
+};
+
+
+TEST_F(MainWindowTest, OpensAndListsTheArchive)
+{
+	OpenArchive();
+	const std::vector<std::string> entries = Entries();
+	for (const char* path : {"a.txt", "dir", "dir/b.c", "dir/sub", "dir/sub/c.txt"})
+		EXPECT_NE(std::find(entries.begin(), entries.end(), path), entries.end()) << path;
+
+	// the folders come first, with their entries below them
+	auto top = List().With<BeezerListView>([](BeezerListView& list) {
+		std::vector<std::string> names;
+		for (int32 i = 0; i < list.CountRows(); i++)
+			names.push_back(static_cast<ListEntry*>(list.RowAt(i))->m_fullPath.String());
+		return names;
+	});
+	ASSERT_TRUE(top.has_value());
+	EXPECT_EQ(*top, (std::vector<std::string>{"dir", "a.txt"}));
+	EXPECT_NE(Log().find(str(S_LOADING_DONE)), std::string::npos);
+
+	// the window knows the archive: it is in the recent list and the windows menu
+	std::vector<WindowMgr::Window> windows = fWindowMgr.Windows();
+	ASSERT_EQ(windows.size(), 1u);
+	EXPECT_EQ(windows[0].title, "archive.zip");
+	EXPECT_TRUE(ButtonEnabled("MainWindow:Extact"));
+	EXPECT_FALSE(ButtonEnabled("MainWindow:Delete"));
+
+	EXPECT_IMAGE_SNAPSHOT(Window(), "MainWindow", beezer_test::WindowSnapshot());
+}
+
+
+TEST_F(MainWindowTest, SelectionEnablesTheCommands)
+{
+	OpenArchive();
+	Select("a.txt");
+	ASSERT_TRUE(WaitFor([this]() { return ButtonEnabled("MainWindow:Delete"); }));
+	EXPECT_TRUE(ButtonEnabled("MainWindow:View"));
+
+	// a folder alone can be deleted but not viewed
+	Select("dir");
+	ASSERT_TRUE(WaitFor([this]() { return !ButtonEnabled("MainWindow:View"); }));
+	EXPECT_TRUE(ButtonEnabled("MainWindow:Delete"));
+}
+
+
+TEST_F(MainWindowTest, ExtractsTheArchive)
+{
+	OpenArchive();
+	const std::string destination = fTemp.Child("out");
+	ASSERT_EQ(create_directory(destination.c_str(), 0755), B_OK);
+	const size_t done = InLog(str(S_EXTRACTING_DONE));
+	BMessage extract(M_EXTRACT_TO);
+	(void)extract.AddString("paths", destination);
+	(void)extract.AddBool(kDynamic, true);
+	ASSERT_TRUE(fWindow.SendMessage(extract).has_value());
+
+	ASSERT_TRUE(WaitFor([&]() {
+		return !Busy() && InLog(str(S_EXTRACTING_DONE)) > done;
+	})) << Log();
+	EXPECT_EQ(ReadFile(destination + "/a.txt"), "alpha\n");
+	EXPECT_EQ(ReadFile(destination + "/dir/b.c"), "int b;\n");
+	EXPECT_EQ(ReadFile(destination + "/dir/sub/c.txt"), "gamma gamma gamma\n");
+}
+
+
+TEST_F(MainWindowTest, ExtractsTheSelection)
+{
+	OpenArchive();
+	Select("dir/sub");
+	const std::string destination = fTemp.Child("out");
+	ASSERT_EQ(create_directory(destination.c_str(), 0755), B_OK);
+	const size_t done = InLog(str(S_EXTRACTING_DONE));
+	BMessage extract(M_EXTRACT_SELECTED_TO);
+	(void)extract.AddString("paths", destination);
+	(void)extract.AddBool(kDynamic, true);
+	ASSERT_TRUE(fWindow.SendMessage(extract).has_value());
+
+	ASSERT_TRUE(WaitFor([&]() {
+		return !Busy() && InLog(str(S_EXTRACTING_DONE)) > done;
+	})) << Log();
+	EXPECT_EQ(ReadFile(destination + "/dir/sub/c.txt"), "gamma gamma gamma\n");
+	EXPECT_FALSE(BEntry((destination + "/a.txt").c_str()).Exists());
+	EXPECT_FALSE(BEntry((destination + "/dir/b.c").c_str()).Exists());
+}
+
+
+TEST_F(MainWindowTest, TestsTheArchive)
+{
+	OpenArchive();
+	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_TEST).has_value());
+	ASSERT_TRUE(Answer("Result", str(S_OK)));
+	EXPECT_NE(Log().find(str(S_TESTING_ARCHIVE)), std::string::npos);
+	EXPECT_NE(Log().find(str(S_TESTING_DONE)), std::string::npos);
+}
+
+
+TEST_F(MainWindowTest, DeletesAfterAsking)
+{
+	OpenArchive();
+	Select("dir/sub");
+	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_DELETE).has_value());
+	ASSERT_TRUE(Answer("Warning", str(S_YES_DELETE)));
+
+	ASSERT_TRUE(WaitFor([this]() { return !Busy() && Entries().size() == 3; }));
+	const std::vector<std::string> entries = Entries();
+	EXPECT_EQ(std::find(entries.begin(), entries.end(), "dir/sub/c.txt"), entries.end());
+	const std::string listing = ArchiveListing();
+	EXPECT_EQ(listing.find("dir/sub/c.txt"), std::string::npos) << listing;
+	EXPECT_NE(listing.find("dir/b.c"), std::string::npos) << listing;
+}
+
+
+TEST_F(MainWindowTest, KeepsTheArchiveWhenDeleteIsDeclined)
+{
+	OpenArchive();
+	Select("a.txt");
+	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_DELETE).has_value());
+	ASSERT_TRUE(Answer("Warning", str(S_NO_DONT_DELETE)));
+	ASSERT_TRUE(WaitFor([this]() { return !Busy(); }));
+	EXPECT_EQ(Entries().size(), 5u);
+	EXPECT_NE(ArchiveListing().find("a.txt"), std::string::npos);
+}
+
+
+TEST_F(MainWindowTest, AddsFilesAtTheTop)
+{
+	OpenArchive();
+	const size_t done = InLog(str(S_ADDING_DONE));
+	WriteFile(fTemp.Child("new.txt"), "new\n");
+	BMessage add(M_ADD);
+	(void)add.AddString("paths", fTemp.Child("new.txt"));
+	ASSERT_TRUE(fWindow.SendMessage(add).has_value());
+
+	ASSERT_TRUE(WaitFor([this, done]() {
+		return !Busy() && InLog(str(S_ADDING_DONE)) > done;
+	})) << Log();
+	const std::vector<std::string> entries = Entries();
+	EXPECT_NE(std::find(entries.begin(), entries.end(), "new.txt"), entries.end());
+	EXPECT_NE(ArchiveListing().find("new.txt"), std::string::npos);
+}
+
+
+TEST_F(MainWindowTest, AddsFilesIntoTheSelectedFolder)
+{
+	OpenArchive();
+	const size_t done = InLog(str(S_ADDING_DONE));
+	Select("dir/sub");
+	WriteFile(fTemp.Child("d.txt"), "delta\n");
+	BMessage add(M_ADD);
+	(void)add.AddString("paths", fTemp.Child("d.txt"));
+	ASSERT_TRUE(fWindow.SendMessage(add).has_value());
+
+	ASSERT_TRUE(WaitFor([this, done]() {
+		return !Busy() && InLog(str(S_ADDING_DONE)) > done;
+	})) << Log();
+	const std::vector<std::string> entries = Entries();
+	EXPECT_NE(std::find(entries.begin(), entries.end(), "dir/sub/d.txt"), entries.end());
+	EXPECT_NE(ArchiveListing().find("dir/sub/d.txt"), std::string::npos);
+}
+
+
+TEST_F(MainWindowTest, AsksBeforeReplacingAFile)
+{
+	OpenArchive();
+	const size_t done = InLog(str(S_ADDING_DONE));
+	ASSERT_EQ(create_directory(fTemp.Child("again").c_str(), 0755), B_OK);
+	WriteFile(fTemp.Child("again/a.txt"), "replaced\n");
+	BMessage add(M_ADD);
+	(void)add.AddString("paths", fTemp.Child("again/a.txt"));
+	ASSERT_TRUE(fWindow.SendMessage(add).has_value());
+
+	// skipping the only file adds nothing
+	ASSERT_TRUE(Answer("Confirm", str(S_SKIP)));
+	ASSERT_TRUE(WaitFor([this]() { return !Busy(); }));
+	EXPECT_EQ(InLog(str(S_ADDING_DONE)), done);
+	EXPECT_EQ(Shell(fTemp.Path(), "unzip -p archive.zip a.txt"), "alpha\n");
+
+	// replacing it adds it
+	ASSERT_TRUE(fWindow.SendMessage(add).has_value());
+	ASSERT_TRUE(Answer("Confirm", str(S_REPLACE)));
+	ASSERT_TRUE(WaitFor([this, done]() {
+		return !Busy() && InLog(str(S_ADDING_DONE)) > done;
+	})) << Log();
+	EXPECT_EQ(Shell(fTemp.Path(), "unzip -p archive.zip a.txt"), "replaced\n");
+}
+
+
+TEST_F(MainWindowTest, TogglesTheBarsAndTheLog)
+{
+	OpenArchive();
+	const float toolBarHeight = Window().Find("MainWindow:ToolBar").Frame()->Height();
+	const float listHeight = List().Frame()->Height();
+
+	ASSERT_TRUE(fWindow.SendMessage(M_TOGGLE_TOOLBAR).has_value());
+	ASSERT_TRUE(WaitFor([&]() {
+		return Window().Find("MainWindow:ToolBar").Frame()->Height() < toolBarHeight / 2;
+	}));
+
+	ASSERT_TRUE(fWindow.SendMessage(M_TOGGLE_LOG).has_value());
+	ASSERT_TRUE(WaitFor([&]() { return List().Frame()->Height() > listHeight + 100; }));
+
+	ASSERT_TRUE(fWindow.SendMessage(M_TOGGLE_TOOLBAR).has_value());
+	ASSERT_TRUE(fWindow.SendMessage(M_TOGGLE_LOG).has_value());
+	ASSERT_TRUE(WaitFor([&]() {
+		return Window().Find("MainWindow:ToolBar").Frame()->Height() == toolBarHeight;
+	}));
+}
+
+
+TEST_F(MainWindowTest, ClosesForAFileItCannotOpen)
+{
+	WriteFile(fTemp.Child("notes.xyz"), "not an archive\n");
+	Open(fTemp.Child("notes.xyz"));
+
+	// the alert says so, the window closes and tells the application
+	WindowRef alert;
+	ASSERT_TRUE(WaitFor([&]() { alert = fDriver.Window("error"); return alert.IsValid(); }));
+	ASSERT_TRUE(WaitFor([this]() { return !fWindow.IsValid(); }));
+	EXPECT_TRUE(WaitFor([this]() {
+		const std::vector<uint32> commands = fApp.Commands();
+		return std::find(commands.begin(), commands.end(), M_UNREG_WINDOW) != commands.end();
+	}));
+	ASSERT_TRUE(fDriver.Click(alert.FindByLabel(str(S_OK))).has_value());
+}
+
+
+} // namespace

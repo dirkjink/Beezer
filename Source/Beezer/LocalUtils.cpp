@@ -27,31 +27,52 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Application.h>
-#include <Autolock.h>
-#include <Bitmap.h>
-#include <Debug.h>
 #include <Entry.h>
-#include <Handler.h>
-#include <Locker.h>
-#include <Menu.h>
-#include <MenuItem.h>
-#include <Mime.h>
 #include <Path.h>
-#include <Resources.h>
-#include <Roster.h>
 #include <String.h>
-#include <View.h>
 
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
+
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <errno.h>
 
-#include "AppConstants.h"
+#include <thread>
+
 #include "LangStrings.h"
 #include "LocalUtils.h"
-#include "Shared.h"
 
-BLocker _local_utils_locker("_local_utils_lock", true);
+extern char** environ;
+
+
+
+namespace {
+
+
+// Starts \a program with \a argument and lets it run on its own; a thread waits for it, so that
+// no zombie is left
+bool StartDetached(const char* program, const char* argument)
+{
+    const char* argv[] = {program, argument, NULL};
+    pid_t pid = -1;
+    if (posix_spawnp(&pid, program, NULL, NULL, const_cast<char**>(argv), environ) != 0)
+        return false;
+
+    std::thread([pid]()
+    {
+        int status;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+            ;
+    }).detach();
+    return true;
+}
+
+
+} // namespace
 
 
 
@@ -61,88 +82,49 @@ bool OpenEntry(const char* tempDirPath, const char* entryPath, bool openWith)
     extractedFilePath << tempDirPath << "/";
     extractedFilePath << entryPath;
 
-    // Construct a ref, since roster/tracker needs refs inorder to launch
-    entry_ref ref;
     BEntry entry(extractedFilePath.String());
     if (entry.Exists() == false)
         return false;
-    entry.GetRef(&ref);
 
-    // Update mime-type of the entry (sometimes mime isn't correct for newly extracted entries
-    // in which case the Open-With operation will produce only the generic list of apps like
-    // DiskProbe etc. -- Here we force updating of the mime-type which seems to work fine
     BPath pathOfEntry;
     entry.GetPath(&pathOfEntry);
-    update_mime_info(pathOfEntry.Path(), true, true, true);
 
     // Take appropriate action, either open/open with...
     if (openWith == false)
-    {
-        status_t result = be_roster->Launch(&ref);
+        return StartDetached("xdg-open", pathOfEntry.Path());
 
-        // 0.06 -- bugfix: Now files are opened forcefully
-        // Now viewing archives from Beezer when Beezer is preferred app will work
-        if (result == B_BAD_VALUE)
-        {
-            entry_ref appRef;
-            be_roster->FindApp(&ref, &appRef);
-            team_id appID = be_roster->TeamFor(&appRef);
-            BMessage openMsg(B_REFS_RECEIVED);
-            openMsg.AddRef("refs", &ref);
-            if (be_roster->IsRunning(&appRef))
-                BMessenger(NULL, appID).SendMessage(&openMsg);
-        }
-    }
-    else
-        TrackerOpenWith(&ref);
-
+    OpenWithDesktop(pathOfEntry.Path());
     return true;
 }
 
 
 
-bool TrackerOpenWith(entry_ref* ref)
+void OpenWithDesktop(const char* path)
 {
-    // Pass message to Tracker to display the "Open With" dialog for the file
-    BEntry entry(ref, true);         // Traverse the entry if it happens to be a link
-    if (entry.Exists() == true)
+    // GNOME's chooser of applications (gio open --ask); without gio the default application
+    const char* argv[] = {"gio", "open", "--ask", path, NULL};
+    pid_t pid = -1;
+    if (posix_spawnp(&pid, "gio", NULL, NULL, const_cast<char**>(argv), environ) != 0)
     {
-        if (entry.IsDirectory() == false)
-        {
-            // Update mime-type of the entry (sometimes mime isn't correct for newly extracted entries
-            // in which case the Open-With operation will produce only the generic list of apps like
-            // DiskProbe etc. -- Here we force updating of the mime-type which seems to work fine
-            BPath pathOfEntry;
-            entry.GetPath(&pathOfEntry);
-            update_mime_info(pathOfEntry.Path(), true, true, true);
-
-            BMessage trakMsg(B_REFS_RECEIVED);
-            trakMsg.AddInt32("launchUsingSelector", 1L);
-            trakMsg.AddRef("refs", ref);
-
-            if (be_roster->IsRunning(K_TRACKER_SIGNATURE))
-                BMessenger(K_TRACKER_SIGNATURE).SendMessage(&trakMsg);
-        }
+        StartDetached("xdg-open", path);
+        return;
     }
-    else
-        return false;
 
-    return true;
+    std::thread([pid]()
+    {
+        int status;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+            ;
+    }).detach();
 }
 
 
 
-void TrackerOpenFolder(entry_ref* refToDir)
+void OpenFolder(const char* path)
 {
-    BEntry entry(refToDir);
+    BEntry entry(path);
     if (entry.Exists() == true)
-    {
-        BMessage trakMsg(B_REFS_RECEIVED);
-        trakMsg.AddRef("refs", refToDir);
-
-        if (be_roster->IsRunning(K_TRACKER_SIGNATURE))
-            BMessenger(K_TRACKER_SIGNATURE).SendMessage(&trakMsg);
-    }
+        StartDetached("xdg-open", path);
 }
 
 
@@ -152,11 +134,9 @@ BString CommaFormatString(off_t num)
     // Taken from OpenTracker iirc.
     // Eg; if num is 2500 then its "2,500" is returned
     char numStr[256];
-    sprintf(numStr, "%Ld", num);
+    snprintf(numStr, sizeof(numStr), "%lld", (long long)num);
     uint32 length = strlen(numStr);
-
     BString bytes;
-
     if (length >= 4)
     {
         uint32 charsTillComma = length % 3;
@@ -164,7 +144,6 @@ BString CommaFormatString(off_t num)
             charsTillComma = 3;
 
         uint32 numberIndex = 0;
-
         while (numStr[numberIndex])
         {
             bytes += numStr[numberIndex++];
@@ -183,39 +162,6 @@ BString CommaFormatString(off_t num)
 
 
 
-BBitmap* ResBitmap(const char* name, uint32 type)
-{
-    BAutolock autolocker(&_local_utils_locker);
-    if (!autolocker.IsLocked())
-        return NULL;
-
-    // Only use for archived types, not raw types like PNG etc.
-    size_t bmpSize;
-    BMessage msg;
-    const char* buf = NULL;
-
-    buf = reinterpret_cast<const char*>(be_app->AppResources()->LoadResource(type, name, &bmpSize));
-    if (!buf)
-    {
-        BString errString;
-        errString << "error loading application resource: NAME=\"" << name << "\"";
-        debugger(errString.String());
-        return NULL;
-    }
-
-    if (msg.Unflatten(buf) != B_OK)
-    {
-        BString errString;
-        errString << "error unflattening resource message: NAME=\"" << name << "\"";
-        debugger(errString.String());
-        return NULL;
-    }
-
-    return new BBitmap(&msg);
-}
-
-
-
 int64 BytesFromString(char* text)
 {
     if (!text)
@@ -223,22 +169,16 @@ int64 BytesFromString(char* text)
 
     // Converts string to bytes, "text" needs to be 10.2 KB or 2 MB etc.
     char* end;
-    double val;
-
-    char* buffer = new char[strlen(text) + 1];
-    strcpy(buffer, text);
-    val = strtod(buffer, &end);            // Bytes
-
-    if (strstr(buffer, "KiB"))                // KB
+    double val = strtod(text, &end);            // Bytes
+    if (strstr(text, "KiB"))                    // KB
         val *= kKBSize;
-    else if (strstr(buffer, "MiB"))            // MB
+    else if (strstr(text, "MiB"))               // MB
         val *= kMBSize;
-    else if (strstr(buffer, "GiB"))            // GB
+    else if (strstr(text, "GiB"))               // GB
         val *= kGBSize;
-    else if (strstr(buffer, "TiB"))            // TB
+    else if (strstr(text, "TiB"))               // TB
         val *= kTBSize;
 
-    delete[] buffer;
     return (int64)val;
 }
 
@@ -246,27 +186,20 @@ int64 BytesFromString(char* text)
 
 BString LocaleStringFromBytes(int64 v)
 {
-    // Redundant code !! Already exists in AppUtils, but including and using AppUtils from Beezer code-base
-    // is ugly, incorrect and may lead to broken implementation when AppUtils change etc, so repeat it here
-    // later find a way to merge this function into AppUtils or LocalUtils --
-
-    // OK this has now shifted from FileSplitterWindow to LocalUtils because it is needed in FileJoinerWindow
-    // as well, but currently this also exists in AppUtils, maybe it's better to have 2 versions of the same
-    // function for the reason mentioed above
     BString str;
     if (v > -1)
     {
         char buf[50];
         if (v > (1024LL * 1024LL * 1024LL * 1024LL))
-            sprintf(buf, "%.2f %s", ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL), str(S_PREFIX_TB));
+            snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL), str(S_PREFIX_TB));
         else if (v > (1024LL * 1024LL * 1024LL))
-            sprintf(buf, "%.2f %s", ((double)v) / (1024LL * 1024LL * 1024LL), str(S_PREFIX_GB));
+            snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / (1024LL * 1024LL * 1024LL), str(S_PREFIX_GB));
         else if (v > (1024LL * 1024LL))
-            sprintf(buf, "%.2f %s", ((double)v) / (1024LL * 1024LL), str(S_PREFIX_MB));
+            snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / (1024LL * 1024LL), str(S_PREFIX_MB));
         else if (v > (1024LL))
-            sprintf(buf, "%.2f %s", ((double)v) / 1024LL, str(S_PREFIX_KB));
+            snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / 1024LL, str(S_PREFIX_KB));
         else
-            sprintf(buf, "%Li %s", v, str(S_PREFIX_BYTES));
+            snprintf(buf, sizeof(buf), "%lld %s", (long long)v, str(S_PREFIX_BYTES));
 
         str = buf;
     }
@@ -278,103 +211,13 @@ BString LocaleStringFromBytes(int64 v)
 
 
 
-// Currently un-used, will use when we do dynamic column resizes
-//float TruncSizeString (BString *result, BView *view, char *text, float width)
-//{
-//    const int64 kUnknownSize = -1;
-//    const char *kSizeFormats[] =
-//    {
-//        "%.2g %s",
-//        "%.1g %s",
-//        "%.g %s",
-//        "%.g%s",
-//        0
-//    };
-//
-//    int64 value = BytesFromString (text);
-//    char buffer[1024];
-//    if (value == kUnknownSize)
-//    {
-//        *result = "-";
-//        return view->StringWidth ("-");
-//    }
-//    else if (value < kKBSize)
-//    {
-//        sprintf (buffer, "%Ld bytes", value);
-//        if (view->StringWidth (buffer) > width)
-//           sprintf (buffer, "%Ld B", value);
-//    }
-//    else
-//    {
-//        const char *suffix;
-//        float floatValue;
-//        if (value >= kTBSize)
-//        {
-//           suffix = "TiB";
-//           floatValue = (float)value / kTBSize;
-//        }
-//        else if (value >= kGBSize)
-//        {
-//           suffix = "GiB";
-//           floatValue = (float)value / kGBSize;
-//        }
-//        else if (value >= kMBSize)
-//        {
-//           suffix = "MiB";
-//           floatValue = (float)value / kMBSize;
-//        }
-//        else
-//        {
-//           suffix = "KiB";
-//           floatValue = (float)value / kKBSize;
-//        }
-//
-//        for (int32 index = 0; ; index++)
-//        {
-//           if (!kSizeFormats[index])
-//               break;
-//
-//           sprintf (buffer, kSizeFormats[index], floatValue, suffix);
-//
-////           // strip off an insignificant zero so we don't get readings such as 1.00
-////           char *period = 0;
-////           for (char *tmp = buffer; *tmp; tmp++)
-////               if (*tmp == '.')
-////                  period = tmp;
-////
-////           // move the rest of the string over the insignificant zero
-////           if (period && period[1] && period[2] == '0')
-////               for (char *tmp = &period[2]; *tmp; tmp++)
-////                  *tmp = tmp[1];
-//
-//           float resultWidth = view->StringWidth (buffer);
-//           if (resultWidth <= width)
-//           {
-//               *result = buffer;
-//               return resultWidth;
-//           }
-//        }
-//    }
-//}
-
-
-
-void SetTargetForMenuRecursive(BMenu* menu, BHandler* target)
+void SetTargetForMenuRecursive(BMenu* menu, BMessenger target)
 {
-    BAutolock autolocker(&_local_utils_locker);
-    if (!autolocker.IsLocked())
-        return;
-
-    // Recursive descent into sub-menus and set all BMenuItems under "menu" to target "target" BHandler
+    // Sets the target of all items of the menu and of its submenus
     menu->SetTargetForItems(target);
     for (int32 i = 0; i < menu->CountItems(); i++)
     {
-        BMenuItem* item = menu->ItemAt(i);
-        item->SetTarget(target);
-        BMenu* subMenu = item->Submenu();
-        if (subMenu)
-            SetTargetForMenuRecursive(subMenu, target);
+        if (BMenu* submenu = menu->ItemAt(i)->Submenu())
+            SetTargetForMenuRecursive(submenu, target);
     }
 }
-
-

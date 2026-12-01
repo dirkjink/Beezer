@@ -27,34 +27,51 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Bitmap.h>
-#include <Message.h>
-#include <Window.h>
+#include <ngui/Bitmap.h>
+#include <ngui/Window.h>
+
+#include <chrono>
 
 #include "AppConstants.h"
 #include "BarberPole.h"
-#include "LocalUtils.h"
+#include "ImageLoader.h"
 
 
 
-BarberPole::BarberPole(BRect frame, const char* name)
-    : BevelView(frame, name, btInset, B_FOLLOW_LEFT, B_WILL_DRAW | B_PULSE_NEEDED)
+BarberPole::BarberPole(gfx::Rect frame, const char* name)
+    : BevelView(frame, name, btInset, kFollowLeftTop, BViewFlag::WillDraw | BViewFlag::PulseNeeded),
+      m_poleImage(LoadPng(ImageDirectory() / "BarberPole.png")),
+      m_imageWidth(8),
+      m_imageHeight(66)
 {
-    m_poleImage = ResBitmap("Img:BarberPole");
-    m_imageHeight = m_poleImage->Bounds().Height();
+    if (m_poleImage)
+    {
+        m_imageWidth = m_poleImage->Bounds().Width();
+        m_imageHeight = m_poleImage->Bounds().Height();
+    }
     m_edgeThickness = EdgeThickness();
     m_y = m_edgeThickness;
-
     m_animate = false;
     Hide();
 }
 
 
 
-void BarberPole::Draw(BRect updateRect)
+void BarberPole::Draw(DrawContext& context)
 {
-    DrawBitmap(m_poleImage, BPoint(m_edgeThickness, -m_y));
-    BevelView::Draw(updateRect);
+    // The stripes move up: the image is drawn m_y pixels higher each time
+    if (m_poleImage)
+    {
+        const gfx::Rect bounds = Bounds();
+        context.canvas.Save();
+        context.canvas.ClipRect({m_edgeThickness, m_edgeThickness, bounds.x1 - m_edgeThickness,
+                                 bounds.y1 - m_edgeThickness});
+        context.canvas.DrawImage(m_poleImage->Image(), {0, 0, m_imageWidth, m_imageHeight},
+                                 {m_edgeThickness, -m_y, m_edgeThickness + m_imageWidth, m_imageHeight - m_y});
+        context.canvas.Restore();
+    }
+
+    BevelView::Draw(context);
 }
 
 
@@ -70,9 +87,9 @@ void BarberPole::GetPreferredSize(float* width, float* height)
 {
     // Auto size the control (according to the bitmap we got)
     // The height is caller controllable - if zero we resize to half of bitmap height
-    *width = m_poleImage->Bounds().Width() + 2 * m_edgeThickness;
+    *width = m_imageWidth + 2 * m_edgeThickness;
     if (Bounds().Height() == 0)
-        *height = (m_poleImage->Bounds().Height() / 2.0) + m_edgeThickness;
+        *height = (m_imageHeight / 2.0f) + m_edgeThickness;
     else
         *height = Bounds().Height();
 }
@@ -81,7 +98,7 @@ void BarberPole::GetPreferredSize(float* width, float* height)
 
 float BarberPole::Width() const
 {
-    return m_poleImage->Bounds().Width() + 2 * m_edgeThickness;
+    return m_imageWidth + 2 * m_edgeThickness;
 }
 
 
@@ -99,14 +116,17 @@ void BarberPole::SetValue(bool animate, bool adjustPulse)
     m_animate = animate;
     if (m_animate)
     {
-        if (adjustPulse)
-            Window()->SetPulseRate(Window()->PulseRate() > 0 ? Window()->PulseRate() : K_BARBERPOLE_PULSERATE);
+        if (adjustPulse && Window() != NULL)
+            Window()->SetPulseRate(Window()->PulseRate() > Clock::Time::zero()
+                                   ? Window()->PulseRate() : std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
+
         Show();
     }
     else
     {
-        if (adjustPulse)
-            Window()->SetPulseRate(0);
+        if (adjustPulse && Window() != NULL)
+            Window()->SetPulseRate(Clock::Time::zero());
+
         Hide();
     }
 }
@@ -122,7 +142,7 @@ bool BarberPole::IsAnimating() const
 
 void BarberPole::Animate()
 {
-    if (m_y <= Bounds().bottom - 2 * m_edgeThickness)
+    if (m_y <= Bounds().y1 - 1 - 2 * m_edgeThickness)
         m_y ++;
     else
         m_y = m_edgeThickness + 1;
@@ -130,5 +150,3 @@ void BarberPole::Animate()
     if (m_animate)
         Invalidate();
 }
-
-

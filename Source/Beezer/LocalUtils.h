@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,23 +30,28 @@
 #ifndef _LOCAL_UTILS_H
 #define _LOCAL_UTILS_H
 
+#include <String.h>
+#include <SupportDefs.h>
+
+#include <ngui/Messenger.h>
+
+#include "NewGUI.h"
+
 const int64    kHalfKBSize = 512;
 const int64    kKBSize = 1024;
 const int64    kMBSize = 1048576;
 const int64    kGBSize = 1073741824;
 const int64    kTBSize = kGBSize* kKBSize;
 
-class BHandler;
-class BMenu;
-class BString;
-
+// NewGUI port: opening files and folders goes to the desktop (xdg-open) instead of Haiku's roster and
+// Tracker; "open with" asks the desktop's own chooser where there is one (it is xdg-open as well
+// elsewhere). The application's resources (ResBitmap()) are files now (BitmapPool, ImageLoader).
 bool               OpenEntry(const char* tempDirPath, const char* entryPath, bool openWith);
-bool               TrackerOpenWith(entry_ref* ref);
-void               TrackerOpenFolder(entry_ref* refToDir);
+void               OpenWithDesktop(const char* path);
+void               OpenFolder(const char* path);
 BString            CommaFormatString(off_t num);
 BString            LocaleStringFromBytes(int64 val);
-BBitmap*           ResBitmap(const char* name, uint32 type = 'BBMP');
 int64              BytesFromString(char* text);
-void               SetTargetForMenuRecursive(BMenu* menu, BHandler* target);
+void               SetTargetForMenuRecursive(BMenu* menu, BMessenger target);
 
 #endif /* _LOCAL_UTILS_H */

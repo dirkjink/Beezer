@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -29,75 +30,69 @@
 #ifndef _BEEZER_LIST_VIEW_H
 #define _BEEZER_LIST_VIEW_H
 
-#include "ColumnListView.h"
+#include <ngui/ColumnListView.h>
+
+#include <vector>
+
+#include "NewGUI.h"
 
 class ListEntry;
 
-class BPopUpMenu;
-class BString;
-
-class BeezerListView : public ColumnListView
+// NewGUI port: the list of an archive's entries is NewGUI's BColumnListView (Haiku's version was
+// built on the ColumnListView of Be's days). Its rows are ListEntry objects, a folder's entries are
+// its subrows. The list keeps Beezer's way of working: the window hears of selection changes
+// (M_SELECTION_CHANGED with the count and the bytes), Enter and double clicks (M_ENTER), Delete
+// (M_ACTIONS_DELETE) and gets the context menu with a secondary click; folders can have their entries
+// selected along. What BColumnListView does itself (moving with the keys, expanding with left and
+// right) it does as NewGUI does it. No drag and drop of rows (NewGUI's BColumnListView has none).
+class BeezerListView : public BColumnListView
 {
     public:
-        BeezerListView(BRect frame, CLVContainerView** containerView, const char* name = NULL,
-                       uint32 resizingMode = B_FOLLOW_LEFT, uint32 flags = B_WILL_DRAW,
-                       list_view_type type = B_SINGLE_SELECTION_LIST, bool hierarchical = false,
-                       bool horizontalScroll = true, bool verticalScroll = true, bool scrollViewCorner = true,
-                       border_style borderStyle = B_NO_BORDER, const BFont* labelFont = be_plain_font);
+        BeezerListView(const char* name);
         virtual ~BeezerListView();
 
         // Inherited hooks
-        virtual void        MakeFocus(bool focused = true);
-        virtual void        KeyDown(const char* bytes, int32 numBytes);
-        virtual void        MouseDown(BPoint point);
-        virtual void        MouseMoved(BPoint point, uint32 status, const BMessage* message);
-        virtual void        SelectionChanged();
-        virtual void        DeselectAll();
-        virtual bool        InitiateDrag(BPoint point, int32 index, bool wasSelected);
-        virtual void        MessageReceived(BMessage* message);
+        void                KeyDown(std::string_view bytes) override;
+        void                SelectionChanged() override;
+        void                ItemInvoked() override;
 
         // Additional hooks
-        void                SelectionChanged(int32* count, uint32* bytes);
-        void                PostSelectionMessage(int32* count, uint32* bytes);
-        void                GetState(BMessage& msg) const;
-        void                SetState(BMessage* msg);
+        void                AddColumns();
+        BColumn*            ColumnFor(int32 field) const;
         void                SendSelectionMessage(bool send);
-        void                SelectSubItems(CLVListItem* superItem);
-        void                DeselectSubItems(CLVListItem* superItem);
-        void                SelectSubItemsOfSelection(bool select);
+        void                PostSelectionMessage(int32 count, int64 bytes);
         void                SetContextMenu(BPopUpMenu* menu);
+        void                ShowContextMenu();
+
+        std::vector<ListEntry*> Selection() const;
+        ListEntry*          FirstSelected() const;
+        ListEntry*          Superitem(const ListEntry* item) const;
+        std::vector<ListEntry*> SubItems(ListEntry* superItem, bool recursive) const;
+        std::vector<ListEntry*> AllEntries() const;
+        std::vector<ListEntry*> VisibleEntries() const;
+        void                SelectSubItems(ListEntry* superItem);
+        void                DeselectSubItems(ListEntry* superItem);
+        void                SelectSubItemsOfSelection(bool select);
         void                InvertSelection();
         void                SelectAll();
         void                SelectAllEx(bool superItems);
+        void                DeselectAll();
         void                ToggleAllSuperItems(bool expand);
         void                ToggleSelectedSuperItems(bool expand);
-        int32               Search(const BMessage* message, const char*& errorString);
-        int32               FullListSelectionCount() const;
         int32               SelectionCount() const;
-        void                CountSubItemsOf(int32& subItems, int32& superItems, CLVListItem* superItem);
-        void                CountSelectionSmart(int32& subItems, int32& superItems);
-        void                CountSelectionDumb(int32& subItems, int32& superItems);
-        void                CopyToClipboard(char columnSeparator);
         bool                HasSelection() const;
-
-        // Static functions
-        static int          SortFunction(const CLVListItem* a, const CLVListItem* b, BList* columnList,
-                                         int32 sortKey);
-        static int          SortAsPerName(const char* name1, const char* name2, BList* columnList,
-                                          int32 sortKey);
+        void                CopyToClipboard(char columnSeparator);
+        void                GetState(BMessage& msg) const;
+        void                SetState(const BMessage* msg);
 
     private:
-        // Private hooks
-        void                UpdateWindow() const;
-        void                EraseIndicator();
+        void                VisibleRows(BRow* parent, std::vector<BRow*>& rows) const;
+        void                AllRows(BRow* parent, std::vector<BRow*>& rows) const;
 
         // Private members
         BPopUpMenu*         m_contextMenu;
         bool                m_sendSelectionMessage;
-        bool                m_dropPossible;
-        float               m_dropY;
-        ListEntry*          m_dropItem;
-        int32               m_cachedCount;
+        BColumn*            m_columns[8];
 };
 
 #endif /* _BEEZER_LIST_VIEW_H */

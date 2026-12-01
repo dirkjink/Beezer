@@ -29,26 +29,35 @@
 #ifndef _TOOL_BAR_H
 #define _TOOL_BAR_H
 
-#include <View.h>
+#include <List.h>
+
+#include <ngui/View.h>
+#include <ngui/gfx/Color.h>
+
+#include <memory>
+
+#include "NewGUI.h"
 
 class ImageButton;
 
+// NewGUI port: draws on NewGUI's canvas; buttons and separators are child views at fixed frames as
+// before, AddItem() takes the button's ownership.
 class ToolBar : public BView
 {
     public:
-        ToolBar(BRect frame, const char* name, rgb_color backColor);
+        ToolBar(gfx::Rect frame, const char* name, const gfx::Color& backColor);
         virtual ~ToolBar();
 
         // Inherited hooks
-        virtual void        AttachedToWindow();
-        virtual void        Draw(BRect updateRect);
-        virtual void        MouseDown(BPoint point);
+        void                AttachedToWindow() override;
+        void                Draw(DrawContext& context) override;
+        void                MouseDown(gfx::Point point) override;
 
         // Additional hooks
         virtual void        Redraw();
-        virtual void        AddItem(ImageButton* button);
+        virtual ImageButton* AddItem(std::unique_ptr<ImageButton> button);
         virtual float       AddSeparatorItem(bool finalSeparator = false);
-        virtual BRect       InnerFrame();
+        virtual gfx::Rect   InnerFrame();
         virtual void        Toggle();
         virtual bool        IsShown() const;
         virtual bool        IsEnabled() const;
@@ -56,32 +65,34 @@ class ToolBar : public BView
         virtual float       Height() const;
 
         // Static constants
-        static const float  mk_vertSpacing = 3;
-        static const float  mk_horizSpacing = 2;
-        static const float  mk_Border = 2;
+        static constexpr float mk_vertSpacing = 3;
+        static constexpr float mk_horizSpacing = 2;
+        static constexpr float mk_Border = 2;
 
     protected:
         // Protected members
-        virtual void        RenderEdges();
+        virtual void        RenderEdges(gfx::Canvas& canvas);
+        BView*              AddSeparatorView(float x, float top, float bottomInset, const gfx::Color& color,
+                                             const char* name);
 
         // Protected members
         BView*             m_finalSep,
                            *m_finalSepEdge;
         bool               m_isEnabled;
         bool               m_isHidden;
-        BPoint             m_ptToDraw;
+        gfx::Point         m_ptToDraw;
         int32              m_nButtons,
                            m_nSeparators,
                            m_horizGap,
                            m_vertGap;
+        float              m_unHiddenHeight;
         BList              m_buttonList,
                            m_separatorList;
-        rgb_color          m_backColor,
+        gfx::Color         m_backColor,
                            m_lightEdge,
                            m_darkEdge1,
                            m_darkEdge2,
                            m_darkEdge3;
-
         typedef BView       _inherited;
 };
 

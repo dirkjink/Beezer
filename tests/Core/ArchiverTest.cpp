@@ -22,6 +22,9 @@
 
 #include <gtest/gtest.h>
 
+#include <sys/time.h>
+#include <time.h>
+
 #include <chrono>
 #include <fstream>
 #include <map>
@@ -129,6 +132,20 @@ protected:
 		ASSERT_EQ(create_directory(fTemp.Child("source/dir/sub").c_str(), 0755), B_OK);
 		for (const auto& [path, content] : kFiles)
 			WriteFile(fTemp.Child("source/" + path), content);
+		// a known date for the listings, in local time as the programs list it; in summer, so that
+		// daylight saving time counts where there is one
+		struct tm date = {};
+		date.tm_year = 2023 - 1900;
+		date.tm_mon = 6;
+		date.tm_mday = 12;
+		date.tm_hour = 8;
+		date.tm_min = 32;
+		date.tm_isdst = -1;
+		fDate = mktime(&date);
+		for (const auto& [path, content] : kFiles) {
+			const struct timeval times[2] = {{fDate, 0}, {fDate, 0}};
+			ASSERT_EQ(utimes(fTemp.Child("source/" + path).c_str(), times), 0);
+		}
 		fArchivePath = fTemp.Child(std::string("archive") + GetParam().extension);
 	}
 
@@ -149,7 +166,8 @@ protected:
 
 	// Opens the archive and returns the paths of its files, and of its
 	// folders in \a folders.
-	std::set<std::string> List(std::set<std::string>* folders = nullptr)
+	std::set<std::string> List(std::set<std::string>* folders = nullptr,
+		std::map<std::string, time_t>* dates = nullptr)
 	{
 		std::unique_ptr<Archiver> archiver(ArchiverForType(GetParam().type));
 		archiver->LoadSettingsMenu();
@@ -171,6 +189,8 @@ protected:
 			EXPECT_NE(row, nullptr);
 			if (row != nullptr) {
 				files.insert(row->m_fullPath.String());
+				if (dates != nullptr)
+					(*dates)[row->m_fullPath.String()] = row->m_timeValue;
 				EXPECT_FALSE(row->IsSuperItem());
 				delete row;
 			}
@@ -193,6 +213,7 @@ protected:
 	TempDirectory fTemp;
 	std::unique_ptr<Archiver> fArchiver;
 	std::string fArchivePath;
+	time_t fDate = 0;
 };
 
 
@@ -217,8 +238,12 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts)
 	Create();
 
 	std::set<std::string> folders;
-	EXPECT_EQ(List(&folders), (std::set<std::string>{"a.txt", "dir/b.c", "dir/sub/c.png"}));
+	std::map<std::string, time_t> dates;
+	EXPECT_EQ(List(&folders, &dates), (std::set<std::string>{"a.txt", "dir/b.c", "dir/sub/c.png"}));
 	EXPECT_EQ(folders, (std::set<std::string>{"dir", "dir/sub"}));
+	// the files' dates as the program lists them (to the minute at least)
+	for (const auto& [path, date] : dates)
+		EXPECT_NEAR((double)date, (double)fDate, 60) << path;
 
 	ASSERT_EQ(create_directory(fTemp.Child("out").c_str(), 0755), B_OK);
 	entry_ref archiveRef, outRef;

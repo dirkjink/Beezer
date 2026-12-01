@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2012, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -29,23 +30,24 @@
 #ifndef _STATIC_BITMAP_VIEW_H
 #define _STATIC_BITMAP_VIEW_H
 
-#include <View.h>
+#include <ngui/View.h>
 
-class BBitmap;
+#include "BitmapPool.h"
 
+// A view that shows a bitmap on the panel's background
 class StaticBitmapView : public BView
 {
     public:
-        StaticBitmapView(BRect frame, const char* name, BBitmap* bmp,
-                         uint32 resizeMask = B_FOLLOW_LEFT | B_FOLLOW_TOP,
-                         uint32 flags = B_WILL_DRAW);
+        StaticBitmapView(gfx::Rect frame, const char* name, SharedBitmap bmp,
+                         BResizingMode resizeMask = kFollowLeftTop, BViewFlags flags = BViewFlag::WillDraw);
         virtual ~StaticBitmapView();
 
-        virtual void        Draw(BRect updateRect);
-        virtual void        AttachedToWindow();
+        // Inherited hooks
+        void                Draw(DrawContext& context) override;
+        void                GetPreferredSize(float* width, float* height) override;
 
     private:
-        BBitmap*           m_bitmap;
+        SharedBitmap        m_bitmap;
 };
 
 #endif /* _STATIC_BITMAP_VIEW_H */

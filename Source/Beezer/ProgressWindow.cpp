@@ -27,144 +27,123 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Application.h>
-#include <Bitmap.h>
-#include <Button.h>
-#include <GroupLayoutBuilder.h>
-#include <Messenger.h>
-#include <Resources.h>
-#include <StatusBar.h>
-#include <StringView.h>
+#include <OS.h>
+#include <String.h>
+
+#include <ngui/Button.h>
+#include <ngui/GroupLayout.h>
+#include <ngui/LayoutBuilder.h>
+#include <ngui/Message.h>
+#include <ngui/StatusBar.h>
+
+#include <chrono>
 
 #include "AppConstants.h"
-#include "ArchiveEntry.h"
 #include "Archiver.h"
 #include "BarberPole.h"
-#include "BevelView.h"
 #include "BitmapPool.h"
 #include "LangStrings.h"
-#include "LocalUtils.h"
 #include "MsgConstants.h"
 #include "ProgressWindow.h"
+#include "StartupWindow.h"
 #include "StaticBitmapView.h"
 #include "UIConstants.h"
 
 
 
-ProgressWindow::ProgressWindow(BWindow* callerWindow, BMessage* actionMessage,
-                               BMessenger*& messenger, volatile bool*& cancel)
-    : BWindow(BRect(0, 0, 370, 0), NULL, B_MODAL_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
-              B_ASYNCHRONOUS_CONTROLS | B_NOT_V_RESIZABLE | B_NOT_ZOOMABLE | B_NOT_CLOSABLE | B_AUTO_UPDATE_SIZE_LIMITS),
-    m_progressCount(1L),
-    m_cancel(false)
+ProgressWindow::ProgressWindow(const BMessenger& callerWindow, BMessage* actionMessage, volatile bool*& cancel)
+    : BWindow(gfx::Rect{0, 0, 371, 1}, "", BWindowLook::Modal,
+              callerWindow.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::Normal,
+              // NewGUI has no B_NOT_V_RESIZABLE; the layout keeps the height fixed
+              BWindowFlag::NotZoomable | BWindowFlag::NotClosable | BWindowFlag::AutoUpdateSizeLimits),
+      m_progressCount(1L),
+      m_cancel(false)
 {
-    if (callerWindow)
-    {
-        SetFeel(B_MODAL_SUBSET_WINDOW_FEEL);
-        AddToSubset(callerWindow);
-    }
+    if (callerWindow.IsValid())
+        (void)AddToSubset(callerWindow);
 
-    SetLayout(new BGroupLayout(B_VERTICAL, 0));
-
-    BBitmap* actionIcon = NULL;
-    int32 fileCount(0L);
-    const char* strOfStrView = NULL, *prepareString = NULL;
+    const char* iconName = NULL;
     switch (actionMessage->what)
     {
         case M_EXTRACT_TO: case M_EXTRACT_SELECTED_TO:
-        {
-            actionIcon = BitmapPool::LoadAppVector("Img:ExtractStatus", 32, 32);
-            fileCount = actionMessage->FindInt32(kCount);
-            actionMessage->FindString(kProgressAction, &strOfStrView);
-            actionMessage->FindString(kPreparing, &prepareString);
+            iconName = "Img:ExtractStatus";
             break;
-        }
 
         case M_ACTIONS_DELETE:
-        {
-            actionIcon = BitmapPool::LoadAppVector("Img:DeleteStatus", 32, 32);
-            fileCount = actionMessage->FindInt32(kCount);
-            actionMessage->FindString(kProgressAction, &strOfStrView);
-            actionMessage->FindString(kPreparing, &prepareString);
+            iconName = "Img:DeleteStatus";
             break;
-        }
 
         case M_ACTIONS_TEST:
-        {
-            actionIcon = BitmapPool::LoadAppVector("Img:TestStatus", 32, 32);
-            fileCount = actionMessage->FindInt32(kCount);
-            actionMessage->FindString(kProgressAction, &strOfStrView);
-            actionMessage->FindString(kPreparing, &prepareString);
+            iconName = "Img:TestStatus";
             break;
-        }
 
         case M_ACTIONS_ADD:
-        {
-            actionIcon = BitmapPool::LoadAppVector("Img:AddStatus", 32, 32);
-            fileCount = actionMessage->FindInt32(kCount);
-            actionMessage->FindString(kProgressAction, &strOfStrView);
-            actionMessage->FindString(kPreparing, &prepareString);
+            iconName = "Img:AddStatus";
             break;
-        }
     }
+    const int32 fileCount = actionMessage->GetInt32(kCount, 0);
+    const std::string action(actionMessage->GetString(kProgressAction, ""));
+    const std::string prepareString(actionMessage->GetString(kPreparing, ""));
 
-    StaticBitmapView* iconView = new StaticBitmapView(BRect(0, 0, actionIcon->Bounds().Width(), actionIcon->Bounds().Height()),
-            "ProgressWindow:iconView", actionIcon);
+    auto iconView = std::make_unique<StaticBitmapView>(gfx::Rect{0, 0, 32, 32}, "ProgressWindow:iconView",
+                                                       iconName != NULL ? BitmapPool::LoadAppVector(iconName, 32, 32)
+                                                                        : nullptr);
+    iconView->SetExplicitMinSize({32, 32});
+    iconView->SetExplicitMaxSize({32, 32});
+    auto strView = std::make_unique<HeadingView>("ProgressWindow:StringView", action.c_str(), K_STARTUP_MAIN_HEADING);
 
-    BStringView* strView = new BStringView("ProgressWindow:StringView", strOfStrView);
-    strView->SetFont(be_bold_font);
-    strView->SetHighColor(K_STARTUP_MAIN_HEADING);
-
-    m_statusBar = new BStatusBar("ProgressWindow:StatusBar", NULL, NULL);
+    auto statusBar = std::make_unique<BStatusBar>("ProgressWindow:StatusBar");
+    m_statusBar = statusBar.get();
     m_statusBar->SetText(prepareString);
     m_statusBar->SetBarHeight(K_PROGRESSBAR_HEIGHT);
     m_statusBar->SetBarColor(K_PROGRESS_COLOR);
     m_statusBar->SetMaxValue(fileCount);
     m_fileCount = fileCount;
 
-    m_cancelButton = new BButton("ProgressWindow:CancelButton", str(S_STOP_OPERATION), new BMessage(M_STOP_OPERATION));
+    auto cancelButton = std::make_unique<BButton>("ProgressWindow:CancelButton", str(S_STOP_OPERATION),
+                                                  std::make_unique<BMessage>(M_STOP_OPERATION));
+    m_cancelButton = cancelButton.get();
 
     // FIXME? this doesn't show up unless the SetValue call is changed below
     // leaving it as is for now
-    m_barberPole = new BarberPole(BRect(0, 0, 1, 1), "ProgressWindow::BarberPole");
+    auto barberPole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2}, "ProgressWindow::BarberPole");
+    m_barberPole = barberPole.get();
 
-    AddChild(BGroupLayoutBuilder(B_VERTICAL)
-             .AddGroup(B_HORIZONTAL)
-             .Add(iconView, 0)
-             .AddGroup(B_VERTICAL, 0)
-             .AddGroup(B_HORIZONTAL)
-             .Add(strView, 0)
-             .AddGlue()
-             .End()
-             .AddGroup(B_HORIZONTAL)
-             .Add(m_barberPole, 0)
-             .Add(m_statusBar)
-             .End()
-             .End()
-             .End()
-             .AddGroup(B_HORIZONTAL)
-             .AddGlue()
-             .Add(m_cancelButton, 0)
-             .End()
-             .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN)
-            );
+    BLayoutBuilder::Group<>(this, BOrientation::Vertical)
+        .AddGroup(BOrientation::Horizontal)
+            .Add(std::move(iconView), 0)
+            .AddGroup(BOrientation::Vertical, 0)
+                .AddGroup(BOrientation::Horizontal)
+                    .Add(std::move(strView), 0)
+                    .AddGlue()
+                .End()
+                .AddGroup(BOrientation::Horizontal)
+                    .Add(std::move(barberPole), 0)
+                    .Add(std::move(statusBar))
+                .End()
+            .End()
+        .End()
+        .AddGroup(BOrientation::Horizontal)
+            .AddGlue()
+            .Add(std::move(cancelButton), 0)
+        .End()
+        .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN);
 
     // Center window on-screen & set the constraints
+    ResizeToPreferred();
+    if (Frame().Width() < 371)
+        ResizeTo(371, Frame().Height());
     CenterOnScreen();
 
-    messenger = new BMessenger(this);
-    m_messenger = messenger;
     cancel = &m_cancel;
     m_barberPole->SetValue(false, false);
-    SetPulseRate(K_BARBERPOLE_PULSERATE);
-    Show();
+    SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
 }
 
 
 
 ProgressWindow::~ProgressWindow()
 {
-    delete m_messenger;
 }
 
 
@@ -175,18 +154,10 @@ void ProgressWindow::MessageReceived(BMessage* message)
     {
         case BZR_UPDATE_PROGRESS:
         {
-            message->what = B_UPDATE_STATUS_BAR;
-
-            char fileCountUpdateStr [60];
-            sprintf(fileCountUpdateStr, "%ld of %ld", m_progressCount++, m_fileCount);
-            message->AddString("trailing_text", fileCountUpdateStr);
-
-            const char* mainText;
-            if (message->FindString("text", &mainText) != B_OK)
-                mainText = "";
-
-            m_statusBar->Update(1.0, mainText, fileCountUpdateStr);
-            message->SendReply('repl');
+            BString fileCountUpdateStr;
+            fileCountUpdateStr << m_progressCount++ << " of " << m_fileCount;
+            m_statusBar->Update(1.0f, message->GetString("text", ""), fileCountUpdateStr.String());
+            (void)message->SendReply(BMessage('repl'));
             break;
         }
 
@@ -209,6 +180,7 @@ void ProgressWindow::MessageReceived(BMessage* message)
                 float maxValue = m_statusBar->MaxValue();
                 if (currentValue < maxValue)
                     m_statusBar->Update(maxValue - currentValue);
+
                 snooze(65000);
             }
 
@@ -226,5 +198,3 @@ void ProgressWindow::MessageReceived(BMessage* message)
         }
     }
 }
-
-

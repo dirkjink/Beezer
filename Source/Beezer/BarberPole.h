@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -29,29 +30,34 @@
 #ifndef _BARBER_POLE_H
 #define _BARBER_POLE_H
 
+#include <memory>
+
 #include "BevelView.h"
 
+// NewGUI port: the pole is a PNG (data/images/BarberPole.png, converted from the CMAP8 bitmap of
+// Beezer.rdef with Haiku's system palette); it moves with the window's pulse as before.
 class BarberPole : public BevelView
 {
     public:
-        BarberPole(BRect frame, const char* name);
+        BarberPole(gfx::Rect frame, const char* name);
 
         // Additional hooks
         void                SetValue(bool animate, bool adjustPulse = true);
         void                Animate();
         bool                IsAnimating() const;
-        void                GetPreferredSize(float* width, float* height);
-        void                AttachedToWindow();
+        void                GetPreferredSize(float* width, float* height) override;
+        void                AttachedToWindow() override;
         float               Width() const;
 
     private:
         // Private inherited hooks
-        void                Draw(BRect updateRect);
-        void                Pulse();
+        void                Draw(DrawContext& context) override;
+        void                Pulse() override;
 
         // Data members
-        BBitmap*            m_poleImage;
-        float               m_imageHeight,
+        std::shared_ptr<BBitmap> m_poleImage;
+        float               m_imageWidth,
+                            m_imageHeight,
                             m_edgeThickness,
                             m_y;
         bool                m_animate;

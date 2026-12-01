@@ -15,12 +15,20 @@ schrittweise neben dem bisherigen Haiku-Build (`Source/CMakeLists.txt`) und ziel
 | `external/NewGUI` | das Toolkit, als git-Submodule |
 | [`Source/HaikuKits`](Source/HaikuKits/README.md) | Haikus Storage Kit und `BString`/`BList`, wie Haiku sie unter Linux baut, dazu Threads und Teams |
 | `Source/BeezerCore.cmake` | der Kern ohne Fenster (`beezer_core`): `Archiver`, `PipeMgr`, Listen und die Archivierer für 7z, bzip2, gzip, lha, rar, tar, xz und zip, fest eingebunden statt als Add-ons |
-| `Source/BeezerApp.cmake` | die Fenster (`beezer_ui`), wächst mit dem Port: bisher Einstellungen, zuletzt benutzte Dateien, Typregeln, Icons, `ImageButton`, Start- und About-Fenster |
+| `Source/BeezerApp.cmake` | die Fenster (`beezer_ui`) und das Programm `beezer`: Anwendung, Start-, About- und Hauptfenster mit Archivliste (NewGUIs `BColumnListView`), Werkzeug- und Infoleiste, Log, Fortschritts- und Statusfenster |
 | `data/icons/beezer` | Beezers Icons als SVG, aus den Icon-O-Matic-Dateien in `Icons/` konvertiert ([README](data/icons/beezer/README.md)) |
 | `data/images` | die Bilder, die in `Beezer.rdef` als PNG-Ressourcen lagen |
 | `tests/snapshots` | Referenzbilder der Fenster (NewGUIs Test-Kit, headless mit Skia); `--update-snapshots` erneuert sie |
 
-Die Teile, die schon portiert sind, bauen nicht mehr mit dem Haiku-Build; die Fenster folgen.
+Die Teile, die schon portiert sind, bauen nicht mehr mit dem Haiku-Build. Das Hauptfenster öffnet,
+listet, entpackt (alles oder die Auswahl), testet, löscht aus Archiven und fügt hinzu, mit den
+Rückfragen von Haikus Fassung; Dateien öffnet es mit `xdg-open`, den Papierkorb erreicht es über
+`gio trash`. Noch nicht portiert (die Befehle sind ausgegraut): Archive anlegen, Suche, Kommentar,
+Archivinfo, Passwort, Einstellungen, Ordner im Archiv anlegen, Datei teilen und zusammenfügen,
+Ziehen und Ablegen.
+
+Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;
+es öffnet die Archive, die ihm auf der Kommandozeile genannt werden.
 Die Archivierer rufen die Programme des Systems auf (`zip`/`unzip`/`zipnote`, `tar`, `gzip`,
 `bzip2`, `xz`, `7za`, `lha`, `unrar`); ihre Tests überspringen ein Format, dessen Programme
 fehlen.
@@ -49,3 +57,8 @@ und, wenn es entschieden ist, als PR nach NewGUI.
 | Keine Bilddateien laden (Haikus `BTranslationUtils::GetBitmap()`) | offen; Beezer liest PNGs vorerst selbst mit libpng (`ImageLoader`) |
 | `BStringView` ohne eigene Textfarbe (Haikus `SetHighColor()`) | offen; Beezer hat eine eigene Überschrift-View |
 | Kein `B_NOT_MINIMIZABLE` | offen; Beezers About-Fenster ist modal und braucht es nicht |
+| Kinder, die eine View in `AttachedToWindow()` anlegt, wurden doppelt eingehängt (Assertion) | behoben, [NewGUI#244](https://github.com/dirkjink/NewGUI/pull/244) |
+| `BColumnListView` ohne `InitiateDrag()`/`MessageDropped()` (Haikus `BColumnListView` hat beides nicht, Beezers alte Liste schon) | offen; Ziehen aus der Liste und Ablegen auf ihr fehlen vorerst |
+| Kein `B_NOT_V_RESIZABLE` | offen; Beezers Fortschrittsfenster lässt sich in der Höhe ändern |
+| Kein `BScreen` | offen; neue Fenster nehmen Haikus Größe für große Bildschirme, `MoveOnScreen()` hält sie auf kleinen |
+| `ViewRef::IsEnabled()` des Test-Kits kennt nur `BControl`s | offen; die Tests fragen Beezers `ImageButton` selbst |

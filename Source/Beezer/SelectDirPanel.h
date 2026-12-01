@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -29,35 +30,26 @@
 #ifndef _SELECT_DIR_PANEL_H
 #define _SELECT_DIR_PANEL_H
 
-#include <FilePanel.h>
+#include <ngui/FilePanel.h>
+#include <ngui/Messenger.h>
 
+#include <memory>
+#include <string>
+
+#include "NewGUI.h"
+
+// NewGUI port: Haiku's version added a "select the current folder" button to Haiku's own file
+// panel. NewGUI shows the system's dialog, which picks folders itself when the panel's flavor is
+// a directory; the chosen folder comes in "paths" of the message (Haiku: "refs"). The button's
+// label becomes the dialog's choose button.
 class SelectDirPanel : public BFilePanel
 {
     public:
-        SelectDirPanel(file_panel_mode mode = B_OPEN_PANEL, BMessenger* target = 0,
-                       const entry_ref* start_directory = 0, uint32 node_flavors = 0,
-                       bool allow_multiple_selection = true, BMessage* message = 0, BRefFilter * = 0,
-                       bool modal = false, bool hide_when_done = true);
+        SelectDirPanel(BMessenger target, std::string_view startDirectory, std::unique_ptr<BMessage> message);
         ~SelectDirPanel();
-
-        // Inherited hooks
-        virtual void        SelectionChanged();
-        void               Refresh();
-        void               SetMessage(BMessage* msg);
 
         // Additional hooks
         void               SetCurrentDirButton(const char* label);
-        void               UpdateButton();
-
-    protected:
-        // Protected hooks
-        void               SendMessage(const BMessenger* target, BMessage* message);
-
-    private:
-        // Private members
-        BString            m_buttonLabel,
-                           m_buttonName;
-        BButton*           m_curDirBtn;
 };
 
-#endif /* _CURRENT_DIR_FILTER_H */
+#endif /* _SELECT_DIR_PANEL_H */

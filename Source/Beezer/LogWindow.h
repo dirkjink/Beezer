@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,18 +30,21 @@
 #ifndef _LOG_WINDOW_H
 #define _LOG_WINDOW_H
 
-#include <Window.h>
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
 
+#include "NewGUI.h"
 
-class BFont;
-
+// NewGUI port: the caller shows it and hands it to BLooper::Run(); the window that makes it modal
+// comes as a messenger.
 class LogWindow : public BWindow
 {
     public:
-        LogWindow(BWindow* callerWindow, const char* title, const char* logText, BFont* displayFont = NULL);
+        LogWindow(const BMessenger& callerWindow, const char* title, const char* logText,
+                  const BFont* displayFont = NULL);
 
         // Inherited hooks
-        virtual bool        QuitRequested();
+        bool                QuitRequested() override;
 };
 
 #endif /* _LOG_WINDOW_H */

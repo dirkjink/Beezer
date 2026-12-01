@@ -27,34 +27,39 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <ngui/Bitmap.h>
+#include <ngui/ControlLook.h>
+
 #include "BitmapMenuItem.h"
 
-#include <Bitmap.h>
 
 
-
-BitmapMenuItem::BitmapMenuItem(BMenu* subMenu, BBitmap* bitmap)
-    : BMenuItem(subMenu),
-      m_bitmap(bitmap)
+BitmapMenuItem::BitmapMenuItem(std::unique_ptr<BMenu> subMenu, SharedBitmap bitmap)
+    : BMenuItem(std::move(subMenu)),
+      m_bitmap(std::move(bitmap))
 {
 }
 
 
 
-void BitmapMenuItem::DrawContent()
+void BitmapMenuItem::DrawContent(DrawContext& context)
 {
-    BMenu* menu = Menu();
-    menu->SetDrawingMode(B_OP_OVER);
-    menu->DrawBitmap(m_bitmap, ContentLocation());
-    menu->SetDrawingMode(B_OP_COPY);
+    if (!m_bitmap)
+        return;
+
+    const gfx::Rect pixels = m_bitmap->Bounds();
+    const gfx::Point where = ContentLocation();
+    context.canvas.DrawImage(m_bitmap->Image(), {0, 0, pixels.Width(), pixels.Height()},
+                             {where.x, where.y, where.x + pixels.Width(), where.y + pixels.Height()});
 }
 
 
 
 void BitmapMenuItem::GetContentSize(float* width, float* height)
 {
-    *width = m_bitmap->Bounds().Width();
-    *height = m_bitmap->Bounds().Height();
+    // NewGUI asks for one of them alone at times (the other is nullptr)
+    if (width != NULL)
+        *width = m_bitmap ? m_bitmap->Bounds().Width() : 16;
+    if (height != NULL)
+        *height = m_bitmap ? m_bitmap->Bounds().Height() : 16;
 }
-
-

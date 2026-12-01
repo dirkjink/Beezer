@@ -27,182 +27,82 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Bitmap.h>
-#include <Clipboard.h>
-#include <Window.h>
+#include <ngui/Palette.h>
 
-#include <ctype.h>
-#include <malloc.h>
-#include <string.h>
+#include <cmath>
 
 #include "BeezerStringView.h"
+#include "UIConstants.h"
 
 
 
-BeezerStringView::BeezerStringView(BRect frame, const char* name, const char* label,
-                                   uint32 rmask, uint32 flags)
-    : BView(frame, name, rmask, flags),
+BeezerStringView::BeezerStringView(gfx::Rect frame, const char* name, const char* label, BResizingMode rmask,
+                                   BViewFlags flags)
+    : BView(frame, name, rmask, flags | BViewFlag::WillDraw),
       m_mouseTargetView(NULL),
-      m_text(strdup(label)),
-      m_oldText(NULL),
-      m_foreground((rgb_color)
+      m_text(label != NULL ? label : ""),
+      m_foreground(K_BLACK_COLOR)
 {
-    0, 0, 0, 255
-}),
-m_background((rgb_color)
-{
-    219, 219, 219, 255
-})
-{
-    m_font = *be_plain_font;
 }
 
 
 
 BeezerStringView::~BeezerStringView()
 {
-    if (m_text)
-        free(m_text);
-
-    if (m_oldText)
-        free(m_oldText);
 }
 
 
 
-void BeezerStringView::Draw(BRect frame)
+void BeezerStringView::Draw(DrawContext& context)
 {
-    RenderView();
-    BView::Draw(frame);
-}
-
-
-
-void BeezerStringView::Invalidate(BRect invalRect)
-{
-    RenderView();
-    BView::Invalidate(invalRect);
-}
-
-
-
-void BeezerStringView::RenderView(bool firstTime)
-{
-    // Buffered draw, lock the bitmap, draw to the bitmap owned view, then render bitmap finally
-    m_backBitmap->Lock();
-
-    BRect bounds(m_backView->Bounds());
-    m_backView->SetDrawingMode(B_OP_COPY);
-
-    if (firstTime == true)
-    {
-        // Fill up the background and draw the borders -- i.e. complete redraw
-        SetViewColor(B_TRANSPARENT_COLOR);
-        m_backView->SetHighColor(m_backView->ViewColor());
-        m_backView->FillRect(bounds);
-    }
-
-    // Erase old text using backcolor
-    m_backView->SetFont(&m_font, B_FONT_ALL);
-    if (m_oldText != NULL && firstTime == false)    // firstTime check is CRITICAL (bugfix)
-    {
-        m_backView->MovePenTo(3, bounds.bottom - 3);
-        m_backView->SetHighColor(m_backView->ViewColor());
-        m_backView->DrawString(m_oldText);
-    }
-
-    // Write new text
-    m_backView->MovePenTo(3, bounds.bottom - 3);
-    m_backView->SetHighColor(m_foreground);
-    m_backView->DrawString(m_text);
-
-    // Sync the view, its important we do this
-    m_backView->Sync();
-    DrawBitmap(m_backBitmap, Bounds(), Bounds());
-
-    m_backBitmap->Unlock();
+    // The baseline three pixels above the bottom, three right of the left edge
+    const gfx::Rect bounds = Bounds();
+    Look().DrawLabel(context, m_text, ViewColor().value_or(K_BACKGROUND_COLOR), {},
+                     gfx::Point{3, bounds.y1 - 1 - 3}, &m_foreground);
 }
 
 
 
 void BeezerStringView::SetText(const char* text)
 {
-    // Delete the previous text if any
-    if (m_oldText)
-        free(m_oldText);
-
-    // Hold old text into m_oldText, re-allocate m_text for the new text
-    m_oldText = m_text;
-    m_text = strdup(text);
-
-    RenderView();
+    m_text = text != NULL ? text : "";
+    Invalidate();
 }
 
 
 
 const char* BeezerStringView::Text() const
 {
-    return const_cast<const char*>(m_text);
+    return m_text.c_str();
 }
 
 
 
 void BeezerStringView::AttachedToWindow()
 {
-    // BugFix: for the first-time flicker problem - set the parent's view color here
-    // and in Draw() use B_TRANSPARENT_COLOR
-    SetViewColor(Parent() ? Parent()->ViewColor() : B_TRANSPARENT_COLOR);
-    m_backBitmap = new BBitmap(Bounds(), B_RGB32, true);
-    m_backView = new BView(Bounds(), "_2x_bufview_", B_FOLLOW_ALL_SIDES, B_WILL_DRAW);
-
-    m_background = Parent() ? Parent()->ViewColor() : m_background;
-
-    m_backBitmap->Lock();
-    m_backBitmap->AddChild(m_backView);
-    m_backView->SetViewColor(m_background);
-    m_backView->SetLowColor(m_background);
-    m_backView->SetHighColor(m_foreground);
-    RenderView(true);
-    m_backBitmap->Unlock();
+    // The background of the parent
+    if (Parent())
+        SetViewColor(Parent()->ViewColor());
 
     BView::AttachedToWindow();
 }
 
 
 
-void BeezerStringView::SetHighColor(rgb_color a_color)
+void BeezerStringView::SetHighColor(const gfx::Color& color)
 {
-    m_foreground = a_color;
-    BView::SetHighColor(a_color);
-}
-
-
-
-void BeezerStringView::SetHighColor(uchar r, uchar g, uchar b, uchar a)
-{
-    m_foreground.red = r;
-    m_foreground.green = g;
-    m_foreground.blue = b;
-    m_foreground.alpha = a;
-    BView::SetHighColor(r, g, b, a);
-}
-
-
-
-void BeezerStringView::SetFont(const BFont* font, uint32 mask)
-{
-    m_font = *font;
-    BView::SetFont(font, mask);
+    m_foreground = color;
+    Invalidate();
 }
 
 
 
 void BeezerStringView::GetPreferredSize(float* width, float* height)
 {
-    font_height fntHt;
-    m_font.GetHeight(&fntHt);
-    *height = 6 + fntHt.ascent + fntHt.descent;
-    *width = 6 + m_font.StringWidth(m_text);
+    FontHeight fntHt;
+    GetFontHeight(&fntHt);
+    *height = std::ceil(6 + fntHt.ascent + fntHt.descent) + 1;
+    *width = std::ceil(6 + StringWidth(m_text)) + 1;
 }
 
 
@@ -214,12 +114,10 @@ void BeezerStringView::SendMouseEventsTo(BView* view)
 
 
 
-void BeezerStringView::MouseDown(BPoint point)
+void BeezerStringView::MouseDown(gfx::Point point)
 {
     if (m_mouseTargetView)
         m_mouseTargetView->MouseDown(point);
 
-    return BView::MouseDown(point);
+    BView::MouseDown(point);
 }
-
-

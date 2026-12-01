@@ -14,15 +14,32 @@
 
 namespace ngui {
 
+class BAlert;
 class BBitmap;
+class BBox;
+class BButton;
+class BCheckBox;
+class BColumn;
+class BColumnListView;
+class BFilePanel;
 class BHandler;
+class BInvoker;
 class BLooper;
 class BMenu;
+class BMenuBar;
+class BMenuField;
 class BMenuItem;
 class BMessage;
+class BMessageRunner;
 class BMessenger;
 class BPopUpMenu;
 class BRow;
+class BScrollView;
+class BSplitView;
+class BStatusBar;
+class BStringView;
+class BTextControl;
+class BTextView;
 class BView;
 class BWindow;
 

@@ -27,86 +27,88 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Bitmap.h>
-#include <Button.h>
-#include <GroupLayoutBuilder.h>
-#include <StringView.h>
+#include <OS.h>
+
+#include <ngui/Button.h>
+#include <ngui/Font.h>
+#include <ngui/GroupLayout.h>
+#include <ngui/LayoutBuilder.h>
+#include <ngui/Message.h>
+#include <ngui/StringView.h>
+
+#include <chrono>
 
 #include "AppConstants.h"
 #include "BarberPole.h"
 #include "BitmapPool.h"
 #include "LangStrings.h"
-#include "LocalUtils.h"
 #include "MsgConstants.h"
+#include "StartupWindow.h"
 #include "StaticBitmapView.h"
 #include "StatusWindow.h"
 #include "UIConstants.h"
 
 
 
-StatusWindow::StatusWindow(const char* title, BWindow* callerWindow, const char* text, volatile bool* cancel,
-                           bool showWindow)
-    : BWindow(BRect(0, 0, 300, 0), title, B_MODAL_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
-              B_ASYNCHRONOUS_CONTROLS | B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_NOT_CLOSABLE | B_AUTO_UPDATE_SIZE_LIMITS)
+StatusWindow::StatusWindow(const char* title, const BMessenger& callerWindow, const char* text, volatile bool* cancel)
+    : BWindow(gfx::Rect{0, 0, 301, 1}, title, BWindowLook::Modal,
+              callerWindow.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::Normal,
+              BWindowFlag::NotResizable | BWindowFlag::NotZoomable | BWindowFlag::NotClosable
+              | BWindowFlag::AutoUpdateSizeLimits)
 {
-    if (callerWindow)
+    if (callerWindow.IsValid())
+        (void)AddToSubset(callerWindow);
+
+    SharedBitmap icon = BitmapPool::LoadAppVector("Img:WarnAlert", 32, 32);
+    auto iconView = std::make_unique<StaticBitmapView>(gfx::Rect{0, 0, 32, 32}, "StatusWindow:iconView", icon);
+    iconView->SetExplicitMinSize({32, 32});
+    iconView->SetExplicitMaxSize({32, 32});
+    auto titleStrView = std::make_unique<HeadingView>("StatusWindow:StringView", title, K_STARTUP_MAIN_HEADING);
+    auto barberPole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2}, "StatusWindow::BarberPole");
+    m_barberPole = barberPole.get();
+    float poleWidth, poleHeight;
+    m_barberPole->GetPreferredSize(&poleWidth, &poleHeight);
+    m_barberPole->SetExplicitMinSize({poleWidth, 16});
+    m_barberPole->SetExplicitMaxSize({poleWidth, 16});
+    auto textLabel = std::make_unique<BStringView>("StatusWindow:StringView", text);
+
+    BLayoutBuilder::Group<> layout(this, BOrientation::Vertical);
+    layout.AddGroup(BOrientation::Horizontal)
+              .Add(std::move(iconView), 0)
+              .AddGroup(BOrientation::Vertical, 0)
+                  .Add(std::move(titleStrView))
+                  .AddGroup(BOrientation::Horizontal)
+                      .Add(std::move(barberPole), 0)
+                      .Add(std::move(textLabel))
+                      .AddGlue()
+                  .End()
+              .End()
+              .AddGlue()
+          .End()
+          .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN);
+
+    if (cancel)
     {
-        SetFeel(B_MODAL_SUBSET_WINDOW_FEEL);
-        AddToSubset(callerWindow);
+        layout.AddGroup(BOrientation::Horizontal, 0)
+                  .AddGlue()
+                  .Add(std::make_unique<BButton>("StatusWindow:CancelButton", str(S_STOP_OPERATION),
+                                                 std::make_unique<BMessage>(M_STOP_OPERATION)))
+                  .AddGlue()
+              .End();
     }
 
-    SetLayout(new BGroupLayout(B_VERTICAL, 0));
-
-    BBitmap* icon = BitmapPool::LoadAppVector("Img:WarnAlert", 32, 32);
-
-    StaticBitmapView* iconView = new StaticBitmapView(BRect(0, 0, icon->Bounds().Width(), icon->Bounds().Height()), "StatusWindow:iconView", icon);
-
-    BStringView* titleStrView = new BStringView("StatusWindow:StringView", title);
-    titleStrView->SetFont(be_bold_font);
-    titleStrView->SetHighColor(K_STARTUP_MAIN_HEADING);
-
-    m_barberPole = new BarberPole(BRect(0, 0, 1, 1), "StatusWindow::BarberPole");
-
-    BStringView* textLabel = new BStringView("StatusWindow:StringView", text);
-
-    // Start the builder with vertical in case we need to add the cancel button
-    BGroupLayoutBuilder layout = BGroupLayoutBuilder(B_VERTICAL)
-    .AddGroup(B_HORIZONTAL)
-    .Add(iconView, 0)
-    .AddGroup(B_VERTICAL, 0)
-    .Add(titleStrView)
-    .AddGroup(B_HORIZONTAL)
-    .Add(m_barberPole, 0)
-    .Add(textLabel)
-    .AddGlue()
-    .End()
-    .End()
-    .AddGlue()
-    .End()
-    .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN);
-
-    if (cancel)
-        layout.Add(BGroupLayoutBuilder(B_HORIZONTAL, 0)
-                   .AddGlue()
-                   .Add(new BButton("StatusWindow:CancelButton", str(S_STOP_OPERATION), new BMessage(M_STOP_OPERATION)))
-                   .AddGlue()
-                  );
-
-    AddChild(layout);
-
     // Center our window on screen
+    ResizeToPreferred();
     CenterOnScreen();
 
-    SetPulseRate(K_BARBERPOLE_PULSERATE);
-    m_barberPole->SetValue(true, true);
-
+    SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
+    m_barberPole->SetValue(true, false);
     if (cancel)
         *cancel = false;
-    m_cancel = cancel;
 
-    if (showWindow == true)
-        Show();
+    m_cancel = cancel;
 }
+
 
 
 void StatusWindow::MessageReceived(BMessage* message)
@@ -118,6 +120,7 @@ void StatusWindow::MessageReceived(BMessage* message)
             m_barberPole->SetValue(false, false);
             if (m_cancel)
                 *m_cancel = true;
+
             break;
         }
 

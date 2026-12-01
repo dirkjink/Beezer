@@ -65,12 +65,14 @@ enum ListEntryField
 class ListEntryNameField : public BStringField
 {
     public:
-        ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon);
+        ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon, bool folder = false);
 
         const BBitmap*     Icon() const;
+        bool               IsFolder() const;
 
     private:
         std::shared_ptr<const BBitmap> m_icon;
+        bool               m_folder;
 };
 
 
