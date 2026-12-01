@@ -1,0 +1,18 @@
+/*!
+	\mainpage Beezer – Code-Referenz
+
+	Beezer ist ein Archivprogramm, von Haiku auf das Toolkit
+	<a href="https://github.com/dirkjink/NewGUI">NewGUI</a> portiert. Diese
+	Referenz umfasst seinen ganzen Code:
+
+	- <b>Source/Archiver</b>, <b>Source/*Archiver</b>: die Archivierer, die die
+	  Archivprogramme des Systems aufrufen und deren Ausgabe lesen
+	  (<code>beezer_core</code>);
+	- <b>Source/Beezer</b>: die Anwendung und ihre Fenster (<code>beezer_ui</code>);
+	- <b>Source/HaikuKits</b>: Haikus Storage und Support Kit, wie Haiku sie
+	  unter Linux baut (<code>haiku_kits</code>).
+
+	Der größte Teil stammt aus Haikus Fassung und hat keine
+	Doxygen-Kommentare; die Referenz zeigt ihn trotzdem vollständig, mit den
+	Quellen.
+*/

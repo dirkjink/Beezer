@@ -4,8 +4,8 @@
 #   beezer_configure_target(<target>)
 #
 # C++23 (with GNU extensions, which Haiku's code relies on), the warning
-# level, optionally warnings as errors, and no absolute source paths in the
-# objects (reproducible builds).
+# level, optionally warnings as errors and coverage, and no absolute source
+# paths in the objects (reproducible builds).
 
 function(beezer_configure_target target)
     target_compile_features(${target} PUBLIC cxx_std_23)
@@ -14,5 +14,11 @@ function(beezer_configure_target target)
         "-ffile-prefix-map=${PROJECT_SOURCE_DIR}/=")
     if(BEEZER_WARNINGS_AS_ERRORS)
         target_compile_options(${target} PRIVATE -Werror)
+    endif()
+    # Coverage of the docs site (preset docs): the notes of every target that
+    # is Beezer's, gcovr reads them after the test run
+    if(BEEZER_COVERAGE)
+        target_compile_options(${target} PRIVATE --coverage)
+        target_link_options(${target} PUBLIC --coverage)
     endif()
 endfunction()

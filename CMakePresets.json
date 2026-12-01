@@ -62,6 +62,17 @@
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined -fno-omit-frame-pointer",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined"
       }
+    },
+    {
+      "name": "docs",
+      "displayName": "Docs (coverage, test results, code reference)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BEEZER_COVERAGE": "ON",
+        "BEEZER_BUILD_API_DOCS": "ON",
+        "BEEZER_WARNINGS_AS_ERRORS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -84,6 +95,17 @@
     {
       "name": "asan",
       "configurePreset": "asan"
+    },
+    {
+      "name": "docs",
+      "configurePreset": "docs"
+    },
+    {
+      "name": "docs-api",
+      "configurePreset": "docs",
+      "targets": [
+        "beezer_api_docs"
+      ]
     }
   ],
   "testPresets": [
@@ -107,6 +129,14 @@
       "output": {
         "outputOnFailure": true
       }
+    },
+    {
+      "name": "docs",
+      "configurePreset": "docs",
+      "output": {
+        "outputOnFailure": true,
+        "outputJUnitFile": "test-results.xml"
+      }
     }
   ],
   "workflowPresets": [
@@ -124,6 +154,27 @@
         {
           "type": "test",
           "name": "ci"
+        }
+      ]
+    },
+    {
+      "name": "docs",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "docs"
+        },
+        {
+          "type": "build",
+          "name": "docs"
+        },
+        {
+          "type": "test",
+          "name": "docs"
+        },
+        {
+          "type": "build",
+          "name": "docs-api"
         }
       ]
     }

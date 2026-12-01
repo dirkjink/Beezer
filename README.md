@@ -3,6 +3,8 @@
 [![Build](https://github.com/dirkjink/Beezer/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/dirkjink/Beezer/actions/workflows/build.yml)
 [![CodeQL](https://github.com/dirkjink/Beezer/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/dirkjink/Beezer/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dirkjink/Beezer/badge)](https://scorecard.dev/viewer/?uri=github.com/dirkjink/Beezer)
+[![Coverage](https://dirkjink.github.io/Beezer/coverage/badge.svg)](https://dirkjink.github.io/Beezer/coverage/)
+[![Docs](https://github.com/dirkjink/Beezer/actions/workflows/docs.yml/badge.svg?branch=master)](https://dirkjink.github.io/Beezer/)
 Beezer is an archive manager that can extract and browse, create and add to archive files and also split and rejoin them. 
 It extracts 7zip, bzip2, gzip, lha, rar, tar, xz and zip files and creates 7zip, bzip2, gzip, tar and zip archives.
 
@@ -77,6 +79,12 @@ byte-gleich sind. Er erzeugt eine SBOM von allem, was ausgeliefert wird, und pr�
 [OSV](https://osv.dev/) (Ausnahmen begründet in `osv-scanner.toml`). CodeQL analysiert den Code
 und die Workflows, OpenSSF Scorecard die Aufstellung des Repositorys. Mehr in
 [SECURITY.md](SECURITY.md).
+
+**Doku-Site:** [dirkjink.github.io/Beezer](https://dirkjink.github.io/Beezer/) mit dem
+Test-Nachweis (jeder Test mit Ergebnis und Begründung, siehe [tests/README.md](tests/README.md)),
+dem Coverage-Bericht, der Code-Referenz (Doxygen) und Haikus Handbuch. Der Workflow `Docs` baut
+sie mit `cmake --workflow --preset docs` (Coverage, Testlauf mit JUnit-Ausgabe, Code-Referenz)
+aus jedem Commit auf `master`.
 
 ### Was der Port in NewGUI findet
 

@@ -15,3 +15,6 @@ ID
 /vcpkg_installed/
 /CMakeUserPresets.json
 compile_commands.json
+/docs/project/
+/docs/tests/
+/site/
