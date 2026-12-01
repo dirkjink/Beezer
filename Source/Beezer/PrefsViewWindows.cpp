@@ -27,22 +27,28 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <CheckBox.h>
-#include <String.h>
-#include <StringView.h>
+#include <ngui/CheckBox.h>
+#include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/PopUpMenu.h>
+#include <ngui/StringView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
+
+#include <stdlib.h>
 
 #include "AppConstants.h"
 #include "BitmapPool.h"
 #include "LangStrings.h"
-#include "LocalUtils.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
-#include "PrefsViewWindows.h"
 #include "UIConstants.h"
+#include "PrefsViewWindows.h"
 
 
 
-PrefsViewWindows::PrefsViewWindows(BRect frame)
+PrefsViewWindows::PrefsViewWindows(gfx::Rect frame)
     : PrefsView(frame, str(S_PREFS_TITLE_WINDOWS), str(S_PREFS_DESC_WINDOWS))
 {
     SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_Windows", 20, 20));
@@ -53,36 +59,21 @@ PrefsViewWindows::PrefsViewWindows(BRect frame)
 
 void PrefsViewWindows::Render()
 {
-    m_searchChk = new BCheckBox(BRect(m_margin, m_margin, 0, 0), "PrefsViewWindows:searchChk",
-                                str(S_PREFS_WINDOWS_SEARCH), NULL);
-    m_searchChk->ResizeToPreferred();
+    float top = m_margin;
+    auto checkBox = [this, &top](const char* name, const char* label)
+    {
+        auto box = std::make_unique<BCheckBox>(gfx::Rect{m_margin, top, m_margin + 1, top + 1}, name, label, nullptr);
+        box->ResizeToPreferred();
+        top = box->Frame().y1 + m_vGap;
+        return Add(std::move(box));
+    };
 
-    m_logChk = new BCheckBox(BRect(m_margin, m_searchChk->Frame().bottom + m_vGap, 0, 0),
-                             "PrefsViewWindows:logChk", str(S_PREFS_WINDOWS_LOG), NULL);
-    m_logChk->ResizeToPreferred();
-
-    m_commentChk = new BCheckBox(BRect(m_margin, m_logChk->Frame().bottom + m_vGap, 0, 0),
-                                 "PrefsViewWindows:commentChk", str(S_PREFS_WINDOWS_COMMENT), NULL);
-    m_commentChk->ResizeToPreferred();
-
-    m_arkInfoChk = new BCheckBox(BRect(m_margin, m_commentChk->Frame().bottom + m_vGap, 0, 0),
-                                 "PrefsViewWindows:arkInfoChk", str(S_PREFS_WINDOWS_ARKINFO), NULL);
-    m_arkInfoChk->ResizeToPreferred();
-
-    m_welcomeChk = new BCheckBox(BRect(m_margin, m_arkInfoChk->Frame().bottom + m_vGap, 0, 0),
-                                 "PrefsViewWindows:welcomeChk", str(S_PREFS_WINDOWS_WELCOME), NULL);
-    m_welcomeChk->ResizeToPreferred();
-
-    m_prefsChk = new BCheckBox(BRect(m_margin, m_welcomeChk->Frame().bottom + m_vGap, 0, 0),
-                               "PrefsViewWindows:presfChk", str(S_PREFS_WINDOWS_PREFS), NULL);
-    m_prefsChk->ResizeToPreferred();
-
-    AddChild(m_searchChk);
-    AddChild(m_logChk);
-    AddChild(m_commentChk);
-    AddChild(m_arkInfoChk);
-    AddChild(m_welcomeChk);
-    AddChild(m_prefsChk);
+    m_searchChk = checkBox("PrefsViewWindows:searchChk", str(S_PREFS_WINDOWS_SEARCH));
+    m_logChk = checkBox("PrefsViewWindows:logChk", str(S_PREFS_WINDOWS_LOG));
+    m_commentChk = checkBox("PrefsViewWindows:commentChk", str(S_PREFS_WINDOWS_COMMENT));
+    m_arkInfoChk = checkBox("PrefsViewWindows:arkInfoChk", str(S_PREFS_WINDOWS_ARKINFO));
+    m_welcomeChk = checkBox("PrefsViewWindows:welcomeChk", str(S_PREFS_WINDOWS_WELCOME));
+    m_prefsChk = checkBox("PrefsViewWindows:presfChk", str(S_PREFS_WINDOWS_PREFS));
     AddRevertButton();
 }
 
@@ -90,12 +81,12 @@ void PrefsViewWindows::Render()
 
 void PrefsViewWindows::Save()
 {
-    _prefs_windows.SetBool(kPfSearchWnd, IsChecked(m_searchChk));
-    _prefs_windows.SetBool(kPfLogWnd, IsChecked(m_logChk));
-    _prefs_windows.SetBool(kPfCommentWnd, IsChecked(m_commentChk));
-    _prefs_windows.SetBool(kPfArkInfoWnd, IsChecked(m_arkInfoChk));
-    _prefs_windows.SetBool(kPfWelcomeWnd, IsChecked(m_welcomeChk));
-    _prefs_windows.SetBool(kPfPrefsWnd, IsChecked(m_prefsChk));
+    (void)_prefs_windows.SetBool(kPfSearchWnd, IsChecked(m_searchChk));
+    (void)_prefs_windows.SetBool(kPfLogWnd, IsChecked(m_logChk));
+    (void)_prefs_windows.SetBool(kPfCommentWnd, IsChecked(m_commentChk));
+    (void)_prefs_windows.SetBool(kPfArkInfoWnd, IsChecked(m_arkInfoChk));
+    (void)_prefs_windows.SetBool(kPfWelcomeWnd, IsChecked(m_welcomeChk));
+    (void)_prefs_windows.SetBool(kPfPrefsWnd, IsChecked(m_prefsChk));
     _prefs_windows.WritePrefs();
 }
 
@@ -110,5 +101,3 @@ void PrefsViewWindows::Load()
     m_welcomeChk->SetValue(_prefs_windows.FindBoolDef(kPfWelcomeWnd, true));
     m_prefsChk->SetValue(_prefs_windows.FindBoolDef(kPfPrefsWnd, true));
 }
-
-

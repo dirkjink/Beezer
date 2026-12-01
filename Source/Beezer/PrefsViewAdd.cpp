@@ -27,30 +27,30 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <CheckBox.h>
-#include <MenuField.h>
-#include <MenuItem.h>
-#include <PopUpMenu.h>
-#include <String.h>
-#include <StringView.h>
-#include <TextControl.h>
+#include <ngui/CheckBox.h>
+#include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/PopUpMenu.h>
+#include <ngui/StringView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
 
 #include <stdlib.h>
 
 #include "AppConstants.h"
 #include "BitmapPool.h"
 #include "LangStrings.h"
-#include "LocalUtils.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
-#include "PrefsViewAdd.h"
 #include "UIConstants.h"
+#include "PrefsViewAdd.h"
 
 #define M_WARN               'warn'
 
 
 
-PrefsViewAdd::PrefsViewAdd(BRect frame)
+PrefsViewAdd::PrefsViewAdd(gfx::Rect frame)
     : PrefsView(frame, str(S_PREFS_TITLE_ADD), str(S_PREFS_DESC_ADD))
 {
     SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_Add", 20, 20));
@@ -61,52 +61,54 @@ PrefsViewAdd::PrefsViewAdd(BRect frame)
 
 void PrefsViewAdd::Render()
 {
-    m_replaceMenu = new BPopUpMenu("");
-    m_replaceMenu->AddItem(new BMenuItem(str(S_PREFS_ADD_NEVER), NULL));
-    m_replaceMenu->AddItem(new BMenuItem(str(S_PREFS_ADD_ASKUSER), NULL));
-    m_replaceMenu->AddItem(new BMenuItem(str(S_PREFS_ADD_ALWAYS), NULL));
-    m_replaceMenu->AddItem(new BMenuItem(str(S_PREFS_ADD_BYDATE), NULL));
+    auto replaceMenu = std::make_unique<BPopUpMenu>("");
+    m_replaceMenu = replaceMenu.get();
+    for (const char* label : {str(S_PREFS_ADD_NEVER), str(S_PREFS_ADD_ASKUSER), str(S_PREFS_ADD_ALWAYS),
+                              str(S_PREFS_ADD_BYDATE)})
+    {
+        m_replaceMenu->AddItem(std::make_unique<BMenuItem>(label, nullptr));
+    }
+    m_replaceField = Add(std::make_unique<BMenuField>(gfx::Rect{m_margin, m_margin, Bounds().x1 - m_margin,
+                                                                m_margin + 1},
+                                                      "PrefsViewAdd:replaceField", str(S_PREFS_ADD_REPLACE),
+                                                      std::move(replaceMenu)));
+    m_replaceField->SetDivider(StringWidth(str(S_PREFS_ADD_REPLACE)) + StringWidth("W"));
+    // as high as it needs, as wide as the page (Haiku's version did not shrink it either)
+    m_replaceField->ResizeToPreferred();
+    m_replaceField->ResizeTo(Bounds().x1 - 2 * m_margin, m_replaceField->Frame().Height());
 
-    m_replaceField = new BMenuField(BRect(m_margin, m_margin, Bounds().right - m_margin, 0),
-                                    "PrefsViewAdd:replaceField", str(S_PREFS_ADD_REPLACE), (BMenu*)m_replaceMenu,
-                                    B_FOLLOW_LEFT, B_WILL_DRAW | B_NAVIGABLE);
-    m_replaceField->SetDivider(StringWidth(m_replaceField->Label()) + StringWidth("W"));
+    float top = m_replaceField->Frame().y1 + 2 * m_margin;
+    auto warnMBChk = std::make_unique<BCheckBox>(gfx::Rect{m_margin, top, m_margin + 1, top + 1},
+                                                 "PrefsViewAdd:warnMBChk", str(S_PREFS_ADD_WARNMB),
+                                                 std::make_unique<BMessage>(M_WARN));
+    warnMBChk->ResizeToPreferred();
+    m_warnMBChk = Add(std::move(warnMBChk));
 
-    font_height fntHt;
-    be_plain_font->GetHeight(&fntHt);
-
-    m_warnMBChk = new BCheckBox(BRect(m_margin, 3 * m_margin + fntHt.ascent + fntHt.descent + m_vGap + 4, 0, 0),
-                                "PrefsViewAdd:warnMBChk", str(S_PREFS_ADD_WARNMB), new BMessage(M_WARN), B_FOLLOW_LEFT,
-                                B_WILL_DRAW | B_NAVIGABLE);
-    m_warnMBChk->ResizeToPreferred();
-
-    m_mbView = new BTextControl(BRect(m_warnMBChk->Frame().right, m_warnMBChk->Frame().top - 2,
-                                      m_warnMBChk->Frame().right + StringWidth("88888") + 4, 0), "PrefsViewAdd:mbView",
-                                NULL, NULL, NULL, B_FOLLOW_LEFT, B_WILL_DRAW | B_NAVIGABLE);
-    m_mbView->TextView()->DisallowChar(B_INSERT);
+    gfx::Rect warnFrame = m_warnMBChk->Frame();
+    m_mbView = Add(std::make_unique<BTextControl>(gfx::Rect{warnFrame.x1, warnFrame.y0 - 2,
+                                                            warnFrame.x1 + StringWidth("88888") + 8, warnFrame.y0},
+                                                  "PrefsViewAdd:mbView", "", "", nullptr));
+    m_mbView->TextView()->DisallowChar(keys::kInsert);
     m_mbView->TextView()->SetMaxBytes(4);
     m_mbView->SetDivider(0);
 
-    BStringView* mbStrView = new BStringView(BRect(m_mbView->Frame().right + 4, m_warnMBChk->Frame().top + 1,
-            0, 0), "PrefsViewAdd:mbStrView", str(S_PREFS_ADD_MB), B_FOLLOW_LEFT, B_WILL_DRAW);
+    auto mbStrView = std::make_unique<BStringView>(gfx::Rect{m_mbView->Frame().x1 + 4, warnFrame.y0 + 1,
+                                                             m_mbView->Frame().x1 + 5, warnFrame.y0 + 2},
+                                                   "PrefsViewAdd:mbStrView", str(S_PREFS_ADD_MB));
     mbStrView->ResizeToPreferred();
+    Add(std::move(mbStrView));
 
-    m_dropChk = new BCheckBox(BRect(m_margin,    m_warnMBChk->Frame().bottom + m_vGap, 0, 0),
-                              "PrefsViewAdd:dropChk", str(S_PREFS_CONFIRM_DROP), NULL, B_FOLLOW_LEFT,
-                              B_WILL_DRAW | B_NAVIGABLE);
-    m_dropChk->ResizeToPreferred();
+    top = std::max(warnFrame.y1, m_mbView->Frame().y1) + m_vGap;
+    auto dropChk = std::make_unique<BCheckBox>(gfx::Rect{m_margin, top, m_margin + 1, top + 1},
+                                               "PrefsViewAdd:dropChk", str(S_PREFS_CONFIRM_DROP), nullptr);
+    dropChk->ResizeToPreferred();
+    m_dropChk = Add(std::move(dropChk));
 
-    m_sortChk = new BCheckBox(BRect(m_margin, m_dropChk->Frame().bottom + m_vGap, 0, 0),
-                              "PrefsViewAdd:sortChk", str(S_PREFS_ADD_SORT), NULL, B_FOLLOW_LEFT,
-                              B_WILL_DRAW | B_NAVIGABLE);
-    m_sortChk->ResizeToPreferred();
-
-    AddChild(m_replaceField);
-    AddChild(m_warnMBChk);
-    AddChild(m_mbView);
-    AddChild(mbStrView);
-    AddChild(m_dropChk);
-    AddChild(m_sortChk);
+    top = m_dropChk->Frame().y1 + m_vGap;
+    auto sortChk = std::make_unique<BCheckBox>(gfx::Rect{m_margin, top, m_margin + 1, top + 1},
+                                               "PrefsViewAdd:sortChk", str(S_PREFS_ADD_SORT), nullptr);
+    sortChk->ResizeToPreferred();
+    m_sortChk = Add(std::move(sortChk));
     AddRevertButton();
 }
 
@@ -114,38 +116,36 @@ void PrefsViewAdd::Render()
 
 void PrefsViewAdd::AttachedToWindow()
 {
-    m_warnMBChk->SetTarget(this);
-    return PrefsView::AttachedToWindow();
+    m_warnMBChk->SetTarget(BMessenger(this));
+    PrefsView::AttachedToWindow();
 }
 
 
 
 void PrefsViewAdd::Save()
 {
-    _prefs_add.SetInt8(kPfReplaceFiles, m_replaceMenu->IndexOf(m_replaceMenu->FindMarked()));
-    _prefs_add.SetBool(kPfWarnBeforeAdd, IsChecked(m_warnMBChk));
-    _prefs_add.SetInt16(kPfWarnAmount, (int16)abs(atoi(m_mbView->Text())));
-    _prefs_add.SetBool(kPfSortAfterAdd, IsChecked(m_sortChk));
-    _prefs_add.SetBool(kPfConfirmDropAdd, IsChecked(m_dropChk));
-    _prefs_state.WritePrefs();
+    (void)_prefs_add.SetInt8(kPfReplaceFiles, (int8)m_replaceMenu->FindMarkedIndex());
+    (void)_prefs_add.SetBool(kPfWarnBeforeAdd, IsChecked(m_warnMBChk));
+    (void)_prefs_add.SetInt16(kPfWarnAmount, (int16)abs(atoi(std::string(m_mbView->Text()).c_str())));
+    (void)_prefs_add.SetBool(kPfSortAfterAdd, IsChecked(m_sortChk));
+    (void)_prefs_add.SetBool(kPfConfirmDropAdd, IsChecked(m_dropChk));
+    // NewGUI port: the add settings (Haiku's version wrote the state settings here)
+    _prefs_add.WritePrefs();
 }
 
 
 
 void PrefsViewAdd::Load()
 {
-    m_replaceMenu->ItemAt(_prefs_add.FindInt8Def(kPfReplaceFiles, 1))->SetMarked(true);
-
+    if (BMenuItem* item = m_replaceMenu->ItemAt(_prefs_add.FindInt8Def(kPfReplaceFiles, 1)))
+        item->SetMarked(true);
     bool warn = _prefs_add.FindBoolDef(kPfWarnBeforeAdd, true);
     m_warnMBChk->SetValue(warn);
-    if (!warn)
-        ToggleMBView(false);
+    ToggleMBView(warn);
 
     BString buf;
-    int16 mbSize = _prefs_add.FindInt16Def(kPfWarnAmount, 100);
-    buf << mbSize;
+    buf << _prefs_add.FindInt16Def(kPfWarnAmount, 100);
     m_mbView->SetText(buf.String());
-
     m_sortChk->SetValue(_prefs_add.FindBoolDef(kPfSortAfterAdd, true));
     m_dropChk->SetValue(_prefs_add.FindBoolDef(kPfConfirmDropAdd, true));
 }
@@ -158,7 +158,7 @@ void PrefsViewAdd::MessageReceived(BMessage* message)
     {
         case M_WARN:
         {
-            ToggleMBView(m_warnMBChk->Value() == B_CONTROL_ON ? true : false);
+            ToggleMBView(m_warnMBChk->Value() == kControlOn);
             break;
         }
 
@@ -174,5 +174,3 @@ void PrefsViewAdd::ToggleMBView(bool enable)
 {
     m_mbView->SetEnabled(enable);
 }
-
-

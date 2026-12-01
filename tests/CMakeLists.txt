@@ -15,6 +15,7 @@ add_executable(beezer_tests
     Ui/BeezerAppTest.cpp
     Ui/InputAlertTest.cpp
     Ui/MainWindowTest.cpp
+    Ui/PrefsWindowTest.cpp
     Ui/SettingsTest.cpp
     Ui/StartupWindowTest.cpp
     Ui/UiTest.cpp

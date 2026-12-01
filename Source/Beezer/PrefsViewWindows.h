@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -34,12 +35,13 @@
 class PrefsViewWindows : public PrefsView
 {
     public:
-        PrefsViewWindows(BRect frame);
+        PrefsViewWindows(gfx::Rect frame);
 
         // Inherited hooks
-        virtual void        Render();
-        virtual void        Save();
-        virtual void        Load();
+
+        void                Render() override;
+        void                Save() override;
+        void                Load() override;
 
     private:
         // Private members
@@ -51,4 +53,4 @@ class PrefsViewWindows : public PrefsView
                             *m_prefsChk;
 };
 
-#endif /* _PREFS_VIEW_WINDOWS_H */
+#endif

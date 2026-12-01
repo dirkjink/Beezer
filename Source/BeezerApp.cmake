@@ -28,6 +28,17 @@ add_library(beezer_ui STATIC
     ${beezerUiSource}/MainMenu.cpp
     ${beezerUiSource}/MainWindow.cpp
     ${beezerUiSource}/Preferences.cpp
+    ${beezerUiSource}/PrefsListItem.cpp
+    ${beezerUiSource}/PrefsView.cpp
+    ${beezerUiSource}/PrefsViewAdd.cpp
+    ${beezerUiSource}/PrefsViewExtract.cpp
+    ${beezerUiSource}/PrefsViewInterface.cpp
+    ${beezerUiSource}/PrefsViewMisc.cpp
+    ${beezerUiSource}/PrefsViewPaths.cpp
+    ${beezerUiSource}/PrefsViewRecent.cpp
+    ${beezerUiSource}/PrefsViewState.cpp
+    ${beezerUiSource}/PrefsViewWindows.cpp
+    ${beezerUiSource}/PrefsWindow.cpp
     ${beezerUiSource}/ProgressWindow.cpp
     ${beezerUiSource}/RecentMgr.cpp
     ${beezerUiSource}/RegExString/RegExp.cpp

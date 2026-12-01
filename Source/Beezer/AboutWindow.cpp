@@ -40,6 +40,7 @@
 #include <cmath>
 
 #include "AboutWindow.h"
+#include "MsgConstants.h"
 #include "ImageLoader.h"
 #include "LangStrings.h"
 #include "UIConstants.h"
@@ -197,6 +198,13 @@ MarqueeView* AboutWindow::CreditsView() const
 
 void AboutWindow::MessageReceived(BMessage* message)
 {
+    if (message->what == M_SWITCH_WINDOW)
+    {
+        // NewGUI port: the application asks it to come to the front
+        Activate(true);
+        return;
+    }
+
     if (message->what != M_SCROLL_CREDITS)
     {
         BWindow::MessageReceived(message);

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,28 +30,31 @@
 #ifndef _PREFS_LIST_ITEM_H
 #define _PREFS_LIST_ITEM_H
 
-#include <StringItem.h>
+#include <ngui/StringItem.h>
+#include <ngui/gfx/Color.h>
 
-class BView;
+#include "BitmapPool.h"
+#include "NewGUI.h"
 
+// NewGUI port: an item of the list of preference pages, with the page's icon. Haiku's version drew
+// the selected item's text bold; NewGUI's items draw with the list's font.
 class PrefsListItem : public BStringItem
 {
     public:
-        PrefsListItem(const char* text, BBitmap* bmp, bool makeBold = true);
+        PrefsListItem(const char* text, SharedBitmap bmp, bool makeBold = true);
         virtual ~PrefsListItem();
 
         // Inherited hooks
-        virtual void        DrawItem(BView* owner, BRect frame, bool complete = false);
-        virtual float        FontHeight() const;
+        void                DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
+                                     const gfx::Color& textColor, bool complete = false) override;
+        void                Update(BView* owner, const TextSystem& text, const BFont* font) override;
 
     private:
         // Private members
-        float               m_fontDelta;
         bool                m_makeBold;
-        const char*         m_label;
-        BBitmap*            m_bitmap;
-        rgb_color           m_selBackColor,
+        SharedBitmap        m_bitmap;
+        gfx::Color          m_selBackColor,
                             m_selTextColor;
 };
 
-#endif    /* _PREFS_LIST_ITEM_H */
+#endif /* _PREFS_LIST_ITEM_H */

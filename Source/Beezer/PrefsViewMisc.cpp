@@ -27,30 +27,31 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Application.h>
-#include <Button.h>
-#include <CheckBox.h>
-#include <MenuField.h>
-#include <MenuItem.h>
-#include <PopUpMenu.h>
-#include <String.h>
-#include <StringView.h>
-#include <TextControl.h>
+#include <ngui/CheckBox.h>
+#include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/PopUpMenu.h>
+#include <ngui/StringView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
+
+#include <stdlib.h>
+
+#include <algorithm>
 
 #include "AppConstants.h"
-#include "ArchiverMgr.h"
 #include "BitmapPool.h"
 #include "LangStrings.h"
-#include "LocalUtils.h"
-#include "MsgConstants.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
-#include "PrefsViewMisc.h"
 #include "UIConstants.h"
+#include "ArchiverMgr.h"
+#include "PrefsViewMisc.h"
 
 
 
-PrefsViewMisc::PrefsViewMisc(BRect frame)
+PrefsViewMisc::PrefsViewMisc(gfx::Rect frame)
     : PrefsView(frame, str(S_PREFS_TITLE_MISC), str(S_PREFS_DESC_MISC))
 {
     SetBitmap(BitmapPool::LoadAppVector("Img:Prefs", 20, 20));
@@ -61,78 +62,57 @@ PrefsViewMisc::PrefsViewMisc(BRect frame)
 
 void PrefsViewMisc::Render()
 {
-    BString buf2 = str(S_PREFS_MISC_STARTUP);
-    buf2.ReplaceAll("%s", K_APP_TITLE);
+    BString startupLabel = str(S_PREFS_MISC_STARTUP);
+    startupLabel.ReplaceAll("%s", K_APP_TITLE);
+    float maxWidth = std::max(StringWidth(str(S_PREFS_MISC_ALLCLOSE)), StringWidth(startupLabel.String())) + 5;
+    float right = Bounds().x1 - m_margin;
+    auto menuField = [this, right](float top, const char* name, const char* label,
+                                             std::unique_ptr<BPopUpMenu> menu, float divider)
+    {
+        auto field = std::make_unique<BMenuField>(gfx::Rect{m_margin, top, right, top + 1}, name, label,
+                                                  std::move(menu));
+        field->SetDivider(divider);
+        // as high as it needs, as wide as the page (Haiku's version did not shrink it either)
+        field->ResizeToPreferred();
+        field->ResizeTo(right - m_margin, field->Frame().Height());
+        return Add(std::move(field));
+    };
 
-    float maxWidth = MAX(be_plain_font->StringWidth(str(S_PREFS_MISC_ALLCLOSE)),
-                         be_plain_font->StringWidth(buf2.String())) + 5;
+    // The startup fields
+    auto startupPopUp = std::make_unique<BPopUpMenu>("");
+    m_startupPopUp = startupPopUp.get();
+    for (const char* label : {str(S_PREFS_MISC_WELCOME), str(S_PREFS_MISC_CREATE), str(S_PREFS_MISC_OPEN)})
+        m_startupPopUp->AddItem(std::make_unique<BMenuItem>(label, nullptr));
+    m_startupField = menuField(m_margin, "PrefsViewMisc:startupField", startupLabel.String(), std::move(startupPopUp),
+                               maxWidth);
+    m_startupField->SetAlignment(BHorizontalAlignment::Right);
 
-    // Add the startup fields
-    m_startupPopUp = new BPopUpMenu("");
-    m_startupField = new BMenuField(BRect(m_margin, m_margin, Frame().Width(), 0),
-                                    "PrefsViewMisc:startupField", buf2.String(), (BMenu*)m_startupPopUp,
-                                    B_FOLLOW_LEFT, B_WILL_DRAW);
-    m_startupField->SetDivider(maxWidth);
-    m_startupField->SetAlignment(B_ALIGN_RIGHT);
-    m_startupPopUp->AddItem(new BMenuItem(str(S_PREFS_MISC_WELCOME), NULL));
-    m_startupPopUp->AddItem(new BMenuItem(str(S_PREFS_MISC_CREATE), NULL));
-    m_startupPopUp->AddItem(new BMenuItem(str(S_PREFS_MISC_OPEN), NULL));
-    m_startupPopUp->ResizeToPreferred();
-
-
-    // Add the quit fields
-    m_quitPopUp = new BPopUpMenu("");
-    m_quitField = new BMenuField(BRect(m_margin, m_startupField->Frame().top + m_vGap, Frame().Width(), 0),
-                                 "PrefsViewMisc:quitField", str(S_PREFS_MISC_ALLCLOSE), (BMenu*)m_quitPopUp,
-                                 B_FOLLOW_LEFT, B_WILL_DRAW);
-    m_quitField->SetDivider(maxWidth);
-    m_quitField->SetAlignment(B_ALIGN_RIGHT);
-    m_quitPopUp->AddItem(new BMenuItem(str(S_PREFS_MISC_WELCOME), NULL));
-
+    // The quit fields
+    auto quitPopUp = std::make_unique<BPopUpMenu>("");
+    m_quitPopUp = quitPopUp.get();
+    m_quitPopUp->AddItem(std::make_unique<BMenuItem>(str(S_PREFS_MISC_WELCOME), nullptr));
     BString buf = str(S_PREFS_MISC_QUIT);
     buf.ReplaceAll("%s", K_APP_TITLE);
+    m_quitPopUp->AddItem(std::make_unique<BMenuItem>(buf.String(), nullptr));
+    m_quitField = menuField(m_startupField->Frame().y1 + m_vGap + 2, "PrefsViewMisc:quitField",
+                            str(S_PREFS_MISC_ALLCLOSE), std::move(quitPopUp), maxWidth);
+    m_quitField->SetAlignment(BHorizontalAlignment::Right);
 
-    m_quitPopUp->AddItem(new BMenuItem(buf.String(), NULL));
-    m_quitPopUp->ResizeToPreferred();
-    m_quitField->MoveBy(0, m_quitPopUp->Frame().Height() - m_margin - m_vGap);
+    // Other controls
+    float top = m_quitField->Frame().y1 + 2 * m_margin;
+    auto commentChk = std::make_unique<BCheckBox>(gfx::Rect{m_margin, top, m_margin + 1, top + 1},
+                                                  "PrefsViewMisc:commentChk", str(S_PREFS_MISC_COMMENTS), nullptr);
+    commentChk->ResizeToPreferred();
+    m_commentChk = Add(std::move(commentChk));
 
-    // Add other controls
-    m_commentChk = new BCheckBox(BRect(m_margin, 2 * m_quitPopUp->Frame().Height(), 0, 0),
-                                 "PrefsViewMisc:commentChk", str(S_PREFS_MISC_COMMENTS), NULL, B_FOLLOW_LEFT,
-                                 B_WILL_DRAW | B_NAVIGABLE);
-    m_commentChk->ResizeToPreferred();
-
-    buf = str(S_PREFS_MISC_MIME);
-    buf.ReplaceAll("%s", K_APP_TITLE);
-    m_mimeChk = new BCheckBox(BRect(m_margin, m_commentChk->Frame().bottom + m_vGap, 0, 0),
-                              "PrefsViewMisc:mimeChk", buf.String(), NULL, B_FOLLOW_LEFT,
-                              B_WILL_DRAW | B_NAVIGABLE);
-    m_mimeChk->ResizeToPreferred();
-
-    float btnWidth = MAX(K_BUTTON_WIDTH, StringWidth(str(S_PREFS_MISC_MIMENOW)) + 22);
-    m_mimeBtn = new BButton(BRect(5 * m_margin, m_mimeChk->Frame().bottom + m_vGap + 2,
-                                  5 * m_margin + btnWidth, m_mimeChk->Frame().bottom + m_vGap + 2 + K_BUTTON_HEIGHT),
-                            "PrefsViewMisc:mimeBtn", str(S_PREFS_MISC_MIMENOW), new BMessage(M_REGISTER_TYPES),
-                            B_FOLLOW_LEFT, B_WILL_DRAW | B_NAVIGABLE);
-
-    m_arkTypePopUp = new BPopUpMenu("");
-    m_arkTypeField = new BMenuField(BRect(m_margin, m_mimeBtn->Frame().bottom + 2 * m_margin,
-                                          Frame().Width(), 0), "PrefsViewMisc:arkTypeField", str(S_PREFS_MISC_DEFARK),
-                                    (BMenu*)m_arkTypePopUp, B_FOLLOW_LEFT, B_WILL_DRAW);
-    m_arkTypeField->SetDivider(be_plain_font->StringWidth(str(S_PREFS_MISC_DEFARK)) + 5);
-
-    m_arkTypes = ArchiversInstalled(NULL);
-    for (int32 i = 0; i < m_arkTypes.CountItems(); i++)
-        m_arkTypePopUp->AddItem(new BMenuItem((const char*)m_arkTypes.ItemAtFast(i), NULL));
-
-    m_arkTypePopUp->ResizeToPreferred();
-
-    AddChild(m_quitField);
-    AddChild(m_startupField);
-    AddChild(m_commentChk);
-    AddChild(m_mimeChk);
-    AddChild(m_mimeBtn);
-    AddChild(m_arkTypeField);
+    // NewGUI port: no registering of the file types here (Haiku's MIME database)
+    auto arkTypePopUp = std::make_unique<BPopUpMenu>("");
+    m_arkTypePopUp = arkTypePopUp.get();
+    for (const auto& [type, extension] : ArchiveTypesAndExtensions())
+        m_arkTypePopUp->AddItem(std::make_unique<BMenuItem>(type, nullptr));
+    m_arkTypeField = menuField(m_commentChk->Frame().y1 + 2 * m_margin, "PrefsViewMisc:arkTypeField",
+                               str(S_PREFS_MISC_DEFARK), std::move(arkTypePopUp),
+                               StringWidth(str(S_PREFS_MISC_DEFARK)) + 5);
     AddRevertButton();
 }
 
@@ -140,15 +120,11 @@ void PrefsViewMisc::Render()
 
 void PrefsViewMisc::Save()
 {
-    _prefs_misc.SetBool(kPfWelcomeOnQuit, m_quitPopUp->ItemAt(0)->IsMarked());
-    _prefs_misc.SetInt8(kPfStartup, m_startupPopUp->IndexOf(m_startupPopUp->FindMarked()));
-    _prefs_misc.SetBool(kPfShowCommentOnOpen, IsChecked(m_commentChk));
-    _prefs_misc.SetBool(kPfMimeOnStartup, IsChecked(m_mimeChk));
-
-    BMenuItem* item = m_arkTypePopUp->FindMarked();
-    if (item)
-        _prefs_misc.SetString(kPfDefaultArk, item->Label());
-
+    (void)_prefs_misc.SetBool(kPfWelcomeOnQuit, m_quitPopUp->ItemAt(0)->IsMarked());
+    (void)_prefs_misc.SetInt8(kPfStartup, (int8)m_startupPopUp->FindMarkedIndex());
+    (void)_prefs_misc.SetBool(kPfShowCommentOnOpen, IsChecked(m_commentChk));
+    if (BMenuItem* item = m_arkTypePopUp->FindMarked())
+        (void)_prefs_misc.SetString(kPfDefaultArk, item->Label());
     _prefs_misc.WritePrefs();
 }
 
@@ -156,57 +132,16 @@ void PrefsViewMisc::Save()
 
 void PrefsViewMisc::Load()
 {
-    if (_prefs_misc.FindBoolDef(kPfWelcomeOnQuit, true))
-        m_quitPopUp->ItemAt(0)->SetMarked(true);
-    else
-        m_quitPopUp->ItemAt(1)->SetMarked(true);
-
-    int8 startupAction = _prefs_misc.FindInt8Def(kPfStartup, 0);
-    m_startupPopUp->ItemAt(startupAction)->SetMarked(true);
-
+    m_quitPopUp->ItemAt(_prefs_misc.FindBoolDef(kPfWelcomeOnQuit, true) ? 0 : 1)->SetMarked(true);
+    if (BMenuItem* item = m_startupPopUp->ItemAt(_prefs_misc.FindInt8Def(kPfStartup, 0)))
+        item->SetMarked(true);
     m_commentChk->SetValue(_prefs_misc.FindBoolDef(kPfShowCommentOnOpen, true));
-    m_mimeChk->SetValue(_prefs_misc.FindBoolDef(kPfMimeOnStartup, false));
 
-    BString arkType;
     BMenuItem* item = NULL;
-    status_t wasFound = _prefs_misc.FindString(kPfDefaultArk, &arkType);
-    if (wasFound == B_OK)
-        item = m_arkTypePopUp->FindItem(arkType.String());
-
-    if (wasFound != B_OK || item == NULL)
-    {
-        if (m_arkTypePopUp->CountItems() > 0)
-            item = m_arkTypePopUp->ItemAt(m_arkTypePopUp->CountItems() - 1);
-    }
-
+    if (_prefs_misc.HasString(kPfDefaultArk))
+        item = m_arkTypePopUp->FindItem(std::string(_prefs_misc.GetString(kPfDefaultArk, "")));
+    if (item == NULL && m_arkTypePopUp->CountItems() > 0)
+        item = m_arkTypePopUp->ItemAt(m_arkTypePopUp->CountItems() - 1);
     if (item)
         item->SetMarked(true);
 }
-
-
-
-void PrefsViewMisc::AttachedToWindow()
-{
-    m_mimeBtn->SetTarget(this);
-    return PrefsView::AttachedToWindow();
-}
-
-
-
-void PrefsViewMisc::MessageReceived(BMessage* message)
-{
-    switch (message->what)
-    {
-        case M_REGISTER_TYPES:
-        {
-            be_app->PostMessage(message);
-            break;
-        }
-
-        default:
-            PrefsView::MessageReceived(message);
-            break;
-    }
-}
-
-

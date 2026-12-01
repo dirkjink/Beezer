@@ -27,22 +27,28 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <CheckBox.h>
-#include <String.h>
-#include <StringView.h>
+#include <ngui/CheckBox.h>
+#include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/PopUpMenu.h>
+#include <ngui/StringView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
+
+#include <stdlib.h>
 
 #include "AppConstants.h"
 #include "BitmapPool.h"
 #include "LangStrings.h"
-#include "LocalUtils.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
-#include "PrefsViewState.h"
 #include "UIConstants.h"
+#include "PrefsViewState.h"
 
 
 
-PrefsViewState::PrefsViewState(BRect frame)
+PrefsViewState::PrefsViewState(gfx::Rect frame)
     : PrefsView(frame, str(S_PREFS_TITLE_STATE), str(S_PREFS_DESC_STATE))
 {
     SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_State", 20, 20));
@@ -53,40 +59,31 @@ PrefsViewState::PrefsViewState(BRect frame)
 
 void PrefsViewState::Render()
 {
-    BStringView* storeStrView = new BStringView(BRect(m_margin, m_margin, 0, 0), NULL,
-            str(S_PREFS_STATE_STORE));
-    storeStrView->SetFont(&m_sectionFont);
-    storeStrView->ResizeToPreferred();
-    storeStrView->SetLowColor(ViewColor());
+    auto section = [this](float top, const char* text)
+    {
+        auto view = std::make_unique<BStringView>(gfx::Rect{m_margin, top, m_margin + 1, top + 1}, "", text);
+        view->SetFont(m_sectionFont);
+        view->ResizeToPreferred();
+        return Add(std::move(view));
+    };
+    auto checkBox = [this](float top, const char* name, const char* label)
+    {
+        auto box = std::make_unique<BCheckBox>(gfx::Rect{3 * m_margin, top, 3 * m_margin + 1, top + 1}, name, label,
+                                               nullptr);
+        box->ResizeToPreferred();
+        return Add(std::move(box));
+    };
 
-    m_storeUIChk = new BCheckBox(BRect(3 * m_margin, storeStrView->Frame().bottom + m_vGap, 0, 0),
-                                 "PrefsViewState:storeUIChk", str(S_PREFS_STATE_UI), NULL);
-    m_storeUIChk->ResizeToPreferred();
-
-    m_storeArkChk = new BCheckBox(BRect(3 * m_margin, m_storeUIChk->Frame().bottom + m_vGap, 0, 0),
-                                  "PrefsViewState:storeArkChk", str(S_PREFS_STATE_ARK), NULL);
-    m_storeArkChk->ResizeToPreferred();
-
-    BStringView* restoreStrView = new BStringView(BRect(m_margin, m_storeArkChk->Frame().bottom + m_vGap +
-            m_storeArkChk->Frame().Height() / 2, 0, 0), NULL, str(S_PREFS_STATE_RESTORE));
-    restoreStrView->SetFont(&m_sectionFont);
-    restoreStrView->ResizeToPreferred();
-    restoreStrView->SetLowColor(ViewColor());
-
-    m_restoreUIChk = new BCheckBox(BRect(3 * m_margin, restoreStrView->Frame().bottom + m_vGap, 0, 0),
-                                   "PrefsViewState:restoreUIChk", str(S_PREFS_STATE_UI), NULL);
-    m_restoreUIChk->ResizeToPreferred();
-
-    m_restoreArkChk = new BCheckBox(BRect(3 * m_margin, m_restoreUIChk->Frame().bottom + m_vGap, 0, 0),
-                                    "PrefsViewState:restoreArkChk", str(S_PREFS_STATE_ARK), NULL);
-    m_restoreArkChk->ResizeToPreferred();
-
-    AddChild(storeStrView);
-    AddChild(m_storeUIChk);
-    AddChild(m_storeArkChk);
-    AddChild(restoreStrView);
-    AddChild(m_restoreUIChk);
-    AddChild(m_restoreArkChk);
+    BStringView* storeStrView = section(m_margin, str(S_PREFS_STATE_STORE));
+    m_storeUIChk = checkBox(storeStrView->Frame().y1 + m_vGap, "PrefsViewState:storeUIChk", str(S_PREFS_STATE_UI));
+    m_storeArkChk = checkBox(m_storeUIChk->Frame().y1 + m_vGap, "PrefsViewState:storeArkChk",
+                             str(S_PREFS_STATE_ARK));
+    BStringView* restoreStrView = section(m_storeArkChk->Frame().y1 + m_vGap + m_storeArkChk->Frame().Height() / 2,
+                                          str(S_PREFS_STATE_RESTORE));
+    m_restoreUIChk = checkBox(restoreStrView->Frame().y1 + m_vGap, "PrefsViewState:restoreUIChk",
+                              str(S_PREFS_STATE_UI));
+    m_restoreArkChk = checkBox(m_restoreUIChk->Frame().y1 + m_vGap, "PrefsViewState:restoreArkChk",
+                               str(S_PREFS_STATE_ARK));
     AddRevertButton();
 }
 
@@ -94,11 +91,10 @@ void PrefsViewState::Render()
 
 void PrefsViewState::Save()
 {
-    _prefs_state.SetBool(kPfStoreUI, IsChecked(m_storeUIChk));
-    _prefs_state.SetBool(kPfRestoreUI, IsChecked(m_restoreUIChk));
-    _prefs_state.SetBool(kPfStoreArk, IsChecked(m_storeArkChk));
-    _prefs_state.SetBool(kPfRestoreArk, IsChecked(m_restoreArkChk));
-
+    (void)_prefs_state.SetBool(kPfStoreUI, IsChecked(m_storeUIChk));
+    (void)_prefs_state.SetBool(kPfRestoreUI, IsChecked(m_restoreUIChk));
+    (void)_prefs_state.SetBool(kPfStoreArk, IsChecked(m_storeArkChk));
+    (void)_prefs_state.SetBool(kPfRestoreArk, IsChecked(m_restoreArkChk));
     _prefs_state.WritePrefs();
 }
 
@@ -111,5 +107,3 @@ void PrefsViewState::Load()
     m_storeArkChk->SetValue(_prefs_state.FindBoolDef(kPfStoreArk, false));
     m_restoreArkChk->SetValue(_prefs_state.FindBoolDef(kPfRestoreArk, true));
 }
-
-

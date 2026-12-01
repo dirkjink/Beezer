@@ -260,12 +260,6 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
     UpdateValidArchiveNeeders(false);
     UpdateListItemNeeders(false);
 
-    // NewGUI port: commands whose windows are not ported yet
-    for (uint32 command : {M_EDIT_PREFERENCES})
-    {
-        if (BMenuItem* item = m_mainMenu->FindItem(command))
-            item->SetEnabled(false);
-    }
     for (int32 i = 0; i < m_mainMenu->m_toolsMenu->CountItems(); i++)
         m_mainMenu->m_toolsMenu->ItemAt(i)->SetEnabled(false);
 

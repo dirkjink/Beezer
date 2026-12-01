@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -27,32 +27,29 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#ifndef _PREFS_VIEW_Interface_H
-#define _PREFS_VIEW_Interface_H
+#ifndef _PREFS_VIEW_INTERFACE_H
+#define _PREFS_VIEW_INTERFACE_H
+
+#include <ngui/gfx/Color.h>
 
 #include "PrefsView.h"
-
-class BColorControl;
-class BMenuItem;
 
 class PrefsViewInterface : public PrefsView
 {
     public:
-        PrefsViewInterface(BRect frame);
+        PrefsViewInterface(gfx::Rect frame);
 
         // Inherited hooks
-        virtual void        MessageReceived(BMessage* message);
-        virtual void        AttachedToWindow();
-
-        virtual void        Render();
-        virtual void        Save();
-        virtual void        Load();
+        void                Render() override;
+        void                Save() override;
+        void                Load() override;
+        void                AttachedToWindow() override;
+        void                MessageReceived(BMessage* message) override;
 
     private:
         // Private hooks
         void                UpdateColorWell();
         void                UpdateColorControl(BMenuItem* item);
-        bool                FindBoolDef(BMessage* msg, const char* name, bool defaultValue);
 
         // Private members
         BCheckBox*          m_fullLengthBarsChk,
@@ -64,9 +61,9 @@ class PrefsViewInterface : public PrefsView
                             *m_foldingPopUp;
         BMenuField*         m_colorField,
                             *m_foldingField;
-        BColorControl*       m_colorControl;
-        rgb_color           m_actFore,
+        BColorControl*      m_colorControl;
+        gfx::Color          m_actFore,
                             m_actBack;
 };
 
-#endif /* _PREFS_VIEW_EXTRACT_H */
+#endif

@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -34,12 +35,13 @@
 class PrefsViewExtract : public PrefsView
 {
     public:
-        PrefsViewExtract(BRect frame);
+        PrefsViewExtract(gfx::Rect frame);
 
         // Inherited hooks
-        virtual void        Render();
-        virtual void        Save();
-        virtual void        Load();
+
+        void                Render() override;
+        void                Save() override;
+        void                Load() override;
 
     private:
         // Private members
@@ -49,4 +51,4 @@ class PrefsViewExtract : public PrefsView
                             *m_dragChk;
 };
 
-#endif /* _PREFS_VIEW_EXTRACT_H */
+#endif
