@@ -10,7 +10,7 @@ Original diffen lässt. Der erste Commit enthält die unveränderte Kopie.
 
 | Hier | Aus Haiku | Inhalt |
 |---|---|---|
-| `src/build/libroot/` | `src/build/libroot/` | die Systemaufrufe (`_kern_*`) über POSIX, Attribute als xattr, Fehlercodes |
+| `src/build/libroot/` | `src/build/libroot/` | die Systemaufrufe (`_kern_*`) über POSIX, Attribute als xattr, Fehlercodes, Threads und Teams |
 | `src/build/libbe/storage/` | `src/build/libbe/storage/` | `BEntry`, `BDirectory`, `BFile`, `BNode`, `BNodeInfo`, `BStatable`, `BVolume` |
 | `src/kits/storage/` | `src/kits/storage/` | `BPath`, `BSymLink`, `BEntryList`, `find_directory()` für `BPath` |
 | `src/kits/support/` | `src/kits/support/` | `BString`, `BStringList`, `BList`, `BDataIO`/`BPositionIO`, `BFlattenable` |
@@ -49,6 +49,18 @@ Jede Abweichung ist im Code mit `Beezer:` kommentiert.
   `$XDG_DATA_HOME`, Cache `$XDG_CACHE_HOME`, Schreibtisch aus `user-dirs.dirs` (dort lokalisiert,
   etwa `~/Schreibtisch`), Papierkorb `$XDG_DATA_HOME/Trash/files`, temporäre Dateien `$TMPDIR`
   (sonst `/tmp`).
+- **Threads und Teams** (`src/build/libroot/thread.cpp`): Haikus Host-Fassung hat hier nur
+  Attrappen, Beezer startet aber Threads für seine Archivierer und die Archivprogramme als
+  Prozesse. `spawn_thread()` legt einen `std::thread` an, der wie bei Haiku angehalten startet:
+  Er läuft mit `resume_thread()` los oder mit `wait_for_thread()`, das auch sein Ergebnis
+  liefert. Ein laufender Thread lässt sich von außen weder anhalten noch beenden
+  (`suspend_thread()` und `kill_thread()` geben `B_NOT_ALLOWED`). Teams sind Prozesse, ihre ID
+  ist die Prozess-ID (Threads haben IDs ab 2^30, über jeder Linux-PID). Für sie gehen
+  `wait_for_thread()` (Exit-Status, `B_INTERRUPTED` nach einem Signal), `resume_thread()`/
+  `suspend_thread()` (`SIGCONT`/`SIGSTOP`), `kill_thread()`, `kill_team()` und `send_signal()`,
+  das `OS.h` nun deklariert (bei Haiku steht es in `<signal.h>`). `get_system_info()` liefert
+  Speicher und Prozessoren. Die Semaphoren (`sem.cpp`) bleiben Haikus Attrappen für ein
+  einziges Thread; Beezer braucht keine.
 - **Icons:** `BNodeInfo` hat kein `GetIcon()`, `SetIcon()` und `GetTrackerIcon()` mehr, `Mime.h`
   kein `get_device_icon()` für ein `BBitmap`. Icons kommen von NewGUIs `BIconUtils`.
 - **Header ohne Interface/App Kit:** `Path.h` und `NodeInfo.h` binden `Message.h` nicht mehr ein,

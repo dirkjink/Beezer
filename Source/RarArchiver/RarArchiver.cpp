@@ -29,15 +29,15 @@
 
 #include <Debug.h>
 #include <Entry.h>
-#include <Message.h>
+#include <ngui/Message.h>
 #include <Path.h>
 #include <String.h>
 #include <File.h>
 #include <NodeInfo.h>
-#include <Messenger.h>
+#include <ngui/Messenger.h>
 #include <Directory.h>
-#include <Menu.h>
-#include <MenuItem.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -51,10 +51,6 @@
 
 
 
-Archiver* load_archiver()
-{
-    return new RarArchiver();
-}
 
 
 
@@ -90,8 +86,8 @@ status_t RarArchiver::ReadOpen(FILE* fp)
          pathStr[B_PATH_NAME_LENGTH + 1];
 
     bool parseLine = false;
-    while (!feof(fp)) {
-        fgets(lineString, len, fp);
+    // NewGUI port: ends when fgets() reads nothing (Haiku's version parsed the last line again)
+    while (fgets(lineString, len, fp) != NULL) {
 
         if (strstr(lineString, "--------"))
             parseLine = !parseLine;
@@ -149,7 +145,7 @@ status_t RarArchiver::ReadOpen(FILE* fp)
 
 
 
-status_t RarArchiver::Open(entry_ref* ref, BMessage* fileList)
+status_t RarArchiver::Open(entry_ref* ref, BMessage* /*fileList*/)
 {
     m_archiveRef = *ref;
     m_archivePath.SetTo(ref);
@@ -173,12 +169,10 @@ status_t RarArchiver::Open(entry_ref* ref, BMessage* fileList)
     out = fdopen(outdes[0], "r");
     exitCode = ReadOpen(out);
 
-    close(outdes[0]);
     fclose(out);
 
     err = fdopen(errdes[0], "r");
     exitCode = Archiver::ReadErrStream(err, "- the file header is corrupt");
-    close(errdes[0]);
     fclose(err);
 
     return exitCode;
@@ -208,9 +202,8 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     int32 count = 0L;
     if (message)
     {
-        uint32 type;
-        message->GetInfo(kPath, &type, &count);
-        if (type != B_STRING_TYPE)
+        count = CountPaths(message);
+        if (count < 0)
             return BZR_UNKNOWN;
     }
 
@@ -220,11 +213,11 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
 
     if (progress)        // Only enable extract options when user is NOT viewing
     {
-        if (m_settingsMenu->FindItem(kNoOverwrite)->IsMarked())
+        if (IsMarked(kNoOverwrite))
             m_pipeMgr << "-o-";
-        else if (m_settingsMenu->FindItem(kUpdate)->IsMarked())
+        else if (IsMarked(kUpdate))
             m_pipeMgr << "-u";
-        else if (m_settingsMenu->FindItem(kFreshen)->IsMarked())
+        else if (IsMarked(kFreshen))
             m_pipeMgr << "-f";
         else
             m_pipeMgr << "-o+";
@@ -232,10 +225,10 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     else
         m_pipeMgr << "-o+";
 
-    if (m_settingsMenu->FindItem(kKeepBroken)->IsMarked())
+    if (IsMarked(kKeepBroken))
         m_pipeMgr << "-kb";
 
-    if (m_settingsMenu->FindItem(kProcessAttributes)->IsMarked() == false)
+    if (!IsMarked(kProcessAttributes))
         m_pipeMgr << "-ee";
 
     if (Password().Length() > 0)
@@ -249,7 +242,7 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -267,10 +260,7 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     if (progress)
         resume_thread(tid);
     else
-    {
-        status_t exitCode;
-        wait_for_thread(tid, &exitCode);
-    }
+        WaitReadingAway(tid, outdes);
 
     close(errdes[1]);
     close(outdes[1]);
@@ -281,6 +271,8 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
         exitCode = ReadExtract(out, progress, cancel);
         fclose(out);
     }
+    else
+        close(outdes[0]);
 
     err = fdopen(errdes[0], "r");
     BString errStreamOutput;
@@ -290,8 +282,6 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
 
     fclose(err);
 
-    close(outdes[0]);
-    close(errdes[0]);
 
     // Send signal to quit archiver only AFTER pipes are closed
     if (exitCode == BZR_CANCEL_ARCHIVER)
@@ -308,9 +298,6 @@ status_t RarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
     // Reads output of rar while extracting files and updates progress window (thru messenger)
     char lineString[728];
 
-    // Prepare message to update the progress bar
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, 727, fp))
     {
@@ -327,10 +314,7 @@ status_t RarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
             const char* fileName = LeafFromPath(lineStr.String());
             if (fileName && strlen(fileName) > 0)
             {
-                updateMessage.RemoveName("text");
-                updateMessage.AddString("text", fileName);
-
-                progress->SendMessage(&updateMessage, &reply);
+                SendProgress(progress, fileName);
             }
         }
     }
@@ -384,8 +368,6 @@ status_t RarArchiver::Test(char*& outputStr, BMessenger* progress, volatile bool
         if (errStreamContent.Length() > 0)
             exitCode = BZR_ERRSTREAM_FOUND;
 
-        close(errdes[0]);
-        close(outdes[0]);
         fclose(out);
         fclose(err);
 
@@ -417,8 +399,6 @@ status_t RarArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
     int32 lineCount = -1;
     BString fullOutputStr;
 
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, 998, fp))
     {
@@ -452,9 +432,7 @@ status_t RarArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
 
                 if (pathStr.ByteAt(pathStr.Length() - 1) != '/')
                 {
-                    updateMessage.RemoveName("text");
-                    updateMessage.AddString("text", FinalPathComponent(pathStr.String() + 12));
-                    progress->SendMessage(&updateMessage, &reply);
+                    SendProgress(progress, FinalPathComponent(pathStr.String() + 12));
                 }
             }
         }
@@ -485,24 +463,24 @@ bool RarArchiver::CanPartiallyOpen() const
 
 
 
-status_t RarArchiver::Add(bool createMode, const char* relativePath, BMessage* message, BMessage* addedPaths,
-                          BMessenger* progress, volatile bool* cancel)
+status_t RarArchiver::Add(bool /*createMode*/, const char* /*relativePath*/, BMessage* /*message*/, BMessage* /*addedPaths*/,
+                          BMessenger* /*progress*/, volatile bool* /*cancel*/)
 {
     return BZR_NOT_SUPPORTED;
 }
 
 
 
-status_t RarArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* progress,
-                             volatile bool* cancel)
+status_t RarArchiver::Delete(char*& /*outputStr*/, BMessage* /*message*/, BMessenger* /*progress*/,
+                             volatile bool* /*cancel*/)
 {
     return BZR_NOT_SUPPORTED;
 }
 
 
 
-status_t RarArchiver::Create(BPath* archivePath, const char* relPath, BMessage* fileList, BMessage* addedPaths,
-                             BMessenger* progress, volatile bool* cancel)
+status_t RarArchiver::Create(BPath* /*archivePath*/, const char* /*relPath*/, BMessage* /*fileList*/, BMessage* /*addedPaths*/,
+                             BMessenger* /*progress*/, volatile bool* /*cancel*/)
 {
     return BZR_NOT_SUPPORTED;
 }
@@ -511,46 +489,45 @@ status_t RarArchiver::Create(BPath* archivePath, const char* relPath, BMessage* 
 
 void RarArchiver::BuildDefaultMenu()
 {
-    BMenu *extractMenu, *othersMenu;
-    BMenuItem* item;
+    std::unique_ptr<BMenuItem> item;
 
-    m_settingsMenu = new BMenu(m_typeStr);
+    SetSettingsMenu(std::make_unique<BMenu>(m_typeStr));
 
     // Build the "While Extracting" sub-menu
-    extractMenu = new BMenu(kExtracting);
+    auto extractMenu = std::make_unique<BMenu>(kExtracting);
     extractMenu->SetRadioMode(true);
 
-    item = new BMenuItem(kAlwaysOverwrite, NULL);
+    item = std::make_unique<BMenuItem>(kAlwaysOverwrite, nullptr);
     item->SetMarked(true);
-    extractMenu->AddItem(item);
+    extractMenu->AddItem(std::move(item));
 
-    item = new BMenuItem(kNoOverwrite, NULL);
+    item = std::make_unique<BMenuItem>(kNoOverwrite, nullptr);
     item->SetMarked(false);
-    extractMenu->AddItem(item);
+    extractMenu->AddItem(std::move(item));
 
-    item = new BMenuItem(kUpdate, NULL);
+    item = std::make_unique<BMenuItem>(kUpdate, nullptr);
     item->SetMarked(false);
-    extractMenu->AddItem(item);
+    extractMenu->AddItem(std::move(item));
 
-    item = new BMenuItem(kFreshen, NULL);
+    item = std::make_unique<BMenuItem>(kFreshen, nullptr);
     item->SetMarked(false);
-    extractMenu->AddItem(item);
+    extractMenu->AddItem(std::move(item));
 
     // Build the "Other Options" sub-menu
-    othersMenu = new BMenu(kOtherOptions);
+    auto othersMenu = std::make_unique<BMenu>(kOtherOptions);
     othersMenu->SetRadioMode(false);
 
-    item = new BMenuItem(kProcessAttributes, new BMessage(BZR_MENUITEM_SELECTED));
+    item = std::make_unique<BMenuItem>(kProcessAttributes, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
     item->SetMarked(true);
-    othersMenu->AddItem(item);
+    othersMenu->AddItem(std::move(item));
 
-    item = new BMenuItem(kKeepBroken, new BMessage(BZR_MENUITEM_SELECTED));
+    item = std::make_unique<BMenuItem>(kKeepBroken, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
     item->SetMarked(false);
-    othersMenu->AddItem(item);
+    othersMenu->AddItem(std::move(item));
 
     // Add sub-menus to settings menu
-    m_settingsMenu->AddItem(extractMenu);
-    m_settingsMenu->AddItem(othersMenu);
+    m_settingsMenu->AddItem(std::move(extractMenu));
+    m_settingsMenu->AddItem(std::move(othersMenu));
 }
 
 
@@ -593,4 +570,12 @@ bool RarArchiver::CanDeleteFiles() const
 bool RarArchiver::CanAddFiles() const
 {
     return false;
+}
+
+
+
+// NewGUI port: in place of the add-on's load_archiver() (see Archivers.cpp)
+Archiver* NewRarArchiver()
+{
+    return new RarArchiver();
 }

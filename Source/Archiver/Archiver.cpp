@@ -27,31 +27,29 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Application.h>
-#include <Bitmap.h>
 #include <Debug.h>
 #include <Directory.h>
 #include <File.h>
-#include <FindDirectory.h>
-#include <Menu.h>
 #include <List.h>
-#include <PathFinder.h>
-#include <Roster.h>
-#include <StringList.h>
-#include <Window.h>
+
+#include <ngui/Bitmap.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Messenger.h>
 
 #include <strings.h>
 #include <stdlib.h>
 #include <signal.h>
+#include <unistd.h>
+
+#include <thread>
 
 #include "Archiver.h"
 #include "AppUtils.h"
 #include "HashTable.h"
 #include "ListEntry.h"
 #include "ArchiveEntry.h"
-#include "ListSorter.h"
 #include "MsgConstants.h"
-#include "AppConstants.h"
 
 
 
@@ -189,21 +187,20 @@ BMessage* Archiver::ErrorMessage() const
 
 
 
-void Archiver::SetIconList(BList* list)
+void Archiver::SetIconList(const std::vector<std::shared_ptr<const BBitmap>>& list)
 {
-    m_iconList = list;
-
     // Store named pointer variables - for convienience and quick reference
-    m_folderBmp = (BBitmap*)m_iconList->ItemAtFast(0L);
-    m_binaryBmp = (BBitmap*)m_iconList->ItemAtFast(1L);
-    m_htmlBmp = (BBitmap*)m_iconList->ItemAtFast(2L);
-    m_textBmp = (BBitmap*)m_iconList->ItemAtFast(3L);
-    m_sourceBmp = (BBitmap*)m_iconList->ItemAtFast(4L);
-    m_audioBmp = (BBitmap*)m_iconList->ItemAtFast(5L);
-    m_archiveBmp = (BBitmap*)m_iconList->ItemAtFast(6L);
-    m_packageBmp = (BBitmap*)m_iconList->ItemAtFast(7L);
-    m_pdfBmp = (BBitmap*)m_iconList->ItemAtFast(8L);
-    m_imageBmp = (BBitmap*)m_iconList->ItemAtFast(9L);
+    auto icon = [&list](size_t index) { return index < list.size() ? list[index] : nullptr; };
+    m_folderBmp = icon(0);
+    m_binaryBmp = icon(1);
+    m_htmlBmp = icon(2);
+    m_textBmp = icon(3);
+    m_sourceBmp = icon(4);
+    m_audioBmp = icon(5);
+    m_archiveBmp = icon(6);
+    m_packageBmp = icon(7);
+    m_pdfBmp = icon(8);
+    m_imageBmp = icon(9);
 }
 
 
@@ -221,6 +218,32 @@ void Archiver::TerminateThread(thread_id tid) const
     thread_info t_info;
     if (get_thread_info(tid, &t_info) == B_OK)         // Verify if thread is still running then terminate
         send_signal((pid_t)tid, SIGTERM);
+}
+
+
+
+void Archiver::WaitReadingAway(thread_id tid, int* outdes) const
+{
+    // NewGUI port: waits for the program while another thread reads its output away. Haiku's
+    // archivers waited first and read (or closed) the pipe afterwards, so a program writing more
+    // than the pipe holds (unzip's line per file, from about a thousand files on) waited for a
+    // reader that waited for it. The write end is closed here (and set to -1, so that the
+    // caller's close() does nothing), for the reader to see the end of the output when the
+    // program ends.
+    close(outdes[1]);
+    outdes[1] = -1;
+
+    const int readEnd = outdes[0];
+    std::thread reader([readEnd]()
+    {
+        char buffer[4096];
+        while (read(readEnd, buffer, sizeof(buffer)) > 0)
+            ;
+    });
+
+    status_t exitCode;
+    wait_for_thread(tid, &exitCode);
+    reader.join();
 }
 
 
@@ -270,14 +293,11 @@ void Archiver::FillLists(BList* files, BList* dirs)
 
             // Check for folders without any files, in which case ArchiveEntry will exist but will have its
             // fileName as "" (not NULL but "")
-            BBitmap* icon = BitmapForExtension(entry->m_nameStr);
             ListEntry* listItem;
-            listItem = new ListEntry(0UL, false, false, icon, entry->m_nameStr,
-                                     StringFromBytes(atol(entry->m_sizeStr)).String(),
-                                     StringFromBytes(atol(entry->m_packedStr)).String(), entry->m_ratioStr,
-                                     entry->m_dirStr, entry->m_dateStr, entry->m_methodStr, entry->m_crcStr,
-                                     entry->m_dirStr, entry->m_pathStr, atol(entry->m_sizeStr),
-                                     atol(entry->m_packedStr), entry->m_timeValue);
+            listItem = new ListEntry(0UL, false, false, BitmapForExtension(entry->m_nameStr),
+                                     entry->m_nameStr, entry->m_ratioStr, entry->m_dirStr, entry->m_methodStr,
+                                     entry->m_crcStr, entry->m_pathStr, atoll(entry->m_sizeStr),
+                                     atoll(entry->m_packedStr), entry->m_timeValue);
 
             // If file doesn't exist simply set its HashItem to have its listentry
             if (item != NULL)
@@ -325,7 +345,7 @@ void Archiver::FillLists(BList* files, BList* dirs)
         // Get parent's path without the slash (true = truncate slash)
         char* parentDirPath = ParentPath(dirPath, true);
         ListEntry* itemEntry = new ListEntry(level, true, expand, m_folderBmp, LeafFromPath(dirPath),
-                                             NULL, NULL, NULL, NULL, NULL, NULL, NULL, parentDirPath, dirPath, 0, 0, 0);
+                                             NULL, parentDirPath, NULL, NULL, dirPath, 0, 0, 0);
         item->m_clvItem = itemEntry;
         free((char*)parentDirPath);
     }
@@ -380,6 +400,8 @@ void Archiver::AddDirPathToTable(BList* dirList, const char* path)
         m_hashTable->Insert(t, &insertFailed, false);
         if (insertFailed == false)
             dirList->AddItem((void*)(m_hashTable->LastAddedEntry()));
+        else
+            delete[] t;     // NewGUI port: the table has the path already and did not take 't'
         // For efficiency: we made Hashtable to use 't' rather than copy it, so don't delete[] t here.
     }
 }
@@ -416,12 +438,12 @@ HashEntry* Archiver::AddFilePathToTable(BList* fileList, const char* path)
 
 
 
-BBitmap* Archiver::BitmapForExtension(const char* str) const
+std::shared_ptr<const BBitmap> Archiver::BitmapForExtension(const char* str) const
 {
     // It seems this is fine, implementing a hashmap or similar structure won't give a significant speed
     // boost according to NathanW of BeShare
     char* extn = Extension(str, 4);
-    BBitmap* icon = m_binaryBmp;
+    std::shared_ptr<const BBitmap> icon = m_binaryBmp;
     if (extn)
     {
         if (strcmp(extn, "htm") == 0|| strcmp(extn, "html") == 0)
@@ -468,8 +490,8 @@ status_t Archiver::ReadErrStream(FILE* fp, const char* escapeSeq)
         if (escapeSeq && fullErrorString.FindFirst(escapeSeq) >= 0L)
             return BZR_DONE;
 
-        m_errorDetails.RemoveName(kErrorString);
-        m_errorDetails.AddString(kErrorString, fullErrorString.String());
+        (void)m_errorDetails.RemoveName(kErrorString);
+        (void)m_errorDetails.AddString(kErrorString, fullErrorString.String());
         return BZR_ERRSTREAM_FOUND;
     }
 
@@ -493,7 +515,7 @@ void Archiver::ReadStream(FILE* fp, BString& str) const
 
 
 
-BList Archiver::HiddenColumns(BList* columns) const
+BList Archiver::HiddenColumns(BList* /*columns*/) const
 {
     // By default return all columns as available (ie empty hidden list) columns for the archiver
     // Derived classes will over-ride removing unwanted column indices
@@ -617,7 +639,7 @@ status_t Archiver::GetComment(char*& commentStr)
 
 
 
-status_t Archiver::SetComment(char* commentStr, const char* tempDirPath)
+status_t Archiver::SetComment(char* /*commentStr*/, const char* /*tempDirPath*/)
 {
     return BZR_DONE;
 }
@@ -626,22 +648,36 @@ status_t Archiver::SetComment(char* commentStr, const char* tempDirPath)
 
 bool Archiver::IsBinaryFound(char* filePath, const char* fileName) const
 {
-    BStringList pathList;
-    if (BPathFinder::FindPaths(B_FIND_PATH_BIN_DIRECTORY, fileName, B_FIND_PATH_EXISTING_ONLY, pathList) != B_OK) {
-        filePath = '\0';
-        return false;
-    }
+    // NewGUI port: the directories of $PATH (Haiku's version asked BPathFinder for the bin
+    // directories)
+    const char* searchPath = getenv("PATH");
+    BString paths = searchPath != NULL ? searchPath : "/usr/local/bin:/usr/bin:/bin";
+    int32 start = 0;
+    while (start <= paths.Length())
+    {
+        int32 end = paths.FindFirst(':', start);
+        if (end < 0)
+            end = paths.Length();
 
-    // B_FIND_PATH_EXISTING_ONLY doesn't seem to work like I would expect so use BEntry to check
-    for (int32 index = 0; index < pathList.CountStrings(); index++) {
-        BEntry entry(pathList.StringAt(index));
-        if (entry.Exists()) {
-            strcpy(filePath, pathList.StringAt(index));
-            return true;
+        BString directory;
+        paths.CopyInto(directory, start, end - start);
+        start = end + 1;
+        if (directory.Length() == 0)
+            continue;
+
+        BPath path(directory.String(), fileName);
+        if (path.InitCheck() == B_OK && access(path.Path(), X_OK) == 0)
+        {
+            BEntry entry(path.Path());
+            if (entry.Exists() && !entry.IsDirectory())
+            {
+                strcpy(filePath, path.Path());
+                return true;
+            }
         }
     }
 
-    filePath = '\0';
+    filePath[0] = '\0';
     return false;
 }
 
@@ -664,11 +700,17 @@ BMenu* Archiver::SettingsMenu() const
 
 
 
-void Archiver::SetSettingsMenu(BMenu* menu)
+void Archiver::SetSettingsMenu(std::unique_ptr<BMenu> menu)
 {
-    if (m_settingsMenu)
-        delete m_settingsMenu;
-    m_settingsMenu = menu;
+    m_ownedSettingsMenu = std::move(menu);
+    m_settingsMenu = m_ownedSettingsMenu.get();
+}
+
+
+
+std::unique_ptr<BMenu> Archiver::ReleaseSettingsMenu()
+{
+    return std::move(m_ownedSettingsMenu);
 }
 
 
@@ -676,6 +718,36 @@ void Archiver::SetSettingsMenu(BMenu* menu)
 void Archiver::BuildDefaultMenu()
 {
     // Empty implementation (i.e. m_settingsMenu will be NULL if control comes here)
+}
+
+
+
+// NewGUI port: Haiku's version archived the menu (BMenu::Archive()), which NewGUI has not;
+// the settings are which items are marked, so this saves them by their labels and
+// LoadSettingsMenu() marks them in the default menu. A label the menu no longer has is left
+// out, a new one keeps its default.
+static void MarkedItemsOf(BMenu* menu, BMessage& settings)
+{
+    for (int32 i = 0; i < menu->CountItems(); i++)
+    {
+        BMenuItem* item = menu->ItemAt(i);
+        if (BMenu* submenu = item->Submenu())
+            MarkedItemsOf(submenu, settings);
+        else if (item->Label().empty() == false)
+            (void)settings.AddBool(item->Label(), item->IsMarked());
+    }
+}
+
+
+
+static BString SettingsFilePath(const char* directory, const char* type)
+{
+    BString temp = type;
+    temp.ToLower();        // Use lowercase filenames :)
+
+    BString settingsFilePath = directory;
+    settingsFilePath << "/" << temp.String() << "_settings";
+    return settingsFilePath;
 }
 
 
@@ -692,64 +764,113 @@ void Archiver::SaveSettingsMenu()
         return;
 
     BDirectory settingsDirectory(m_settingsDirectoryPath);
-    //create_directory (m_settingsDirectoryPath, 0777);
     if (settingsDirectory.InitCheck() != B_OK)
         return;
 
     BMessage settingsMsg;
-    BString settingsFilePath;
-    BFile settingsFile;
-
-    // Remove the first 3 items which will be "Save as Defaults", "Save to archive" and separator item
-    // Then save the rest of the items,
-    BMenuItem* item0 = m_settingsMenu->RemoveItem(0L);
-    BMenuItem* item1 = m_settingsMenu->RemoveItem(0L);
-    BMenuItem* item2 = m_settingsMenu->RemoveItem(0L);
-
-    m_settingsMenu->Archive(&settingsMsg, true);
-
-    // Restore menu to its original form
-    m_settingsMenu->AddItem(item0, 0);
-    m_settingsMenu->AddItem(item1, 1);
-    m_settingsMenu->AddItem(item2, 2);
-
-    BString temp = m_typeStr;
-    temp.ToLower();        // Use lowercase filenames :)
-
-    settingsFilePath = m_settingsDirectoryPath;
-    settingsFilePath << "/" << temp.String() << "_settings";
+    MarkedItemsOf(m_settingsMenu, settingsMsg);
+    auto flattened = settingsMsg.Flatten();
+    if (!flattened)
+        return;
 
     // Setup the file for writing the settings onto
-    settingsFile.SetTo(settingsFilePath.String(), B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
-
-    // Write message to the file
-    settingsMsg.Flatten(&settingsFile);
+    BFile settingsFile(SettingsFilePath(m_settingsDirectoryPath, m_typeStr).String(),
+                       B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
+    settingsFile.Write(flattened->data(), flattened->size());
 }
 
 
 
 void Archiver::LoadSettingsMenu()
 {
+    BuildDefaultMenu();
+    if (!m_settingsMenu || m_settingsDirectoryPath == NULL)
+        return;
+
     // Load settings file of archiver
-    BString settingsFilePath;
-    BString temp = m_typeStr;
-    temp.ToLower();           // Use lowercase filenames :)
-
-    settingsFilePath = m_settingsDirectoryPath;
-    settingsFilePath << "/" << temp.String() << "_settings";
-
     BFile settingsFile;
-    if (settingsFile.SetTo(settingsFilePath.String(), B_READ_ONLY) == B_OK)
-    {
-        BMessage settingsMsg;
-        settingsMsg.Unflatten(&settingsFile);
+    if (settingsFile.SetTo(SettingsFilePath(m_settingsDirectoryPath, m_typeStr).String(),
+                           B_READ_ONLY) != B_OK)
+        return;
 
-        m_settingsMenu = new BMenu(&settingsMsg);
-        if (m_settingsMenu == NULL)
-            BuildDefaultMenu();
-    }
-    else
-        BuildDefaultMenu();
+    off_t size = 0;
+    if (settingsFile.GetSize(&size) != B_OK || size <= 0 || size > 1024 * 1024)
+        return;
+    std::vector<std::byte> data((size_t)size);
+    if (settingsFile.Read(data.data(), data.size()) != (ssize_t)data.size())
+        return;
+
+    auto settingsMsg = BMessage::FromFlattened(data);
+    if (!settingsMsg)
+        return;
+
+    for (const BFieldInfo& info : settingsMsg->Fields(BTypeCode::Bool))
+        MarkSettingsItem(info.name.c_str(), settingsMsg->GetBool(info.name, false));
+}
+
+
+
+void Archiver::MarkSettingsItem(const char* label, bool marked)
+{
+    BMenuItem* item = m_settingsMenu != NULL ? m_settingsMenu->FindItem(label) : NULL;
+    if (item == NULL || item->Submenu() != NULL)
+        return;
+
+    // In a radio menu only marking counts: marking one unmarks the others
+    if (marked || item->Menu() == NULL || item->Menu()->IsRadioMode() == false)
+        item->SetMarked(marked);
+}
+
+
+
+bool Archiver::IsMarked(const char* label) const
+{
+    BMenuItem* item = m_settingsMenu != NULL ? m_settingsMenu->FindItem(label) : NULL;
+    return item != NULL && item->IsMarked();
+}
+
+
+
+void Archiver::SendProgress(BMessenger* progress, const char* text, const char* error) const
+{
+    // Haiku's archivers sent BZR_UPDATE_PROGRESS with a delta of one, the text and an error if
+    // there was one, and waited for the reply
+    if (progress == NULL)
+        return;
+
+    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
+    (void)updateMessage.AddFloat("delta", 1.0f);
+    if (text != NULL)
+        (void)updateMessage.AddString("text", text);
+    if (error != NULL)
+        (void)updateMessage.AddString("error", error);
+    (void)progress->SendMessage(updateMessage, &reply);
+}
+
+
+
+int32 Archiver::CountPaths(BMessage* message) const
+{
+    // The number of paths (strings) in the field kPath, 0 without the field, -1 if it holds
+    // something else (Haiku's archivers asked GetInfo() and returned BZR_UNKNOWN for that)
+    if (message == NULL)
+        return 0;
+
+    auto info = message->GetInfo(kPath);
+    if (!info)
+        return 0;
+    if (info->type != BTypeCode::String)
+        return -1;
+    return info->count;
+}
+
+
+
+const char* Archiver::PathAt(BMessage* message, int32 index) const
+{
+    // The strings of a message are std::strings, so the view's data ends with a null
+    auto path = message->FindString(kPath, index);
+    return path ? path->data() : NULL;
 }
 
 

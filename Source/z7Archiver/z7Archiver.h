@@ -36,7 +36,6 @@
 
 #define BZR_ARK                         "7za"
 
-class BMessenger;
 
 class z7Archiver : public Archiver
 {

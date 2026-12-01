@@ -29,15 +29,15 @@
 
 #include <Debug.h>
 #include <Entry.h>
-#include <Message.h>
+#include <ngui/Message.h>
 #include <Path.h>
 #include <String.h>
 #include <File.h>
 #include <NodeInfo.h>
-#include <Messenger.h>
+#include <ngui/Messenger.h>
 #include <Directory.h>
-#include <Menu.h>
-#include <MenuItem.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -51,10 +51,6 @@
 
 
 
-Archiver* load_archiver()
-{
-    return new GZipArchiver();
-}
 
 
 
@@ -92,9 +88,10 @@ status_t GZipArchiver::ReadOpen(FILE* fp)
          pathStr[B_PATH_NAME_LENGTH + 1];
 
     // Skip first header line
-    fgets(lineString, len, fp);
+    if (fgets(lineString, len, fp) == NULL)
+        return BZR_DONE;
 
-    while (!feof(fp) && fgets(lineString, len, fp))
+    while (fgets(lineString, len, fp))
     {
         lineString[strlen(lineString) - 1] = '\0';
 
@@ -140,22 +137,20 @@ status_t GZipArchiver::Open(entry_ref* ref, BMessage* fileList)
     m_archiveRef = *ref;
     m_archivePath.SetTo(ref);
 
-    // We are redirecting (>) shell output to file, therefore we need to use /bin/sh -c <command>
     BString destPath = InitTarFilePath(ref->name);
-    BString cmd;
-    cmd << "\"" << m_gzipPath << "\"" << " -c -d \"" << m_archivePath.Path() << "\" > " << "\"" <<
-    m_tarFilePath << "\"";
-
+    // NewGUI port: the program's output goes into the file directly; Haiku's version ran
+    // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name turned into
+    // other commands
     m_pipeMgr.FlushArgs();
-    m_pipeMgr << "/bin/sh" << "-c" << cmd.String();
+    m_pipeMgr << m_gzipPath << "-c" << "-d" << m_archivePath.Path();
+    m_pipeMgr.SetOutputFile(m_tarFilePath);
     m_pipeMgr.Pipe();
 
     // Now check if its a pure GZip file or a .tar.gz
-    update_mime_info(destPath.String(), false, true, false);
-    BNode destNode(destPath.String());
-    BNodeInfo destNodeInfo(&destNode);
+    // NewGUI port: Haiku's version let update_mime_info() sniff the type; on Linux the
+    // archiver looks for tar's magic itself
     char mimeBuf[B_MIME_TYPE_LENGTH];
-    destNodeInfo.GetType(mimeBuf);
+    strcpy(mimeBuf, TarArchiver::IsTarFile(destPath.String()) ? "application/x-tar" : "");
 
     // 0.08 -- Check if extension is ".tar"
     bool isTarExtension = false;
@@ -190,27 +185,25 @@ status_t GZipArchiver::Open(entry_ref* ref, BMessage* fileList)
 
         BPath parentPath;
         m_archivePath.GetParent(&parentPath);
-        chdir(parentPath.Path());
+        m_pipeMgr.SetWorkingDirectory(parentPath.Path());
         thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
 
         if (tid == B_ERROR || tid == B_NO_MEMORY)
             return B_ERROR;        // Handle unloadable error here
 
-        status_t exitCode;
         resume_thread(tid);
 
         close(errdes[1]);
         close(outdes[1]);
 
+        // As in Haiku's version, opening succeeds whatever the program said
         out = fdopen(outdes[0], "r");
-        exitCode = ReadOpen(out);
+        (void)ReadOpen(out);
 
-        close(outdes[0]);
         fclose(out);
 
         err = fdopen(errdes[0], "r");
-        exitCode = Archiver::ReadErrStream(err, NULL);
-        close(errdes[0]);
+        (void)Archiver::ReadErrStream(err, NULL);
         fclose(err);
     }
 
@@ -233,12 +226,12 @@ status_t GZipArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenge
             BString destFilePath = destPath.Path();
             destFilePath << '/' << OutputFileName(m_archivePath.Leaf());
 
-            BString cmd;
-            cmd << "\"" << m_gzipPath << "\"" << " -c -d \"" << m_archivePath.Path() << "\" > " << "\"" <<
-            destFilePath.String() << "\"";
-
+            // NewGUI port: the program's output goes into the file directly; Haiku's version ran
+            // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name turned into
+            // other commands
             m_pipeMgr.FlushArgs();
-            m_pipeMgr << "/bin/sh" << "-c" << cmd.String();
+            m_pipeMgr << m_gzipPath << "-c" << "-d" << m_archivePath.Path();
+            m_pipeMgr.SetOutputFile(destFilePath.String());
             m_pipeMgr.Pipe();
 
             if (progress)
@@ -258,7 +251,7 @@ status_t GZipArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenge
 
 
 
-status_t GZipArchiver::Test(char*& outputStr, BMessenger* progress, volatile bool* cancel)
+status_t GZipArchiver::Test(char*& outputStr, BMessenger* progress, volatile bool* /*cancel*/)
 {
     // Setup the archive testing process
     BEntry archiveEntry(m_archivePath.Path(), true);
@@ -288,7 +281,6 @@ status_t GZipArchiver::Test(char*& outputStr, BMessenger* progress, volatile boo
     close(errdes[1]);
     err = fdopen(errdes[0], "r");
     Archiver::ReadStream(err, errorString);
-    close(errdes[0]);
     close(outdes[0]);
     fclose(err);
 
@@ -378,27 +370,26 @@ bool GZipArchiver::NeedsTempDirectory() const
 
 void GZipArchiver::BuildDefaultMenu()
 {
-    BMenu* ratioMenu;
-    m_settingsMenu = new BMenu(m_typeStr);
+    SetSettingsMenu(std::make_unique<BMenu>(m_typeStr));
 
     // Build the compression-level sub-menu
-    ratioMenu = new BMenu(kCompressionLevel);
+    auto ratioMenu = std::make_unique<BMenu>(kCompressionLevel);
     ratioMenu->SetRadioMode(true);
 
-    ratioMenu->AddItem(new BMenuItem(kLevel1, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel2, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel3, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel4, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel5, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel6, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel7, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel8, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel9, NULL));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel1, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel2, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel3, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel4, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel5, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel6, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel7, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel8, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel9, nullptr));
 
     ratioMenu->FindItem(kLevel6)->SetMarked(true);
 
     // Add sub-menus to settings menu
-    m_settingsMenu->AddItem(ratioMenu);
+    m_settingsMenu->AddItem(std::move(ratioMenu));
 }
 
 
@@ -446,17 +437,17 @@ BList GZipArchiver::HiddenColumns(BList* columns) const
 void GZipArchiver::CompressFromTemp()
 {
     // Get the compression ratio from the settings menu
-    char level[10];
+    char level[16];
     BMenu* ratioMenu = m_settingsMenu->FindItem(kLevel1)->Menu();
-    sprintf(level, " -%ld ", 1 + ratioMenu->IndexOf(ratioMenu->FindMarked()));
+    sprintf(level, "-%d", 1 + (int)ratioMenu->FindMarkedIndex());
 
     // Re-compress file, from .tar in temp to gzip
-    BString cmd;
-    cmd << "\"" << m_gzipPath << "\"" << " -c " << level << "\"" << m_tarFilePath << "\" > " << "\"" <<
-    m_archivePath.Path() << "\"";
-
+    // NewGUI port: the program's output goes into the file directly; Haiku's version ran
+    // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name turned into
+    // other commands
     m_pipeMgr.FlushArgs();
-    m_pipeMgr << "/bin/sh" << "-c" << cmd.String();
+    m_pipeMgr << m_gzipPath << "-c" << level << m_tarFilePath;
+    m_pipeMgr.SetOutputFile(m_archivePath.Path());
     m_pipeMgr.Pipe();
 }
 
@@ -474,9 +465,13 @@ BString GZipArchiver::InitTarFilePath(char* leaf)
 
 void GZipArchiver::SendProgressMessage(BMessenger* progress) const
 {
+    // the bar moves one step, without a text
+    if (progress == NULL)
+        return;
+
     BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
-    progress->SendMessage(&updateMessage, &reply);
+    (void)updateMessage.AddFloat("delta", 1.0f);
+    (void)progress->SendMessage(updateMessage, &reply);
 }
 
 
@@ -490,3 +485,9 @@ bool GZipArchiver::CanAddFiles() const
 }
 
 
+
+// NewGUI port: in place of the add-on's load_archiver() (see Archivers.cpp)
+Archiver* NewGZipArchiver()
+{
+    return new GZipArchiver();
+}

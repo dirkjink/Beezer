@@ -666,6 +666,10 @@ extern ssize_t		wait_for_objects(object_wait_info* infos, int numInfos);
 extern ssize_t		wait_for_objects_etc(object_wait_info* infos, int numInfos,
 						uint32 flags, bigtime_t timeout);
 
+/* Beezer: Haiku declares it in its <signal.h>; the threads and teams of
+   src/build/libroot/thread.cpp implement it */
+extern int			send_signal(pid_t id, unsigned int signal);
+
 
 #ifdef __cplusplus
 }

@@ -26,8 +26,12 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#ifndef _PIPE_MGR_H
+#define _PIPE_MGR_H
+
 #include <OS.h>
 #include <List.h>
+#include <String.h>
 #include <SupportDefs.h>
 
 class PipeMgr
@@ -39,6 +43,9 @@ class PipeMgr
         // Additional hooks
         void               FlushArgs();
         status_t           AddArg(const char* argv);
+        void               SetWorkingDirectory(const char* path);
+        void               SetInputFile(const char* path);
+        void               SetOutputFile(const char* path);
         void               Pipe() const;
         thread_id          Pipe(int* outdes) const;
         thread_id          Pipe(int* outdes, int* errdes) const;
@@ -49,6 +56,13 @@ class PipeMgr
         PipeMgr& operator   << (BString arg);
 
     protected:
+        thread_id          Spawn(int* outdes, int* errdes) const;
+
         // Protected members
         BList              m_argList;
+        BString            m_workingDirectory,
+                           m_inputFile,
+                           m_outputFile;
 };
+
+#endif /* _PIPE_MGR_H */

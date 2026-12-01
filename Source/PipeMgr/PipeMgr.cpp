@@ -28,13 +28,30 @@
 
 #include <String.h>
 
-#include <image.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <malloc.h>
+#include <spawn.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <unistd.h>
 
 #include "PipeMgr.h"
+
+extern char** environ;
+
+
+// NewGUI port: the archive programs are started with posix_spawnp() instead
+// of Haiku's load_image(). Haiku's version pointed this process' stdout and
+// stderr at the pipes for the moment of load_image(), which other threads
+// would see as well; here only the child gets the pipes (and /dev/null as
+// stdin, so that no program waits for an answer), and the working directory
+// is set for the child alone (SetWorkingDirectory(), where the archivers
+// called chdir() for the whole process). The thread_id returned is the
+// child's process id, a team for resume_thread() and wait_for_thread() (see
+// HaikuKits' thread.cpp); the child runs at once, resume_thread() is
+// harmless.
 
 
 
@@ -55,8 +72,12 @@ void PipeMgr::FlushArgs()
 {
     int32 count = m_argList.CountItems();
     for (int32 i = 0; i < count; i++)
-        free(m_argList.RemoveItem(0L));
+        free(m_argList.RemoveItem((int32)0));
+
     m_argList.MakeEmpty();
+    m_workingDirectory = "";
+    m_inputFile = "";
+    m_outputFile = "";
 }
 
 
@@ -68,60 +89,130 @@ status_t PipeMgr::AddArg(const char* arg)
 
 
 
-thread_id PipeMgr::Pipe(int* outdes, int* errdes) const
+void PipeMgr::SetWorkingDirectory(const char* path)
 {
-    int oldstdout;
-    int oldstderr;
-    pipe(outdes);
-    pipe(errdes);
-    oldstdout = dup(STDOUT_FILENO);
-    oldstderr = dup(STDERR_FILENO);
-    close(STDOUT_FILENO);
-    close(STDERR_FILENO);
-    dup2(outdes[1], STDOUT_FILENO);
-    dup2(errdes[1], STDERR_FILENO);
+    m_workingDirectory = path;
+}
 
+
+
+void PipeMgr::SetInputFile(const char* path)
+{
+    // The child reads this file as its stdin (for what a shell would do with "<")
+    m_inputFile = path;
+}
+
+
+
+void PipeMgr::SetOutputFile(const char* path)
+{
+    // Pipe() without pipes writes the child's stdout into this file, created or emptied (for
+    // what a shell would do with ">")
+    m_outputFile = path;
+}
+
+
+
+thread_id PipeMgr::Spawn(int* outdes, int* errdes) const
+{
     // Construct the argv vector
     int32 argc = m_argList.CountItems();
-    const char** argv = (const char**)malloc((argc + 1) * sizeof(char*));
+    if (argc == 0)
+        return B_ERROR;
+
+    char** argv = (char**)malloc((argc + 1) * sizeof(char*));
+    if (argv == NULL)
+        return B_NO_MEMORY;
     for (int32 i = 0; i < argc; i++)
-        argv[i] = (const char*)m_argList.ItemAtFast(i);
+        argv[i] = (char*)m_argList.ItemAtFast(i);
     argv[argc] = NULL;
 
-    // Load the app image...
-    thread_id appThread = load_image((int)argc, argv, const_cast<const char**>(environ));
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_addopen(&actions, STDIN_FILENO,
+        m_inputFile.Length() > 0 ? m_inputFile.String() : "/dev/null", O_RDONLY, 0);
+    if (outdes != NULL)
+        posix_spawn_file_actions_adddup2(&actions, outdes[1], STDOUT_FILENO);
+    else if (m_outputFile.Length() > 0)
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, m_outputFile.String(),
+            O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    else
+        posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null", O_WRONLY, 0);
+    if (errdes != NULL)
+        posix_spawn_file_actions_adddup2(&actions, errdes[1], STDERR_FILENO);
+    else
+        posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
+    if (m_workingDirectory.Length() > 0)
+        posix_spawn_file_actions_addchdir_np(&actions, m_workingDirectory.String());
 
-    dup2(oldstdout, STDOUT_FILENO);
-    dup2(oldstderr, STDERR_FILENO);
-    close(oldstdout);
-    close(oldstderr);
+    pid_t pid = -1;
+    int result = posix_spawnp(&pid, argv[0], &actions, NULL, argv, environ);
+    posix_spawn_file_actions_destroy(&actions);
+    free(argv);
+
+    return result == 0 ? (thread_id)pid : B_ERROR;
+}
+
+
+
+thread_id PipeMgr::Pipe(int* outdes, int* errdes) const
+{
+    // The pipes are closed on exec: the child gets its ends as stdout and
+    // stderr (dup2() clears the flag), no other child inherits them.
+    if (pipe2(outdes, O_CLOEXEC) != 0)
+        return B_ERROR;
+    if (pipe2(errdes, O_CLOEXEC) != 0)
+    {
+        close(outdes[0]);
+        close(outdes[1]);
+        return B_ERROR;
+    }
+
+    thread_id appThread = Spawn(outdes, errdes);
+    if (appThread < 0)
+    {
+        // The callers close the pipes only when they got a process
+        close(outdes[0]);
+        close(outdes[1]);
+        close(errdes[0]);
+        close(errdes[1]);
+    }
 
     return appThread;
 }
 
 
 
-status_t PipeMgr::Pipe(int* outdes) const
+thread_id PipeMgr::Pipe(int* outdes) const
 {
-    int errdes[2];
-    status_t tid = Pipe(outdes, errdes);
-    close(errdes[0]);
-    close(errdes[1]);
-    return tid;
+    if (pipe2(outdes, O_CLOEXEC) != 0)
+        return B_ERROR;
+
+    // stderr goes nowhere (Haiku's version made a pipe for it and closed it,
+    // which made a program writing there fail on a broken pipe)
+    thread_id appThread = Spawn(outdes, NULL);
+    if (appThread < 0)
+    {
+        close(outdes[0]);
+        close(outdes[1]);
+    }
+
+    return appThread;
 }
 
 
 
 void PipeMgr::Pipe() const
 {
-    int outdes[2], errdes[2];
-    status_t exitCode;
-    wait_for_thread(Pipe(outdes, errdes), &exitCode);
-
-    close(outdes[0]);
-    close(outdes[1]);
-    close(errdes[0]);
-    close(errdes[1]);
+    // Runs the program to its end; its output goes into the output file or nowhere (Haiku's version
+    // made pipes nobody read, which a program writing more than a pipe holds
+    // would have waited on forever)
+    thread_id appThread = Spawn(NULL, NULL);
+    if (appThread >= 0)
+    {
+        status_t exitCode;
+        wait_for_thread(appThread, &exitCode);
+    }
 }
 
 
@@ -146,7 +237,6 @@ void PipeMgr::PrintToStream() const
 {
     for (int32 i = 0L; i < m_argList.CountItems(); i++)
         printf("%s ", (char*)m_argList.ItemAtFast(i));
+
     printf("\n");
 }
-
-

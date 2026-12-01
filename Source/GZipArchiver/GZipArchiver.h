@@ -35,7 +35,6 @@
 
 #define BZR_ARK                         "gzip"
 
-class BMessenger;
 
 class GZipArchiver : public TarArchiver
 {
