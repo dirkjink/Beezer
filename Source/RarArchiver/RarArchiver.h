@@ -36,7 +36,6 @@
 
 #define BZR_UNARK                      "unrar"
 
-class BMessenger;
 
 class RarArchiver : public Archiver
 {

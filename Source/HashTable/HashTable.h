@@ -30,7 +30,8 @@
 #define _HASH_TABLE_H
 
 #include <SupportDefs.h>
-#include <Message.h>
+
+#include "NewGUI.h"
 
 class BList;
 

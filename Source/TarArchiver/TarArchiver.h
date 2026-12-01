@@ -35,7 +35,6 @@
 
 #define BZR_TAR                         "tar"
 
-class BMessenger;
 
 class TarArchiver : public Archiver
 {
@@ -61,6 +60,11 @@ class TarArchiver : public Archiver
 
         status_t           Delete(char*& outputStr, BMessage* list, BMessenger* progress, volatile bool* cancel);
         status_t           ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress, volatile bool* cancel);
+
+        // NewGUI port: whether the file is a tar archive, by the "ustar" at offset 257 (what
+        // Haiku's MIME sniffer looks for, which the compressing archivers asked through
+        // update_mime_info())
+        static bool        IsTarFile(const char* path);
 
         virtual BList      HiddenColumns(BList* columnList) const;
         virtual bool       CanReplaceFiles() const;

@@ -31,32 +31,82 @@
 
 #include <String.h>
 
-#include "CLVEasyItem.h"
+#include <ngui/ColumnListView.h>
+#include <ngui/ColumnTypes.h>
+
+#include <ctime>
+#include <memory>
+
+#include "NewGUI.h"
+
+// NewGUI port: a row of ngui::BColumnListView instead of an item of the
+// ColumnListView of Be's days (CLVEasyItem). The fields are in the order of
+// the columns that Archiver::HiddenColumns() counts: the name (with the
+// icon), size, packed size, ratio, path, date, method and CRC. Folders have
+// only the name. The hierarchy comes from the row a row is added below;
+// level and expanded are kept for the window that adds them.
 
 const float           kListEntryHeight = 20.0f;
 
-class ListEntry : public CLVEasyItem
+enum ListEntryField
+{
+    kNameField = 0,
+    kSizeField,
+    kPackedField,
+    kRatioField,
+    kPathField,
+    kDateField,
+    kMethodField,
+    kCrcField
+};
+
+
+//! The name of a file or folder with its icon.
+class ListEntryNameField : public BStringField
 {
     public:
-        ListEntry(uint32 level, bool superitem, bool expanded, BBitmap* icon, const char* text0,
-                  const char* text1, const char* text2, const char* text3, const char* text4,
-                  const char* text5, const char* text6, const char* text7, const char* dirPath,
-                  const char* fullPath, int32 length, int32 packed, time_t timeValue);
-        ListEntry(uint32 level, bool superitem, bool expanded, BBitmap* icon, char* text0, char* text1,
-                  char* text2, char* text3, char* text4, char* text5, char* text6, char* text7,
-                  const char* dirPath, const char* fullPath, int32 length, int32 packed, time_t timeValue);
+        ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon);
+
+        const BBitmap*     Icon() const;
+
+    private:
+        std::shared_ptr<const BBitmap> m_icon;
+};
+
+
+class ListEntry : public BRow
+{
+    public:
+        ListEntry(uint32 level, bool superitem, bool expanded, std::shared_ptr<const BBitmap> icon,
+                  const char* name, const char* ratio, const char* dirPath, const char* method,
+                  const char* crc, const char* fullPath, int64 length, int64 packed, time_t timeValue);
 
         // Public hooks
         void               Update(ListEntry* newItem);
+        bool               IsSuperItem() const;
+        uint32             OutlineLevel() const;
+        bool               StartsExpanded() const;
+        const char*        Name() const;
 
         // Public members
         BString            m_dirPath,
                            m_fullPath;
-        int32              m_length,
+        int64              m_length,
                            m_packed;
         int8               m_ratio;
         bool               m_added;
         time_t             m_timeValue;
+
+    private:
+        void               SetFileFields(const char* ratio, const char* dirPath, const char* method,
+                                         const char* crc);
+
+        uint32             m_level;
+        bool               m_superItem,
+                           m_expanded;
+        BString            m_ratioStr,
+                           m_methodStr,
+                           m_crcStr;
 };
 
 #endif /* _LIST_ENTRY_H */

@@ -37,7 +37,6 @@
 #define BZR_ARK                        "zip"
 #define BZR_ZIPNOTE                    "zipnote"
 
-class BMessenger;
 
 class ZipArchiver : public Archiver
 {

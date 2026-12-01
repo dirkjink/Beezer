@@ -29,15 +29,15 @@
 
 #include <Debug.h>
 #include <Entry.h>
-#include <Message.h>
+#include <ngui/Message.h>
 #include <Path.h>
 #include <String.h>
 #include <File.h>
 #include <NodeInfo.h>
-#include <Messenger.h>
+#include <ngui/Messenger.h>
 #include <Directory.h>
-#include <Menu.h>
-#include <MenuItem.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -51,10 +51,6 @@
 
 
 
-Archiver* load_archiver()
-{
-    return new BZipArchiver();
-}
 
 
 
@@ -86,22 +82,20 @@ status_t BZipArchiver::Open(entry_ref* ref, BMessage* fileList)
     m_archiveRef = *ref;
     m_archivePath.SetTo(ref);
 
-    // We are redirecting (>) shell output to file, therefore we need to use /bin/sh -c <command>
     BString destPath = InitTarFilePath(ref->name);
-    BString cmd;
-    cmd << "\"" << m_bzipPath << "\"" << " -c -d \"" << m_archivePath.Path() << "\" > " << "\"" <<
-    m_tarFilePath << "\"";
-
+    // NewGUI port: the program's output goes into the file directly; Haiku's version ran
+    // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name turned into
+    // other commands
     m_pipeMgr.FlushArgs();
-    m_pipeMgr << "/bin/sh" << "-c" << cmd.String();
+    m_pipeMgr << m_bzipPath << "-c" << "-d" << m_archivePath.Path();
+    m_pipeMgr.SetOutputFile(m_tarFilePath);
     m_pipeMgr.Pipe();
 
     // Now check if its a pure BZip file or a .tar.gz
-    update_mime_info(destPath.String(), false, true, false);
-    BNode destNode(destPath.String());
-    BNodeInfo destNodeInfo(&destNode);
+    // NewGUI port: Haiku's version let update_mime_info() sniff the type; on Linux the
+    // archiver looks for tar's magic itself
     char mimeBuf[B_MIME_TYPE_LENGTH];
-    destNodeInfo.GetType(mimeBuf);
+    strcpy(mimeBuf, TarArchiver::IsTarFile(destPath.String()) ? "application/x-tar" : "");
 
     // 0.08 -- Check if extension is ".tar"
     bool isTarExtension = false;
@@ -143,7 +137,7 @@ status_t BZipArchiver::Open(entry_ref* ref, BMessage* fileList)
             return BZR_ERRSTREAM_FOUND;
 
         deflatedEntry.GetSize(&size);
-        sprintf(sizeStr, "%Ld", size);
+        sprintf(sizeStr, "%lld", (long long)size);
         BPath tempPath(destPath.String());
         strcpy(pathStr, tempPath.Leaf());
 
@@ -170,12 +164,12 @@ status_t BZipArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenge
             BString destFilePath = destPath.Path();
             destFilePath << '/' << OutputFileName(m_archivePath.Leaf());
 
-            BString cmd;
-            cmd << "\"" << m_bzipPath << "\"" << " -c -d \"" << m_archivePath.Path() << "\" > " << "\"" <<
-            destFilePath.String() << "\"";
-
+            // NewGUI port: the program's output goes into the file directly; Haiku's version ran
+            // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name turned into
+            // other commands
             m_pipeMgr.FlushArgs();
-            m_pipeMgr << "/bin/sh" << "-c" << cmd.String();
+            m_pipeMgr << m_bzipPath << "-c" << "-d" << m_archivePath.Path();
+            m_pipeMgr.SetOutputFile(destFilePath.String());
             m_pipeMgr.Pipe();
 
             if (progress)
@@ -195,7 +189,7 @@ status_t BZipArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenge
 
 
 
-status_t BZipArchiver::Test(char*& outputStr, BMessenger* progress, volatile bool* cancel)
+status_t BZipArchiver::Test(char*& outputStr, BMessenger* progress, volatile bool* /*cancel*/)
 {
     // Setup the archive testing process
     BEntry archiveEntry(m_archivePath.Path(), true);
@@ -225,7 +219,6 @@ status_t BZipArchiver::Test(char*& outputStr, BMessenger* progress, volatile boo
     close(errdes[1]);
     err = fdopen(errdes[0], "r");
     Archiver::ReadStream(err, errorString);
-    close(errdes[0]);
     close(outdes[0]);
     fclose(err);
 
@@ -315,27 +308,26 @@ bool BZipArchiver::NeedsTempDirectory() const
 
 void BZipArchiver::BuildDefaultMenu()
 {
-    BMenu* ratioMenu;
-    m_settingsMenu = new BMenu(m_typeStr);
+    SetSettingsMenu(std::make_unique<BMenu>(m_typeStr));
 
     // Build the compression-level sub-menu
-    ratioMenu = new BMenu(kCompressionLevel);
+    auto ratioMenu = std::make_unique<BMenu>(kCompressionLevel);
     ratioMenu->SetRadioMode(true);
 
-    ratioMenu->AddItem(new BMenuItem(kLevel1, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel2, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel3, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel4, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel5, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel6, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel7, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel8, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel9, NULL));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel1, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel2, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel3, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel4, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel5, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel6, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel7, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel8, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel9, nullptr));
 
     ratioMenu->FindItem(kLevel6)->SetMarked(true);
 
     // Add sub-menus to settings menu
-    m_settingsMenu->AddItem(ratioMenu);
+    m_settingsMenu->AddItem(std::move(ratioMenu));
 }
 
 
@@ -392,17 +384,17 @@ BList BZipArchiver::HiddenColumns(BList* columns) const
 void BZipArchiver::CompressFromTemp()
 {
     // Get the compression ratio from the settings menu
-    char level[10];
+    char level[16];
     BMenu* ratioMenu = m_settingsMenu->FindItem(kLevel1)->Menu();
-    sprintf(level, " -%ld ", 1 + ratioMenu->IndexOf(ratioMenu->FindMarked()));
+    sprintf(level, "-%d", 1 + (int)ratioMenu->FindMarkedIndex());
 
     // Re-compress file, from .tar in temp to gzip
-    BString cmd;
-    cmd << "\"" << m_bzipPath << "\"" << " -c " << level << "\"" << m_tarFilePath << "\" > " << "\"" <<
-    m_archivePath.Path() << "\"";
-
+    // NewGUI port: the program's output goes into the file directly; Haiku's version ran
+    // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name turned into
+    // other commands
     m_pipeMgr.FlushArgs();
-    m_pipeMgr << "/bin/sh" << "-c" << cmd.String();
+    m_pipeMgr << m_bzipPath << "-c" << level << m_tarFilePath;
+    m_pipeMgr.SetOutputFile(m_archivePath.Path());
     m_pipeMgr.Pipe();
 }
 
@@ -420,9 +412,13 @@ BString BZipArchiver::InitTarFilePath(char* leaf)
 
 void BZipArchiver::SendProgressMessage(BMessenger* progress) const
 {
+    // the bar moves one step, without a text
+    if (progress == NULL)
+        return;
+
     BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
-    progress->SendMessage(&updateMessage, &reply);
+    (void)updateMessage.AddFloat("delta", 1.0f);
+    (void)progress->SendMessage(updateMessage, &reply);
 }
 
 
@@ -436,3 +432,9 @@ bool BZipArchiver::CanAddFiles() const
 }
 
 
+
+// NewGUI port: in place of the add-on's load_archiver() (see Archivers.cpp)
+Archiver* NewBZipArchiver()
+{
+    return new BZipArchiver();
+}

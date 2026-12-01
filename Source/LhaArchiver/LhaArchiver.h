@@ -35,7 +35,6 @@
 
 #define BZR_ARK                         "lha"
 
-class BMessenger;
 
 class LhaArchiver : public Archiver
 {

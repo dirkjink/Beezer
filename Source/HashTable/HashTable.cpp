@@ -29,6 +29,8 @@
 #include <String.h>
 #include <List.h>
 
+#include <ngui/Message.h>
+
 #include "HashTable.h"
 #include "ListEntry.h"
 
@@ -194,7 +196,7 @@ int32 HashTable::FindUnder(BMessage* message, const char* fieldName, const char*
     // eg: if directory path is be/book, then add be/book/* (everything under it)
     // Could be an expensive operation since entire table is scanned
     int32 count = 0L;
-    message->AddString(fieldName, directoryPath);
+    (void)message->AddString(fieldName, directoryPath);
     count++;
     for (int64 bucket = 0LL; bucket < m_tableSize; bucket++)
         for (HashEntry * element = m_table[bucket]; element != NULL;)

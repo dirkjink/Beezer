@@ -28,70 +28,70 @@
 
 #include <stdlib.h>
 
+#include <ngui/ColumnTypes.h>
+
 #include "ListEntry.h"
-#include "ColumnListView.h"
 
 
 
-ListEntry::ListEntry(uint32 level, bool superitem, bool expanded, BBitmap* icon, const char* text0,
-                     const char* text1, const char* text2, const char* text3, const char* text4, const char* text5,
-                     const char* text6, const char* text7, const char* dirPath, const char* fullPath, int32 length,
-                     int32 packed, time_t timeValue)
-    : CLVEasyItem(level, superitem, expanded, kListEntryHeight, true)
+ListEntryNameField::ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon)
+    : BStringField(name != NULL ? name : ""),
+    m_icon(std::move(icon))
 {
-    SetColumnContent(1, icon, 2.0, false);
-    SetColumnContent(2, text0, true);
-    SetColumnContent(3, text1, true, true);
-    SetColumnContent(4, text2, true, true);
-    SetColumnContent(5, text3, true, true);
-    SetColumnContent(6, text4, true);
-    SetColumnContent(7, text5, true);
-    SetColumnContent(8, text6, true);
-    SetColumnContent(9, text7, true);
-
-    m_length = length;
-    m_packed = packed;
-
-    if (text3)
-        m_ratio = (int8)atoi(text3);
-    else
-        m_ratio = 0;
-
-    m_dirPath = dirPath;
-    m_fullPath = fullPath;
-    m_added = false;
-    m_timeValue = timeValue;
 }
 
 
 
-ListEntry::ListEntry(uint32 level, bool superitem, bool expanded, BBitmap* icon, char* text0, char* text1,
-                     char* text2, char* text3, char* text4, char* text5, char* text6, char* text7,
-                     const char* dirPath, const char* fullPath, int32 length, int32 packed, time_t timeValue)
-    : CLVEasyItem(level, superitem, expanded, kListEntryHeight, true)
+const BBitmap* ListEntryNameField::Icon() const
 {
-    SetColumnContent(1, icon, 2.0, false);
-    SetColumnContent(2, text0, true);
-    SetColumnContent(3, text1, true, true);
-    SetColumnContent(4, text2, true, true);
-    SetColumnContent(5, text3, true, true);
-    SetColumnContent(6, text4, true);
-    SetColumnContent(7, text5, true);
-    SetColumnContent(8, text6, true);
-    SetColumnContent(9, text7, true);
+    return m_icon.get();
+}
+
+
+
+ListEntry::ListEntry(uint32 level, bool superitem, bool expanded, std::shared_ptr<const BBitmap> icon,
+                     const char* name, const char* ratio, const char* dirPath, const char* method,
+                     const char* crc, const char* fullPath, int64 length, int64 packed, time_t timeValue)
+    : BRow(kListEntryHeight),
+    m_level(level),
+    m_superItem(superitem),
+    m_expanded(expanded)
+{
+    SetField(std::make_unique<ListEntryNameField>(name, std::move(icon)), kNameField);
 
     m_length = length;
     m_packed = packed;
+    m_timeValue = timeValue;
 
-    if (text3)
-        m_ratio = (int8)atoi(text3);
+    if (ratio)
+        m_ratio = (int8)atoi(ratio);
     else
         m_ratio = 0;
+
+    // Folders show only their name
+    if (superitem == false)
+        SetFileFields(ratio, dirPath, method, crc);
 
     m_dirPath = dirPath;
     m_fullPath = fullPath;
     m_added = false;
-    m_timeValue = timeValue;
+}
+
+
+
+void ListEntry::SetFileFields(const char* ratio, const char* dirPath, const char* method, const char* crc)
+{
+    m_ratioStr = ratio;
+    m_methodStr = method;
+    m_crcStr = crc;
+
+    SetField(std::make_unique<BSizeField>((uint64)(m_length > 0 ? m_length : 0)), kSizeField);
+    SetField(std::make_unique<BSizeField>((uint64)(m_packed > 0 ? m_packed : 0)), kPackedField);
+    SetField(std::make_unique<BStringField>(m_ratioStr.String()), kRatioField);
+    SetField(std::make_unique<BStringField>(dirPath != NULL ? dirPath : ""), kPathField);
+    SetField(std::make_unique<BDateField>(m_timeValue), kDateField);
+    SetField(std::make_unique<BStringField>(m_methodStr.String()), kMethodField);
+    SetField(std::make_unique<BStringField>(m_crcStr.String()), kCrcField);
 }
 
 
@@ -102,25 +102,42 @@ void ListEntry::Update(ListEntry* newItem)
     if (newItem->IsSuperItem() == true)
         return;
 
-    // Possible update fields: are size, packed, ratio, date, method, crc - i.e. 3, 4, 5, 7, 8, 9
-    const char* size = newItem->GetColumnContentText(3);
-    const char* packed = newItem->GetColumnContentText(4);
-    const char* ratio = newItem->GetColumnContentText(5);
-    const char* date = newItem->GetColumnContentText(7);
-    const char* method = newItem->GetColumnContentText(8);
-    const char* crc = newItem->GetColumnContentText(9);
+    // Possible update fields: are size, packed, ratio, date, method, crc
     m_length = newItem->m_length;
     m_packed = newItem->m_packed;
     m_ratio = newItem->m_ratio;
     m_timeValue = newItem->m_timeValue;
 
     // Update UI
-    SetColumnContent(3, size, true, true);
-    SetColumnContent(4, packed, true, true);
-    SetColumnContent(5, ratio, true, true);
-    SetColumnContent(7, date, true);
-    SetColumnContent(8, method, true);
-    SetColumnContent(9, crc, true);
+    SetFileFields(newItem->m_ratioStr.String(), m_dirPath.String(), newItem->m_methodStr.String(),
+                  newItem->m_crcStr.String());
 }
 
 
+
+bool ListEntry::IsSuperItem() const
+{
+    return m_superItem;
+}
+
+
+
+uint32 ListEntry::OutlineLevel() const
+{
+    return m_level;
+}
+
+
+
+bool ListEntry::StartsExpanded() const
+{
+    return m_expanded;
+}
+
+
+
+const char* ListEntry::Name() const
+{
+    const BStringField* field = static_cast<const BStringField*>(GetField(kNameField));
+    return field != NULL ? field->String().data() : "";
+}

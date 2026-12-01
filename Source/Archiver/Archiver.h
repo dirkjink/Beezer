@@ -29,32 +29,29 @@
 #ifndef _ARCHIVER_H
 #define _ARCHIVER_H
 
-#if __GNUC__ > 2
-#define _BZR_IMPEXP
-#else
-#ifdef _BZR_BUILD
-#define _BZR_IMPEXP __declspec (dllexport)
-#else
-#define _BZR_IMPEXP __declspec (dllimport)
-#endif
-#endif
-
 #include <List.h>
-#include <Message.h>
 #include <Entry.h>
 #include <Path.h>
 #include <String.h>
 
-#include <stdio.h>
+#include <ngui/Message.h>
 
+#include <stdio.h>
+#include <time.h>
+
+#include <memory>
+#include <vector>
+
+#include "NewGUI.h"
 #include "PipeMgr.h"
 #include "Shared.h"
 
-class BBitmap;
-class BMenu;
-
 class HashTable;
 class HashEntry;
+
+// NewGUI port: the archivers are linked into Beezer (see Archivers.h) instead
+// of being add-ons with load_archiver(); messages, menus and bitmaps are
+// NewGUI's.
 
 class Archiver
 {
@@ -64,7 +61,9 @@ class Archiver
 
         // Some must-call functions from the main app (to pass us some info)
         void                SetSettingsDirectoryPath(const char* path);
-        void                SetIconList(BList* list);
+        // The icons in the order of the main app's icon list: folder, binary, html, text,
+        // source, audio, archive, package, pdf, image
+        void                SetIconList(const std::vector<std::shared_ptr<const BBitmap>>& list);
         void                SetFoldingLevel(int8 level);
 
         status_t            InitCheck() const;
@@ -79,7 +78,10 @@ class Archiver
         void                GetLists(BList*& fileList, BList*& folderList) const;
         void                FillLists(BList* fileList = NULL, BList* dirList = NULL);
         BMenu*              SettingsMenu() const;
-        void                SetSettingsMenu(BMenu* menu);
+        void                SetSettingsMenu(std::unique_ptr<BMenu> menu);
+        // The archiver owns its settings menu until the window takes it into a menu of its
+        // own (a menu owns its submenus); SettingsMenu() stays valid after that
+        std::unique_ptr<BMenu> ReleaseSettingsMenu();
         void                SaveSettingsMenu();
         void                LoadSettingsMenu();
         void                SetTempDirectoryPath(const char* path);
@@ -122,9 +124,15 @@ class Archiver
     protected:
         // Protected functions
         void                TerminateThread(thread_id tid) const;
+        void                WaitReadingAway(thread_id tid, int* outdes) const;
         void                FormatDate(char* dateStr, size_t bufSize, struct tm* timeStruct);
         void                MakeTime(struct tm* timeStruct, time_t* timeValue, const char* day, const char* month,
                                      const char* year, const char* hour, const char* min, const char* sec);
+        bool                IsMarked(const char* label) const;
+        void                SendProgress(BMessenger* progress, const char* text,
+                                         const char* error = NULL) const;
+        int32               CountPaths(BMessage* message) const;
+        const char*         PathAt(BMessage* message, int32 index) const;
 
         // Protected members
         const char*         m_typeStr,
@@ -148,28 +156,27 @@ class Archiver
         void                AddDirPathToTable(BList* dirList, const char* path);
         HashEntry*          AddFilePathToTable(BList* fileList, const char* path);
         void                ResetCache();
-        BBitmap*            BitmapForExtension(const char* str) const;
+        std::shared_ptr<const BBitmap> BitmapForExtension(const char* str) const;
+        void                MarkSettingsItem(const char* label, bool marked);
 
         // Private members
         HashTable*          m_hashTable;
         BString             m_password;
         const char*         m_cachedPath;
         BList               m_fileList,
-                            m_folderList,
-                            *m_iconList;
-        BBitmap*            m_folderBmp,
-                            *m_binaryBmp,
-                            *m_htmlBmp,
-                            *m_textBmp,
-                            *m_sourceBmp,
-                            *m_audioBmp,
-                            *m_archiveBmp,
-                            *m_packageBmp,
-                            *m_pdfBmp,
-                            *m_imageBmp;
+                            m_folderList;
+        std::shared_ptr<const BBitmap> m_folderBmp,
+                            m_binaryBmp,
+                            m_htmlBmp,
+                            m_textBmp,
+                            m_sourceBmp,
+                            m_audioBmp,
+                            m_archiveBmp,
+                            m_packageBmp,
+                            m_pdfBmp,
+                            m_imageBmp;
+        std::unique_ptr<BMenu> m_ownedSettingsMenu;
         int8                m_foldingLevel;
 };
-
-extern "C" _BZR_IMPEXP Archiver* load_archiver();
 
 #endif /* _ARCHIVER_H */

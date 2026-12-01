@@ -29,15 +29,15 @@
 
 #include <Debug.h>
 #include <Entry.h>
-#include <Message.h>
+#include <ngui/Message.h>
 #include <Path.h>
 #include <String.h>
 #include <File.h>
 #include <NodeInfo.h>
-#include <Messenger.h>
+#include <ngui/Messenger.h>
 #include <Directory.h>
-#include <Menu.h>
-#include <MenuItem.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -51,10 +51,6 @@
 
 
 #ifndef STATIC_LIB_BUILD
-Archiver* load_archiver()
-{
-    return new TarArchiver();
-}
 #endif
 
 
@@ -80,7 +76,7 @@ TarArchiver::TarArchiver()
 
 
 
-TarArchiver::TarArchiver(bool isBeingDerived)
+TarArchiver::TarArchiver(bool /*isBeingDerived*/)
 {
     // This extra constructor is used by derived add-ons, here we
     // don't add file-types and extensions
@@ -90,6 +86,16 @@ TarArchiver::TarArchiver(bool isBeingDerived)
         m_error = BZR_BINARY_MISSING;
         return;
     }
+}
+
+
+
+bool TarArchiver::IsTarFile(const char* path)
+{
+    BFile file(path, B_READ_ONLY);
+    char magic[5];
+    return file.InitCheck() == B_OK && file.ReadAt(257, magic, sizeof(magic)) == sizeof(magic)
+           && memcmp(magic, "ustar", sizeof(magic)) == 0;
 }
 
 
@@ -146,7 +152,7 @@ status_t TarArchiver::ReadOpen(FILE* fp)
 
 
 
-status_t TarArchiver::Open(entry_ref* ref, BMessage* fileList)
+status_t TarArchiver::Open(entry_ref* ref, BMessage* /*fileList*/)
 {
     m_archiveRef = *ref;
     m_archivePath.SetTo(ref);
@@ -174,12 +180,10 @@ status_t TarArchiver::Open(entry_ref* ref, BMessage* fileList)
     out = fdopen(outdes[0], "r");
     exitCode = ReadOpen(out);
 
-    close(outdes[0]);
     fclose(out);
 
     err = fdopen(errdes[0], "r");
     exitCode = Archiver::ReadErrStream(err, NULL);
-    close(errdes[0]);
     fclose(err);
 
     return exitCode;
@@ -209,9 +213,8 @@ status_t TarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     int32 count = 0L;
     if (message)
     {
-        uint32 type;
-        message->GetInfo(kPath, &type, &count);
-        if (type != B_STRING_TYPE)
+        count = CountPaths(message);
+        if (count < 0)
             return BZR_UNKNOWN;
     }
 
@@ -224,7 +227,7 @@ status_t TarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -238,10 +241,7 @@ status_t TarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     if (progress)
         resume_thread(tid);
     else
-    {
-        status_t exitCode;
-        wait_for_thread(tid, &exitCode);
-    }
+        WaitReadingAway(tid, outdes);
 
     close(errdes[1]);
     close(outdes[1]);
@@ -252,8 +252,9 @@ status_t TarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
         exitCode = ReadExtract(out, progress, cancel);
         fclose(out);
     }
+    else
+        close(outdes[0]);
 
-    close(outdes[0]);
     close(errdes[0]);
 
     // Send signal to quit archiver only AFTER pipes are closed
@@ -271,9 +272,6 @@ status_t TarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
     // Reads output while extracting files and updates progress window (thru messenger)
     char lineString[999];
 
-    // Prepare message to update the progress bar
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, 998, fp))
     {
@@ -284,10 +282,7 @@ status_t TarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
         lineString[--len] = '\0';
         if (len >= 1 && lineString[len - 1] != '/')
         {
-            updateMessage.RemoveName("text");
-            updateMessage.AddString("text", LeafFromPath(lineString));
-
-            progress->SendMessage(&updateMessage, &reply);
+            SendProgress(progress, LeafFromPath(lineString));
         }
     }
 
@@ -296,7 +291,7 @@ status_t TarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
 
 
 
-status_t TarArchiver::Test(char*& outputStr, BMessenger* progress, volatile bool* cancel)
+status_t TarArchiver::Test(char*& /*outputStr*/, BMessenger* /*progress*/, volatile bool* /*cancel*/)
 {
     return BZR_NOT_SUPPORTED;
 }
@@ -318,16 +313,15 @@ status_t TarArchiver::Add(bool createMode, const char* relativePath, BMessage* m
     m_pipeMgr << m_tarPath << "-pv" << "-f" << m_archivePath.Path() << "-r";
 
     int32 count = 0L;
-    uint32 type;
-    message->GetInfo(kPath, &type, &count);
-    if (type != B_STRING_TYPE)
+    count = CountPaths(message);
+    if (count < 0)
         return BZR_UNKNOWN;
 
     int32 i = 0L;
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << pathString;
     }
 
@@ -335,7 +329,7 @@ status_t TarArchiver::Add(bool createMode, const char* relativePath, BMessage* m
     int outdes[2], errdes[2];
 
     if (relativePath)
-        chdir(relativePath);
+        m_pipeMgr.SetWorkingDirectory(relativePath);
 
     thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
 
@@ -353,10 +347,8 @@ status_t TarArchiver::Add(bool createMode, const char* relativePath, BMessage* m
     {
         err = fdopen(errdes[0], "r");
         exitCode = Archiver::ReadErrStream(err);
-        close(errdes[0]);
         fclose(err);
     }
-    close(outdes[0]);
     fclose(out);
 
     // Send signal to quit archiver only AFTER pipes are closed
@@ -374,8 +366,6 @@ status_t TarArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
     // Read output while adding files to archive
     status_t exitCode = BZR_DONE;
     char lineString[999];
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, 998, fp))
     {
@@ -391,12 +381,10 @@ status_t TarArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
         // Don't update progress bar for folders
         if (fileName[strlen(fileName) - 1] != '/' && progress)
         {
-            updateMessage.RemoveName("text");
-            updateMessage.AddString("text", fileName);
-            progress->SendMessage(&updateMessage, &reply);
+            SendProgress(progress, fileName);
         }
 
-        addedPaths->AddString(kPath, lineString);
+        (void)addedPaths->AddString(kPath, lineString);
     }
 
     return exitCode;
@@ -418,9 +406,8 @@ status_t TarArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     int32 count = 0L;
     if (message)
     {
-        uint32 type;
-        message->GetInfo(kPath, &type, &count);
-        if (type != B_STRING_TYPE)
+        count = CountPaths(message);
+        if (count < 0)
             return BZR_UNKNOWN;
     }
 
@@ -431,7 +418,7 @@ status_t TarArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -456,10 +443,8 @@ status_t TarArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     {
         err = fdopen(errdes[0], "r");
         exitCode = Archiver::ReadErrStream(err);
-        close(errdes[0]);
         fclose(err);
     }
-    close(outdes[0]);
     fclose(out);
 
     // Send signal to quit thread only AFTER pipes are closed
@@ -472,8 +457,8 @@ status_t TarArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
 
 
 
-status_t TarArchiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress,
-                                 volatile bool* cancel)
+status_t TarArchiver::ReadDelete(FILE* fp, char*& /*outputStr*/, BMessenger* /*progress*/,
+                                 volatile bool* /*cancel*/)
 {
     char lineString[999];
     while (!feof(fp) && fgets(lineString, 998, fp))
@@ -535,3 +520,9 @@ bool TarArchiver::CanPartiallyOpen() const
 }
 
 
+
+// NewGUI port: in place of the add-on's load_archiver() (see Archivers.cpp)
+Archiver* NewTarArchiver()
+{
+    return new TarArchiver();
+}

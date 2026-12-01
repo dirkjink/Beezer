@@ -30,15 +30,15 @@
 
 #include <Debug.h>
 #include <Entry.h>
-#include <Message.h>
+#include <ngui/Message.h>
 #include <Path.h>
 #include <String.h>
 #include <File.h>
 #include <NodeInfo.h>
-#include <Messenger.h>
+#include <ngui/Messenger.h>
 #include <Directory.h>
-#include <Menu.h>
-#include <MenuItem.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -51,10 +51,6 @@
 
 
 
-Archiver* load_archiver()
-{
-    return new z7Archiver();
-}
 
 
 
@@ -141,7 +137,7 @@ status_t z7Archiver::ReadOpen(FILE* fp)
 
 
 
-status_t z7Archiver::Open(entry_ref* ref, BMessage* fileList)
+status_t z7Archiver::Open(entry_ref* ref, BMessage* /*fileList*/)
 {
     m_archiveRef = *ref;
     m_archivePath.SetTo(ref);
@@ -166,7 +162,6 @@ status_t z7Archiver::Open(entry_ref* ref, BMessage* fileList)
     exitCode = ReadOpen(out);
     fclose(out);
 
-    close(outdes[0]);
     close(errdes[0]);
 
     return exitCode;
@@ -196,9 +191,8 @@ status_t z7Archiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger*
     int32 count = 0L;
     if (message)
     {
-        uint32 type;
-        message->GetInfo(kPath, &type, &count);
-        if (type != B_STRING_TYPE)
+        count = CountPaths(message);
+        if (count < 0)
             return BZR_UNKNOWN;
     }
 
@@ -210,11 +204,11 @@ status_t z7Archiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger*
 
     if (progress)    // Only enable extract options when user is NOT viewing
     {
-        if (m_settingsMenu->FindItem(kNoOverwrite)->IsMarked())
+        if (IsMarked(kNoOverwrite))
             m_pipeMgr << "-aos";
-        else if (m_settingsMenu->FindItem(kRenameExisting)->IsMarked())
+        else if (IsMarked(kRenameExisting))
             m_pipeMgr << "-aot";
-        else if (m_settingsMenu->FindItem(kRenameExtracted)->IsMarked())
+        else if (IsMarked(kRenameExtracted))
             m_pipeMgr << "-aou";
         else
             m_pipeMgr << "-aoa";
@@ -234,7 +228,7 @@ status_t z7Archiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger*
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -248,10 +242,7 @@ status_t z7Archiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger*
     if (progress)
         resume_thread(tid);
     else
-    {
-        status_t exitCode;
-        wait_for_thread(tid, &exitCode);
-    }
+        WaitReadingAway(tid, outdes);
 
     close(errdes[1]);
     close(outdes[1]);
@@ -262,8 +253,9 @@ status_t z7Archiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger*
         exitCode = ReadExtract(out, progress, cancel);
         fclose(out);
     }
+    else
+        close(outdes[0]);
 
-    close(outdes[0]);
     close(errdes[0]);
 
     // Send signal to quit archiver only AFTER pipes are closed
@@ -284,9 +276,6 @@ status_t z7Archiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool* 
     char lineString[928];
     BString buf;
 
-    // Prepare message to update the progress bar
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, 927, fp))
     {
@@ -299,25 +288,20 @@ status_t z7Archiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool* 
 
         if (found == 0)
         {
-            updateMessage.RemoveName("error");
+            BString error;
             buf.ReplaceFirst("Extracting  ", "");
             if ((found = buf.FindLast("     ")) > 0)
             {
-                updateMessage.AddString("error", buf.String()+found+5);
+                error = buf.String() + found + 5;
                 buf.Truncate(found);
                 exitCode = BZR_ERRSTREAM_FOUND;
             }
 
-            updateMessage.RemoveName("text");
-            updateMessage.AddString("text", LeafFromPath(buf.String()));
-            progress->SendMessage(&updateMessage, &reply);
+            SendProgress(progress, LeafFromPath(buf.String()), error.Length() > 0 ? error.String() : NULL);
         }
         else if ((found = buf.FindFirst("No files to process")) == 0)
         {
-            updateMessage.RemoveName("error");
-            updateMessage.AddString("error", "Files not found");
-            updateMessage.RemoveName("text");
-            progress->SendMessage(&updateMessage, &reply);
+            SendProgress(progress, NULL, "Files not found");
             exitCode = BZR_ERROR;
         }
     }
@@ -371,7 +355,6 @@ status_t z7Archiver::Test(char*& outputStr, BMessenger* progress, volatile bool*
     fclose(out);
 
     close(errdes[0]);
-    close(outdes[0]);
 
     // Send signal to quit thread only AFTER pipes are closed
     if (exitCode == BZR_CANCEL_ARCHIVER)
@@ -389,8 +372,6 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
     status_t exitCode = BZR_DONE;
     BString fullOutputStr;
 
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     bool startedActualTest = false;
     bool errFlag = false;
@@ -424,9 +405,7 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
                 while (pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
                     pathStr.RemoveLast(" ");
 
-                updateMessage.RemoveName("text");
-                updateMessage.AddString("text", FinalPathComponent(pathStr.String()));
-                progress->SendMessage(&updateMessage, &reply);
+                SendProgress(progress, FinalPathComponent(pathStr.String()));
             }
             else if (strncmp(testingStr, "Processing archive:", 19) == 0)         // test process started
                 startedActualTest = true;
@@ -507,12 +486,12 @@ status_t z7Archiver::Add(bool createMode, const char* relativePath, BMessage* me
 
     m_pipeMgr.FlushArgs();
 
-    char level[10];
+    char level[16];
     BMenu* ratioMenu = m_settingsMenu->FindItem(kLevel0)->Menu();
-    sprintf(level, "-mx%.1s", ratioMenu->FindMarked()->Label());
+    sprintf(level, "-mx%.1s", ratioMenu->FindMarked()->Label().c_str());
     m_pipeMgr << m_7zPath << "a" << level;
 
-    if (m_settingsMenu->FindItem(kMultiThreaded)->IsMarked() == true)
+    if (IsMarked(kMultiThreaded))
         m_pipeMgr << "-mmt";
 
     BString combo = Password();
@@ -526,23 +505,22 @@ status_t z7Archiver::Add(bool createMode, const char* relativePath, BMessage* me
     // Delete/update works only on whole solid block (so all files in such block have to be targetted).
     // Also files inside solid blocks do not show compressed size.
     // Of course using -msoff will not help with handling solid blocks in archives made by other apps.
-    if (m_settingsMenu->FindItem(kUseSolidBlocks)->IsMarked() == false)
+    if (!IsMarked(kUseSolidBlocks))
         m_pipeMgr << "-ms=off";
 
     // 0.07: Added "-bd" switch to prevent percentage display in output
     m_pipeMgr << "-bd" << m_archivePath.Path();
 
     int32 count = 0L;
-    uint32 type;
-    message->GetInfo(kPath, &type, &count);
-    if (type != B_STRING_TYPE)
+    count = CountPaths(message);
+    if (count < 0)
         return BZR_UNKNOWN;
 
     int32 i = 0L;
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << pathString;
     }
 
@@ -551,7 +529,7 @@ status_t z7Archiver::Add(bool createMode, const char* relativePath, BMessage* me
     int outdes[2], errdes[2];
 
     if (relativePath)
-        chdir(relativePath);
+        m_pipeMgr.SetWorkingDirectory(relativePath);
 
     thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
 
@@ -567,7 +545,6 @@ status_t z7Archiver::Add(bool createMode, const char* relativePath, BMessage* me
     fclose(out);
 
     close(errdes[0]);
-    close(outdes[0]);
 
     // Send signal to quit archiver only AFTER pipes are closed
     if (exitCode == BZR_CANCEL_ARCHIVER)
@@ -585,7 +562,7 @@ status_t z7Archiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progres
     // Read output while adding files to archive
     status_t exitCode = BZR_DONE;
     BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0);
+    (void)updateMessage.AddFloat("delta", 1.0);
 
     char lineString[999];
     bool noError = false;
@@ -607,12 +584,10 @@ status_t z7Archiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progres
             // Don't update progress bar for folders
             if (fileName[strlen(fileName) - 1] != '/' && progress)
             {
-                updateMessage.RemoveName("text");
-                updateMessage.AddString("text", fileName);
-                progress->SendMessage(&updateMessage, &reply);
+                SendProgress(progress, fileName);
             }
 
-            addedPaths->AddString(kPath, filePath.String());
+            (void)addedPaths->AddString(kPath, filePath.String());
         }
         else if (strncmp(lineString, "Everything is Ok", 16) == 0)
             noError = true;
@@ -733,9 +708,8 @@ status_t z7Archiver::Delete(char*& outputStr, BMessage* message, BMessenger* pro
     int32 count = 0L;
     if (message)
     {
-        uint32 type;
-        message->GetInfo(kPath, &type, &count);
-        if (type != B_STRING_TYPE)
+        count = CountPaths(message);
+        if (count < 0)
             return BZR_UNKNOWN;
     }
 
@@ -746,7 +720,7 @@ status_t z7Archiver::Delete(char*& outputStr, BMessage* message, BMessenger* pro
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << SupressWildcardSet(pathString);
     }
 
@@ -770,7 +744,6 @@ status_t z7Archiver::Delete(char*& outputStr, BMessage* message, BMessenger* pro
     status_t exitCode = ReadDelete(out, outputStr, progress, cancel);
     fclose(out);
 
-    close(outdes[0]);
     close(errdes[0]);
 
     // Send signal to quit thread only AFTER pipes are closed
@@ -784,7 +757,7 @@ status_t z7Archiver::Delete(char*& outputStr, BMessage* message, BMessenger* pro
 
 
 
-status_t z7Archiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress,
+status_t z7Archiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* /*progress*/,
                                 volatile bool* cancel)
 {
     status_t exitCode = B_ERROR;
@@ -793,9 +766,6 @@ status_t z7Archiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress
     int32 len = B_PATH_NAME_LENGTH + strlen("Delete ") + 2;
     char lineString[len];
 
-    // Prepare message to update the progress bar
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, len - 1, fp))
     {
@@ -845,52 +815,49 @@ status_t z7Archiver::Create(BPath* archivePath, const char* relPath, BMessage* f
 
 void z7Archiver::BuildDefaultMenu()
 {
-    BMenu* ratioMenu;
-    BMenu* addMenu;
-    BMenu* extractMenu;
-    BMenuItem* item;
+    std::unique_ptr<BMenuItem> item;
 
-    m_settingsMenu = new BMenu(m_typeStr);
+    SetSettingsMenu(std::make_unique<BMenu>(m_typeStr));
 
     // Build the header-level sub-menu
-    ratioMenu = new BMenu(kCompressionLevel);
+    auto ratioMenu = std::make_unique<BMenu>(kCompressionLevel);
     ratioMenu->SetRadioMode(true);
 
-    ratioMenu->AddItem(new BMenuItem(kLevel0, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel1, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel5, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel7, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel9, NULL));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel0, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel1, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel5, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel7, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel9, nullptr));
 
     ratioMenu->FindItem(kLevel5)->SetMarked(true);
 
     // Build the "While adding" sub-menu
-    addMenu = new BMenu(kAdding);
+    auto addMenu = std::make_unique<BMenu>(kAdding);
     addMenu->SetRadioMode(false);
 
-    item = new BMenuItem(kUseSolidBlocks, new BMessage(BZR_MENUITEM_SELECTED));
+    item = std::make_unique<BMenuItem>(kUseSolidBlocks, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
     item->SetMarked(false);
-    addMenu->AddItem(item);
+    addMenu->AddItem(std::move(item));
 
-    item = new BMenuItem(kMultiThreaded, new BMessage(BZR_MENUITEM_SELECTED));
+    item = std::make_unique<BMenuItem>(kMultiThreaded, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
     item->SetMarked(true);
-    addMenu->AddItem(item);
+    addMenu->AddItem(std::move(item));
 
     // Build the "While extracting" sub-menu
-    extractMenu = new BMenu(kExtracting);
+    auto extractMenu = std::make_unique<BMenu>(kExtracting);
     extractMenu->SetRadioMode(true);
 
-    extractMenu->AddItem(new BMenuItem(kOverwrite, NULL));
-    extractMenu->AddItem(new BMenuItem(kNoOverwrite, NULL));
-    extractMenu->AddItem(new BMenuItem(kRenameExisting, NULL));
-    extractMenu->AddItem(new BMenuItem(kRenameExtracted, NULL));
+    extractMenu->AddItem(std::make_unique<BMenuItem>(kOverwrite, nullptr));
+    extractMenu->AddItem(std::make_unique<BMenuItem>(kNoOverwrite, nullptr));
+    extractMenu->AddItem(std::make_unique<BMenuItem>(kRenameExisting, nullptr));
+    extractMenu->AddItem(std::make_unique<BMenuItem>(kRenameExtracted, nullptr));
 
     extractMenu->FindItem(kOverwrite)->SetMarked(true);
 
     // Add sub-menus to settings menu
-    m_settingsMenu->AddItem(ratioMenu);
-    m_settingsMenu->AddItem(addMenu);
-    m_settingsMenu->AddItem(extractMenu);
+    m_settingsMenu->AddItem(std::move(ratioMenu));
+    m_settingsMenu->AddItem(std::move(addMenu));
+    m_settingsMenu->AddItem(std::move(extractMenu));
 }
 
 
@@ -908,3 +875,9 @@ void z7Archiver::SetMimeType()
 }
 
 
+
+// NewGUI port: in place of the add-on's load_archiver() (see Archivers.cpp)
+Archiver* Newz7Archiver()
+{
+    return new z7Archiver();
+}

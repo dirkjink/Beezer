@@ -26,17 +26,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Bitmap.h>
-#include <Resources.h>
-#include <Application.h>
-#include <Roster.h>
-#include <Directory.h>
-#include <FindDirectory.h>
-#include <Path.h>
 #include <String.h>
-#include <Locker.h>
-#include <Debug.h>
-#include <Autolock.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -46,7 +36,6 @@
 #include "AppUtils.h"
 
 // Global object declares
-BLocker _apputils_locker("_app_utils_lock", true);
 
 
 
@@ -68,7 +57,7 @@ BString StringFromBytes(int64 v)
         else if (v > (1024LL))
             sprintf(buf, "%.2f KiB", ((double)v) / 1024LL);
         else
-            sprintf(buf, "%Li bytes", v);
+            sprintf(buf, "%lld bytes", (long long)v);
 
         str = buf;
     }
@@ -101,7 +90,7 @@ int32 CountCharsInFront(char* str, char whatChar)
 {
     // Simply count "whatChar"s in the beginning of "str" without modifying "str" pointer
     int32 count = 0;
-    while (str[count] == ' ')
+    while (str[count] == whatChar)
         count++;
 
     return count;
@@ -193,26 +182,30 @@ char* ParentPath(const char* pathStr, bool truncateSlash)
 
 char* Extension(const char* fileName, int extLen)
 {
-    // Return the extension in lowercase, without '.' in front -- freeing left to the caller
+    // Return the extension in lowercase, without '.' in front -- freeing left to the caller.
+    // Only a dot among the last extLen + 1 characters counts, as before; the extension is at
+    // most extLen characters long.
+    // NewGUI port: Haiku's version read before the name when it had no dot, and extLen
+    // characters after the dot even when the name ended earlier ("b.c"); it also leaked its
+    // buffer when there was no extension
     int32 len = strlen(fileName);
-    int32 lenCopy = len;
-    char* m = new char[extLen + 1];
-    bool dotEncountered = false;
-    while (len >= lenCopy - extLen - 1)
-        if (fileName[--len] == '.')
+    int32 dot = -1;
+    for (int32 i = len - 1; i >= 0 && i >= len - extLen - 1; i--)
+    {
+        if (fileName[i] == '.')
         {
-            dotEncountered = true;
+            dot = i;
             break;
         }
+    }
 
-    if (len >= 0 && dotEncountered == true)
-        len++;
-    else
+    if (dot < 0)
         return NULL;
 
+    char* m = new char[extLen + 1];
     int32 i = 0L;
-    for (; i < extLen; i++, len++)
-        m[i] = tolower(fileName[len]);
+    for (; i < extLen && fileName[dot + 1 + i] != '\0'; i++)
+        m[i] = tolower(fileName[dot + 1 + i]);
 
     m[i] = 0;
 

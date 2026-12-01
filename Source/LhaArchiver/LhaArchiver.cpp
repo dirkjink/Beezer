@@ -29,16 +29,16 @@
 
 #include <Debug.h>
 #include <Entry.h>
-#include <Message.h>
+#include <ngui/Message.h>
 #include <Path.h>
 #include <string.h>
 #include <strings.h>
 #include <File.h>
 #include <NodeInfo.h>
-#include <Messenger.h>
+#include <ngui/Messenger.h>
 #include <Directory.h>
-#include <Menu.h>
-#include <MenuItem.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuItem.h>
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -52,10 +52,6 @@
 
 
 
-Archiver* load_archiver()
-{
-    return new LhaArchiver();
-}
 
 
 
@@ -102,15 +98,16 @@ status_t LhaArchiver::ReadOpen(FILE* fp)
     sprintf(minuteStr, "%d", mod_tm.tm_min);
     sprintf(secondStr, "%d", mod_tm.tm_sec);
 
+    // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went on with the last
+    // line, or with an uninitialized one for an empty listing, until feof())
+    bool more;
     do
-    {
-        fgets(lineString, len, fp);
-    }
-    while (!feof(fp) && (strstr(lineString, "----------") == NULL));
+        more = fgets(lineString, len, fp) != NULL;
+    while (more && (strstr(lineString, "----------") == NULL));
 
-    fgets(lineString, len, fp);
+    more = more && fgets(lineString, len, fp) != NULL;
 
-    while (!feof(fp) && (strstr(lineString, "----------") == NULL))
+    while (more && (strstr(lineString, "----------") == NULL))
     {
         lineString[strlen(lineString) - 1] = '\0';
 
@@ -158,7 +155,7 @@ status_t LhaArchiver::ReadOpen(FILE* fp)
                                                    timeValue, methodStr, crcStr));
         }
 
-        fgets(lineString, len, fp);
+        more = fgets(lineString, len, fp) != NULL;
     }
 
     return BZR_DONE;
@@ -166,7 +163,7 @@ status_t LhaArchiver::ReadOpen(FILE* fp)
 
 
 
-status_t LhaArchiver::Open(entry_ref* ref, BMessage* fileList)
+status_t LhaArchiver::Open(entry_ref* ref, BMessage* /*fileList*/)
 {
     m_archiveRef = *ref;
     m_archivePath.SetTo(ref);
@@ -190,12 +187,10 @@ status_t LhaArchiver::Open(entry_ref* ref, BMessage* fileList)
     out = fdopen(outdes[0], "r");
     exitCode = ReadOpen(out);
 
-    close(outdes[0]);
     fclose(out);
 
     err = fdopen(errdes[0], "r");
     exitCode = Archiver::ReadErrStream(err, ":  zipfile is empty");
-    close(errdes[0]);
     fclose(err);
 
     return exitCode;
@@ -225,9 +220,8 @@ status_t LhaArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     int32 count = 0L;
     if (message)
     {
-        uint32 type;
-        message->GetInfo(kPath, &type, &count);
-        if (type != B_STRING_TYPE)
+        count = CountPaths(message);
+        if (count < 0)
             return BZR_UNKNOWN;
     }
 
@@ -241,7 +235,7 @@ status_t LhaArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -255,10 +249,7 @@ status_t LhaArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     if (progress)
         resume_thread(tid);
     else
-    {
-        status_t exitCode;
-        wait_for_thread(tid, &exitCode);
-    }
+        WaitReadingAway(tid, outdes);
 
     close(errdes[1]);
     close(outdes[1]);
@@ -269,8 +260,9 @@ status_t LhaArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
         exitCode = ReadExtract(out, progress, cancel);
         fclose(out);
     }
+    else
+        close(outdes[0]);
 
-    close(outdes[0]);
     close(errdes[0]);
 
     // Send signal to quit archiver only AFTER pipes are closed
@@ -289,9 +281,6 @@ status_t LhaArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
     char lineString[928];
     BString buf;
 
-    // Prepare message to update the progress bar
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, 927, fp))
     {
@@ -306,9 +295,7 @@ status_t LhaArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
         if (found > 0)
         {
             buf.Truncate(found - 1);
-            updateMessage.RemoveName("text");
-            updateMessage.AddString("text", LeafFromPath(buf.String()));
-            progress->SendMessage(&updateMessage, &reply);
+            SendProgress(progress, LeafFromPath(buf.String()));
         }
     }
 
@@ -354,8 +341,6 @@ status_t LhaArchiver::Test(char*& outputStr, BMessenger* progress, volatile bool
         if (errStreamContent.Length() > 0)
             exitCode = BZR_ERRSTREAM_FOUND;
 
-        close(errdes[0]);
-        close(outdes[0]);
         fclose(out);
         fclose(err);
 
@@ -385,8 +370,6 @@ status_t LhaArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
     status_t exitCode = BZR_DONE;
     BString fullOutputStr;
 
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (1)
     {
@@ -418,9 +401,7 @@ status_t LhaArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
             if (found > 0)
             {
                 buf.Truncate(found - 1);
-                updateMessage.RemoveName("text");
-                updateMessage.AddString("text", LeafFromPath(buf.String()));
-                progress->SendMessage(&updateMessage, &reply);
+                SendProgress(progress, LeafFromPath(buf.String()));
             }
         }
     }
@@ -451,34 +432,33 @@ bool LhaArchiver::CanPartiallyOpen() const
 
 
 
-status_t LhaArchiver::Add(bool createMode, const char* relativePath, BMessage* message, BMessage* addedPaths,
+status_t LhaArchiver::Add(bool /*createMode*/, const char* relativePath, BMessage* message, BMessage* addedPaths,
                           BMessenger* progress, volatile bool* cancel)
 {
     // Don't EVER check if archive exist (FOR LHA ONLY) this is because when all files from an open lha ark are
     // deleted, (lha binary) deletes the archive itself
     m_pipeMgr.FlushArgs();
-    char level[10];
+    char level[16];
     BMenu* ratioMenu = m_settingsMenu->FindItem(kLevel0)->Menu();
 
     BString buf = "-a";
-    if (m_settingsMenu->FindItem(kGenericArk)->IsMarked() == true)
+    if (IsMarked(kGenericArk))
         buf << "g";
 
-    sprintf(level, "%ld", ratioMenu->IndexOf(ratioMenu->FindMarked()));
+    sprintf(level, "%d", (int)ratioMenu->FindMarkedIndex());
     buf << level;
     m_pipeMgr << m_lhaPath << buf.String() << m_archivePath.Path();
 
     int32 count = 0L;
-    uint32 type;
-    message->GetInfo(kPath, &type, &count);
-    if (type != B_STRING_TYPE)
+    count = CountPaths(message);
+    if (count < 0)
         return BZR_UNKNOWN;
 
     int32 i = 0L;
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << pathString;
     }
 
@@ -486,7 +466,7 @@ status_t LhaArchiver::Add(bool createMode, const char* relativePath, BMessage* m
     int outdes[2], errdes[2];
 
     if (relativePath)
-        chdir(relativePath);
+        m_pipeMgr.SetWorkingDirectory(relativePath);
 
     thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
 
@@ -504,10 +484,8 @@ status_t LhaArchiver::Add(bool createMode, const char* relativePath, BMessage* m
     {
         err = fdopen(errdes[0], "r");
         exitCode = Archiver::ReadErrStream(err);
-        close(errdes[0]);
         fclose(err);
     }
-    close(outdes[0]);
     fclose(out);
 
     // Send signal to quit archiver only AFTER pipes are closed
@@ -525,8 +503,6 @@ status_t LhaArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
 {
     // Read output while adding files to archive
     status_t exitCode = BZR_DONE;
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (1)
     {
@@ -556,10 +532,8 @@ status_t LhaArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
             if (found > 0)
             {
                 buf.Truncate(found - 1);
-                addedPaths->AddString(kPath, buf.String());
-                updateMessage.RemoveName("text");
-                updateMessage.AddString("text", LeafFromPath(buf.String()));
-                progress->SendMessage(&updateMessage, &reply);
+                (void)addedPaths->AddString(kPath, buf.String());
+                SendProgress(progress, LeafFromPath(buf.String()));
             }
         }
     }
@@ -583,9 +557,8 @@ status_t LhaArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     int32 count = 0L;
     if (message)
     {
-        uint32 type;
-        message->GetInfo(kPath, &type, &count);
-        if (type != B_STRING_TYPE)
+        count = CountPaths(message);
+        if (count < 0)
             return BZR_UNKNOWN;
     }
 
@@ -596,7 +569,7 @@ status_t LhaArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if (message->FindString(kPath, i, &pathString) == B_OK)
+        if ((pathString = PathAt(message, i)) != NULL)
             m_pipeMgr << SupressWildcardSet(pathString);
         // Use SupressWildcardSet (which does not supress * character as lha needs * to delete folders fully)
     }
@@ -622,10 +595,8 @@ status_t LhaArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     {
         err = fdopen(errdes[0], "r");
         exitCode = Archiver::ReadErrStream(err);
-        close(errdes[0]);
         fclose(err);
     }
-    close(outdes[0]);
     fclose(out);
 
     // Send signal to quit thread only AFTER pipes are closed
@@ -639,15 +610,12 @@ status_t LhaArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
 
 
 
-status_t LhaArchiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress,
+status_t LhaArchiver::ReadDelete(FILE* fp, char*& /*outputStr*/, BMessenger* progress,
                                  volatile bool* cancel)
 {
     int32 len = B_PATH_NAME_LENGTH + strlen("Delete ") + 2;
     char lineString[len];
 
-    // Prepare message to update the progress bar
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    updateMessage.AddFloat("delta", 1.0f);
 
     while (fgets(lineString, len - 1, fp))
     {
@@ -657,9 +625,7 @@ status_t LhaArchiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* progres
         lineString[strlen(lineString) - 1] = '\0';
         if (strncmp(lineString, "delete ", 7) == 0)
         {
-            updateMessage.RemoveName("text");
-            updateMessage.AddString("text", FinalPathComponent(lineString + 7));
-            progress->SendMessage(&updateMessage, &reply);
+            SendProgress(progress, FinalPathComponent(lineString + 7));
         }
     }
 
@@ -715,33 +681,31 @@ int8 LhaArchiver::MonthStrToNum(const char* month) const
 
 void LhaArchiver::BuildDefaultMenu()
 {
-    BMenu* ratioMenu;
-    BMenu* otherMenu;
-    BMenuItem* item;
+    std::unique_ptr<BMenuItem> item;
 
-    m_settingsMenu = new BMenu(m_typeStr);
+    SetSettingsMenu(std::make_unique<BMenu>(m_typeStr));
 
     // Build the header-level sub-menu
-    ratioMenu = new BMenu(kHeaderLevel);
+    auto ratioMenu = std::make_unique<BMenu>(kHeaderLevel);
     ratioMenu->SetRadioMode(true);
 
-    ratioMenu->AddItem(new BMenuItem(kLevel0, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel1, NULL));
-    ratioMenu->AddItem(new BMenuItem(kLevel2, NULL));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel0, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel1, nullptr));
+    ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel2, nullptr));
 
     ratioMenu->FindItem(kLevel2)->SetMarked(true);
 
     // Build the "Other options" sub-menu
-    otherMenu = new BMenu(kOtherOptions);
+    auto otherMenu = std::make_unique<BMenu>(kOtherOptions);
     otherMenu->SetRadioMode(false);
 
-    item = new BMenuItem(kGenericArk, new BMessage(BZR_MENUITEM_SELECTED));
+    item = std::make_unique<BMenuItem>(kGenericArk, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
     item->SetMarked(false);
-    otherMenu->AddItem(item);
+    otherMenu->AddItem(std::move(item));
 
     // Add sub-menus to settings menu
-    m_settingsMenu->AddItem(ratioMenu);
-    m_settingsMenu->AddItem(otherMenu);
+    m_settingsMenu->AddItem(std::move(ratioMenu));
+    m_settingsMenu->AddItem(std::move(otherMenu));
 }
 
 
@@ -759,3 +723,9 @@ void LhaArchiver::SetMimeType()
 }
 
 
+
+// NewGUI port: in place of the add-on's load_archiver() (see Archivers.cpp)
+Archiver* NewLhaArchiver()
+{
+    return new LhaArchiver();
+}

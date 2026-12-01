@@ -32,15 +32,10 @@
 #include <Entry.h>
 #include <String.h>
 
-class BBitmap;
-class BResources;
-class BDirectory;
-class BLocker;
 
 // Global data
 const char* const kTrackerSignature = "application/x-vnd.Be-TRAK";
 
-extern BLocker        _apputils_locker;
 
 // Global functions (these should never access data/resources defined outside them)
 extern BString        StringFromBytes(int64 bytes);

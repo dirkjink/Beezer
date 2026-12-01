@@ -36,7 +36,6 @@
 
 #define BZR_ARK                         "xz"
 
-class BMessenger;
 
 class XzArchiver : public TarArchiver
 {

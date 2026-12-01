@@ -35,6 +35,7 @@ set(NGUI_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/NewGUI EXCLUDE_FROM_ALL)
 
 add_subdirectory(Source/HaikuKits)
+include(Source/BeezerCore.cmake)
 
 if(BEEZER_BUILD_TESTS)
     enable_testing()
