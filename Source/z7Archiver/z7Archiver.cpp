@@ -44,6 +44,8 @@
 #include <unistd.h>
 #include <malloc.h>
 
+#include <algorithm>
+
 #include "z7Archiver.h"
 #include "z7Strings.h"
 #include "ArchiveEntry.h"
@@ -117,10 +119,14 @@ status_t z7Archiver::ReadOpen(FILE* fp)
         if (!strcmp(packedStr, ""))
             strcpy(packedStr, "0");
 
-        // file name always starts from 53rd char (NewGUI port: only if the line reaches it, and
-        // always terminated; Haiku's version read past a shorter line)
+        // file name always starts from 53rd char (NewGUI port: only if the line reaches it, cut to
+        // the buffer and always terminated; Haiku's version read past a shorter line, and strncpy()
+        // left a name of the buffer's length unterminated)
         size_t lineLength = strlen(lineString);
-        strcpy(pathStr, lineLength > 53 ? lineString + 53 : "");
+        const char* name = lineLength > 53 ? lineString + 53 : "";
+        size_t nameLength = std::min(strlen(name), sizeof(pathStr) - 2);    // room for "/" and NUL
+        memcpy(pathStr, name, nameLength);
+        pathStr[nameLength] = '\0';
         if (pathStr[0] == '\0')
             continue;
 
