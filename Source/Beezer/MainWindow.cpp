@@ -1360,24 +1360,7 @@ void MainWindow::MessageReceived(BMessage* message)
         {
             // An archiver's menu item has been toggled (we should toggle it to be precise); the
             // item must still be one of the archiver's menu
-            const BMenuItem* source = static_cast<const BMenuItem*>(message->GetPointer("source", NULL));
-            if (m_archiver && m_archiver->SettingsMenu() && source != NULL)
-            {
-                std::vector<BMenu*> menus = {m_archiver->SettingsMenu()};
-                while (menus.empty() == false)
-                {
-                    BMenu* menu = menus.back();
-                    menus.pop_back();
-                    for (int32 i = 0; i < menu->CountItems(); i++)
-                    {
-                        BMenuItem* item = menu->ItemAt(i);
-                        if (item->Submenu() != NULL)
-                            menus.push_back(item->Submenu());
-                        else if (item == source && menu->IsRadioMode() == false)
-                            item->SetMarked(!item->IsMarked());
-                    }
-                }
-            }
+            ToggleArchiverMenuItem(m_archiver, message);
             break;
         }
 

@@ -30,6 +30,7 @@
 #include <stdlib.h>
 
 #include <ngui/Alert.h>
+#include <ngui/Menu.h>
 #include <ngui/MenuItem.h>
 #include <ngui/Message.h>
 #include <ngui/PopUpMenu.h>
@@ -77,6 +78,30 @@ void ShowArchiverErrors(status_t result)
     {
         (void)BAlert::Go(std::make_unique<BAlert>("error", str(S_OPTIONAL_BINARY_MISSING), str(S_OK), "", "",
                                                   BButtonWidth::AsUsual, BButtonSpacing::Even, BAlertType::Info));
+    }
+}
+
+
+
+void ToggleArchiverMenuItem(const Archiver* archiver, const BMessage* message)
+{
+    const BMenuItem* source = static_cast<const BMenuItem*>(message->GetPointer("source", NULL));
+    if (archiver == NULL || archiver->SettingsMenu() == NULL || source == NULL)
+        return;
+
+    std::vector<BMenu*> menus = {archiver->SettingsMenu()};
+    while (menus.empty() == false)
+    {
+        BMenu* menu = menus.back();
+        menus.pop_back();
+        for (int32 i = 0; i < menu->CountItems(); i++)
+        {
+            BMenuItem* item = menu->ItemAt(i);
+            if (item->Submenu() != NULL)
+                menus.push_back(item->Submenu());
+            else if (item == source && menu->IsRadioMode() == false)
+                item->SetMarked(!item->IsMarked());
+        }
     }
 }
 

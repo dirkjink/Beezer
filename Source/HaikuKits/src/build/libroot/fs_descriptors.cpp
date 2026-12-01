@@ -15,6 +15,7 @@
 #include "fs_descriptors.h"
 
 #include <map>
+#include <mutex>
 
 #include <fcntl.h>
 #include <stdio.h>
@@ -33,6 +34,9 @@ static const int kVirtualDescriptorStart = 10000;
 
 typedef map<int, BPrivate::Descriptor*> DescriptorMap;
 static DescriptorMap *sDescriptors;
+// Beezer: Beezer's archivers and windows open files in several threads; Haiku's
+// build tools have one
+static std::recursive_mutex sDescriptorsLock;
 
 namespace BPrivate {
 
@@ -484,6 +488,7 @@ AttrDirDescriptor::GetNodeRef(NodeRef &ref)
 Descriptor *
 get_descriptor(int fd)
 {
+	std::lock_guard<std::recursive_mutex> locker(sDescriptorsLock);	// Beezer
 	if (!sDescriptors)
 		return NULL;
 	DescriptorMap::iterator it = sDescriptors->find(fd);
@@ -496,6 +501,7 @@ get_descriptor(int fd)
 int
 add_descriptor(Descriptor *descriptor)
 {
+	std::lock_guard<std::recursive_mutex> locker(sDescriptorsLock);	// Beezer
 	if (!sDescriptors)
 		sDescriptors = new DescriptorMap;
 
@@ -520,6 +526,9 @@ add_descriptor(Descriptor *descriptor)
 status_t
 delete_descriptor(int fd)
 {
+	std::lock_guard<std::recursive_mutex> locker(sDescriptorsLock);	// Beezer
+	if (!sDescriptors)	// Beezer: a descriptor that was never added
+		return B_FILE_ERROR;
 	DescriptorMap::iterator it = sDescriptors->find(fd);
 	if (it == sDescriptors->end())
 		return B_FILE_ERROR;

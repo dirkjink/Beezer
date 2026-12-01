@@ -71,6 +71,10 @@ Jede Abweichung ist im Code mit `Beezer:` kommentiert.
   beide Header in beliebiger Reihenfolge ohne Warnung eingebunden werden können.
 - **`errno` pro Thread** (`errors.cpp`): Der Zwischenspeicher der Fehlerabbildung ist
   `thread_local`. Haikus Build-Werkzeuge haben einen Thread, Beezers Archivierer laufen in eigenen.
+- **Geteilte Tabellen mit Sperre:** Aus demselben Grund sind die Tabelle der Deskriptoren
+  (`fs_descriptors.cpp`) und der Pfad-Cache der Verzeichnisse (`fs.cpp`) mit einem Mutex
+  geschützt, und die Fehlerabbildung (`errors.cpp`) wird mit `std::call_once` gefüllt. Zwei
+  Fenster, die zugleich Archive öffnen, haben die Deskriptor-Tabelle sonst beschädigt.
 - **Fehlerkorrekturen:** Die `*at()`-Funktionen in `fs.cpp` reichen für einen Deskriptor ohne
   Pfad nicht mehr `NULL` an `fstatat()`, `fchmodat()` und `fchownat()` weiter (unter glibc nicht
   erlaubt), sondern rufen `fstat()`, `fchmod()` und `fchown()`. `snooze()` (`misc.cpp`) prüfte das

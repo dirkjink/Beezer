@@ -612,6 +612,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Settings: ",
     "Password: ",
     "QuickCreate archive\n\nAdding is in progress, force it to stop?",
+    "Error! The archive could not be created.",                // NewGUI port
 
     "Default interface settings:",                  // 0.09 preferences::interface
     "Show toolbar",

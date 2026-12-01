@@ -37,6 +37,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <vector>
 
 #include "NewGUI.h"
 
@@ -78,12 +79,14 @@ class Beezer : public BApplication
         void                ShowCreatePanel();
         void                CreateArchive(const BMessage* message);
         void                OpenPaths(const BMessage* message, const char* field);
+        void                ShowAddOnWindow(const std::vector<std::string>& paths);
 
         BMessenger          m_aboutWnd,
                             m_startupWnd,
                             m_prefsWnd,
                             m_splitWnd,
-                            m_joinWnd;
+                            m_joinWnd,
+                            m_addOnWnd;
         uint32              m_nWindows;
         bool                m_quitting;
         gfx::Rect           m_defaultWindowRect,
