@@ -35,6 +35,7 @@ target_link_libraries(beezer_tests PRIVATE
 target_compile_definitions(beezer_tests PRIVATE
     BEEZER_ICONS_DIR="${PROJECT_SOURCE_DIR}/data/icons/beezer"
     BEEZER_IMAGES_DIR="${PROJECT_SOURCE_DIR}/data/images"
+    BEEZER_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Core/data"
     BEEZER_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/external/NewGUI/data/icons/haiku/svg")
 beezer_configure_target(beezer_tests)
 # a deadlock between Beezer and an archive program ends the test, not the run

@@ -1,0 +1,270 @@
+# Configure, build and test with warnings as errors (preset "ci") on the
+# supported compilers, again with AddressSanitizer and UBSan (preset "asan"),
+# and check that the build is reproducible. The job "Build" summarizes these
+# jobs and is the required status check for "master". The dependency scan
+# runs alongside, outside the required check.
+#
+# Taken from NewGUI's build.yml: Beezer is Linux only for now, and it always
+# needs Skia, SDL3 and the text subsystem (vcpkg.json), so every job builds
+# them (once per compiler, then from the binary cache).
+#
+# All actions are pinned to commit SHAs, not mutable tags: a moved tag would
+# otherwise run foreign code with this workflow's token. Dependabot keeps the
+# pins current.
+
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  # Weekly, so a newly published advisory surfaces even when nothing was
+  # committed - a scan that only runs on changes cannot see the world
+  # changing around unchanged code.
+  schedule:
+    - cron: "29 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # SDL3 builds its X11 and Wayland support against the system's development
+  # headers (vcpkg port sdl3, features x11 and wayland); Skia's OpenGL backend
+  # needs those of EGL, OpenGL and GLES.
+  WINDOW_SYSTEM_HEADERS: libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
+  # The archive programs Beezer calls; the tests of a format whose programs
+  # are missing are skipped. zip, unzip, tar, gzip, bzip2 and xz are on the
+  # runner image already; 7-Zip is 7-Zip 23 (p7zip is gone from Ubuntu), lha
+  # is lhasa, which only lists, tests and extracts (the lha tests read
+  # tests/Core/data/archive.lzh).
+  ARCHIVE_PROGRAMS: zip unzip 7zip lhasa
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.compiler.name }})
+    runs-on: ubuntu-24.04
+    # Skia from source on a cold cache takes 15 to 20 minutes
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - { name: gcc-13, cc: gcc-13, cxx: g++-13 }
+          - { name: gcc-14, cc: gcc-14, cxx: g++-14 }
+          - { name: clang-19, cc: clang-19, cxx: clang++-19 }
+          - { name: clang-20, cc: clang-20, cxx: clang++-20 }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      # The runner image ships Clang 16 to 18 only; 19 and 20 come from the
+      # Ubuntu archive.
+      - name: Install the compiler
+        run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
+
+      - name: Install the headers and the archive programs
+        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS
+
+      # unrar is non-free (multiverse); without it the rar tests are skipped
+      # rather than the job failing.
+      - name: Install unrar
+        continue-on-error: true
+        run: .github/scripts/apt-install.sh unrar
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: ${{ matrix.compiler.name }}
+
+      - name: Configure, build and test
+        run: cmake --workflow --preset ci
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+      # The HTML reports of failed snapshots
+      - name: Keep the snapshot report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot-report-${{ matrix.compiler.name }}
+          path: build/ci/snapshot-report
+          if-no-files-found: ignore
+
+  # All tests with AddressSanitizer and UndefinedBehaviorSanitizer: they found
+  # leaks and a race in the port that the other builds did not show.
+  asan:
+    name: Linux (asan, gcc-13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Install the headers and the archive programs
+        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS
+
+      - name: Install unrar
+        continue-on-error: true
+        run: .github/scripts/apt-install.sh unrar
+
+      # The sanitizers are in Beezer's flags, not in vcpkg's triplet: the
+      # packages are those of the job "linux" with gcc-13.
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: gcc-13
+
+      - name: Configure
+        run: cmake --preset asan
+
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+      - name: Build and test
+        run: |
+          cmake --build --preset asan
+          ctest --preset asan
+
+      - name: Keep the snapshot report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot-report-asan
+          path: build/asan/snapshot-report
+          if-no-files-found: ignore
+
+  # The program is built twice from copies of the sources at different
+  # paths; both builds must give the same bytes. This guards -ffile-prefix-map
+  # and -Wdate-time (cmake/BeezerCompilerOptions.cmake) and the build date of
+  # the about window, which follows SOURCE_DATE_EPOCH (here the commit's
+  # time, as in the release).
+  reproducible:
+    name: Reproducible (gcc-13)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Install the headers
+        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: gcc-13
+
+      - name: Build twice at different paths and compare
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          for dir in "$RUNNER_TEMP/a/Beezer" "$RUNNER_TEMP/b/other/place/Beezer"; do
+            mkdir -p "$dir"
+            git ls-files -z --recurse-submodules | tar --null -T - -cf - | tar -x -C "$dir"
+            (cd "$dir" && cmake --preset package && cmake --build --preset package)
+          done
+          sha256sum "$RUNNER_TEMP"/a/Beezer/build/package/beezer \
+            "$RUNNER_TEMP"/b/other/place/Beezer/build/package/beezer | tee hashes.txt
+          test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
+
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+  # Published advisories in what ships. Deliberately not part of the required
+  # check "Build": a newly published advisory must be visible at once, but it
+  # must not block unrelated pull requests. vcpkg installs the manifest
+  # without the "tests" feature, so the SBOM holds exactly the shipped ports;
+  # NewGUI and the code from Haiku and OpenTracker in Beezer's tree are added
+  # by the script.
+  dependency-scan:
+    name: Dependency vulnerability scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      # Same compiler and cache as the job "linux" with gcc-13: the shipped
+      # packages are a subset of its packages.
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: gcc-13
+
+      - name: Install the headers
+        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS
+
+      - name: Install the shipped dependencies
+        run: '"$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-install-root=build/sbom/vcpkg_installed'
+
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+      - name: Generate the SPDX SBOM of what ships
+        run: python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build/sbom/beezer.spdx.json
+
+      # Fails the job when a dependency is affected by a known advisory.
+      # Exceptions go into osv-scanner.toml with reason and expiry date, see
+      # the script.
+      - name: Scan the SBOM against the OSV database
+        run: python3 .github/scripts/osv-scan.py build/sbom/beezer.spdx.json
+
+      # Kept regardless of the scan result, so a red run leaves behind the
+      # exact dependency set it judged.
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-spdx
+          path: build/sbom/beezer.spdx.json
+          if-no-files-found: error
+
+  build:
+    name: Build
+    if: always()
+    needs: [linux, asan, reproducible]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check results
+        env:
+          LINUX: ${{ needs.linux.result }}
+          ASAN: ${{ needs.asan.result }}
+          REPRODUCIBLE: ${{ needs.reproducible.result }}
+        run: |
+          echo "linux: $LINUX, asan: $ASAN, reproducible: $REPRODUCIBLE"
+          test "$LINUX" = success && test "$ASAN" = success && test "$REPRODUCIBLE" = success

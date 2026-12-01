@@ -1,0 +1,39 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Beezer's own code keeps its style: four spaces (Source/astylerc)
+[*.{c,cc,cpp,cxx,h,hh,hpp,hxx}]
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+# Haiku's code (as Haiku writes it) and the tests (as NewGUI's): tabs
+[{Source/HaikuKits/**,tests/**}.{c,cpp,h}]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+max_line_length = 100
+
+[{CMakeLists.txt,*.cmake}]
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml,json,toml}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+indent_style = space
+indent_size = 2
+
+# Haiku's resource and documentation files as they were
+[Source/Beezer/docs/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

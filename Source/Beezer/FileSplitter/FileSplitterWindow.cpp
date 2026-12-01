@@ -759,11 +759,12 @@ void FileSplitterWindow::CreateSelfJoiner()
         return quoted + "'";
     };
 
-    std::string script = "#!/bin/sh\n# Joins the pieces of " + std::string(baseName.String())
-                         + " made by Beezer\ncd \"$(dirname \"$0\")\" || exit 1\ncat";
+    // The names only in quotes, never in a comment (a line break in a name would end it), and after
+    // "--" (a name starting with '-' is no option)
+    std::string script = "#!/bin/sh\n# Joins the pieces made by Beezer\ncd \"$(dirname \"$0\")\" || exit 1\ncat --";
     for (const std::string& chunk : chunks)
         script += " " + quote(chunk.substr(chunk.rfind('/') + 1));
-    script += " > " + quote(baseName.String()) + "\n";
+    script += " > " + quote("./" + std::string(baseName.String())) + "\n";
 
     BString name = str(S_STUB_NAME);
     name.IReplaceAll("%s", baseName.String());

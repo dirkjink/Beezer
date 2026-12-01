@@ -108,7 +108,12 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context, gfx::Rect frame
         textLeft += pixels.Width() + 6;
     }
 
-    owner->Look().DrawLabel(context, Text(), gfx::Rect{textLeft, frame.y0, frame.x1, frame.y1},
+    // The selected item in the bold font, if it was asked for (makeBold), as in Haiku's version
+    const BFont bold = BFont::Bold();
+    DrawContext textContext = context;
+    if (m_makeBold && IsSelected())
+        textContext.font = &bold;
+    owner->Look().DrawLabel(textContext, Text(), gfx::Rect{textLeft, frame.y0, frame.x1, frame.y1},
                             IsSelected() ? m_selBackColor : background, {},
                             BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle}, &textColor);
 }

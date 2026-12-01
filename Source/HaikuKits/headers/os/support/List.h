@@ -73,7 +73,7 @@ private:
 			int32				fBlockSize;
 			int32				fResizeThreshold;
 
-			uint32				_reserved[1];
+			[[maybe_unused]] uint32				_reserved[1];	// Beezer: unused (clang)
 };
 
 

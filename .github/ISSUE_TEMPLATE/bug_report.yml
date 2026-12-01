@@ -1,0 +1,40 @@
+name: Fehlerbericht
+description: Einen Fehler in Beezer melden
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Was ist passiert?
+      description: >
+        Was hast du beobachtet, und was hättest du stattdessen erwartet?
+        Screenshots, das Protokoll des Archivfensters oder Terminal-Ausgaben helfen.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduktion
+      description: Schritte, und wenn möglich ein kleines Archiv, mit dem es auftritt.
+    validations:
+      required: false
+  - type: input
+    id: archive-type
+    attributes:
+      label: Archivtyp
+      description: "zip, tar, 7z, rar, lha, gzip, bzip2, xz ..."
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Beezer-Version oder Commit
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Umgebung
+      description: "Distribution, Desktop (X11 oder Wayland), Versionen der Archivprogramme (zip, 7za, unrar ...)."
+    validations:
+      required: false

@@ -410,7 +410,8 @@ BString::SetToFormatVarArgs(const char* format, va_list args)
 {
 	// Use a small on-stack buffer to save a second vsnprintf() call for most
 	// use cases.
-	int32 bufferSize = 1024;
+	const int32 bufferSize = 1024;
+		// Beezer: const, not a variable length array (clang)
 	char buffer[bufferSize];
 
 	va_list clonedArgs;
@@ -2717,14 +2718,8 @@ BString::_ReplaceAtPositions(const PosVect* positions, int32 searchLength,
 //	#pragma mark - backwards compatibility
 
 
-/*!	Translates to (missing const):
-	BString& BString::operator<<(BString& string)
-*/
-extern "C" BString&
-__ls__7BStringR7BString(BString* self, BString& string)
-{
-	return self->operator<<(string);
-}
+// Beezer: without the symbol for binaries built with gcc2 (__ls__7BStringR7BString), which returned
+// a C++ type with C linkage; Beezer's own static library has no such old binaries to serve.
 
 
 #if __GNUC__ > 3
@@ -2800,12 +2795,7 @@ BStringRef::operator&()
 
 
 
-extern "C" BStringRef
-_ZN7BStringixEi(BString* self, int32 index)
-
-{
-	return BStringRef(*self, index);
-}
+// Beezer: without the symbol of the old operator[] (_ZN7BStringixEi), as above.
 #endif
 
 

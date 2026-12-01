@@ -82,10 +82,14 @@ Archiver* ArchiverForType(const char* archiverType)
 
 BList ArchiversInstalled(BList* extensionStrings)
 {
+    // NewGUI port: the archivers that can make archives, as the list is for creating them (Haiku's
+    // version offered rar too, which unrar cannot make)
     BList installedArkList;
     for (ArchiverFactory factory : kArchivers)
     {
         std::unique_ptr<Archiver> ark(factory());
+        if (ark->CanCreateArchives() == false)
+            continue;
         installedArkList.AddItem((void*)strdup(ark->ArchiveType()));
         if (extensionStrings)
             extensionStrings->AddItem((void*)strdup(ark->ArchiveExtension()));

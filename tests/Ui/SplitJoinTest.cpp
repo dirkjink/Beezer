@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 
 #include <chrono>
 #include <filesystem>
@@ -177,5 +178,49 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere)
 	EXPECT_EQ(ReadFile(fTemp.Child("joined/data.bin")), fContent);
 }
 
+
+
+// The joining script names the pieces in quotes only: shell syntax in a name runs nothing, and a
+// name with a leading '-' is no option of cat
+TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames)
+{
+	const std::string name = "-x $(touch pwned) `touch pwned` 'q\" ; touch pwned";
+	std::ofstream(fTemp.Child("pieces/" + name), std::ios::binary) << fContent;
+
+	auto splitter = std::make_unique<FileSplitterWindow>(&fFiles, &fDirs);
+	splitter->Show();
+	BMessenger splitMessenger = *BLooper::Run(std::move(splitter));
+	WindowRef split = fDriver.Window(str(S_FILE_SPLITTER_TITLE));
+	ASSERT_TRUE(split.IsValid());
+	BMessage file(M_TOOLS_FILE_SPLITTER);
+	(void)file.AddString("paths", fTemp.Child("pieces/" + name));
+	ASSERT_TRUE(splitMessenger.SendMessage(file).has_value());
+	(void)split.Find("FileSplitterWindow:PrefixView").With<BMenuField>([](BMenuField& field) {
+		field.Menu()->ItemAt(0)->SetMarked(true);      // bytes
+		return true;
+	});
+	SetText(split, "FileSplitterWindow:CustomSizeView", "300");
+	Uncheck(split, "FileSplitterWindow:OpenDirChk");
+	(void)split.Find("FileSplitterWindow:CreateChk").With<BCheckBox>([](BCheckBox& box) {
+		box.SetValue(kControlOn);
+		return true;
+	});
+	ASSERT_TRUE(splitMessenger.SendMessage(M_UPDATE_DATA).has_value());
+	ASSERT_TRUE(WaitFor([&]() { return split.Find("FileSplitterWindow:SizeStr").Text() != "-"; }));
+	ASSERT_TRUE(fDriver.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
+	ASSERT_TRUE(Answer("Done", str(S_OK)));
+	EXPECT_TRUE(beezer_test::WaitUntilClosed(split));
+
+	std::filesystem::remove(fTemp.Child("pieces/" + name));
+	std::string script = fTemp.Child("pieces/_Create_" + name);
+	ASSERT_TRUE(BEntry(script.c_str()).Exists());
+	// run from another folder, as a user would start it
+	setenv("BEEZER_TEST_SCRIPT", script.c_str(), 1);
+	EXPECT_EQ(system(("cd '" + fTemp.Path() + "' && \"$BEEZER_TEST_SCRIPT\"").c_str()), 0);
+	unsetenv("BEEZER_TEST_SCRIPT");
+	EXPECT_FALSE(BEntry(fTemp.Child("pieces/pwned").c_str()).Exists()) << "no command from the name";
+	EXPECT_FALSE(BEntry(fTemp.Child("pwned").c_str()).Exists()) << "no command from the name";
+	EXPECT_EQ(ReadFile(fTemp.Child("pieces/" + name)), fContent);
+}
 
 } // namespace

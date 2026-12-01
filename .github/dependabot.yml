@@ -1,0 +1,37 @@
+version: 2
+updates:
+  # vcpkg: Dependabot moves the builtin-baseline of vcpkg.json forward as a
+  # whole. The baseline is a master commit, which Dependabot takes for older
+  # than any release tag: it proposes tags that are older than the baseline (a
+  # step back to known vulnerabilities, as NewGUI found). All tags up to the
+  # newest one older than the baseline are ignored; when the baseline moves
+  # past a newer tag by hand, raise the bound to that tag. The baseline should
+  # stay NewGUI's (external/NewGUI/vcpkg.json), whose overlay ports Beezer uses.
+  - package-ecosystem: vcpkg
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "github.com/microsoft/vcpkg"
+        # every tag up to 2026.10.16 is older than the baseline 277978a of
+        # 2026-11-22
+        versions: ["<= 2026.10.16"]
+  # NewGUI, the toolkit (git submodule external/NewGUI): a new commit of its
+  # main branch is a PR here, so that Beezer is built and tested against it.
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
+  # The workflows and the composite actions under .github/actions.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+    # One PR for every github/codeql-action step: CodeQL refuses a workflow
+    # whose init, analyze and upload-sarif steps run different versions.
+    groups:
+      codeql-action:
+        patterns:
+          - github/codeql-action*

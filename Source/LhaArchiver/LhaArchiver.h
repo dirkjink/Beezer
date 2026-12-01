@@ -66,6 +66,9 @@ class LhaArchiver : public Archiver
 
         bool               SupportsFolderEntity() const;
         bool               CanPartiallyOpen() const;
+        bool               CanCreateArchives() const;
+        bool               CanAddFiles() const;
+        bool               CanDeleteFiles() const;
 
     private:
         // Private hooks
@@ -73,6 +76,9 @@ class LhaArchiver : public Archiver
         void               SetMimeType();
 
         char               m_lhaPath[B_PATH_NAME_LENGTH];
+        // NewGUI port: the lha is lhasa, which lists, tests and extracts only (Linux distributions
+        // ship it as lha; LHa for UNIX is non-free)
+        bool               m_extractOnly;
 };
 
 #endif /* _LHA_ARCHIVER_H */

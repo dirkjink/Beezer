@@ -57,7 +57,7 @@ private:
 
 	dev_t		fDevice;
 	status_t	fCStatus;
-	int32		_reserved[8];
+	[[maybe_unused]] int32		_reserved[8];	// Beezer: unused (clang)
 };
 
 #ifdef USE_OPENBEOS_NAMESPACE

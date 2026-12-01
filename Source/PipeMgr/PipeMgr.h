@@ -46,6 +46,9 @@ class PipeMgr
         void               SetWorkingDirectory(const char* path);
         void               SetInputFile(const char* path);
         void               SetOutputFile(const char* path);
+        // NewGUI port: one environment variable the program gets in place of Beezer's (until
+        // FlushArgs()), such as TZ=UTC for a program whose times are to be read as UTC
+        void               SetEnvironment(const char* name, const char* value);
         void               Pipe() const;
         thread_id          Pipe(int* outdes) const;
         thread_id          Pipe(int* outdes, int* errdes) const;
@@ -62,7 +65,8 @@ class PipeMgr
         BList              m_argList;
         BString            m_workingDirectory,
                            m_inputFile,
-                           m_outputFile;
+                           m_outputFile,
+                           m_environment;
 };
 
 #endif /* _PIPE_MGR_H */

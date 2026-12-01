@@ -41,7 +41,7 @@ private:
 	virtual	void				_ReservedDataIO12();
 
 private:
-			uint32				_reserved[2];
+			[[maybe_unused]] uint32				_reserved[2];	// Beezer: unused (clang)
 };
 
 
@@ -86,7 +86,7 @@ private:
 	virtual	void				_ReservedPositionIO12();
 
 private:
-			uint32				_reserved[2];
+			[[maybe_unused]] uint32				_reserved[2];	// Beezer: unused (clang)
 };
 
 
@@ -120,7 +120,7 @@ private:
 			size_t				fBufferSize;
 			size_t				fPosition;
 
-			uint32				_reserved[1];
+			[[maybe_unused]] uint32				_reserved[1];	// Beezer: unused (clang)
 };
 
 
@@ -159,7 +159,7 @@ private:
 			char*				fData;
 			off_t				fPosition;
 
-			uint32				_reserved[1];
+			[[maybe_unused]] uint32				_reserved[1];	// Beezer: unused (clang)
 };
 
 
