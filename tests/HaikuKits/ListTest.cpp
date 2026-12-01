@@ -24,6 +24,14 @@ CompareStrings(const void* a, const void* b)
 
 TEST(List, AddsRemovesAndSorts)
 {
+	// What is tested: Haiku's BList: AddItem() at the end and at an index, ItemAt(), IndexOf(),
+	//   SortItems(), RemoveItem(), the copy constructor, MakeEmpty() and AddList().
+	// Success criteria: Items land where they were added ("rar" inserted at 0), out-of-range
+	//   ItemAt() gives nullptr, sorting orders rar, tar, zip, removing drops the item, and a copy
+	//   keeps its two items after the original is emptied and can be added back.
+	// Why it matters: Beezer's archivers and windows keep their entries, files and folders in
+	//   BLists; a wrong index or a copy sharing storage would show wrong rows or lose entries of an
+	//   archive.
 	const char* zip = "zip";
 	const char* tar = "tar";
 	const char* rar = "rar";

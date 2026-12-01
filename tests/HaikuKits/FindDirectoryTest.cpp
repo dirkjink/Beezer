@@ -59,6 +59,13 @@ Find(directory_which which, bool create = false)
 
 TEST(FindDirectory, FollowsXdgVariables)
 {
+	// What is tested: find_directory() of the Linux port with HOME and XDG_CONFIG_HOME,
+	//   XDG_DATA_HOME and XDG_CACHE_HOME pointing into a temporary directory.
+	// Success criteria: B_USER_DIRECTORY is HOME; the settings, data and cache directories are the
+	//   XDG folders (created on request); the trash is <data>/Trash/files.
+	// Why it matters: Beezer's preferences, rules and recent lists live in the settings directory;
+	//   a port that ignored the XDG variables would keep them where the user's desktop does not
+	//   look, and its trash would not be the desktop's trash.
 	TempDirectory temp;
 	ScopedEnvironment home("HOME", temp.Path());
 	ScopedEnvironment config("XDG_CONFIG_HOME", temp.Child("config"));
@@ -75,6 +82,12 @@ TEST(FindDirectory, FollowsXdgVariables)
 
 TEST(FindDirectory, FallsBackBelowHome)
 {
+	// What is tested: find_directory() with a relative XDG_CONFIG_HOME and no XDG_DATA_HOME.
+	// Success criteria: The relative value is ignored, as the XDG specification says: settings are
+	//   $HOME/.config, data $HOME/.local/share, and the desktop $HOME/Desktop.
+	// Why it matters: Most systems set none of the variables, and Beezer must still find its
+	//   settings at the usual place; a relative value must not make it write below whatever the
+	//   current directory is.
 	TempDirectory temp;
 	ScopedEnvironment home("HOME", temp.Path());
 	// relative values are to be ignored, says the specification
@@ -89,6 +102,11 @@ TEST(FindDirectory, FallsBackBelowHome)
 
 TEST(FindDirectory, ReadsTheLocalizedDesktop)
 {
+	// What is tested: B_DESKTOP_DIRECTORY with a user-dirs.dirs in the config directory, as
+	//   xdg-user-dirs-update writes it, naming "$HOME/Schreibtisch" as the desktop.
+	// Success criteria: The desktop directory is $HOME/Schreibtisch, with $HOME expanded.
+	// Why it matters: On a localized desktop (here German) the desktop folder is not "Desktop";
+	//   Beezer would use a folder the user's file manager does not show as the desktop.
 	TempDirectory temp;
 	ScopedEnvironment home("HOME", temp.Path());
 	ScopedEnvironment config("XDG_CONFIG_HOME", temp.Child("config"));
@@ -106,6 +124,13 @@ TEST(FindDirectory, ReadsTheLocalizedDesktop)
 
 TEST(FindDirectory, TemporaryAndUnknown)
 {
+	// What is tested: B_SYSTEM_TEMP_DIRECTORY with TMPDIR set, and the C find_directory() for a
+	//   directory the port does not map (B_SYSTEM_FONTS_DIRECTORY).
+	// Success criteria: The temporary directory is TMPDIR's /var/tmp; the unmapped directory gives
+	//   B_BAD_VALUE.
+	// Why it matters: The archivers work in the temporary directory (listing archives, extracting
+	//   files to view) and must honour the user's TMPDIR; a Haiku directory without a Linux
+	//   counterpart must fail instead of returning a made-up path Beezer would write into.
 	ScopedEnvironment tmp("TMPDIR", "/var/tmp");
 	EXPECT_EQ(Find(B_SYSTEM_TEMP_DIRECTORY), "/var/tmp");
 

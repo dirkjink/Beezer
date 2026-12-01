@@ -18,6 +18,8 @@ project(Beezer
 
 option(BEEZER_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
 option(BEEZER_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(BEEZER_COVERAGE "Instrument for coverage measurement (GCC and Clang)" OFF)
+option(BEEZER_BUILD_API_DOCS "Add the target beezer_api_docs (requires Doxygen)" OFF)
 
 if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
     message(FATAL_ERROR "The port supports Linux for now")
@@ -48,4 +50,8 @@ include(Source/BeezerApp.cmake)
 if(BEEZER_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+
+if(BEEZER_BUILD_API_DOCS)
+    include(BeezerApiDocs)
 endif()

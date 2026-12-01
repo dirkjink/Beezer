@@ -69,6 +69,12 @@ protected:
 
 TEST_F(StartupWindowTest, ShowsHeadingAndButtons)
 {
+	// What is tested: The startup window with its heading and the buttons New, Open, Open recent,
+	//   Tools and Preferences.
+	// Success criteria: Each view exists, is visible and wider than 20 pixels; the window matches
+	//   the snapshot "StartupWindow".
+	// Why it matters: It is the first window Beezer shows when started without an archive; with a
+	//   button missing or its icon not loaded, users could not reach the commands from it.
 	Open();
 	WindowRef window = fDriver.Window("Beezer");
 	ASSERT_TRUE(window.IsValid());
@@ -86,6 +92,10 @@ TEST_F(StartupWindowTest, ShowsHeadingAndButtons)
 
 TEST_F(StartupWindowTest, ButtonsAskTheApplication)
 {
+	// What is tested: Clicks on the startup window's New, Open and Preferences buttons.
+	// Success criteria: The application receives M_FILE_NEW, M_FILE_OPEN and M_EDIT_PREFERENCES.
+	// Why it matters: The buttons only ask the application, which does the work; a button that sent
+	//   nothing would be dead.
 	Open();
 	WindowRef window = fDriver.Window("Beezer");
 	ASSERT_TRUE(fDriver.Click(window.Find("StartupWindow:New")).has_value());
@@ -102,6 +112,11 @@ TEST_F(StartupWindowTest, ButtonsAskTheApplication)
 
 TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame)
 {
+	// What is tested: Closing the startup window through the platform window.
+	// Success criteria: The window closes, the application receives M_CLOSE_STARTUP, and the
+	//   window's frame is saved in the preferences with its width.
+	// Why it matters: The application keeps track of its windows and must hear that this one is
+	//   gone; the saved frame makes the window come back where the user left it.
 	Open();
 	WindowRef window = fDriver.Window("Beezer");
 	const gfx::Rect frame = window.Frame();
@@ -118,6 +133,13 @@ TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame)
 
 TEST_F(StartupWindowTest, StartupActionOpensInstead)
 {
+	// What is tested: The startup window with the startup action "Open an archive" (kPfStartup 2)
+	//   in the preferences.
+	// Success criteria: The window does not want to show, and running it asks the application to
+	//   open (M_FILE_OPEN).
+	// Why it matters: Users who chose to start with the open dialog must get it instead of the
+	//   startup window.
+
 	// "Open an archive" as what Beezer does when it starts
 	(void)_prefs_misc.SetInt8(kPfStartup, 2);
 	auto window = std::make_unique<StartupWindow>(&fRecent, true);

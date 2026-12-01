@@ -38,6 +38,12 @@ using namespace ngui;
 
 TEST(Preferences, WritesAndReadsAgain)
 {
+	// What is tested: Preferences written when the object goes (into a settings folder it makes)
+	//   and read again: a bool, an int8, a rectangle and a color.
+	// Success criteria: The file is settings/misc_settings; every value reads back as written, and
+	//   missing keys give the defaults passed.
+	// Why it matters: Beezer keeps its settings as one flattened message per file; a lost value or
+	//   ignored default would reset the user's settings at every start.
 	TempDirectory temp;
 	{
 		Preferences prefs(temp.Child("settings").c_str(), "misc_settings");
@@ -61,6 +67,10 @@ TEST(Preferences, WritesAndReadsAgain)
 
 TEST(Preferences, IgnoresBrokenFiles)
 {
+	// What is tested: Preferences reading a file that is not a flattened message.
+	// Success criteria: The preferences are empty.
+	// Why it matters: A damaged or foreign settings file must not crash Beezer at start; it falls
+	//   back to its defaults instead.
 	TempDirectory temp;
 	std::ofstream(temp.Child("broken")) << "not a flattened message";
 	Preferences prefs(temp.Path().c_str(), "broken");
@@ -70,6 +80,14 @@ TEST(Preferences, IgnoresBrokenFiles)
 
 TEST(RecentMgr, KeepsTheNewestFirstOnce)
 {
+	// What is tested: RecentMgr for files (at most 2, saved in preferences and loaded again) and
+	//   for extraction folders, and the menus they build.
+	// Success criteria: The file menu has c.zip then a.zip (a.zip once, b.zip removed, the missing
+	//   gone.zip left out), each with M_RECENT_ITEM and its path under "refs"; the folder menu
+	//   offers the not yet existing folder, not the file a.zip, with M_RECENT_EXTRACT_ITEM.
+	// Why it matters: The recent menus let the user reopen archives and extract to the usual
+	//   folders; duplicates, vanished files or the wrong command would make them useless or open
+	//   the wrong thing.
 	TempDirectory temp;
 	for (const char* name : {"a.zip", "b.zip", "c.zip"})
 		std::ofstream(temp.Child(name)) << "x";
@@ -109,6 +127,12 @@ TEST(RecentMgr, KeepsTheNewestFirstOnce)
 
 TEST(RuleMgr, TellsTheTypeByTheName)
 {
+	// What is tested: RuleMgr with its default rules file, telling an archive's MIME type by its
+	//   name.
+	// Success criteria: The rules file is written; zip in either case, tar.gz, tgz, tar.bz2, 7z and
+	//   rar give their archive types; notes.txt gives text/plain, the type NewGUI guesses.
+	// Why it matters: On Linux files carry no type attribute as on Haiku's BFS, so Beezer knows an
+	//   archive by its name; a wrong rule would open it with the wrong archiver or not at all.
 	TempDirectory temp;
 	BDirectory directory(temp.Path().c_str());
 	RuleMgr rules(&directory, "_bzr_rules.txt");

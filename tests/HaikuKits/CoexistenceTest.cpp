@@ -37,6 +37,16 @@ static_assert(std::is_same_v<::int64, ngui::int64>);
 
 TEST(Coexistence, NamesResolveWithUsingNamespace)
 {
+	// What is tested: Haiku's kits (BString, BPath) and NewGUI (BMessage, BMimeType, FourCharCode,
+	//   min_c) used unqualified under "using namespace ngui", as Beezer's code uses them.
+	// Success criteria: The test compiles without ambiguous names; the message returns the string
+	//   and the int32 it was given, "application/x-gtar" is a valid MIME type, BPath("/tmp") has
+	//   the leaf "tmp" and min_c(2, 3) is 2 (the static_asserts above check that int32, uint32 and
+	//   int64 are one type).
+	// Why it matters: Beezer's sources mix both without qualifying names; a class declared by both
+	//   or a differently sized int32 would break the build of every file or pass wrong values
+	//   between the kits.
+
 	// unqualified, as in Beezer's code
 	BMessage message(FourCharCode("TEST"));
 	BString name("archive.tar.gz");

@@ -253,10 +253,26 @@ jobs:
           path: build/sbom/beezer.spdx.json
           if-no-files-found: error
 
+  # The rationale blocks of the tests feed the test-evidence page of the docs
+  # site (tests/README.md); a malformed one fails here, before it can reach
+  # the page. Reads the sources only, no build needed.
+  test-rationale:
+    name: Test rationale
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the rationale blocks
+        run: python3 .github/scripts/generate-test-catalog.py --check
+
   build:
     name: Build
     if: always()
-    needs: [linux, asan, reproducible]
+    needs: [linux, asan, reproducible, test-rationale]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -265,6 +281,8 @@ jobs:
           LINUX: ${{ needs.linux.result }}
           ASAN: ${{ needs.asan.result }}
           REPRODUCIBLE: ${{ needs.reproducible.result }}
+          RATIONALE: ${{ needs.test-rationale.result }}
         run: |
-          echo "linux: $LINUX, asan: $ASAN, reproducible: $REPRODUCIBLE"
-          test "$LINUX" = success && test "$ASAN" = success && test "$REPRODUCIBLE" = success
+          echo "linux: $LINUX, asan: $ASAN, reproducible: $REPRODUCIBLE, test rationale: $RATIONALE"
+          test "$LINUX" = success && test "$ASAN" = success && test "$REPRODUCIBLE" = success \
+            && test "$RATIONALE" = success

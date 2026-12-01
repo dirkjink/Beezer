@@ -49,6 +49,12 @@ SupportsAttributes(const std::string& path)
 
 TEST(Storage, PathJoinsAndSplits)
 {
+	// What is tested: BPath from a directory and a relative leaf with normalization ("/usr" +
+	//   "lib/../bin"), GetParent() and Append().
+	// Success criteria: The path is normalized to "/usr/bin" with the leaf "bin"; its parent is
+	//   "/usr"; appending "env" gives "/usr/bin/env".
+	// Why it matters: Beezer builds the paths of archives, extraction folders and temporary files
+	//   with BPath; a wrong normalization or join would open or write the wrong file.
 	BPath path("/usr", "lib/../bin", true);
 	ASSERT_EQ(path.InitCheck(), B_OK);
 	EXPECT_STREQ(path.Path(), "/usr/bin");
@@ -65,6 +71,13 @@ TEST(Storage, PathJoinsAndSplits)
 
 TEST(Storage, EntryRefRoundTrip)
 {
+	// What is tested: An entry_ref taken from the BEntry of a new file, turned back into a BEntry
+	//   and a BPath, and get_ref_for_path() for the same path.
+	// Success criteria: The ref names "archive.zip", leads back to exactly the original path, and
+	//   equals the ref get_ref_for_path() returns.
+	// Why it matters: Beezer passes files around as entry_refs, as on Haiku (opening archives,
+	//   recent lists, extraction targets); a ref that did not lead back to its path would open
+	//   another file or none.
 	TempDirectory temp;
 	ASSERT_FALSE(temp.Path().empty());
 	const std::string name = temp.Child("archive.zip");
@@ -93,6 +106,12 @@ TEST(Storage, EntryRefRoundTrip)
 
 TEST(Storage, MissingEntry)
 {
+	// What is tested: BEntry and BFile for a path that does not exist.
+	// Success criteria: The BEntry initializes (B_OK) as an abstract entry but does not exist;
+	//   opening the file read-only fails with B_ENTRY_NOT_FOUND.
+	// Why it matters: Beezer names archives and folders before they exist (a new archive, an
+	//   extraction folder), so such entries must be usable, while opening a missing file must fail
+	//   with the error Beezer checks for.
 	TempDirectory temp;
 	BEntry entry(temp.Child("missing").c_str());
 	// an abstract entry: initialized, but not there
@@ -106,6 +125,13 @@ TEST(Storage, MissingEntry)
 
 TEST(Storage, FileReadsWhatWasWritten)
 {
+	// What is tested: BFile writing "Beezer" into a new file, GetSize() and ReadAt() at an offset,
+	//   and creating the file again with B_FAIL_IF_EXISTS.
+	// Success criteria: Six bytes are written and the size is 6; ReadAt(1, 5) gives "eezer";
+	//   creating the existing file with B_FAIL_IF_EXISTS fails with B_FILE_EXISTS.
+	// Why it matters: The preferences, the rules, the file splitter and joiner and the archivers
+	//   (the tar archiver reads its magic at an offset) go through BFile; wrong sizes or offsets
+	//   would corrupt data, and an ignored B_FAIL_IF_EXISTS would overwrite a user's file.
 	TempDirectory temp;
 	const std::string name = temp.Child("data");
 	{
@@ -130,6 +156,13 @@ TEST(Storage, FileReadsWhatWasWritten)
 
 TEST(Storage, DirectoryListsItsEntries)
 {
+	// What is tested: BDirectory::CreateFile(), CreateDirectory(), create_directory() of a nested
+	//   path, CountEntries(), iterating with Rewind() and GetNextEntry(), and Contains() with a
+	//   node kind.
+	// Success criteria: The directory counts and lists exactly a.txt, sub and deep (not the nested
+	//   folders); Contains() finds "sub" as a directory but not "a.txt".
+	// Why it matters: Beezer walks folders when it adds them to an archive or copies extracted
+	//   files; a missed or doubled entry would leave files out of an archive or add them twice.
 	TempDirectory temp;
 	BDirectory directory(temp.Path().c_str());
 	ASSERT_EQ(directory.InitCheck(), B_OK);
@@ -158,6 +191,12 @@ TEST(Storage, DirectoryListsItsEntries)
 
 TEST(Storage, EntryMovesAndRemoves)
 {
+	// What is tested: BEntry::Rename(), MoveTo() into another directory, GetParent() and Remove().
+	// Success criteria: After the rename the old name is gone; after the move the file is at
+	//   target/new and its parent is the target directory; after Remove() it is gone.
+	// Why it matters: Beezer replaces and cleans up files through BEntry (QuickCreate removes the
+	//   archive it overwrites, the joiner a partial result); an entry that did not follow its file
+	//   would make it act on the wrong file.
 	TempDirectory temp;
 	BFile(temp.Child("old").c_str(), B_CREATE_FILE | B_WRITE_ONLY);
 	ASSERT_EQ(create_directory(temp.Child("target").c_str(), 0755), B_OK);
@@ -182,6 +221,11 @@ TEST(Storage, EntryMovesAndRemoves)
 
 TEST(Storage, SymLinkReadsItsTarget)
 {
+	// What is tested: BDirectory::CreateSymLink() and BSymLink::ReadLink() for a relative target.
+	// Success criteria: ReadLink() returns the 14 characters of "elsewhere/file" and the entry is a
+	//   symbolic link.
+	// Why it matters: Archives hold symbolic links, and Beezer copies them as links (FSUtils); a
+	//   wrong target or length would turn them into broken links or copies of the wrong file.
 	TempDirectory temp;
 	BDirectory directory(temp.Path().c_str());
 	BSymLink link;
@@ -196,6 +240,14 @@ TEST(Storage, SymLinkReadsItsTarget)
 
 TEST(Storage, NodeKeepsAttributesAndType)
 {
+	// What is tested: Extended attributes of a BNode (WriteAttr(), GetAttrInfo(), ReadAttr(),
+	//   RemoveAttr()) and the MIME type of a file through BNodeInfo, on Linux's user xattrs;
+	//   skipped where the file system has none.
+	// Success criteria: The int32 attribute keeps its type, size and value 42; the type
+	//   "application/zip" reads back; after removal the attribute is not found (B_ENTRY_NOT_FOUND).
+	// Why it matters: The archivers give a new archive its MIME type, and the joiner and FSUtils
+	//   copy attributes as on Haiku's BFS; if the port lost them, archives would lose their type
+	//   and copies their metadata.
 	TempDirectory temp;
 	if (!SupportsAttributes(temp.Path()))
 		GTEST_SKIP() << "no extended attributes on " << temp.Path();
@@ -233,6 +285,13 @@ TEST(Storage, NodeKeepsAttributesAndType)
 // the paths of the directories are shared by all of them
 TEST(Storage, OpensFilesFromManyThreads)
 {
+	// What is tested: BDirectory, BEntry, BNode, BPath and BFile created and used by eight threads
+	//   at once, 200 times each, for the same file.
+	// Success criteria: No thread sees a failed initialization, a wrong path or a short read (no
+	//   failures counted).
+	// Why it matters: Beezer's windows and archivers use the kit from several threads, and the port
+	//   shares the descriptors and directory paths between them; a race would make operations fail
+	//   at random.
 	TempDirectory temp;
 	ASSERT_EQ(create_directory(temp.Child("dir").c_str(), 0755), B_OK);
 	{
