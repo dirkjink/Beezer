@@ -72,8 +72,8 @@ class WindowMgr;
 // - Dragging entries out extracts them to a temporary folder first and drags the files (Haiku's
 //   Tracker told the folder of the drop, and Beezer extracted there); files dropped on the list or
 //   the window are added, in the folder of the row dropped on.
-// Not ported yet (their commands are disabled): new folder in the archive, the archiver menu and
-// the password field in the add panel (the system's dialog takes none).
+// Not ported yet: the archiver menu and the password field in the add panel (the system's dialog
+// takes none).
 class MainWindow : public BWindow
 {
     public:
@@ -174,6 +174,8 @@ class MainWindow : public BWindow
         void                ClearDeleteLists();
         void                SetBusyState(bool on) const;
         void                EditComment(bool failIfNoComment);
+        void                AddNewFolder();
+        void                CreateFolder(BMessage* message);
         void                EmptyListViewIfNeeded();
         void                ShowOpNotSupported() const;
         void                ShowReadOnlyError() const;
