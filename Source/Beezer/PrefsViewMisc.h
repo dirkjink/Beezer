@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -31,31 +32,27 @@
 
 #include "PrefsView.h"
 
+// NewGUI port: without registering the file types (Haiku's MIME database), so without its check
+// box and button.
 class PrefsViewMisc : public PrefsView
 {
     public:
-        PrefsViewMisc(BRect frame);
+        PrefsViewMisc(gfx::Rect frame);
 
         // Inherited hooks
-        virtual void        AttachedToWindow();
-        virtual void        MessageReceived(BMessage* message);
-
-        virtual void        Render();
-        virtual void        Save();
-        virtual void        Load();
+        void                Render() override;
+        void                Save() override;
+        void                Load() override;
 
     private:
         // Private members
-        BCheckBox*          m_commentChk,
-                            *m_mimeChk;
-        BButton*            m_mimeBtn;
-        BPopUpMenu*         m_arkTypePopUp,
+        BPopUpMenu*         m_startupPopUp,
                             *m_quitPopUp,
-                            *m_startupPopUp;
-        BMenuField*         m_arkTypeField,
+                            *m_arkTypePopUp;
+        BMenuField*         m_startupField,
                             *m_quitField,
-                            *m_startupField;
-        BList               m_arkTypes;
+                            *m_arkTypeField;
+        BCheckBox*          m_commentChk;
 };
 
-#endif /* _PREFS_VIEW_MISC_H */
+#endif

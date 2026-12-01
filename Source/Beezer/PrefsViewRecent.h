@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -34,19 +35,18 @@
 class PrefsViewRecent : public PrefsView
 {
     public:
-        PrefsViewRecent(BRect frame);
+        PrefsViewRecent(gfx::Rect frame);
 
         // Inherited hooks
-        virtual void        Render();
-        virtual void        Save();
-        virtual void        Load();
+        void                Render() override;
+        void                Save() override;
+        void                Load() override;
 
     private:
         // Private members
+        BTextControl*       m_recentArkView,
+                            *m_recentExtView;
         BCheckBox*          m_showPathChk;
-        BTextControl*        m_recentArkView,
-                             *m_recentExtView;
-
 };
 
-#endif /* _PREFS_VIEW_RECENT_H */
+#endif

@@ -27,13 +27,15 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Bitmap.h>
-#include <Region.h>
-#include <View.h>
+#include <ngui/Bitmap.h>
+#include <ngui/ControlLook.h>
+#include <ngui/InterfaceDefs.h>
+#include <ngui/View.h>
+#include <ngui/gfx/Canvas.h>
 
-#include <string.h>
-#include <malloc.h>
+#include <algorithm>
 
+#include "DrawUtils.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
 #include "PrefsListItem.h"
@@ -41,112 +43,72 @@
 
 
 
-PrefsListItem::PrefsListItem(const char* text, BBitmap* bmp, bool makeBold)
-    : BStringItem(text)
+PrefsListItem::PrefsListItem(const char* text, SharedBitmap bmp, bool makeBold)
+    : BStringItem(text),
+      m_makeBold(makeBold),
+      m_bitmap(std::move(bmp))
 {
-    font_height fntHt;
-    be_plain_font->GetHeight(&fntHt);
-    m_fontDelta = fntHt.ascent / 2;
-    m_makeBold = makeBold;
-    m_bitmap = bmp;
-    if (m_makeBold == false)
-        m_fontDelta = 3;
-
-    rgb_color actFore = _prefs_interface.FindColorDef(kPfActFore, K_ACTIVE_FORE_COLOR);
-    rgb_color actBack = _prefs_interface.FindColorDef(kPfActBack, K_ACTIVE_SELECT_COLOR);
-
-    m_selTextColor = actFore;
-    m_selBackColor = actBack;
+    m_selTextColor = _prefs_interface.FindColorDef(kPfActFore, K_ACTIVE_FORE_COLOR);
+    m_selBackColor = _prefs_interface.FindColorDef(kPfActBack, K_ACTIVE_SELECT_COLOR);
 }
 
 
 
 PrefsListItem::~PrefsListItem()
 {
-    // and NO we don't delete m_bitmap as its allocated/de-allocated by calling side
 }
 
 
 
-void PrefsListItem::DrawItem(BView* owner, BRect frame, bool complete)
+void PrefsListItem::Update(BView* owner, const TextSystem& text, const BFont* font)
 {
+    // Room for the icon, else a little more than a line (Haiku's version set the heights)
+    BStringItem::Update(owner, text, font);
+    if (m_bitmap)
+        SetHeight(std::max(m_bitmap->Bounds().Height() + 8, Height() + 8));
+    else
+        SetHeight(Height() + 6);
+}
+
+
+
+void PrefsListItem::DrawItem(BView* owner, DrawContext& context, gfx::Rect frame, const gfx::Color& /*textColor*/,
+                             bool complete)
+{
+    gfx::Canvas& canvas = context.canvas;
+    gfx::Color background = owner->ViewColor().value_or(K_BACKGROUND_COLOR);
     if (IsSelected() || complete)
     {
-        rgb_color color;
-        color = IsSelected() ? m_selBackColor : owner->ViewColor();
-        owner->SetHighColor(color);
-        owner->FillRect(frame);
-        owner->SetLowColor(color);
+        gfx::Color color = IsSelected() ? m_selBackColor : background;
+        canvas.FillRect(frame, gfx::Paint{.color = color});
 
-        // lighten top 2 lines
-        owner->BeginLineArray(4);
-        owner->AddLine(BPoint(frame.left, frame.top), BPoint(frame.right, frame.top),
-                       tint_color(owner->HighColor(), B_LIGHTEN_2_TINT));
-        owner->AddLine(BPoint(frame.left, frame.top + 1), BPoint(frame.right, frame.top + 1),
-                       tint_color(owner->HighColor(), B_LIGHTEN_1_TINT));
-
-        // Darken bottom 2 liness (cool effect!!)
-        rgb_color specialDark1 = tint_color(owner->HighColor(), B_DARKEN_1_TINT);
-        specialDark1.red += 10; specialDark1.green += 10; specialDark1.blue += 10;
-        owner->AddLine(BPoint(frame.left, frame.bottom - 1), BPoint(frame.right, frame.bottom - 1),
-                       specialDark1);
-        rgb_color specialDark = specialDark1;
-        specialDark.red -= 20; specialDark.green -= 20; specialDark.blue -= 20;
-        owner->AddLine(BPoint(frame.left, frame.bottom), BPoint(frame.right, frame.bottom), specialDark);
-        owner->EndLineArray();
+        // lighten top 2 lines, darken bottom 2 lines (cool effect!!)
+        const float right = frame.x1 - 1;
+        DrawPixelLine(canvas, frame.x0, frame.y0, right, frame.y0, TintColor(color, kLighten2Tint));
+        DrawPixelLine(canvas, frame.x0, frame.y0 + 1, right, frame.y0 + 1, TintColor(color, kLighten1Tint));
+        gfx::Color specialDark1 = OffsetColor(TintColor(color, kDarken1Tint), 10);
+        DrawPixelLine(canvas, frame.x0, frame.y1 - 2, right, frame.y1 - 2, specialDark1);
+        DrawPixelLine(canvas, frame.x0, frame.y1 - 1, right, frame.y1 - 1, OffsetColor(specialDark1, -20));
     }
-    else
-        owner->SetLowColor(owner->ViewColor());
 
-    if (IsEnabled())
-    {
-        if (IsSelected())
-        {
-            owner->SetHighColor(m_selTextColor);
-            if (m_makeBold)
-                owner->SetFont(be_bold_font);
-        }
-        else
-        {
-            owner->SetHighColor(owner->ViewColor());
-            owner->FillRect(frame);
-            owner->SetHighColor(0, 0, 0, 255);
-            if (m_makeBold)
-                owner->SetFont(be_plain_font);
-        }
-    }
-    else
-        owner->SetHighColor(182, 182, 182, 255);
+    gfx::Color textColor = K_BLACK_COLOR;
+    if (IsEnabled() == false)
+        textColor = gfx::Color::FromRgba8(182, 182, 182, 255);
+    else if (IsSelected())
+        textColor = m_selTextColor;
 
+    float textLeft = frame.x0 + 6;
     if (m_bitmap)
     {
-        float bmpWidth = m_bitmap->Bounds().Width();
-        float bmpHeight = m_bitmap->Bounds().Height();
-        float itemWidth = (frame.right - frame.left);
-
-        // Draw bitmap at center of item
-        owner->SetDrawingMode(B_OP_ALPHA);
-        owner->MovePenTo(6, frame.bottom - m_fontDelta / 2 - bmpHeight - 1);
-        owner->DrawBitmapAsync(m_bitmap);
-
-        // Draw string at right of item
-        owner->SetDrawingMode(B_OP_COPY);
-        owner->MovePenTo(6 + bmpWidth + 6, frame.bottom - bmpHeight / 2 + 1);
-        owner->DrawString(Text());
+        // Draw bitmap at the left, the string right of it
+        const gfx::Rect pixels = m_bitmap->Bounds();
+        const float y = std::round(frame.y0 + (frame.Height() - pixels.Height()) / 2);
+        canvas.DrawImage(m_bitmap->Image(), {0, 0, pixels.Width(), pixels.Height()},
+                         {frame.x0 + 6, y, frame.x0 + 6 + pixels.Width(), y + pixels.Height()});
+        textLeft += pixels.Width() + 6;
     }
-    else
-    {
-        owner->SetDrawingMode(B_OP_COPY);
-        owner->MovePenTo(frame.left + 6, frame.bottom - m_fontDelta);
-        owner->DrawString(Text());
-    }
+
+    owner->Look().DrawLabel(context, Text(), gfx::Rect{textLeft, frame.y0, frame.x1, frame.y1},
+                            IsSelected() ? m_selBackColor : background, {},
+                            BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle}, &textColor);
 }
-
-
-
-float PrefsListItem::FontHeight() const
-{
-    return m_fontDelta * 2;
-}
-
-

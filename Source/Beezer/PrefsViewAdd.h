@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -32,34 +32,28 @@
 
 #include "PrefsView.h"
 
-class BMenuField;
-class BPopUpMenu;
-class BTextControl;
-
 class PrefsViewAdd : public PrefsView
 {
     public:
-        PrefsViewAdd(BRect frame);
+        PrefsViewAdd(gfx::Rect frame);
 
         // Inherited hooks
-        virtual void        AttachedToWindow();
-        virtual void        MessageReceived(BMessage* message);
-
-        virtual void        Render();
-        virtual void        Save();
-        virtual void        Load();
+        void                MessageReceived(BMessage* message) override;
+        void                AttachedToWindow() override;
+        void                Render() override;
+        void                Save() override;
+        void                Load() override;
 
     private:
-        // Private hook
-        void               ToggleMBView(bool enable);
+        void                ToggleMBView(bool enable);
 
         // Private members
-        BMenuField*           m_replaceField;
-        BPopUpMenu*           m_replaceMenu;
-        BCheckBox*           m_warnMBChk,
-                             *m_sortChk,
-                             *m_dropChk;
-        BTextControl*        m_mbView;
+        BPopUpMenu*         m_replaceMenu;
+        BMenuField*         m_replaceField;
+        BCheckBox*          m_warnMBChk,
+                            *m_dropChk,
+                            *m_sortChk;
+        BTextControl*       m_mbView;
 };
 
-#endif /* _PREFS_VIEW_ADD_H */
+#endif

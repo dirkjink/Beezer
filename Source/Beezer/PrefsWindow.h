@@ -1,5 +1,6 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without modification,
@@ -29,10 +30,11 @@
 #ifndef _PREFS_WINDOW_H
 #define _PREFS_WINDOW_H
 
-#include <Window.h>
+#include <ngui/Window.h>
 
-class BListView;
-class BTextView;
+#include <vector>
+
+#include "NewGUI.h"
 
 class BevelView;
 class PrefsView;
@@ -41,14 +43,17 @@ class PrefsView;
 #define M_SAVE_PREFS               'svpf'
 #define M_PREFS_PANEL_SELECTED      'pspf'
 
+// NewGUI port: the caller shows it and hands it to BLooper::Run(); it tells the application when
+// it closes (M_CLOSE_PREFS, from the destructor: Quit() is not virtual in NewGUI).
 class PrefsWindow : public BWindow
 {
     public:
         PrefsWindow();
+        ~PrefsWindow() override;
 
         // Inherited hooks
-        virtual void        Quit();
-        virtual void        MessageReceived(BMessage* message);
+        bool                QuitRequested() override;
+        void                MessageReceived(BMessage* message) override;
 
     private:
         // Private hooks
@@ -56,8 +61,8 @@ class PrefsWindow : public BWindow
         void                SetActivePanel(PrefsView* panel);
 
         // Private members
-        BRect               m_panelFrame;
-        BList               m_panelList;
+        gfx::Rect           m_panelFrame;
+        std::vector<PrefsView*> m_panelList;
         PrefsView*          m_currentPanel;
         BevelView*          m_backView;
         BListView*          m_listView;

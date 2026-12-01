@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,18 +30,24 @@
 #ifndef _PREFS_VIEW_H
 #define _PREFS_VIEW_H
 
+#include <String.h>
+
+#include <ngui/Font.h>
+
+#include <memory>
+
 #include "BevelView.h"
+#include "BitmapPool.h"
+#include "NewGUI.h"
 
 #define M_REVERT           'pfrv'
 
-class BBitmap;
-class BButton;
-class BCheckBox;
-
+// NewGUI port: a page of the preferences. The pages still place their controls with frames below
+// each other, sized with ResizeToPreferred(); the revert button's message goes up to the window.
 class PrefsView : public BevelView
 {
     public:
-        PrefsView(BRect frame, const char* title, const char* description);
+        PrefsView(gfx::Rect frame, const char* title, const char* description);
         virtual ~PrefsView();
 
         // Additional hooks
@@ -51,12 +57,21 @@ class PrefsView : public BevelView
         virtual void        Render();
         virtual void        Save();
         virtual void        Load();
-        virtual void        SetBitmap(BBitmap* bmp);
-        virtual BBitmap*     Bitmap() const;
+        virtual void        SetBitmap(SharedBitmap bmp);
+        virtual SharedBitmap Bitmap() const;
 
     protected:
         // Protected hooks
         void                AddRevertButton();
+
+        // Adds a child and returns it
+        template<typename ViewType>
+        ViewType*           Add(std::unique_ptr<ViewType> view)
+        {
+            ViewType* added = view.get();
+            AddChild(std::move(view));
+            return added;
+        }
 
         // Protected members
         BButton*            m_revertBtn;
@@ -65,13 +80,10 @@ class PrefsView : public BevelView
         BFont               m_sectionFont;
 
     private:
-        // Private hooks
-        void                DeleteBitmap();
-
         // Private members
-        const char*         m_titleStr;
-        const char*         m_descriptionStr;
-        BBitmap*            m_bitmap;
+        BString             m_titleStr;
+        BString             m_descriptionStr;
+        SharedBitmap        m_bitmap;
 };
 
 #endif /* _PREFS_VIEW_H */

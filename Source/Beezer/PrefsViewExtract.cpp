@@ -27,22 +27,28 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <CheckBox.h>
-#include <Debug.h>
-#include <String.h>
+#include <ngui/CheckBox.h>
+#include <ngui/MenuField.h>
+#include <ngui/MenuItem.h>
+#include <ngui/Message.h>
+#include <ngui/PopUpMenu.h>
+#include <ngui/StringView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
+
+#include <stdlib.h>
 
 #include "AppConstants.h"
 #include "BitmapPool.h"
 #include "LangStrings.h"
-#include "LocalUtils.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
-#include "PrefsViewExtract.h"
 #include "UIConstants.h"
+#include "PrefsViewExtract.h"
 
 
 
-PrefsViewExtract::PrefsViewExtract(BRect frame)
+PrefsViewExtract::PrefsViewExtract(gfx::Rect frame)
     : PrefsView(frame, str(S_PREFS_TITLE_EXTRACT), str(S_PREFS_DESC_EXTRACT))
 {
     SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_Extract", 20, 20));
@@ -53,28 +59,20 @@ PrefsViewExtract::PrefsViewExtract(BRect frame)
 
 void PrefsViewExtract::Render()
 {
-    m_openFolderChk = new BCheckBox(BRect(m_margin, m_margin, 0, 0), "PrefsViewExtract:openFolderChk",
-                                    str(S_PREFS_EXTRACT_OPEN_DIR), NULL);
-    m_openFolderChk->ResizeToPreferred();
+    auto checkBox = [this](float top, const char* name, const char* label)
+    {
+        auto box = std::make_unique<BCheckBox>(gfx::Rect{m_margin, top, m_margin + 1, top + 1}, name, label, nullptr);
+        box->ResizeToPreferred();
+        return Add(std::move(box));
+    };
 
-    m_closeChk = new BCheckBox(BRect(m_margin, m_openFolderChk->Frame().bottom + m_vGap, 0, 0),
-                               "PrefsViewExtract:closeChk", str(S_PREFS_EXTRACT_CLOSE_WINDOW), NULL);
-    m_closeChk->ResizeToPreferred();
-
+    m_openFolderChk = checkBox(m_margin, "PrefsViewExtract:openFolderChk", str(S_PREFS_EXTRACT_OPEN_DIR));
+    m_closeChk = checkBox(m_openFolderChk->Frame().y1 + m_vGap, "PrefsViewExtract:closeChk",
+                          str(S_PREFS_EXTRACT_CLOSE_WINDOW));
     BString s = str(S_PREFS_EXTRACT_QUIT_APP);
     s.ReplaceAll("%s", K_APP_TITLE);
-    m_quitChk = new BCheckBox(BRect(m_margin, m_closeChk->Frame().bottom + m_vGap, 0, 0),
-                              "PrefsViewExtract:closeChk", s.String(), NULL);
-    m_quitChk->ResizeToPreferred();
-
-    m_dragChk = new BCheckBox(BRect(m_margin, m_quitChk->Frame().bottom + m_vGap, 0, 0),
-                              "PrefsViewExtract:dragChk", str(S_PREFS_EXTRACT_DRAG_PATH), NULL);
-    m_dragChk->ResizeToPreferred();
-
-    AddChild(m_openFolderChk);
-    AddChild(m_closeChk);
-    AddChild(m_quitChk);
-    AddChild(m_dragChk);
+    m_quitChk = checkBox(m_closeChk->Frame().y1 + m_vGap, "PrefsViewExtract:quitChk", s.String());
+    m_dragChk = checkBox(m_quitChk->Frame().y1 + m_vGap, "PrefsViewExtract:dragChk", str(S_PREFS_EXTRACT_DRAG_PATH));
     AddRevertButton();
 }
 
@@ -82,11 +80,10 @@ void PrefsViewExtract::Render()
 
 void PrefsViewExtract::Save()
 {
-    _prefs_extract.SetBool(kPfOpen, IsChecked(m_openFolderChk));
-    _prefs_extract.SetBool(kPfClose, IsChecked(m_closeChk));
-    _prefs_extract.SetBool(kPfQuit, IsChecked(m_quitChk));
-    _prefs_extract.SetBool(kPfDrag, IsChecked(m_dragChk));
-
+    (void)_prefs_extract.SetBool(kPfOpen, IsChecked(m_openFolderChk));
+    (void)_prefs_extract.SetBool(kPfClose, IsChecked(m_closeChk));
+    (void)_prefs_extract.SetBool(kPfQuit, IsChecked(m_quitChk));
+    (void)_prefs_extract.SetBool(kPfDrag, IsChecked(m_dragChk));
     _prefs_extract.WritePrefs();
 }
 
@@ -99,5 +96,3 @@ void PrefsViewExtract::Load()
     m_quitChk->SetValue(_prefs_extract.FindBoolDef(kPfQuit, false));
     m_dragChk->SetValue(_prefs_extract.FindBoolDef(kPfDrag, true));
 }
-
-

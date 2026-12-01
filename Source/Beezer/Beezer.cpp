@@ -54,6 +54,7 @@
 #include "MsgConstants.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
+#include "PrefsWindow.h"
 #include "RecentMgr.h"
 #include "RuleMgr.h"
 #include "Shared.h"
@@ -141,10 +142,36 @@ void Beezer::MessageReceived(BMessage* message)
         }
 
         case M_EDIT_PREFERENCES:
+        {
+            if (m_prefsWnd.IsValid() == false)
+            {
+                auto prefsWnd = std::make_unique<PrefsWindow>();
+                prefsWnd->Show();
+                if (auto messenger = BLooper::Run(std::move(prefsWnd)))
+                    m_prefsWnd = *messenger;
+            }
+            else
+                (void)m_prefsWnd.SendMessage(M_SWITCH_WINDOW);
+            break;
+        }
+
+        case M_CLOSE_PREFS:
+        {
+            m_recentMgr->SetMaxPaths(_prefs_recent.FindInt8Def(kPfNumRecentArk, 10));
+            m_recentMgr->SetShowFullPath(_prefs_recent.FindBoolDef(kPfShowPathInRecent, false));
+            m_extractMgr->SetMaxPaths(_prefs_recent.FindInt8Def(kPfNumRecentExt, 5));
+
+            // Update extract path menu
+            m_windowMgr->UpdateFrom(BMessenger(), BMessage(M_UPDATE_RECENT), false);
+            m_windowMgr->UpdateFrom(BMessenger(), BMessage(M_UPDATE_INTERFACE), false);
+            m_prefsWnd = BMessenger();
+            break;
+        }
+
         case M_TOOLS_FILE_SPLITTER:
         case M_TOOLS_FILE_JOINER:
         {
-            // NewGUI port: the preferences and the tools are not ported yet
+            // NewGUI port: the tools are not ported yet
             break;
         }
 
@@ -214,7 +241,7 @@ void Beezer::MessageReceived(BMessage* message)
             break;
         }
 
-        case M_FILE_HELP:
+        case M_FILE_HELP: case M_PREFS_HELP:
         {
             BPath helpFilePath(m_docsPath.c_str(), "Index.html");
             BEntry helpFileEntry(helpFilePath.Path(), true);
