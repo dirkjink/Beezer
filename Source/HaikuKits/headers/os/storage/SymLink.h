@@ -41,8 +41,8 @@ private:
 	virtual	void				_MissingSymLink5();
 	virtual	void				_MissingSymLink6();
 
-			uint32				_reservedData[4];
-			BEntry*				fSecretEntry;
+			[[maybe_unused]] uint32				_reservedData[4];	// Beezer: unused (clang)
+			[[maybe_unused]] BEntry*				fSecretEntry;	// Beezer: unused (clang)
 
 private:
 			int					get_fd() const;

@@ -67,7 +67,7 @@ private:
 	virtual void _PhiloFile5();
 	virtual void _PhiloFile6();
 
-	uint32 _reservedData[8];
+	[[maybe_unused]] uint32 _reservedData[8];	// Beezer: unused (clang)
 
 private:
 	int get_fd() const;
