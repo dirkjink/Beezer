@@ -1,7 +1,4 @@
-# Beezer on NewGUI.
-#
-# The Haiku build in Source/CMakeLists.txt (UseHaiku) stays until the port
-# has replaced it; this build grows with the port, step by step:
+# Beezer on NewGUI:
 #   - Source/HaikuKits: Haiku's Storage Kit and the parts of the Support Kit
 #     Beezer needs (BString, BList), as Haiku builds them for its own tools
 #     on Linux

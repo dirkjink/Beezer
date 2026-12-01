@@ -7,8 +7,10 @@ It extracts 7zip, bzip2, gzip, lha, rar, tar, xz and zip files and creates 7zip,
 ## Port auf NewGUI
 
 Beezer wird von Haiku auf [NewGUI](https://github.com/dirkjink/NewGUI) portiert, ein
-plattformübergreifendes UI-Toolkit nach dem Vorbild von Haikus Interface Kit. Der Port wächst
-schrittweise neben dem bisherigen Haiku-Build (`Source/CMakeLists.txt`) und zielt zunächst auf Linux.
+plattformübergreifendes UI-Toolkit nach dem Vorbild von Haikus Interface Kit, zunächst für Linux.
+Der Haiku-Build ist entfernt, ebenso was nur er brauchte: Beezers alte `ColumnListView` (jetzt
+NewGUIs `BColumnListView`), `SplitPane` (`BSplitView`), `URLView`, der `JoinerStub` und die
+Ressourcendatei `Beezer.rdef`; Haikus Fassung bleibt in der Git-Historie.
 
 | Teil | Inhalt |
 |---|---|
@@ -17,10 +19,10 @@ schrittweise neben dem bisherigen Haiku-Build (`Source/CMakeLists.txt`) und ziel
 | `Source/BeezerCore.cmake` | der Kern ohne Fenster (`beezer_core`): `Archiver`, `PipeMgr`, Listen und die Archivierer für 7z, bzip2, gzip, lha, rar, tar, xz und zip, fest eingebunden statt als Add-ons |
 | `Source/BeezerApp.cmake` | die Fenster (`beezer_ui`) und das Programm `beezer`: Anwendung, Start-, About- und Hauptfenster mit Archivliste (NewGUIs `BColumnListView`), Werkzeug- und Infoleiste, Log, Fortschritts- und Statusfenster |
 | `data/icons/beezer` | Beezers Icons als SVG, aus den Icon-O-Matic-Dateien in `Icons/` konvertiert ([README](data/icons/beezer/README.md)) |
-| `data/images` | die Bilder, die in `Beezer.rdef` als PNG-Ressourcen lagen |
+| `data/images` | die Bilder, die in Haikus Fassung als PNG-Ressourcen in `Beezer.rdef` lagen |
 | `tests/snapshots` | Referenzbilder der Fenster (NewGUIs Test-Kit, headless mit Skia); `--update-snapshots` erneuert sie |
 
-Die Teile, die schon portiert sind, bauen nicht mehr mit dem Haiku-Build. Das Hauptfenster öffnet,
+Das Hauptfenster öffnet,
 listet, entpackt (alles oder die Auswahl), testet, löscht aus Archiven und fügt hinzu, mit den
 Rückfragen von Haikus Fassung; Dateien öffnet es mit `xdg-open`, den Papierkorb erreicht es über
 `gio trash`. Einträge lassen sich in den Dateimanager ziehen (Beezer entpackt sie dafür vorher in
