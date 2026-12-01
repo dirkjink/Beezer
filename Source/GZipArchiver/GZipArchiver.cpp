@@ -81,7 +81,7 @@ GZipArchiver::GZipArchiver()
 
 status_t GZipArchiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
+    const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
          sizeStr[len], methodStr[len], packedStr[len], ratioStr[len], dayStr[len],
          monthStr[len], hourStr[len], minuteStr[len], dateStr[80], crcStr[len],

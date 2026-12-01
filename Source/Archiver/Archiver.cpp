@@ -572,6 +572,13 @@ bool Archiver::CanAddEmptyFolders() const
 
 
 
+bool Archiver::CanCreateArchives() const
+{
+    return true;
+}
+
+
+
 bool Archiver::CanAddFiles() const
 {
     // Gzip, bzip2 for example, can't add files, hence they will override this and return false

@@ -92,7 +92,7 @@ RuleMgr::~RuleMgr()
 
 void RuleMgr::ReadRules(BEntry* rulesEntry)
 {
-    int32 len = B_MIME_TYPE_LENGTH+30;    // we don't care for extensions more than 30 characters long ;-P
+    const int32 len = B_MIME_TYPE_LENGTH+30;    // we don't care for extensions more than 30 characters long ;-P
     char buffer[len];
     BPath rulePath(rulesEntry);
 

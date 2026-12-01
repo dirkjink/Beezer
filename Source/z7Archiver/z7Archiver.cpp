@@ -80,25 +80,28 @@ z7Archiver::z7Archiver()
 
 status_t z7Archiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
+    const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
          attrStr[len], sizeStr[len], packedStr[len], dayStr[len],
          monthStr[len], yearStr[len], hourStr[len], minuteStr[len], secondStr[len], dateStr[90],
          pathStr[len];
     // NewGUI port: every field as long as a line, so that no field of a line overruns its buffer
     // (Haiku's fixed sizes were overrun by a long name or size), and empty when sscanf() does not
-    // reach it
-    uint32 lineCount = 0;
+    // reach it. The rows are those between the two lines of dashes; Haiku's version skipped 17 lines of
+    // p7zip's header, which 7-Zip 23 (Linux distributions since 2024) prints with other lines
+    bool inTable = false;
 
-    while (fgets(lineString, len, fp) && !feof(fp))
+    while (fgets(lineString, len, fp))
     {
-        // skip first 8 lines
-        if (lineCount++ < 17)
+        if (strncmp(lineString, "-------------------", 19) == 0)
+        {
+            if (inTable)
+                break;
+            inTable = true;
             continue;
-
-        // list ends with "----" line, and last line contains sums, so break on first line with "-" as first char.
-        if (lineString[0] == '-')
-            break;
+        }
+        if (inTable == false)
+            continue;
 
         StripNewline(lineString);
         packedStr[0] = 0;
@@ -123,6 +126,9 @@ status_t z7Archiver::ReadOpen(FILE* fp)
 
         struct tm timeStruct; time_t timeValue;
         MakeTime(&timeStruct, &timeValue, dayStr, monthStr, yearStr, hourStr, minuteStr, secondStr);
+        // NewGUI port: the listing is in UTC (Open() runs 7za with TZ=UTC); the date shows in local time
+        timeValue = timegm(&timeStruct);
+        localtime_r(&timeValue, &timeStruct);
         FormatDate(dateStr, 60, &timeStruct);
 
         // Check if it's directory
@@ -153,6 +159,10 @@ status_t z7Archiver::Open(entry_ref* ref, BMessage* /*fileList*/)
 
     m_pipeMgr.FlushArgs();
     m_pipeMgr << m_7zPath << "l" << m_archivePath.Path();
+    // NewGUI port: 7-Zip 23 converts the times to local time with the offset of today, not of the
+    // file's date (a date in summer shows an hour early in winter); in UTC there is nothing to
+    // convert, and ReadOpen() reads the times as UTC
+    m_pipeMgr.SetEnvironment("TZ", "UTC");
 
     FILE* out;
     int outdes[2], errdes[2];
@@ -209,7 +219,7 @@ status_t z7Archiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger*
     m_pipeMgr.FlushArgs();
     BString combo("-o");
     combo << dirPath.Path();
-    m_pipeMgr << m_7zPath << "x" << combo.String();
+    m_pipeMgr << m_7zPath << "x" << "-bb1" << combo.String();
 
     if (progress)    // Only enable extract options when user is NOT viewing
     {
@@ -295,10 +305,16 @@ status_t z7Archiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool* 
         buf = lineString;
         int32 found = buf.FindFirst("Extracting");
 
-        if (found == 0)
+        // NewGUI port: 7-Zip 23 names the file after "- ", and starts with "Extracting archive: <path>"
+        if (strncmp(lineString, "Extracting archive:", 19) == 0)
+            continue;
+        if (found == 0 || strncmp(lineString, "- ", 2) == 0)
         {
             BString error;
-            buf.ReplaceFirst("Extracting  ", "");
+            if (found == 0)
+                buf.ReplaceFirst("Extracting  ", "");
+            else
+                buf.Remove(0, 2);
             if ((found = buf.FindLast("     ")) > 0)
             {
                 error = buf.String() + found + 5;
@@ -331,7 +347,7 @@ status_t z7Archiver::Test(char*& outputStr, BMessenger* progress, volatile bool*
     }
 
     m_pipeMgr.FlushArgs();
-    m_pipeMgr << m_7zPath << "t";
+    m_pipeMgr << m_7zPath << "t" << "-bb1";
 
     // 0.07: Added password input while testing, also
     //        Added "-bd" flag to disable percentage display in output
@@ -385,7 +401,6 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
     bool startedActualTest = false;
     bool errFlag = false;
     char lineString[999];
-    uint64 lineCount = 0L;
 
     while (fgets(lineString, 998, fp))
     {
@@ -397,7 +412,6 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
 
         StripNewline(lineString);
         fullOutputStr << lineString << "\n";
-        lineCount++;
 
         // Skip blank lines
         if (strlen(lineString) > 1)
@@ -405,10 +419,12 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
             char* testingStr = lineString;
             testingStr += CountCharsInFront(testingStr, ' ');
 
-            if (strncmp(testingStr, "Testing", 7) == 0)
+            if (strncmp(testingStr, "Testing archive:", 16) == 0)         // NewGUI port: 7-Zip 23
+                startedActualTest = true;
+            else if (strncmp(testingStr, "Testing", 7) == 0 || strncmp(testingStr, "T ", 2) == 0)
             {
                 BString pathStr = testingStr;
-                pathStr.Remove(0, 12);         // Removes "Testing     "
+                pathStr.Remove(0, testingStr[1] == ' ' ? 2 : 12);         // Removes "T " or "Testing     "
 
                 // Trim right side spaces as this is only a test operation
                 while (pathStr.Length() > 0 && pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
@@ -429,7 +445,9 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
             else if (startedActualTest == true)
             {
                 // Check for empty archive warning, in which case it isn't an error, so skip setting errFlag
-                if (strncmp(testingStr, "No files to process", 19) != 0)
+                // (NewGUI port: nor the archive's properties 7-Zip 23 lists, "--" and "Name = value")
+                if (strncmp(testingStr, "No files to process", 19) != 0 && strcmp(testingStr, "--") != 0
+                    && strstr(testingStr, " = ") == NULL)
                 {
                     // most possibly an error as test has started and it isn't one of the above lines
                     errFlag = true;
@@ -498,7 +516,7 @@ status_t z7Archiver::Add(bool createMode, const char* relativePath, BMessage* me
     char level[16];
     BMenu* ratioMenu = m_settingsMenu->FindItem(kLevel0)->Menu();
     sprintf(level, "-mx%.1s", ratioMenu->FindMarked()->Label().c_str());
-    m_pipeMgr << m_7zPath << "a" << level;
+    m_pipeMgr << m_7zPath << "a" << "-bb1" << level;
 
     if (IsMarked(kMultiThreaded))
         m_pipeMgr << "-mmt";
@@ -585,9 +603,10 @@ status_t z7Archiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progres
         }
 
         StripNewline(lineString);
-        if (strncmp(lineString, "Compressing  ", 13) == 0)
+        bool newFormat = strncmp(lineString, "+ ", 2) == 0;         // NewGUI port: 7-Zip 23
+        if (newFormat || strncmp(lineString, "Compressing  ", 13) == 0)
         {
-            BString filePath = TextAfter(lineString, 13);
+            BString filePath = TextAfter(lineString, newFormat ? 2 : 13);
             const char* fileName = FinalPathComponent(filePath.String());
 
             // Don't update progress bar for folders
@@ -723,7 +742,7 @@ status_t z7Archiver::Delete(char*& outputStr, BMessage* message, BMessenger* pro
     }
 
     m_pipeMgr.FlushArgs();
-    m_pipeMgr << m_7zPath << "d" << m_archivePath.Path();
+    m_pipeMgr << m_7zPath << "d" << "-bb1" << m_archivePath.Path();
 
     int32 i = 0L;
     for (; i < count; i ++)
@@ -772,7 +791,7 @@ status_t z7Archiver::ReadDelete(FILE* fp, char*& outputStr, BMessenger* /*progre
     status_t exitCode = B_ERROR;
     BString fullOutputStr;
 
-    int32 len = B_PATH_NAME_LENGTH + strlen("Delete ") + 2;
+    const int32 len = B_PATH_NAME_LENGTH + sizeof("Delete ") - 1 + 2;
     char lineString[len];
 
 

@@ -15,8 +15,6 @@ function(beezer_configure_target target)
     if(BEEZER_WARNINGS_AS_ERRORS)
         target_compile_options(${target} PRIVATE -Werror)
     endif()
-    # Coverage of the docs site (preset docs): the notes of every target that
-    # is Beezer's, gcovr reads them after the test run
     # The libFuzzer build (preset fuzz): Beezer's code instrumented for the
     # fuzzer and checked by ASan and UBSan; the executables link the fuzzer
     # itself (tests/CMakeLists.txt)
@@ -26,8 +24,12 @@ function(beezer_configure_target target)
             -fno-sanitize=vptr -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endif()
+    # Coverage of the docs site (preset docs): the notes of every target that
+    # is Beezer's, gcovr reads them after the test run (the counters atomic:
+    # Beezer's threads run the same code at once, and counters updated without
+    # that come out wrong, even negative)
     if(BEEZER_COVERAGE)
-        target_compile_options(${target} PRIVATE --coverage)
+        target_compile_options(${target} PRIVATE --coverage -fprofile-update=atomic)
         target_link_options(${target} PUBLIC --coverage)
     endif()
 endfunction()

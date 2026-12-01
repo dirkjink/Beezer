@@ -28,6 +28,7 @@
 #include <chrono>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <memory>
 #include <mutex>
 #include <set>
@@ -53,6 +54,9 @@ struct ArchiverCase {
 	const char*	extension;
 	bool		canTest;
 	bool		canDelete;
+	// how exactly the listing shows a date: lha shows the day only for files older than half a
+	// year (as ls does)
+	double		datePrecision = 60;
 };
 
 
@@ -120,6 +124,14 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
 protected:
 	void SetUp() override
 	{
+		// A time zone with daylight saving time, so that the dates in summer test the conversion
+		// of each program's listing (7-Zip 23 converts with today's offset), also where the tests
+		// run in UTC
+		if (const char* timeZone = getenv("TZ"))
+			fTimeZone = timeZone;
+		setenv("TZ", "Europe/Berlin", 1);
+		tzset();
+
 		fArchiver.reset(ArchiverForType(GetParam().type));
 		ASSERT_NE(fArchiver, nullptr);
 		if (fArchiver->InitCheck() == BZR_BINARY_MISSING)
@@ -149,9 +161,19 @@ protected:
 		fArchivePath = fTemp.Child(std::string("archive") + GetParam().extension);
 	}
 
-	// Creates the archive of the source directory's "a.txt" and "dir".
+	// Creates the archive of the source directory's "a.txt" and "dir". An archiver that cannot
+	// make archives (lha with lhasa) gets the ready-made one of tests/Core/data, with the same
+	// files and dates, and the test is skipped without one.
 	void Create(BMessenger* progress = nullptr)
 	{
+		if (fArchiver->CanCreateArchives() == false) {
+			const std::string ready = std::string(BEEZER_TEST_DATA_DIR) + "/archive" + GetParam().extension;
+			if (!BEntry(ready.c_str()).Exists())
+				GTEST_SKIP() << GetParam().type << " cannot make archives here";
+			std::ofstream(fArchivePath, std::ios::binary) << ReadFile(ready);
+			return;
+		}
+
 		BMessage files;
 		(void)files.AddString(kPath, "a.txt");
 		(void)files.AddString(kPath, "dir");
@@ -208,12 +230,22 @@ protected:
 		return files;
 	}
 
+	void TearDown() override
+	{
+		if (fTimeZone.has_value())
+			setenv("TZ", fTimeZone->c_str(), 1);
+		else
+			unsetenv("TZ");
+		tzset();
+	}
+
 	static ListEntry* HashEntryRow(HashEntry* entry);
 
 	TempDirectory fTemp;
 	std::unique_ptr<Archiver> fArchiver;
 	std::string fArchivePath;
 	time_t fDate = 0;
+	std::optional<std::string> fTimeZone;
 };
 
 
@@ -237,16 +269,19 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts)
 {
 	// What is tested: Each archiver (zip, tar, gzip, bzip2, xz, 7zip, lha) with the system's
 	//   archive programs, skipped where they are missing: Create() of an archive of three files
-	//   (one binary) in two folders, listing it with Open() and FillLists(), and Extract() of all
-	//   of it.
+	//   (one binary) in two folders (lha with lhasa, which cannot create, reads the ready-made
+	//   tests/Core/data/archive.lzh), listing it with Open() and FillLists(), and Extract() of all
+	//   of it, in a time zone with daylight saving time.
 	// Success criteria: Creating reports BZR_DONE and at least three added paths; the listing holds
 	//   exactly the three files and the folders "dir" and "dir/sub"; each file has the date that
-	//   was set (within 60 s, local time, daylight saving time included); the extracted files equal
-	//   the originals byte for byte.
+	//   was set (within 60 s in local time, daylight saving time included; lha to the day, as it
+	//   lists old files); the extracted files equal the originals byte for byte.
 	// Why it matters: This is Beezer's core path, and it parses the text output of the Linux
 	//   programs, which differ from Haiku's; a changed output format would show a wrong or empty
 	//   list or lose data while extracting.
 	Create();
+	if (IsSkipped())
+		return;
 
 	std::set<std::string> folders;
 	std::map<std::string, time_t> dates;
@@ -254,7 +289,7 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts)
 	EXPECT_EQ(folders, (std::set<std::string>{"dir", "dir/sub"}));
 	// the files' dates as the program lists them (to the minute at least)
 	for (const auto& [path, date] : dates)
-		EXPECT_NEAR((double)date, (double)fDate, 60) << path;
+		EXPECT_NEAR((double)date, (double)fDate, GetParam().datePrecision) << path;
 
 	ASSERT_EQ(create_directory(fTemp.Child("out").c_str(), 0755), B_OK);
 	entry_ref archiveRef, outRef;
@@ -279,6 +314,8 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting)
 	if (menu == nullptr)
 		GTEST_SKIP() << GetParam().type << " has no settings";
 	Create();
+	if (IsSkipped())
+		return;
 
 	// every item that is not in a radio menu turned the other way (Haiku's unzip had options
 	// Linux' has not)
@@ -308,11 +345,13 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting)
 TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress)
 {
 	// What is tested: Create() and Extract() of an archive of 1500 files with long names, without a
-	//   progress messenger.
+	//   progress messenger, for the archivers that can make archives.
 	// Success criteria: Both report BZR_DONE and the last file is extracted with its content.
 	// Why it matters: The programs print a line per file, more than a pipe holds; if Beezer did not
 	//   read their output while nobody watches the progress, the program would block on the full
 	//   pipe and the operation would hang.
+	if (fArchiver->CanCreateArchives() == false)
+		GTEST_SKIP() << GetParam().type << " cannot make archives here";
 
 	// more output than a pipe holds: the programs print a line per file
 	ASSERT_EQ(create_directory(fTemp.Child("many/files").c_str(), 0755), B_OK);
@@ -344,6 +383,8 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress)
 	//   would overwrite files the user did not ask for, and the progress window counts on one
 	//   message per file.
 	Create();
+	if (IsSkipped())
+		return;
 
 	auto texts = std::make_shared<std::vector<std::string>>();
 	BMessenger progress = *BLooper::Run(std::make_unique<ProgressLooper>(texts));
@@ -370,14 +411,16 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress)
 TEST_P(ArchiverTest, DeletesAndAdds)
 {
 	// What is tested: Delete() of a.txt and Add() of a new file to an existing archive, for the
-	//   archivers that can delete.
+	//   archivers that can delete and add (lha cannot with lhasa).
 	// Success criteria: Both report BZR_DONE; after deleting, the listing holds only dir/b.c and
 	//   dir/sub/c.png; Add() reports "new.txt" as added and the listing then has it too.
 	// Why it matters: Beezer edits archives in place; a wrong delete would remove other entries,
 	//   and an add that is not reported would leave the window's list out of step with the archive.
-	if (!GetParam().canDelete)
-		GTEST_SKIP() << GetParam().type << " cannot delete";
+	if (!GetParam().canDelete || fArchiver->CanDeleteFiles() == false || fArchiver->CanAddFiles() == false)
+		GTEST_SKIP() << GetParam().type << " cannot delete or add here";
 	Create();
+	if (IsSkipped())
+		return;
 
 	entry_ref archiveRef;
 	ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
@@ -408,6 +451,8 @@ TEST_P(ArchiverTest, Tests)
 	// Why it matters: "Test" tells the user whether an archive is intact; a false failure alarms, a
 	//   false success hides damage, and an unsupported test must be reported as such.
 	Create();
+	if (IsSkipped())
+		return;
 	entry_ref archiveRef;
 	ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
 	ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
@@ -494,7 +539,7 @@ INSTANTIATE_TEST_SUITE_P(Archivers, ArchiverTest,
 		ArchiverCase{"bzip2", ".tar.bz2", true, true},
 		ArchiverCase{"xz", ".tar.xz", true, true},
 		ArchiverCase{"7zip", ".7z", true, true},
-		ArchiverCase{"lha", ".lzh", true, true}),
+		ArchiverCase{"lha", ".lzh", true, true, 24 * 60 * 60}),
 	[](const testing::TestParamInfo<ArchiverCase>& info) {
 		return std::string(info.param.type == std::string("7zip") ? "sevenzip" : info.param.type);
 	});
@@ -502,12 +547,14 @@ INSTANTIATE_TEST_SUITE_P(Archivers, ArchiverTest,
 
 TEST(Archivers, KnowsTheirTypes)
 {
-	// What is tested: ArchiversInstalled(), ArchiverForMime() and ArchiverForType().
-	// Success criteria: zip and tar are among the installed types; "application/zip" yields the zip
-	//   archiver; an unknown MIME type or type name yields nullptr.
-	// Why it matters: Beezer picks the archiver for a file by its MIME type and offers the
-	//   installed types when it creates an archive; an unknown type must give no archiver rather
-	//   than a wrong one.
+	// What is tested: ArchiversInstalled() (the types Beezer offers for creating),
+	//   ArchiverForMime() and ArchiverForType().
+	// Success criteria: zip and tar are offered, rar is not, lha only where its program can make
+	//   archives; "application/zip" yields the zip archiver; an unknown MIME type or type name
+	//   yields nullptr.
+	// Why it matters: Beezer picks the archiver for a file by its MIME type and offers these types
+	//   when it creates an archive; a type it cannot create would fail only after the user chose
+	//   it, and an unknown type must give no archiver rather than a wrong one.
 	BList extensions;
 	BList types = ArchiversInstalled(&extensions);
 	std::set<std::string> names;
@@ -518,6 +565,9 @@ TEST(Archivers, KnowsTheirTypes)
 	}
 	EXPECT_TRUE(names.count("zip"));
 	EXPECT_TRUE(names.count("tar"));
+	EXPECT_FALSE(names.count("rar")) << "offered for creating, which unrar cannot";
+	std::unique_ptr<Archiver> lha(ArchiverForType("lha"));
+	EXPECT_EQ(names.count("lha") == 1, lha->CanCreateArchives()) << "lha only where it can make archives";
 
 	std::unique_ptr<Archiver> zip(ArchiverForMime("application/zip"));
 	ASSERT_NE(zip, nullptr);

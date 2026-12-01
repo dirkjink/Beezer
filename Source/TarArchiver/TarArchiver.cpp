@@ -102,7 +102,7 @@ bool TarArchiver::IsTarFile(const char* path)
 
 status_t TarArchiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
+    const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
          permStr[len], ownerStr[len], sizeStr[len],
          dayStr[len], monthStr[len], yearStr[len], hourStr[len], minuteStr[len], dateStr[80],

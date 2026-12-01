@@ -4,3 +4,5 @@
 Source/Beezer/docs/** linguist-documentation
 # The fuzz corpus is data, byte for byte.
 tests/fuzz/corpus/** -text -diff
+# Archives the tests read, byte for byte.
+tests/Core/data/*.lzh binary

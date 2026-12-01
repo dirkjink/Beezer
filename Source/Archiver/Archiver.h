@@ -104,6 +104,9 @@ class Archiver
         virtual bool        CanDeleteFiles() const;
         virtual bool        CanAddEmptyFolders() const;
         virtual bool        CanAddFiles() const;
+        // NewGUI port: whether the archiver can make new archives (rar cannot, lha not with
+        // lhasa); only those are offered for creating
+        virtual bool        CanCreateArchives() const;
         virtual bool        SupportsPassword() const;
         virtual bool        PasswordRequired() const;
         virtual bool        NeedsTempDirectory() const;

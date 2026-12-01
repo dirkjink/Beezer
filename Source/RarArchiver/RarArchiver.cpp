@@ -79,7 +79,7 @@ RarArchiver::RarArchiver()
 
 status_t RarArchiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
+    const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
          sizeStr[len], packedStr[len], ratioStr[len], dayStr[len], permStr[len],
          monthStr[len], yearStr[len], hourStr[len], minuteStr[len], dateStr[90], crcStr[len],
@@ -576,6 +576,14 @@ bool RarArchiver::CanDeleteFiles() const
 {
     return false;
 }
+
+
+bool RarArchiver::CanCreateArchives() const
+{
+    // unrar extracts only
+    return false;
+}
+
 
 
 bool RarArchiver::CanAddFiles() const

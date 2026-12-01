@@ -87,7 +87,7 @@ ZipArchiver::ZipArchiver()
 
 status_t ZipArchiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
+    const uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
          sizeStr[len], methodStr[len], packedStr[len], ratioStr[len], dayStr[len],
          monthStr[len], yearStr[len], hourStr[len], minuteStr[len], dateStr[90], crcStr[len],

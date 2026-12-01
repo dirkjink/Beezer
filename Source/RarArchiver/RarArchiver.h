@@ -69,6 +69,7 @@ class RarArchiver : public Archiver
         bool               SupportsPassword() const;
         bool               CanDeleteFiles() const;
         bool               CanAddFiles() const;
+        bool               CanCreateArchives() const;
 
     private:
         void               SetMimeType();
