@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "beezer",
+  "version-semver": "0.9.9",
+  "description": "Archive manager, ported from Haiku to NewGUI",
+  "homepage": "https://github.com/dirkjink/Beezer",
+  "license": "BSD-3-Clause",
+  "builtin-baseline": "277978ad2eddc3b05ecf288dcd33071968cd2f79",
+  "dependencies": [],
+  "features": {
+    "tests": {
+      "description": "Unit tests: GoogleTest",
+      "dependencies": [
+        "gtest"
+      ]
+    }
+  }
+}

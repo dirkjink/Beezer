@@ -1,0 +1,69 @@
+# HaikuKits
+
+Haikus Storage Kit und die Teile des Support Kits, die Beezer braucht, für Linux. Die Bibliothek
+`haiku_kits` (`beezer::haiku_kits`) ist kein Nachbau: Sie besteht aus Haikus eigenem Code, so wie
+Haiku ihn für seine Build-Werkzeuge unter Linux baut (`libroot_build`, `libbe_build`).
+
+**Quelle:** [Haiku](https://github.com/haiku/haiku), Commit `b1d497bb69`, MIT-Lizenz. Die
+Verzeichnisse hier haben dieselben Pfade wie in Haikus Baum, sodass sich jede Datei gegen das
+Original diffen lässt. Der erste Commit enthält die unveränderte Kopie.
+
+| Hier | Aus Haiku | Inhalt |
+|---|---|---|
+| `src/build/libroot/` | `src/build/libroot/` | die Systemaufrufe (`_kern_*`) über POSIX, Attribute als xattr, Fehlercodes |
+| `src/build/libbe/storage/` | `src/build/libbe/storage/` | `BEntry`, `BDirectory`, `BFile`, `BNode`, `BNodeInfo`, `BStatable`, `BVolume` |
+| `src/kits/storage/` | `src/kits/storage/` | `BPath`, `BSymLink`, `BEntryList`, `find_directory()` für `BPath` |
+| `src/kits/support/` | `src/kits/support/` | `BString`, `BStringList`, `BList`, `BDataIO`/`BPositionIO`, `BFlattenable` |
+| `headers/` | `headers/` | die Header, die diese Dateien brauchen (`build/` vor `os/` und `private/`) |
+
+## Umfang
+
+Nur, was Beezer braucht. Nicht enthalten sind Node-Monitoring, Queries, die MIME-Datenbank,
+`BAppFileInfo`, `BResources` und Disk-Devices. `BMessage`, `BBitmap`, `BMimeType`, `BLocker`,
+`BMessenger`, `BLooper` und `BHandler` kommen von NewGUI (Namensraum `ngui`). Die Header der Kits
+deklarieren deshalb keine dieser Klassen, auch nicht vorwärts: Beezers Code nutzt beide mit
+`using namespace ngui`, und eine zweite globale Deklaration würde jeden Namen mehrdeutig machen.
+Das prüft `tests/HaikuKits/CoexistenceTest.cpp`.
+
+## Benutzen
+
+`target_link_libraries(<ziel> PRIVATE beezer::haiku_kits)` bringt alles mit, was Haikus Build für
+seinen Host-Code setzt: `BeOSBuildCompatibility.h` wird vor jede Quelldatei gesetzt, dazu die
+Plattform (`HAIKU_HOST_PLATFORM_LINUX`), Attribute als xattr (`HAIKU_HOST_USE_XATTR`) und
+`-Wno-multichar` für Haikus Typcodes (`'PNG '`).
+
+Wie in Haikus Host-Build sind `errno` und die `E*`-Konstanten Haikus Fehlercodes, sodass
+`errno == ENOENT` und `strerror(B_ENTRY_NOT_FOUND)` so funktionieren, wie Beezer es von Haiku
+kennt. Anders als dort leitet die Bibliothek bei ihren Nutzern `close()`, `dup2()` und die übrigen
+Funktionen für Dateideskriptoren nicht auf Haikus Deskriptoren um
+(`_HAIKU_BUILD_DONT_REMAP_FD_FUNCTIONS`): Diese Makros träfen auch Beezers Pipes zu den
+Archivprogrammen und jede Methode gleichen Namens, etwa `std::ofstream::close()`.
+
+## Abweichungen vom Original
+
+Jede Abweichung ist im Code mit `Beezer:` kommentiert.
+
+- **`find_directory()`** (`src/build/libroot/find_directory.cpp`): Haikus Host-Fassung legt alle
+  Verzeichnisse unter das Ausgabeverzeichnis seines Builds. Diese Fassung bildet sie auf die
+  XDG-Verzeichnisse ab: Einstellungen `$XDG_CONFIG_HOME` (sonst `~/.config`), Daten
+  `$XDG_DATA_HOME`, Cache `$XDG_CACHE_HOME`, Schreibtisch aus `user-dirs.dirs` (dort lokalisiert,
+  etwa `~/Schreibtisch`), Papierkorb `$XDG_DATA_HOME/Trash/files`, temporäre Dateien `$TMPDIR`
+  (sonst `/tmp`).
+- **Icons:** `BNodeInfo` hat kein `GetIcon()`, `SetIcon()` und `GetTrackerIcon()` mehr, `Mime.h`
+  kein `get_device_icon()` für ein `BBitmap`. Icons kommen von NewGUIs `BIconUtils`.
+- **Header ohne Interface/App Kit:** `Path.h` und `NodeInfo.h` binden `Message.h` nicht mehr ein,
+  sondern nur `TypeConstants.h`, das sie davon brauchten. `Mime.h` bindet `MimeType.h` nicht mehr
+  ein, `app_verb` steht nun dort. `NodeMonitor.h` deklariert `watch_node()` und die anderen
+  Funktionen mit `BMessenger` nicht mehr.
+- **`min_c`/`max_c`** (`SupportDefs.h`) sind so gesetzt wie in NewGUIs `SupportDefs.h`, damit
+  beide Header in beliebiger Reihenfolge ohne Warnung eingebunden werden können.
+- **`errno` pro Thread** (`errors.cpp`): Der Zwischenspeicher der Fehlerabbildung ist
+  `thread_local`. Haikus Build-Werkzeuge haben einen Thread, Beezers Archivierer laufen in eigenen.
+- **Fehlerkorrekturen:** Die `*at()`-Funktionen in `fs.cpp` reichen für einen Deskriptor ohne
+  Pfad nicht mehr `NULL` an `fstatat()`, `fchmodat()` und `fchownat()` weiter (unter glibc nicht
+  erlaubt), sondern rufen `fstat()`, `fchmod()` und `fchown()`. `snooze()` (`misc.cpp`) prüfte das
+  Ergebnis von `sleep()` auf `< 0`, das ist unsigned; `BVolume::SetTo()` prüfte `dev_t` auf
+  `>= 0`, das unter Linux unsigned ist.
+- **Warnungen:** Die Bibliothek baut mit `-Wall -Wextra` ohne Warnungen. Dafür sind die Namen
+  unbenutzter Parameter auskommentiert (`/*name*/`), und der Kopierkonstruktor von `BDirectory`
+  initialisiert `BNode` ausdrücklich.
