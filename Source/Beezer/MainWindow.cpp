@@ -93,6 +93,7 @@
 #include "ProgressWindow.h"
 #include "RecentMgr.h"
 #include "RuleMgr.h"
+#include "SearchWindow.h"
 #include "SelectDirPanel.h"
 #include "StatusWindow.h"
 #include "ToolBar.h"
@@ -129,6 +130,7 @@ const uint32 M_ANSWER_SAVE_ARK_ARCHIVE = 'asaa';
 const uint32 M_ANSWER_CRITICAL = 'acrt';
 const uint32 M_ANSWER_DROP_ADD = 'adra';
 const uint32 M_ANSWER_PASSWORD = 'apwd';
+const uint32 M_ANSWER_SEARCH_ERROR = 'aser';
 const uint32 M_ANSWER_PASSWORD_ERROR = 'apwe';
 
 
@@ -256,7 +258,7 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
     UpdateListItemNeeders(false);
 
     // NewGUI port: commands whose windows are not ported yet
-    for (uint32 command : {M_ACTIONS_SEARCH_ARCHIVE, M_ACTIONS_CREATE_FOLDER, M_EDIT_PREFERENCES})
+    for (uint32 command : {M_ACTIONS_CREATE_FOLDER, M_EDIT_PREFERENCES})
     {
         if (BMenuItem* item = m_mainMenu->FindItem(command))
             item->SetEnabled(false);
@@ -294,6 +296,15 @@ MainWindow::~MainWindow()
         (void)m_progressWnd.SendMessage(M_STOP_OPERATION);
     if (m_statusWnd.IsValid())
         (void)m_statusWnd.SendMessage(M_CLOSE);
+    if (m_searchWnd.IsValid())
+        (void)m_searchWnd.SendMessage(kQuitRequested);
+
+    // The search settings of the last search stay for the next window
+    if (m_searchSettingsMsg && _prefs_windows.FindBoolDef(kPfSearchWnd, false))
+    {
+        (void)_prefs_windows.RemoveName(kPfSearchWndFrame);
+        (void)_prefs_windows.AddMessage(kPfSearchWndFrame, *m_searchSettingsMsg);
+    }
 
     // NewGUI port: the list owns the entries in it; those the archiver made that never got into
     // the list are deleted here (Haiku's version leaked them)
@@ -1230,6 +1241,52 @@ void MainWindow::MessageReceived(BMessage* message)
             break;
         }
 
+        case M_ACTIONS_SEARCH_ARCHIVE:
+        {
+            if (m_archiver == NULL)
+                break;
+
+            if (m_searchWnd.IsValid())
+            {
+                (void)m_searchWnd.SendMessage(M_SWITCH_WINDOW);
+                break;
+            }
+
+            if (m_searchSettingsMsg == NULL && _prefs_windows.FindBoolDef(kPfSearchWnd, false))
+            {
+                if (auto saved = _prefs_windows.FindMessage(kPfSearchWndFrame))
+                    m_searchSettingsMsg = std::make_unique<BMessage>(*saved);
+            }
+
+            auto searchWnd = std::make_unique<SearchWindow>(BMessenger(this), m_searchSettingsMsg.get(),
+                                                            m_archivePath.Leaf(), SearchableColumns());
+            searchWnd->Show();
+            if (auto messenger = BLooper::Run(std::move(searchWnd)))
+                m_searchWnd = *messenger;
+            break;
+        }
+
+        case M_SEARCH_CLOSED:
+        {
+            // Cache the search settings so we can pass it to the SearchWindow next time
+            m_searchSettingsMsg = std::make_unique<BMessage>(*message);
+            m_searchWnd = BMessenger();
+            break;
+        }
+
+        case M_SEARCH:
+        {
+            Search(message);
+            break;
+        }
+
+        case M_ANSWER_SEARCH_ERROR:
+        {
+            if (m_searchWnd.IsValid() == false)
+                (void)PostMessage(M_ACTIONS_SEARCH_ARCHIVE);
+            break;
+        }
+
         case M_LOG_CONTEXT_COPY:
         {
             m_logTextView->Copy();
@@ -1641,6 +1698,73 @@ void MainWindow::AdjustColumns()
 
 
 
+std::vector<std::pair<int32, std::string>> MainWindow::SearchableColumns() const
+{
+    // The columns the archiver has information for, by their fields (NewGUI port: Haiku's search
+    // window got the column pointers and asked the archiver itself)
+    BList columnList;
+    for (intptr_t field = kNameField; field <= kCrcField; field++)
+        columnList.AddItem((void*)field);
+    BList hiddenList = m_archiver->HiddenColumns(&columnList);
+
+    std::vector<std::pair<int32, std::string>> columns;
+    for (int32 field = kNameField; field <= kCrcField; field++)
+    {
+        if (hiddenList.HasItem((void*)(intptr_t)field))
+            continue;
+        std::string title;
+        m_listView->ColumnFor(field)->GetColumnName(&title);
+        columns.emplace_back(field, title);
+    }
+    return columns;
+}
+
+
+
+void MainWindow::Search(BMessage* message)
+{
+    // Cache the search settings so we can pass it to the SearchWindow the next time
+    m_searchSettingsMsg = std::make_unique<BMessage>(*message);
+    m_searchSettingsMsg->what = M_SEARCH_CLOSED;
+
+    // Add logtext view descriptive text
+    BString searchText = str(S_SEARCHING_FOR);
+    searchText << " ";
+    searchText.ReplaceFirst("%s", std::string(message->GetString(kExpr, "")).c_str());
+    Log(searchText.String(), true, true, false);
+
+    std::string errorString;
+    int32 foundCount = m_listView->Search(message, errorString);
+
+    // Add logtext number of entries
+    if (foundCount >= 0)
+    {
+        BString numberOfEntries;
+        if (foundCount == 1)
+            numberOfEntries = str(S_SEARCHING_ENTRY);
+        else
+        {
+            numberOfEntries = str(S_SEARCHING_ENTRIES);
+            numberOfEntries << " ";
+            BString count;
+            count << foundCount;
+            numberOfEntries.ReplaceFirst("%d", count.String());
+        }
+        Log(numberOfEntries.String(), false, false, false);
+    }
+    Log(str(S_SEARCHING_DONE), false, false, false);
+
+    if (foundCount == -1)
+    {
+        // The search window comes back after the alert when it closed after the search
+        BString errorStr = str(S_ERROR_IN_REGEXP);
+        errorStr << "\n\n'" << errorString.c_str() << "'";
+        Ask(MakeAlert("Error", errorStr.String(), str(S_OK), NULL, NULL, BAlertType::Stop), M_ANSWER_SEARCH_ERROR);
+    }
+}
+
+
+
 // --- Update Functions ---
 
 void MainWindow::UpdateListView()
@@ -1709,11 +1833,10 @@ void MainWindow::UpdateFolderSelectNeeders(bool enable)
 void MainWindow::UpdateValidArchiveNeeders(bool enable)
 {
     // Here the commands that need a valid archive like "Extract" commands etc. are disabled/enabled
-    // (NewGUI port: search, comment, password and archive information are not ported yet and stay
-    // disabled)
     m_addButton->SetEnabled(enable);
     m_extractButton->SetEnabled(enable);
-    m_searchButton->SetEnabled(false);
+    m_searchButton->SetEnabled(enable);
+    m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_SEARCH_ARCHIVE)->SetEnabled(enable);
     m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_EXTRACT)->SetEnabled(enable);
     m_mainMenu->m_actionsMenu->FindItem(str(S_EXTRACT_TO))->SetEnabled(enable);
     if (enable == true)

@@ -30,7 +30,10 @@ add_library(beezer_ui STATIC
     ${beezerUiSource}/Preferences.cpp
     ${beezerUiSource}/ProgressWindow.cpp
     ${beezerUiSource}/RecentMgr.cpp
+    ${beezerUiSource}/RegExString/RegExp.cpp
+    ${beezerUiSource}/RegExString/RegExString.cpp
     ${beezerUiSource}/RuleMgr.cpp
+    ${beezerUiSource}/SearchWindow.cpp
     ${beezerUiSource}/SelectDirPanel.cpp
     ${beezerUiSource}/StartupWindow.cpp
     ${beezerUiSource}/StaticBitmapView.cpp
@@ -40,7 +43,8 @@ add_library(beezer_ui STATIC
     ${beezerUiSource}/WindowMgr.cpp)
 add_library(beezer::ui ALIAS beezer_ui)
 
-target_include_directories(beezer_ui PUBLIC ${beezerUiSource} ${beezerUiSource}/FSUtils)
+target_include_directories(beezer_ui PUBLIC ${beezerUiSource} ${beezerUiSource}/FSUtils
+    ${beezerUiSource}/RegExString)
 find_package(PNG REQUIRED)
 target_link_libraries(beezer_ui
     PUBLIC

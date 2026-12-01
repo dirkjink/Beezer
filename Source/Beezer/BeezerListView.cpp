@@ -49,6 +49,7 @@
 #include "LangStrings.h"
 #include "ListEntry.h"
 #include "MsgConstants.h"
+#include "RegExString.h"
 
 
 
@@ -637,18 +638,7 @@ void BeezerListView::CopyToClipboard(char columnSeparator)
             BColumn* column = ColumnAt(i);
             if (column == NULL || column->IsVisible() == false)
                 continue;
-            BField* field = item->GetField(column->LogicalFieldNum());
-            if (field != NULL)
-            {
-                std::string text;
-                if (auto* titled = dynamic_cast<BStringColumn*>(column))
-                    titled->GetFieldText(field, &text);
-                else if (auto* size = dynamic_cast<BSizeColumn*>(column))
-                    size->GetFieldText(field, &text);
-                else if (auto* date = dynamic_cast<BDateColumn*>(column))
-                    date->GetFieldText(field, &text);
-                buf << text.c_str();
-            }
+            buf << FieldText(item, column->LogicalFieldNum()).c_str();
             buf << columnSeparator;
         }
         buf << '\n';
@@ -669,6 +659,104 @@ void BeezerListView::CopyToClipboard(char columnSeparator)
         }
         clipboard.Unlock();
     }
+}
+
+
+
+std::string BeezerListView::FieldText(ListEntry* entry, int32 fieldIndex) const
+{
+    // The text of a field as its column shows it
+    BColumn* column = ColumnFor(fieldIndex);
+    BField* field = entry->GetField(fieldIndex);
+    std::string text;
+    if (column == NULL || field == NULL)
+        return text;
+
+    if (auto* string = dynamic_cast<BStringColumn*>(column))
+        string->GetFieldText(field, &text);
+    else if (auto* size = dynamic_cast<BSizeColumn*>(column))
+        size->GetFieldText(field, &text);
+    else if (auto* date = dynamic_cast<BDateColumn*>(column))
+        date->GetFieldText(field, &text);
+    return text;
+}
+
+
+
+int32 BeezerListView::Search(const BMessage* message, std::string& errorString)
+{
+    // Selects the entries whose field matches the expression of the search window's message: in
+    // all entries (folders expanded), the visible ones or the selection; returns how many matched,
+    // -1 with errorString for a wrong regular expression
+    bool t = m_sendSelectionMessage;
+    m_sendSelectionMessage = false;
+
+    RegExStringExpressionType expressionType = (RegExStringExpressionType)message->GetInt32(kExprType, kContains);
+    std::string expression(message->GetString(kExpr, ""));
+    int32 field = message->GetInt32(kSearchField, kNameField);
+    bool invertSelection = message->GetBool(kInvertSelection, false);
+    bool ignoreCase = message->GetBool(kIgnoreCase, true);
+    bool addToSelection = message->GetBool(kAddToSelection, false);
+    bool searchSelection = message->GetBool(kSearchSelection, false);
+    bool allFiles = message->GetBool(kAllFiles, false);
+    errorString.clear();
+
+    if (expressionType == kRegexpMatch)
+    {
+        RegExp regExpr(expression.c_str());
+        if (regExpr.InitCheck() != B_OK)
+        {
+            errorString = regExpr.ErrorString() != NULL ? regExpr.ErrorString() : "";
+            m_sendSelectionMessage = t;
+            SelectionChanged();
+            return -1;
+        }
+    }
+
+    if (addToSelection == false && searchSelection == false)
+        BColumnListView::DeselectAll();
+
+    // All entries: the folders are expanded first (NewGUI keeps the selection when expanding)
+    if (allFiles && searchSelection == false)
+        ToggleAllSuperItems(true);
+
+    auto matches = [&](ListEntry* entry)
+    {
+        RegExString text(FieldText(entry, field).c_str());
+        return text.Matches(expression.c_str(), !ignoreCase, expressionType) ^ invertSelection;
+    };
+
+    int32 found = 0L;
+    if (searchSelection == false)
+    {
+        for (ListEntry* entry : VisibleEntries())
+        {
+            if (matches(entry))
+            {
+                found++;
+                AddToSelection(entry);
+            }
+        }
+    }
+    else
+    {
+        // Search through selection; addToSelection works as "Deselect unmatched entries" here
+        for (ListEntry* entry : Selection())
+        {
+            if (matches(entry))
+                found++;
+            else if (addToSelection)
+                Deselect(entry);
+        }
+    }
+
+    if (BRow* first = CurrentSelection())
+        ScrollTo(first);
+
+    // Restore selection message bool
+    m_sendSelectionMessage = t;
+    SelectionChanged();
+    return found;
 }
 
 

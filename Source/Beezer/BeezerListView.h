@@ -33,6 +33,7 @@
 #include <ngui/ColumnListView.h>
 
 #include <functional>
+#include <string>
 #include <vector>
 
 #include "NewGUI.h"
@@ -88,6 +89,8 @@ class BeezerListView : public BColumnListView
         int32               SelectionCount() const;
         bool                HasSelection() const;
         void                CopyToClipboard(char columnSeparator);
+        std::string         FieldText(ListEntry* entry, int32 field) const;
+        int32               Search(const BMessage* message, std::string& errorString);
         void                GetState(BMessage& msg) const;
         void                SetState(const BMessage* msg);
 

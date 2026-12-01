@@ -33,6 +33,7 @@ class BMessage;
 class BMessageRunner;
 class BMessenger;
 class BPopUpMenu;
+class BRadioButton;
 class BRow;
 class BScrollView;
 class BSplitView;

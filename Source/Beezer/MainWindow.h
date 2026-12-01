@@ -72,8 +72,8 @@ class WindowMgr;
 // - Dragging entries out extracts them to a temporary folder first and drags the files (Haiku's
 //   Tracker told the folder of the drop, and Beezer extracted there); files dropped on the list or
 //   the window are added, in the folder of the row dropped on.
-// Not ported yet (their commands are disabled): search, new folder in the archive, the archiver
-// menu and the password field in the add panel (the system's dialog takes none).
+// Not ported yet (their commands are disabled): new folder in the archive, the archiver menu and
+// the password field in the add panel (the system's dialog takes none).
 class MainWindow : public BWindow
 {
     public:
@@ -153,6 +153,8 @@ class MainWindow : public BWindow
         void                AddArchiverMenu();
         void                InitArchiver();
         void                AdjustColumns();
+        std::vector<std::pair<int32, std::string>> SearchableColumns() const;
+        void                Search(BMessage* message);
         void                OpenArchive();
         void                OpenArchivePartTwo(status_t result);
         void                ViewFiles(uint32 what, const BMessage& files);
@@ -236,7 +238,9 @@ class MainWindow : public BWindow
                             *m_extractMgr;
         RuleMgr*            m_ruleMgr;
         std::unique_ptr<BMessage> m_cachedUIState,
-                            m_cachedArkState;
+                            m_cachedArkState,
+                            m_searchSettingsMsg;
+        BMessenger          m_searchWnd;
         off_t               m_archiveSize;
         float               m_toolBarHeight,
                             m_infoBarHeight;

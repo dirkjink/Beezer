@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2012, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,13 +30,14 @@
 #ifndef _SEARCH_WINDOW_H
 #define _SEARCH_WINDOW_H
 
-#include <Window.h>
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
 
-class BButton;
-class BCheckBox;
-class BMenuField;
-class BRadioButton;
-class BTextControl;
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "NewGUI.h"
 
 #define M_ALL_ENTRIES            '_all'
 #define M_VISIBLE_ENTRIES        '_vsb'
@@ -45,38 +46,40 @@ class BTextControl;
 #define M_SEARCH_TEXT_MODIFIED    'stmf'
 #define M_SEARCH_CLOSED          'Xsrc'
 
+// NewGUI port: the caller shows it and hands it to BLooper::Run(). The columns to search come as
+// their field numbers and titles (Haiku's version had the column pointers and the archiver);
+// M_SEARCH and, when it closes, M_SEARCH_CLOSED with the settings go to the caller's messenger.
 class SearchWindow : public BWindow
 {
     public:
-        SearchWindow(BWindow* caller, BMessage* loadMessage,
-                     const BEntry* entry, const BList* columnList, const Archiver* ark);
+        SearchWindow(const BMessenger& caller, const BMessage* loadMessage, const char* archiveName,
+                     const std::vector<std::pair<int32, std::string>>& columns);
+        ~SearchWindow() override;
 
         // Inherited hooks
-        virtual void        Quit();
-        virtual void        MessageReceived(BMessage* message);
+        void                MessageReceived(BMessage* message) override;
 
         // Additional hooks
         int32               ExpressionType() const;
-        CLVColumn*          Column() const;
+        int32               Field() const;
         void                SetToolTips();
         void                GetSettings(BMessage& msg, uint32 msgwhat) const;
 
     private:
         // Private members
-        BList               m_tmpList;
-        BWindow*            m_callerWindow;
-        BTextControl*        m_searchTextControl;
+        std::vector<int32>  m_fields;
+        BMessenger          m_callerWindow;
+        BTextControl*       m_searchTextControl;
         BButton*            m_searchBtn;
         BMenuField*         m_columnField,
                             *m_matchField;
-        BRadioButton*        m_allEntriesOpt,
-                             *m_visibleEntriesOpt,
-                             *m_selEntriesOpt;
+        BRadioButton*       m_allEntriesOpt,
+                            *m_visibleEntriesOpt,
+                            *m_selEntriesOpt;
         BCheckBox*          m_addToSelChk,
                             *m_ignoreCaseChk,
                             *m_invertChk,
                             *m_persistentChk;
-        BMessage*           m_loadMessage;
 };
 
 #endif /* _SEARCH_WINDOW_H */
