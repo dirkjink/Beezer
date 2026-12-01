@@ -82,6 +82,7 @@ const char* const kSuperItem =               "sitem",
 *const kInvertSelection =                "invert_sel",
 *const kIgnoreCase =                    "ignore_case",
 *const kColumnPtr =                     "column_ptr",
+*const kSearchField =                   "search_field",     // NewGUI port: in place of kColumnPtr
 *const kAddToSelection =                "add_to_sel",
 *const kSearchSelection =                "search_sel",
 *const kPersistent =                    "persistent",

@@ -30,7 +30,9 @@ Namens (ohne bekannte Endung der Standardtyp), danach wählt der Hinzufügen-Dia
 Kommentare (beim Öffnen gezeigt, wenn das Archiv einen hat), die Archivinfo und das Passwort
 (für 7z und rar) gehen wie in Haikus Fassung; das Passwort-Feld im Hinzufügen-Dialog gibt es nicht,
 der Dialog des Systems nimmt keine eigenen Views auf (das Passwort aus „Datei“ gilt auch dort).
-Noch nicht portiert (die Befehle sind ausgegraut): Suche, Einstellungen, Ordner im Archiv anlegen,
+Die Suche wählt Einträge nach Anfang, Ende, Teil, Platzhaltern oder regulärem Ausdruck in einer
+Spalte aus (mit `RegExString` aus OpenTracker, wie Haikus Fassung).
+Noch nicht portiert (die Befehle sind ausgegraut): Einstellungen, Ordner im Archiv anlegen,
 Datei teilen und zusammenfügen.
 
 Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;

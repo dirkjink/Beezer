@@ -15,6 +15,7 @@
 #include <ngui/Looper.h>
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
+#include <ngui/TextControl.h>
 #include <ngui/Window.h>
 #include <ngui/platform/HeadlessPlatform.h>
 #include <ngui/test/Driver.h>
@@ -47,6 +48,7 @@
 #include "MsgConstants.h"
 #include "Preferences.h"
 #include "PrefsFields.h"
+#include "RegExString.h"
 #include "RecentMgr.h"
 #include "RuleMgr.h"
 #include "Shared.h"
@@ -221,6 +223,17 @@ protected:
 		return Window().Find(name).With<ImageButton>([](ImageButton& button) {
 			return button.IsEnabled();
 		}).value_or(false);
+	}
+
+	// The paths of the selected entries, in the order of the rows
+	std::string Selected()
+	{
+		return List().With<BeezerListView>([](BeezerListView& list) {
+			std::string paths;
+			for (ListEntry* entry : list.Selection())
+				paths += (paths.empty() ? "" : ",") + std::string(entry->m_fullPath.String());
+			return paths;
+		}).value_or("?");
 	}
 
 	// Selects the entry with \a path (only it).
@@ -590,6 +603,76 @@ TEST_F(MainWindowTest, ShowsTheArchiveInformation)
 	EXPECT_NE(info.Find("ArkInfoWindow:OriginalSizeStr").Text().find("31"), std::string::npos);
 	ASSERT_TRUE(info.PlatformWindow()->RequestClose().has_value());
 	EXPECT_TRUE(beezer_test::WaitUntilClosed(info));
+}
+
+
+TEST_F(MainWindowTest, SearchesFromTheSearchWindow)
+{
+	OpenArchive();
+	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_SEARCH_ARCHIVE).has_value());
+	WindowRef search;
+	ASSERT_TRUE(WaitFor([&]() {
+		search = fDriver.Window(str(S_SEARCH_WINDOW_TITLE));
+		return search.IsValid();
+	}));
+	EXPECT_EQ(search.Find("SearchWindow:FileNameView").Text(), "archive.zip");
+	EXPECT_FALSE(search.Find("SearchWindow:SearchBtn").IsEnabled()) << "nothing to search for yet";
+
+	// "txt" contained in the names of all entries (the default match is "contains")
+	ASSERT_TRUE(fDriver.Type(search.Find("SearchWindow:SearchTextControl"), "txt").has_value());
+	ASSERT_TRUE(fDriver.Click(search.Find("SearchWindow:AllEntriesOpt")).has_value());
+	ASSERT_TRUE(fDriver.Click(search.Find("SearchWindow:SearchBtn")).has_value());
+
+	// the window closes (it is not persistent) and the entries are selected
+	EXPECT_TRUE(beezer_test::WaitUntilClosed(search));
+	EXPECT_TRUE(WaitFor([this]() { return Selected() == "dir/sub/c.txt,a.txt"; })) << Selected();
+	EXPECT_NE(Log().find(str(S_SEARCHING_DONE)), std::string::npos);
+
+	// the next search window has the settings of the last
+	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_SEARCH_ARCHIVE).has_value());
+	ASSERT_TRUE(WaitFor([&]() {
+		search = fDriver.Window(str(S_SEARCH_WINDOW_TITLE));
+		return search.IsValid();
+	}));
+	EXPECT_EQ(search.Find("SearchWindow:SearchTextControl").With<BTextControl>([](BTextControl& control) {
+		return std::string(control.Text());
+	}).value_or("?"), "txt");
+	ASSERT_TRUE(search.PlatformWindow()->RequestClose().has_value());
+	EXPECT_TRUE(beezer_test::WaitUntilClosed(search));
+}
+
+
+TEST_F(MainWindowTest, SearchesByEachKindOfExpression)
+{
+	OpenArchive();
+	auto search = [this](int32 type, const char* expression, bool invert = false, bool inSelection = false,
+		bool deselect = false) {
+		BMessage message(M_SEARCH);
+		(void)message.AddInt32(kExprType, type);
+		(void)message.AddString(kExpr, expression);
+		(void)message.AddInt32(kSearchField, kNameField);
+		(void)message.AddBool(kIgnoreCase, true);
+		(void)message.AddBool(kInvertSelection, invert);
+		(void)message.AddBool(kAddToSelection, deselect);
+		(void)message.AddBool(kSearchSelection, inSelection);
+		(void)message.AddBool(kAllFiles, true);
+		EXPECT_TRUE(fWindow.SendMessage(message).has_value());
+		(void)fDriver.WaitForIdle();
+		return Selected();
+	};
+
+	EXPECT_EQ(search(kStartsWith, "C"), "dir/sub/c.txt") << "ignoring case";
+	EXPECT_EQ(search(kEndsWith, ".c"), "dir/b.c");
+	EXPECT_EQ(search(kContains, "ub"), "dir/sub");
+	EXPECT_EQ(search(kGlobMatch, "*.txt"), "dir/sub/c.txt,a.txt");
+	EXPECT_EQ(search(kRegexpMatch, "^[ab]\\."), "dir/b.c,a.txt");
+	EXPECT_EQ(search(kGlobMatch, "*.txt", true), "dir,dir/sub,dir/b.c");
+	// in the selection, deselecting what does not match
+	EXPECT_EQ(search(kContains, "b", false, true, true), "dir/sub,dir/b.c");
+
+	// a wrong regular expression is told, the selection stays
+	EXPECT_EQ(search(kRegexpMatch, "(a"), "dir/sub,dir/b.c");
+	ASSERT_TRUE(Answer("Error", str(S_OK)));
 }
 
 

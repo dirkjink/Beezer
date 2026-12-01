@@ -536,7 +536,8 @@ bool RegExString::StringMatchesPattern(const char* string, const char* pattern,
                 while (*pattern == '*' || *pattern == '?')
                 {
                     pattern++;
-                    if (*pattern == '?' && string != '\0')
+                    // NewGUI port: the character, not the pointer (as Haiku's Tracker has it)
+                    if (*pattern == '?' && *string != '\0')
                     {
                         string++;
                         if (IsInsideGlyph(string[0]))
