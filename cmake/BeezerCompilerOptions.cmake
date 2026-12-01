@@ -17,8 +17,10 @@ function(beezer_configure_target target)
     endif()
     # Coverage of the docs site (preset docs): the notes of every target that
     # is Beezer's, gcovr reads them after the test run
+    # (the counters atomic: Beezer's threads run the same code at once, and
+    # counters updated without that come out wrong, even negative)
     if(BEEZER_COVERAGE)
-        target_compile_options(${target} PRIVATE --coverage)
+        target_compile_options(${target} PRIVATE --coverage -fprofile-update=atomic)
         target_link_options(${target} PUBLIC --coverage)
     endif()
 endfunction()

@@ -125,9 +125,10 @@ jobs:
       # --strict does not fail when a nav entry points at an excluded file -
       # MkDocs only logs an INFO line and drops the page. The generated pages
       # are asserted by path.
+      # A README.md becomes the index page of its folder.
       - name: Assert the generated pages made it into the site
         run: |
-          for page in tests/test-evidence project/README project/SECURITY project/Source/HaikuKits/README project/tests/README; do
+          for page in tests/test-evidence project project/SECURITY project/Source/HaikuKits project/tests project/data/icons/beezer; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 

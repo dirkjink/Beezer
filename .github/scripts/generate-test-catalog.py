@@ -156,7 +156,9 @@ def load_results(junit: Path):
     totals = {"tests": 0, "failures": 0, "skipped": 0, "time": 0.0}
     times = defaultdict(float)
     for case in root.iter("testcase"):
-        full = case.get("name", "")
+        # Beezer: gtest_discover_tests appends "  # GetParam() = <value>" to the CTest name of a
+        # parameterized test
+        full = case.get("name", "").split("  # GetParam()", 1)[0].strip()
         m = CTEST_NAME_RE.match(full)
         suite, name = (m.group(1), m.group(2)) if m else ("(unbekannt)", full)
         if case.find("failure") is not None or case.find("error") is not None:
