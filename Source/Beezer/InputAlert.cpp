@@ -27,125 +27,96 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-
-#include <Button.h>
-#include <String.h>
-#include <TextControl.h>
-
-#include <string.h>
+#include <ngui/Button.h>
+#include <ngui/Font.h>
+#include <ngui/InterfaceDefs.h>
+#include <ngui/LayoutBuilder.h>
+#include <ngui/AppDefs.h>
+#include <ngui/Message.h>
+#include <ngui/MessageFilter.h>
+#include <ngui/StringView.h>
+#include <ngui/TextControl.h>
+#include <ngui/TextView.h>
 
 #include "InputAlert.h"
+#include "UIConstants.h"
+
+
+
+namespace {
+
+
+const uint32 kButton0 = '_b0_';
+const uint32 kInputBox = '_ip_';
+
+
+} // namespace
 
 
 
 InputAlert::InputAlert(const char* title, const char* text, const char* initialText, bool hideTyping,
-                       const char* button1, const char* button2, const char* button3, button_width width,
-                       alert_type type)
-    : BAlert(title, "\n\n", button1, button2, button3, width, type)
+                       const char* button1, const char* button2, const char* button3,
+                       BMessenger target, std::unique_ptr<BMessage> message)
+    : BWindow(gfx::Rect{0, 0, 300, 100}, title, BWindowLook::Modal,
+              target.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::ModalApp,
+              BWindowFlag::NotResizable | BWindowFlag::AutoUpdateSizeLimits),
+      m_lastButton(NULL),
+      m_target(target),
+      m_message(std::move(message))
 {
-    InitInputAlert(title, text, initialText, hideTyping);
-}
+    // Modal to the target's window; to the application when the target is none
+    if (m_target.IsValid() == false || AddToSubset(m_target).has_value() == false)
+        SetFeel(BWindowFeel::ModalApp);
 
+    auto heading = std::make_unique<BStringView>("InputAlert:Title", title);
+    heading->SetFont(BFont::Bold());
 
-
-InputAlert::InputAlert(const char* title, const char* text, const char* initialText, bool hideTyping,
-                       const char* button1, const char* button2, const char* button3, button_width width,
-                       button_spacing spacing, alert_type type)
-    : BAlert(title, "\n\n", button1, button2, button3, width, spacing, type)
-{
-    InitInputAlert(title, text, initialText, hideTyping);
-}
-
-
-
-void InputAlert::InitInputAlert(const char* title, const char* label, const char* initialText, bool hideTyping)
-{
-    BTextView* textView = TextView();
-    BView* parent = textView->Parent();
-    textView->SetText(title);
-
-    float height = textView->TextHeight(0, 2E6) + 6;
-    float width = 0;
-    int numlines = textView->CountLines();
-    int linewidth;
-
-    for (int i = 0; i < numlines; i++)
-        if ((linewidth = int (textView->LineWidth(i))) > width)
-            width = linewidth;
-
-    textView->ResizeTo(width + 2, height);
-
-    // Do our own Go() type function. Nice workaround used - See MessageReceived() and GetInput()
-    // work in conjunction. Not too much CPU usage infact. What we do here is we erase BAlert's
-    // button message and assign our own. Then trap it in MessageReceived and set "m_inputText"
-    // then set "m_isQuitting" to true so that our GetInput() function adds the "m_inputText" to be
-    // returned, then quit using the PostMessage() call.
-    BButton* button0 = (BButton*)parent->FindView("_b0_");
-    BButton* button1 = (BButton*)parent->FindView("_b1_");
-    BButton* button2 = (BButton*)parent->FindView("_b2_");
-    float extremeRight = 200;
-    if (button0)
-    {
-        button0->SetMessage(new BMessage(kButton0));
-        extremeRight = button0->Frame().right;
-        m_farRightButton = button0;
-    }
-
-    if (button1)
-    {
-        button1->SetMessage(new BMessage(kButton1));
-        extremeRight = button1->Frame().right;
-        m_farRightButton = button1;
-    }
-
-    if (button2)
-    {
-        button2->SetMessage(new BMessage(kButton2));
-        extremeRight = button2->Frame().right;
-        m_farRightButton = button2;
-    }
-
-    m_inputBox = new BTextControl(BRect(textView->Frame().left, textView->Frame().bottom,
-                                        extremeRight, 0), "_textInput_", label, NULL, NULL, B_FOLLOW_LEFT,
-                                  B_WILL_DRAW | B_NAVIGABLE);
-
-    m_inputBox->SetDivider(m_inputBox->StringWidth(label) + 10);
-    m_inputBox->SetModificationMessage(new BMessage(kInputBox));
+    auto inputBox = std::make_unique<BTextControl>("InputAlert:Input", text, initialText != NULL ? initialText : "",
+                                                   nullptr);
+    m_inputBox = inputBox.get();
+    m_inputBox->SetModificationMessage(std::make_unique<BMessage>(kInputBox));
+    // HideTyping() empties the text (as Haiku's), so the text comes after it
     m_inputBox->TextView()->HideTyping(hideTyping);
-    m_inputBox->SetText(initialText);
+    m_inputBox->SetText(initialText != NULL ? initialText : "");
 
-    if (strlen(initialText) == 0)
-        m_farRightButton->SetEnabled(false);
-
-    parent->Window()->ResizeBy(0, m_farRightButton->Frame().Height() + m_inputBox->Frame().Height());
-    parent->AddChild(m_inputBox);
-    m_inputBox->MakeFocus(true);
-}
-
-
-
-BMessage InputAlert::GetInput(BWindow* window)
-{
-    // Show and thus start the message loop.
-    BMessage msg(kInputMessage);
-    m_isQuitting = false;
-    Show();
-
-    // Wait till "m_isQuitting" turns true (meaning the user has finished typing and has pressed
-    // one of the buttons. Till then wait and update the owner window (so it Draws when alert is moved
-    // over its views) */
-    while (m_isQuitting == false)
+    auto group = BLayoutBuilder::Group<>(this, BOrientation::Vertical, K_MARGIN)
+        .Add(std::move(heading))
+        .Add(std::move(inputBox));
+    auto row = group.AddGroup(BOrientation::Horizontal, K_MARGIN);
+    row.AddGlue();
+    int32 index = 0;
+    for (const char* label : {button1, button2, button3})
     {
-        if (window)
-            window->UpdateIfNeeded();
-
-        snooze(10000);
+        if (label == NULL || label[0] == '\0')
+            continue;
+        auto button = std::make_unique<BButton>(std::string("InputAlert:Button") + std::to_string(index), label,
+                                                std::make_unique<BMessage>(kButton0 + index));
+        m_lastButton = button.get();
+        row.Add(std::move(button));
+        index++;
     }
+    row.End().SetInsets(2 * K_MARGIN);
 
-    // OK time to return the things we need to
-    msg.AddInt32(kButtonIndex, m_buttonIndex);
-    msg.AddString(kInputText, m_inputText);
-    return msg;
+    // Like an alert: the last button is the default, Escape is the first
+    if (m_lastButton != NULL)
+    {
+        SetDefaultButton(m_lastButton);
+        m_lastButton->SetEnabled(m_inputBox->TextView()->Text().empty() == false);
+    }
+    // (a filter as NewGUI's BAlert has, shortcuts need a modifier)
+    AddCommonFilter(std::make_unique<BMessageFilter>(kKeyDown,
+        [this](BMessage* message, BHandler**, BMessageFilter*)
+        {
+            std::string_view bytes = message->GetString("bytes", "");
+            if (bytes.size() != 1 || bytes[0] != keys::kEscape)
+                return BFilterResult::Dispatch;
+            (void)PostMessage(kButton0);
+            return BFilterResult::Skip;
+        }));
+
+    ResizeToPreferred();
+    CenterOnScreen();
+    m_inputBox->MakeFocus(true);
 }
 
 
@@ -154,30 +125,28 @@ void InputAlert::MessageReceived(BMessage* message)
 {
     switch (message->what)
     {
-        case kButton0: case kButton1 : case kButton2:
+        case kButton0: case kButton0 + 1: case kButton0 + 2:
         {
-            int32 w = message->what;
-            m_buttonIndex = w == kButton0 ? 0 : w == kButton1 ? 1 : 2;
-            m_inputText = m_inputBox->Text();
-            m_isQuitting = true;
-
-            snooze(20000);
-            PostMessage(B_QUIT_REQUESTED);
+            if (m_message != NULL && m_target.IsValid())
+            {
+                BMessage answer(*m_message);
+                (void)answer.AddInt32(kButtonIndex, (int32)(message->what - kButton0));
+                (void)answer.AddString(kInputText, m_inputBox->TextView()->Text());
+                (void)m_target.SendMessage(answer);
+            }
+            Quit();
             break;
         }
 
         case kInputBox:
         {
-            int32 len = strlen(m_inputBox->Text());
-            if (len > 0L)
-                m_farRightButton->SetEnabled(true);
-            else
-                m_farRightButton->SetEnabled(false);
+            if (m_lastButton != NULL)
+                m_lastButton->SetEnabled(m_inputBox->TextView()->Text().empty() == false);
             break;
         }
 
         default:
-            BAlert::MessageReceived(message);
+            BWindow::MessageReceived(message);
             break;
     }
 }
@@ -189,5 +158,3 @@ BTextControl* InputAlert::TextControl() const
     // Return pointer to our BTextControl incase caller needs to fiddle with it
     return m_inputBox;
 }
-
-

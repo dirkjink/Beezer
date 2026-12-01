@@ -27,21 +27,19 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <Path.h>
+#include <String.h>
+
+#include <ngui/Font.h>
+#include <ngui/GridLayout.h>
+#include <ngui/LayoutBuilder.h>
+#include <ngui/LayoutUtils.h>
+#include <ngui/StatusBar.h>
+#include <ngui/StringView.h>
+
+#include <stdio.h>
 #include <time.h>
 
-#include <Alert.h>
-#include <Bitmap.h>
-#include <Button.h>
-#include <Entry.h>
-#include <GridLayoutBuilder.h>
-#include <GroupLayoutBuilder.h>
-#include <List.h>
-#include <Path.h>
-#include <StatusBar.h>
-#include <String.h>
-#include <StringView.h>
-
-#include "AppUtils.h"
 #include "Archiver.h"
 #include "ArkInfoWindow.h"
 #include "BitmapPool.h"
@@ -55,253 +53,225 @@
 #include "UIConstants.h"
 
 
-ArkInfoWindow::ArkInfoWindow(BWindow* callerWindow, Archiver* archiver, BEntry* entry)
-    : BWindow(BRect(30, 30, 440, 280), str(S_ARK_INFO_WINDOW_TITLE), B_FLOATING_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
-              B_ASYNCHRONOUS_CONTROLS | B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS),
-    m_archiver(archiver),
-    m_entry(entry)
+
+namespace {
+
+
+// A label of the left column (right aligned) and its value
+std::unique_ptr<BStringView> Label(const char* name, const char* text, bool rightAligned)
 {
-    m_archiver->GetLists(m_fileList, m_dirList);
+    auto view = std::make_unique<BStringView>(name, text);
+    if (rightAligned)
+        view->SetAlignment(BHorizontalAlignment::Right);
+    view->SetExplicitMaxSize({kSizeUnlimited, kSizeUnset});
+    return view;
+}
 
-    // We could get the calling window by using LooperForThread() but that would not indicate to the caller
-    // we are getting a pointer to his window
-    if (callerWindow)
-    {
-        SetFeel(B_MODAL_SUBSET_WINDOW_FEEL);
-        AddToSubset(callerWindow);
-    }
 
-    SetLayout(new BGroupLayout(B_VERTICAL, 0));
+} // namespace
 
-    BBitmap* infoBmp = BitmapPool::LoadAppVector("Img:ArchiveInfo", 32, 32);
 
-    StaticBitmapView* infoBmpView = new StaticBitmapView(BRect(K_MARGIN * 5, K_MARGIN * 2,
-            infoBmp->Bounds().Width() + K_MARGIN * 5, infoBmp->Bounds().Height() + K_MARGIN * 2),
-            "ArkInfoWindow:iconView", infoBmp);
+
+ArkInfoWindow::ArkInfoWindow(const BMessenger& callerWindow, Archiver* archiver, const BEntry* entry)
+    : BWindow(gfx::Rect{30, 30, 441, 281}, str(S_ARK_INFO_WINDOW_TITLE), BWindowLook::Floating,
+              callerWindow.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::Normal,
+              BWindowFlag::NotZoomable | BWindowFlag::AutoUpdateSizeLimits),
+      m_entry(*entry),
+      m_valid(false)
+{
+    if (callerWindow.IsValid())
+        (void)AddToSubset(callerWindow);
+
+    SharedBitmap infoBmp = BitmapPool::LoadAppVector("Img:ArchiveInfo", 32, 32);
+    auto infoBmpView = std::make_unique<StaticBitmapView>(gfx::Rect{0, 0, 32, 32}, "ArkInfoWindow:iconView", infoBmp);
 
     // Add the file name string view (align it vertically with the icon view)
-    m_fileNameStr = new BStringView("ArkInfoWindow:FileNameView", "");
-    m_fileNameStr->SetFont(be_bold_font);
+    auto fileNameStr = std::make_unique<BStringView>("ArkInfoWindow:FileNameView", "");
+    m_fileNameStr = fileNameStr.get();
+    m_fileNameStr->SetFont(BFont::Bold());
 
-    m_compressRatioBar = new BStatusBar("ArkInfoWindow:CompressRatioBar", str(S_COMPRESSION_RATIO), NULL);
+    auto compressRatioBar = std::make_unique<BStatusBar>("ArkInfoWindow:CompressRatioBar",
+                                                         str(S_COMPRESSION_RATIO), "");
+    m_compressRatioBar = compressRatioBar.get();
     m_compressRatioBar->SetBarHeight(K_PROGRESSBAR_HEIGHT);
     m_compressRatioBar->SetBarColor(K_PROGRESS_COLOR);
     m_compressRatioBar->SetMaxValue(100);
 
-    BStringView* compressedSizeStr = new BStringView("ArkInfoWindow:_CompressedSizeStr", str(S_COMPRESSED_SIZE));
-    compressedSizeStr->SetAlignment(B_ALIGN_RIGHT);
-    compressedSizeStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_compressedSizeStr = new BStringView("ArkInfoWindow:CompressedSizeStr", "0 MiB (0 bytes)");
-    m_compressedSizeStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    BStringView* originalSizeStr = new BStringView("ArkInfoWindow:_OriginalSizeStr", str(S_ORIGINAL_SIZE));
-    originalSizeStr->SetAlignment(B_ALIGN_RIGHT);
-    originalSizeStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_originalSizeStr = new BStringView("ArkInfoWindow:OriginalSizeStr", "0 MiB (0 bytes)");
-    m_originalSizeStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    BStringView* fileCountStr = new BStringView("ArkInfoWindow:_FileCountStr", str(S_NUMBER_OF_FILES));
-    fileCountStr->SetAlignment(B_ALIGN_RIGHT);
-    fileCountStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_fileCountStr = new BStringView("ArkInfoWindow:FileCountStr", "0");
-    m_fileCountStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    BStringView* folderCountStr = new BStringView("ArkInfoWindow:_FolderCountStr", str(S_NUMBER_OF_FOLDERS));
-    folderCountStr->SetAlignment(B_ALIGN_RIGHT);
-    folderCountStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_folderCountStr = new BStringView("ArkInfoWindow:FolderCountStr", "0");
-    m_folderCountStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    BStringView* totalCountStr = new BStringView("ArkInfoWindow:_TotalCountStr", str(S_TOTAL_ENTRIES));
-    totalCountStr->SetAlignment(B_ALIGN_RIGHT);
-    totalCountStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_totalCountStr = new BStringView("ArkInfoWindow:TotalCountStr", "0");
-    m_totalCountStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+    auto compressedSize = Label("ArkInfoWindow:CompressedSizeStr", "0 MiB (0 bytes)", false);
+    m_compressedSizeStr = compressedSize.get();
+    auto originalSize = Label("ArkInfoWindow:OriginalSizeStr", "0 MiB (0 bytes)", false);
+    m_originalSizeStr = originalSize.get();
+    auto fileCount = Label("ArkInfoWindow:FileCountStr", "0", false);
+    m_fileCountStr = fileCount.get();
+    auto folderCount = Label("ArkInfoWindow:FolderCountStr", "0", false);
+    m_folderCountStr = folderCount.get();
+    auto totalCount = Label("ArkInfoWindow:TotalCountStr", "0", false);
+    m_totalCountStr = totalCount.get();
 
     // Other file infos like path, type, created, modified etc.
-    BStringView* typeStr = new BStringView("ArkInfoWindow:_TypeStr", str(S_TYPE));
-    typeStr->SetAlignment(B_ALIGN_RIGHT);
-    typeStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_typeStr = new BStringView("ArkInfoWindow:TypeStr", "-");
-    m_typeStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    BStringView* pathStr = new BStringView("ArkInfoWindow:_PathStr", str(S_PATH));
-    pathStr->SetAlignment(B_ALIGN_RIGHT);
-    pathStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_pathStr = new BStringView("ArkInfoWindow:PathStr", "/boot");
-    m_pathStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    BStringView* createdStr = new BStringView("ArkInfoWindow:_CreatedStr", str(S_CREATED));
-    createdStr->SetAlignment(B_ALIGN_RIGHT);
-    createdStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_createdStr = new BStringView("ArkInfoWindow:CreatedStr", "Thursday, 19 June 2003, 03:10:03 PM");
-    m_createdStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    BStringView* modifiedStr = new BStringView("ArkInfoWindow:_ModifiedStr", str(S_MODIFIED));
-    modifiedStr->SetAlignment(B_ALIGN_RIGHT);
-    modifiedStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-
-    m_modifiedStr = new BStringView("ArkInfoWindow:ModifiedStr", "Friday, 29 July 2003, 01:10:23 PM");
-    m_modifiedStr->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+    auto type = Label("ArkInfoWindow:TypeStr", "-", false);
+    m_typeStr = type.get();
+    auto path = Label("ArkInfoWindow:PathStr", "/", false);
+    m_pathStr = path.get();
+    auto created = Label("ArkInfoWindow:CreatedStr", "-", false);
+    m_createdStr = created.get();
+    auto modified = Label("ArkInfoWindow:ModifiedStr", "-", false);
+    m_modifiedStr = modified.get();
 
     BGridLayout* infoLayout = NULL;
     BGridLayout* detailLayout = NULL;
+    BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
+        .AddGroup(BOrientation::Horizontal)
+            .Add(std::move(infoBmpView), 0.0f)
+            .Add(std::move(fileNameStr), 1.0f)
+            .AddGlue()
+            .SetInsets(K_MARGIN, K_MARGIN, K_MARGIN, K_MARGIN)
+        .End()
+        .Add(std::move(compressRatioBar))
+        .AddGrid(kUseDefaultSpacing, 5)
+            .GetLayout(&infoLayout)
+            .Add(Label("ArkInfoWindow:_CompressedSizeStr", str(S_COMPRESSED_SIZE), true), 0, 0)
+            .Add(std::move(compressedSize), 1, 0)
+            .Add(Label("ArkInfoWindow:_OriginalSizeStr", str(S_ORIGINAL_SIZE), true), 0, 1)
+            .Add(std::move(originalSize), 1, 1)
+            .Add(Label("ArkInfoWindow:_FileCountStr", str(S_NUMBER_OF_FILES), true), 0, 2)
+            .Add(std::move(fileCount), 1, 2)
+            .Add(Label("ArkInfoWindow:_FolderCountStr", str(S_NUMBER_OF_FOLDERS), true), 0, 3)
+            .Add(std::move(folderCount), 1, 3)
+            .Add(Label("ArkInfoWindow:_TotalCountStr", str(S_TOTAL_ENTRIES), true), 0, 4)
+            .Add(std::move(totalCount), 1, 4)
+        .End()
+        .AddStrut(10)
+        .AddGrid(kUseDefaultSpacing, 5)
+            .GetLayout(&detailLayout)
+            .Add(Label("ArkInfoWindow:_TypeStr", str(S_TYPE), true), 0, 0)
+            .Add(std::move(type), 1, 0)
+            .Add(Label("ArkInfoWindow:_PathStr", str(S_PATH), true), 0, 1)
+            .Add(std::move(path), 1, 1)
+            .Add(Label("ArkInfoWindow:_CreatedStr", str(S_CREATED), true), 0, 2)
+            .Add(std::move(created), 1, 2)
+            .Add(Label("ArkInfoWindow:_ModifiedStr", str(S_MODIFIED), true), 0, 3)
+            .Add(std::move(modified), 1, 3)
+        .End()
+        .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN);
 
-    AddChild(BGroupLayoutBuilder(B_VERTICAL)
-             .AddGroup(B_HORIZONTAL)
-             .Add(infoBmpView, 0.0f)
-             .Add(m_fileNameStr, 1.0f)
-             .AddGlue()
-             .SetInsets(K_MARGIN, K_MARGIN, K_MARGIN, K_MARGIN)
-             .End()
-             .Add(m_compressRatioBar)
-             .Add(infoLayout = BGridLayoutBuilder(B_USE_DEFAULT_SPACING, 5)
-                  .Add(compressedSizeStr, 0, 0)
-                  .Add(m_compressedSizeStr, 1, 0)
-                  .Add(originalSizeStr, 0, 1)
-                  .Add(m_originalSizeStr, 1, 1)
-                  .Add(fileCountStr, 0, 2)
-                  .Add(m_fileCountStr, 1, 2)
-                  .Add(folderCountStr, 0, 3)
-                  .Add(m_folderCountStr, 1, 3)
-                  .Add(totalCountStr, 0, 4)
-                  .Add(m_totalCountStr, 1, 4)
-                  .SetColumnWeight(0, 0)
-                 )
-             .AddStrut(10)
-             .Add(detailLayout = BGridLayoutBuilder(B_USE_DEFAULT_SPACING, 5)
-                  .Add(typeStr, 0, 0)
-                  .Add(m_typeStr, 1, 0)
-                  .Add(pathStr, 0, 1)
-                  .Add(m_pathStr, 1, 1)
-                  .Add(createdStr, 0, 2)
-                  .Add(m_createdStr, 1, 2)
-                  .Add(modifiedStr, 0, 3)
-                  .Add(m_modifiedStr, 1, 3)
-                  .SetColumnWeight(0, 0)
-                 )
-             .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN)
-            );
-
-    detailLayout->AlignLayoutWith(infoLayout, B_HORIZONTAL);
+    infoLayout->SetColumnWeight(0, 0);
+    detailLayout->SetColumnWeight(0, 0);
+    detailLayout->AlignLayoutWith(infoLayout, BOrientation::Horizontal);
 
     // Now that we have done w/ placing the cntrls, we will getinfo about the archive & write it to the cntrls
-    FillDetails();
+    FillDetails(archiver);
 
     // Center window on-screen
     CenterOnScreen();
 
     // Restore position from prefs (not size)
-    BPoint pt;
     if (_prefs_windows.FindBoolDef(kPfArkInfoWnd, true))
-        if (_prefs_windows.FindPoint(kPfArkInfoWndFrame, &pt) == B_OK)
-            MoveTo(pt);
-
-    Show();
+    {
+        if (auto point = _prefs_windows.FindPoint(kPfArkInfoWndFrame))
+            MoveTo(*point);
+    }
 }
+
 
 
 bool ArkInfoWindow::QuitRequested()
 {
     if (_prefs_windows.FindBoolDef(kPfArkInfoWnd, true))
-        _prefs_windows.SetPoint(kPfArkInfoWndFrame, Frame().LeftTop());
+        (void)_prefs_windows.SetPoint(kPfArkInfoWndFrame, {Frame().x0, Frame().y0});
 
     return BWindow::QuitRequested();
 }
 
 
-void ArkInfoWindow::FillDetails()
-{
-    char nameBuf[B_FILE_NAME_LENGTH];
-    if (m_entry->Exists() == false)
-    {
-        Hide();
-        (new BAlert("error", str(S_ARCHIVE_MISSING), str(S_OK), NULL, NULL, B_WIDTH_AS_USUAL,
-                    B_EVEN_SPACING, B_STOP_ALERT))->Go();
-        PostMessage(B_QUIT_REQUESTED);
-    }
 
-    m_entry->GetName(nameBuf);
+bool ArkInfoWindow::IsValid() const
+{
+    return m_valid;
+}
+
+
+
+void ArkInfoWindow::FillDetails(Archiver* archiver)
+{
+    // NewGUI port: the caller tells when the archive is missing (Haiku's version hid itself and
+    // showed the alert)
+    if (m_entry.Exists() == false)
+        return;
+    m_valid = true;
+
+    BList* fileList = NULL;
+    BList* dirList = NULL;
+    archiver->GetLists(fileList, dirList);
+
+    char nameBuf[B_FILE_NAME_LENGTH];
+    m_entry.GetName(nameBuf);
     m_fileNameStr->SetText(nameBuf);
 
     BString buf;
-    buf = ""; buf << m_dirList->CountItems();
+    buf = ""; buf << dirList->CountItems();
     m_folderCountStr->SetText(buf.String());
 
-    buf = ""; buf << m_fileList->CountItems();
+    buf = ""; buf << fileList->CountItems();
     m_fileCountStr->SetText(buf.String());
 
-    buf = ""; buf << m_fileList->CountItems() + m_dirList->CountItems();
+    buf = ""; buf << fileList->CountItems() + dirList->CountItems();
     m_totalCountStr->SetText(buf.String());
 
-    buf = ""; buf << m_archiver->ArchiveType() << " " << str(S_ARCHIVE);
+    buf = ""; buf << archiver->ArchiveType() << " " << str(S_ARCHIVE);
     m_typeStr->SetText(buf.String());
 
     BEntry parent; BPath parentPath;
-    m_entry->GetParent(&parent);
+    m_entry.GetParent(&parent);
     parent.GetPath(&parentPath);
     m_pathStr->SetText(parentPath.Path());
 
-    time_t modTime, crTime;
+    // NewGUI port: Linux file systems may not know when a file was created; then it is its last
+    // status change, which is what Haiku's storage kit gives there
+    time_t modTime = 0, crTime = 0;
     tm mod_tm, cr_tm;
-    m_entry->GetModificationTime(&modTime);
-    m_entry->GetCreationTime(&crTime);
+    m_entry.GetModificationTime(&modTime);
+    m_entry.GetCreationTime(&crTime);
     localtime_r(&modTime, &mod_tm);
     localtime_r(&crTime, &cr_tm);
-
     char dateTimeBuf[256];
     strftime(dateTimeBuf, 256, "%A, %B %d %Y, %I:%M:%S %p", &mod_tm);
     m_modifiedStr->SetText(dateTimeBuf);
-
     strftime(dateTimeBuf, 256, "%A, %B %d %Y, %I:%M:%S %p", &cr_tm);
     m_createdStr->SetText(dateTimeBuf);
 
-    off_t compressedSize;
-    m_entry->GetSize(&compressedSize);
-    buf = StringFromBytes(compressedSize);
+    off_t compressedSize = 0;
+    m_entry.GetSize(&compressedSize);
+    buf = LocaleStringFromBytes(compressedSize);
     if (compressedSize >= 1024LL)
         buf << " (" << CommaFormatString(compressedSize) << " bytes)";
-
     m_compressedSizeStr->SetText(buf.String());
 
     // Compute the inflated size from archive entries
-    int32 count = m_fileList->CountItems();
+    int32 count = fileList->CountItems();
     off_t originalSize = 0L;
     for (int32 i = 0; i < count; i++)
     {
-        ListEntry* item = ((HashEntry*)m_fileList->ItemAtFast(i))->m_clvItem;
+        ListEntry* item = ((HashEntry*)fileList->ItemAtFast(i))->m_clvItem;
         if (item)
             originalSize += item->m_length;
     }
 
-    buf = StringFromBytes(originalSize);
+    buf = LocaleStringFromBytes(originalSize);
     if (originalSize >= 1024LL)
         buf << " (" << CommaFormatString(originalSize) << " bytes)";
-
     m_originalSizeStr->SetText(buf.String());
 
-    // Compute compression ratio
-    float ratio;
-    ratio = (100 * (originalSize - compressedSize) / (double)originalSize);
-
+    // Compute compression ratio (NewGUI port: none for an empty archive, Haiku's divided by 0)
+    float ratio = originalSize > 0 ? (100 * (originalSize - compressedSize) / (double)originalSize) : -1;
     if (ratio < 0)        // For pure .tar files we cannot compute ratio at all, if so don't report -ve
         buf = "n/a";
     else
     {
-        char ratioBuf[10];
-        sprintf(ratioBuf, "%.1f", ratio);
-
+        char ratioBuf[16];
+        snprintf(ratioBuf, sizeof(ratioBuf), "%.1f", ratio);
         buf = "";
         buf << ratioBuf << "%";
     }
-
-    m_compressRatioBar->Update(ratio, NULL, buf.String());
+    m_compressRatioBar->Update(ratio > 0 ? ratio : 0, std::nullopt, std::string_view(buf.String()));
 }

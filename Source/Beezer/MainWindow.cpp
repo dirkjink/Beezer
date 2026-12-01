@@ -72,11 +72,14 @@
 #include "BarberPole.h"
 #include "BeezerListView.h"
 #include "BevelView.h"
+#include "ArkInfoWindow.h"
 #include "BitmapPool.h"
+#include "CommentWindow.h"
 #include "FSUtils.h"
 #include "HashTable.h"
 #include "ImageButton.h"
 #include "InfoBar.h"
+#include "InputAlert.h"
 #include "LangStrings.h"
 #include "ListEntry.h"
 #include "LocalUtils.h"
@@ -125,6 +128,8 @@ const uint32 M_ANSWER_SAVE_ARK_DEFAULT = 'asad';
 const uint32 M_ANSWER_SAVE_ARK_ARCHIVE = 'asaa';
 const uint32 M_ANSWER_CRITICAL = 'acrt';
 const uint32 M_ANSWER_DROP_ADD = 'adra';
+const uint32 M_ANSWER_PASSWORD = 'apwd';
+const uint32 M_ANSWER_PASSWORD_ERROR = 'apwe';
 
 
 std::unique_ptr<BAlert> MakeAlert(const char* title, const char* text, const char* button1,
@@ -251,19 +256,10 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
     UpdateListItemNeeders(false);
 
     // NewGUI port: commands whose windows are not ported yet
-    for (uint32 command : {M_ACTIONS_SEARCH_ARCHIVE, M_ACTIONS_CREATE_FOLDER, M_FILE_ARCHIVE_INFO,
-                           M_EDIT_PREFERENCES})
+    for (uint32 command : {M_ACTIONS_SEARCH_ARCHIVE, M_ACTIONS_CREATE_FOLDER, M_EDIT_PREFERENCES})
     {
         if (BMenuItem* item = m_mainMenu->FindItem(command))
             item->SetEnabled(false);
-    }
-    if (BMenuItem* item = m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_COMMENT))
-        m_mainMenu->m_actionsMenu->RemoveItem(item);
-    if (BMenuItem* item = m_mainMenu->m_fileMenu->FindItem(M_FILE_PASSWORD))
-    {
-        m_mainMenu->m_fileMenu->RemoveItem(item);
-        // Remove separator item at the end
-        (void)m_mainMenu->m_fileMenu->RemoveItems(m_mainMenu->m_fileMenu->CountItems() - 1, 1);
     }
     for (int32 i = 0; i < m_mainMenu->m_toolsMenu->CountItems(); i++)
         m_mainMenu->m_toolsMenu->ItemAt(i)->SetEnabled(false);
@@ -623,6 +619,11 @@ void MainWindow::MessageReceived(BMessage* message)
                 Log(str(S_PASSWORD_FOUND), true, false, false);
 
             ActivateUIForValidArchive();
+
+            // NewGUI port: the window shows the comment itself (Haiku's application asked it to
+            // after the open)
+            if (_prefs_misc.FindBoolDef(kPfShowCommentOnOpen, true))
+                EditComment(true);
             break;
         }
 
@@ -1151,6 +1152,84 @@ void MainWindow::MessageReceived(BMessage* message)
             break;
         }
 
+        case M_ACTIONS_COMMENT:
+        {
+            EditComment(message->GetBool(kFailOnNull, false));
+            break;
+        }
+
+        case M_SAVE_COMMENT:
+        {
+            if (m_archiver == NULL || m_runningThreads > 0)
+                break;
+
+            if (m_archiveEntry.Exists() == false)
+            {
+                ShowArkPathError();
+                break;
+            }
+
+            if (CanWriteArchive() == false)
+                break;
+
+            // NewGUI port: the archiver writes it here at once (Haiku's version showed a status
+            // window meanwhile, which could not draw while the window's thread was busy)
+            std::string comment(message->GetString(kCommentContent, ""));
+            Log(str(S_SETTING_COMMENT), true, false, false);
+            m_archiver->SetComment(comment.data(), MakeTempDirectory());
+            break;
+        }
+
+        case M_FILE_ARCHIVE_INFO:
+        {
+            if (m_archiver == NULL)
+                break;
+
+            auto infoWnd = std::make_unique<ArkInfoWindow>(BMessenger(this), m_archiver, &m_archiveEntry);
+            if (infoWnd->IsValid() == false)
+            {
+                Tell(MakeAlert("error", str(S_ARCHIVE_MISSING), str(S_OK), NULL, NULL, BAlertType::Stop));
+                break;
+            }
+            infoWnd->Show();
+            (void)BLooper::Run(std::move(infoWnd));
+            break;
+        }
+
+        case M_FILE_PASSWORD:
+        {
+            if (!m_archiver)
+                break;
+
+            auto passwordAlert = std::make_unique<InputAlert>(str(S_PASSWORD_REQUEST), str(S_PASSWORD_PROMPT),
+                                                              m_archiver->Password().String(), true, "Cancel",
+                                                              "Clear", "OK", BMessenger(this),
+                                                              std::make_unique<BMessage>(M_ANSWER_PASSWORD));
+            passwordAlert->Show();
+            (void)BLooper::Run(std::move(passwordAlert));
+            break;
+        }
+
+        case M_ANSWER_PASSWORD:
+        {
+            if (!m_archiver)
+                break;
+
+            int32 buttonIndex = message->GetInt32(kButtonIndex, 0);
+            if (buttonIndex == 2L)
+                m_archiver->SetPassword(std::string(message->GetString(kInputText, "")).c_str());
+            if (buttonIndex == 1L)
+                m_archiver->SetPassword("");
+            break;
+        }
+
+        case M_ANSWER_PASSWORD_ERROR:
+        {
+            if (message->GetInt32(kWhich, 0) == 1L)
+                (void)PostMessage(M_FILE_PASSWORD);
+            break;
+        }
+
         case M_LOG_CONTEXT_COPY:
         {
             m_logTextView->Copy();
@@ -1642,8 +1721,19 @@ void MainWindow::UpdateValidArchiveNeeders(bool enable)
     else
         m_mainMenu->m_actionsMenu->FindItem(str(S_EXTRACT_SELECTED))->SetEnabled(false);
 
+    // Comments-alone we will handle it differently - first the format must support comments,
+    BMenuItem* item = m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_COMMENT);
+    if (item && !m_badArchive)
+        item->SetEnabled(enable);
+
+    // We handle archive passwords differently
+    item = m_mainMenu->m_fileMenu->FindItem(M_FILE_PASSWORD);
+    if (item)
+        item->SetEnabled(enable);
+
     m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_TEST)->SetEnabled(enable);
     m_mainMenu->m_fileMenu->FindItem(M_FILE_DELETE)->SetEnabled(enable);
+    m_mainMenu->m_fileMenu->FindItem(M_FILE_ARCHIVE_INFO)->SetEnabled(enable);
     if (m_badArchive)
         enable = false;
 
@@ -2182,10 +2272,12 @@ void MainWindow::ExtractDone(BMessage* message)
 
         case BZR_PASSWORD_ERROR:
         {
-            // NewGUI port: the password dialog is not ported yet, the alert only tells of it
             Log(str(S_PASSWORD_ERROR), true, true, true);
             if (message->HasBool(kFailOnNull) == false)
-                Tell(MakeAlert("Error", str(S_PASSWORD_ERROR_DESC), str(S_OK), NULL, NULL, BAlertType::Stop));
+            {
+                Ask(MakeAlert("Error", str(S_PASSWORD_ERROR_DESC), str(S_CANCEL), str(S_PASSWORD_SET), NULL,
+                              BAlertType::Stop), M_ANSWER_PASSWORD_ERROR);
+            }
             break;
         }
 
@@ -2517,6 +2609,23 @@ void MainWindow::InitArchiver()
     m_archiver->SetSettingsDirectoryPath(SettingsDirectory());
     if (m_archiver->NeedsTempDirectory())
         m_archiver->SetTempDirectoryPath(MakeTempDirectory());
+
+    // Remove the "Comments" menu-item if the Archiver's format doesn't support comments
+    if (m_archiver->SupportsComment() == false)
+    {
+        if (BMenuItem* item = m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_COMMENT))
+            (void)m_mainMenu->m_actionsMenu->RemoveItem(item);
+    }
+
+    if (m_archiver->SupportsPassword() == false)
+    {
+        if (BMenuItem* item = m_mainMenu->m_fileMenu->FindItem(M_FILE_PASSWORD))
+        {
+            (void)m_mainMenu->m_fileMenu->RemoveItem(item);
+            // Remove separator item at the end
+            (void)m_mainMenu->m_fileMenu->RemoveItems(m_mainMenu->m_fileMenu->CountItems() - 1, 1);
+        }
+    }
 
     // The settings of the archiver: its defaults, then those kept with the archive
     m_archiver->LoadSettingsMenu();
@@ -3599,6 +3708,25 @@ int32 MainWindow::_opener(void* arg)
 
 
 // --- Miscellaneous ---
+
+void MainWindow::EditComment(bool failIfNoComment)
+{
+    if (m_archiver && m_archiver->SupportsComment() == true)
+    {
+        char* commentStr = NULL;
+        m_archiver->GetComment(commentStr);
+        if (failIfNoComment == false || (commentStr && strlen(commentStr) > 0L))
+        {
+            auto commentWnd = std::make_unique<CommentWindow>(BMessenger(this), Title().c_str(), commentStr,
+                                                              nullptr);
+            commentWnd->Show();
+            (void)BLooper::Run(std::move(commentWnd));
+        }
+        delete[] commentStr;
+    }
+}
+
+
 
 const char* MainWindow::MakeTempDirectory()
 {

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,28 +30,27 @@
 #ifndef _COMMENT_WINDOW_H
 #define _COMMENT_WINDOW_H
 
-#include <Window.h>
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
 
-class BFont;
-class BTextView;
+#include "NewGUI.h"
 
-class BevelView;
-
+// NewGUI port: the caller shows it and hands it to BLooper::Run(); M_SAVE_COMMENT goes to the
+// caller's messenger.
 class CommentWindow : public BWindow
 {
     public:
-        CommentWindow(BWindow* callerWindow, const char* archiveName,
-                      const char* commentText, BFont* displayFont = NULL);
+        CommentWindow(const BMessenger& callerWindow, const char* archiveName,
+                      const char* commentText, const BFont* displayFont = NULL);
 
         // Inherited hooks
-        virtual bool        QuitRequested();
-        virtual void        MessageReceived(BMessage* message);
+        bool                QuitRequested() override;
+        void                MessageReceived(BMessage* message) override;
 
     private:
         // Private members
-
         BTextView*          m_textView;
-        BWindow*            m_callerWindow;
+        BMessenger          m_callerWindow;
 };
 
 #endif /* _COMMENT_WINDOW_H */

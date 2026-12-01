@@ -7,6 +7,7 @@ set(beezerUiSource "${CMAKE_CURRENT_LIST_DIR}/Beezer")
 add_library(beezer_ui STATIC
     ${beezerUiSource}/AboutWindow.cpp
     ${beezerUiSource}/ArchiverMgr.cpp
+    ${beezerUiSource}/ArkInfoWindow.cpp
     ${beezerUiSource}/BarberPole.cpp
     ${beezerUiSource}/Beezer.cpp
     ${beezerUiSource}/BeezerListView.cpp
@@ -14,10 +15,12 @@ add_library(beezer_ui STATIC
     ${beezerUiSource}/BevelView.cpp
     ${beezerUiSource}/BitmapMenuItem.cpp
     ${beezerUiSource}/BitmapPool.cpp
+    ${beezerUiSource}/CommentWindow.cpp
     ${beezerUiSource}/FSUtils/FSUtils.cpp
     ${beezerUiSource}/ImageButton.cpp
     ${beezerUiSource}/ImageLoader.cpp
     ${beezerUiSource}/InfoBar.cpp
+    ${beezerUiSource}/InputAlert.cpp
     ${beezerUiSource}/LangStrings.cpp
     ${beezerUiSource}/LocalUtils.cpp
     ${beezerUiSource}/LogTextView.cpp
