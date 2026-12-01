@@ -84,6 +84,8 @@ target_link_libraries(beezer
 string(TIMESTAMP beezerBuildDate "%Y-%m-%d" UTC)
 set_property(SOURCE ${beezerUiSource}/Beezer.cpp APPEND PROPERTY
     COMPILE_DEFINITIONS BEEZER_BUILD_DATE="${beezerBuildDate}")
+# The version of the about window is the project's
+target_compile_definitions(beezer_ui PUBLIC BEEZER_VERSION="${PROJECT_VERSION}")
 beezer_configure_target(beezer)
 add_custom_command(TARGET beezer POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory

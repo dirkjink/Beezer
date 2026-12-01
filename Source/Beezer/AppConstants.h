@@ -70,16 +70,20 @@
 #define K_FILENAME_ATTRIBUTE                 "bzr:file"
 #define K_SEPARATOR_ATTRIBUTE                "bzr:sep"
 
-// NewGUI port: by the architectures of today's compilers (Haiku's version knew __INTEL__ and
-// took anything else for PowerPC)
+// NewGUI port: the version is the project's (CMakeLists.txt, BEEZER_VERSION), so that the about
+// window, the release tag and vcpkg.json cannot disagree; the architecture by today's compilers
+// (Haiku's version wrote "0.99" here and knew __INTEL__, taking anything else for PowerPC)
+#ifndef BEEZER_VERSION
+#error "BEEZER_VERSION comes from CMake (Source/BeezerApp.cmake)"
+#endif
 #if defined(__x86_64__)
-#define K_APP_VERSION                "0.99 (x86_64)"
+#define K_APP_VERSION                BEEZER_VERSION " (x86_64)"
 #elif defined(__aarch64__)
-#define K_APP_VERSION                "0.99 (arm64)"
+#define K_APP_VERSION                BEEZER_VERSION " (arm64)"
 #elif defined(__i386__) || defined(__INTEL__)
-#define K_APP_VERSION                "0.99 (x86)"
+#define K_APP_VERSION                BEEZER_VERSION " (x86)"
 #else
-#define K_APP_VERSION                "0.99"
+#define K_APP_VERSION                BEEZER_VERSION
 #endif
 
 #define K_BARBERPOLE_PULSERATE                100000
