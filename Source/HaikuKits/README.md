@@ -4,7 +4,7 @@ Haikus Storage Kit und die Teile des Support Kits, die Beezer braucht, für Linu
 `haiku_kits` (`beezer::haiku_kits`) ist kein Nachbau: Sie besteht aus Haikus eigenem Code, so wie
 Haiku ihn für seine Build-Werkzeuge unter Linux baut (`libroot_build`, `libbe_build`).
 
-**Quelle:** [Haiku](https://github.com/haiku/haiku), Commit `b1d497bb69`, MIT-Lizenz. Die
+**Quelle:** [Haiku](https://github.com/haiku/haiku), Commit `b1d497bb69`, MIT-Lizenz ([License.md](License.md), Haikus Datei aus diesem Commit). Die
 Verzeichnisse hier haben dieselben Pfade wie in Haikus Baum, sodass sich jede Datei gegen das
 Original diffen lässt. Der erste Commit enthält die unveränderte Kopie.
 

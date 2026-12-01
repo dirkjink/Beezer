@@ -53,8 +53,8 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits)
 {
 	// What is tested: The about window, opened with the date "2026-12-01" on NewGUI's headless
 	//   platform.
-	// Success criteria: The window is 320 wide; its credits view holds the date and the credits
-	//   text; it matches the snapshot "AboutWindow" and, after 150 scroll steps,
+	// Success criteria: The window is 320 wide; its credits view holds the date, the project's
+	//   version (CMakeLists.txt) and the credits text; it matches the snapshot "AboutWindow" and, after 150 scroll steps,
 	//   "AboutWindow_scrolled" (the credits come up from the bottom, their headings in color).
 	// Why it matters: The about window is all drawing (picture, scrolling colored text); only a
 	//   snapshot shows that the port draws it in Be's look as Haiku's Beezer did.
@@ -66,6 +66,8 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits)
 	ViewRef credits = window.Find("AboutWindow:CreditsView");
 	ASSERT_TRUE(credits.IsValid());
 	EXPECT_NE(credits.Text().find("2026-12-01"), std::string::npos);
+	EXPECT_NE(credits.Text().find("Version " BEEZER_VERSION), std::string::npos)
+		<< "the version is the project's, as the release tag checks it";
 	EXPECT_NE(credits.Text().find(str(S_ABOUT_CREDITS)), std::string::npos);
 
 	EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow", beezer_test::WindowSnapshot());

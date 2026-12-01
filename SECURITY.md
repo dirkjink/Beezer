@@ -63,3 +63,9 @@ Bereits umgesetzte Maßnahmen:
   README verweist auf die aktuelle Bewertung je Prüfung. Einige Prüfungen setzen mehrere
   Maintainer und Pflicht-Reviews voraus und fallen bei einem einzelnen Maintainer zwangsläufig
   niedrig aus (siehe den Kommentar zu `repo_token` in `.github/workflows/scorecard.yml`).
+- **Release-Assets tragen eine SLSA-Provenance.** Der Release-Workflow baut Quellarchiv, Programm
+  und SBOM aus dem Release-Tag, hängt sie an das GitHub-Release und ergänzt eine mit Sigstore
+  signierte SLSA-Provenance (`*.intoto.jsonl`), prüfbar mit
+  [slsa-verifier](https://github.com/slsa-framework/slsa-verifier). Die Assets sind
+  reproduzierbar, die Provenance gilt also für jede nachgebaute Kopie (README, Abschnitt
+  „Release“).

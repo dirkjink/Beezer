@@ -90,6 +90,37 @@ dem Coverage-Bericht, der Code-Referenz (Doxygen) und Haikus Handbuch. Der Workf
 sie mit `cmake --workflow --preset docs` (Coverage, Testlauf mit JUnit-Ausgabe, Code-Referenz)
 aus jedem Commit auf `master`.
 
+### Release
+
+1. **Versions-Commit** (per PR): die Version in `CMakeLists.txt` (`project(... VERSION x.y.z)`) und
+   in `vcpkg.json` (`version-semver`) setzen; das Fenster „Über Beezer“ zeigt die aus
+   `CMakeLists.txt`. Der Release-Workflow bricht ab, wenn beide nicht zur Version des Tags passen
+   (ein Pre-Release-Tag `vX.Y.Z-rc.N` gibt `X.Y.Z` frei).
+2. **Release** auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `master`
+   veröffentlichen. Der Workflow `release.yml` baut aus dem Tag und hängt an das Release:
+   - `beezer-X.Y.Z.tar.gz`: die Quellen mit NewGUI,
+   - `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13) mit Icons,
+     Bildern, Handbuch und den Lizenzen von allem, was darin steckt,
+   - `beezer-X.Y.Z.spdx.json`: die SBOM,
+   - `beezer-X.Y.Z.intoto.jsonl`: die mit Sigstore signierte SLSA-Provenance.
+3. **Reproduzierbarkeit:** Alle Zeitstempel kommen aus dem getaggten Commit (`SOURCE_DATE_EPOCH`),
+   ein von Hand gepflegter Zeitstempel ist nicht nötig. Das Programm wird zweimal an verschiedenen
+   Pfaden gebaut und verglichen, bevor es gepackt wird. Jede Kopie lässt sich nachbauen und
+   gegen das Release-Asset prüfen (aus einem Checkout des Tags mit Submodul, mit GCC 13):
+
+   ```sh
+   .github/scripts/release-assets.sh X.Y.Z /tmp/assets && sha256sum /tmp/assets/*
+   gh release download vX.Y.Z --pattern '*.tar.gz' --dir /tmp/release && sha256sum /tmp/release/*
+   ```
+
+4. **Herkunft prüfen** mit [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+
+   ```sh
+   slsa-verifier verify-artifact beezer-X.Y.Z-linux-x86_64.tar.gz \
+   	--provenance-path beezer-X.Y.Z.intoto.jsonl \
+   	--source-uri github.com/dirkjink/Beezer --source-tag vX.Y.Z
+   ```
+
 ### Was der Port in NewGUI findet
 
 Beezer ist ein Probe-Port: Wo NewGUI einer Haiku-Anwendung etwas schuldig bleibt, kommt das hierher
