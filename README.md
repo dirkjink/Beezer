@@ -23,9 +23,10 @@ schrittweise neben dem bisherigen Haiku-Build (`Source/CMakeLists.txt`) und ziel
 Die Teile, die schon portiert sind, bauen nicht mehr mit dem Haiku-Build. Das Hauptfenster öffnet,
 listet, entpackt (alles oder die Auswahl), testet, löscht aus Archiven und fügt hinzu, mit den
 Rückfragen von Haikus Fassung; Dateien öffnet es mit `xdg-open`, den Papierkorb erreicht es über
-`gio trash`. Noch nicht portiert (die Befehle sind ausgegraut): Archive anlegen, Suche, Kommentar,
-Archivinfo, Passwort, Einstellungen, Ordner im Archiv anlegen, Datei teilen und zusammenfügen,
-Ziehen und Ablegen.
+`gio trash`. Einträge lassen sich in den Dateimanager ziehen (Beezer entpackt sie dafür vorher in
+ein temporäres Verzeichnis), auf die Liste abgelegte Dateien kommen in den Ordner der Zeile.
+Noch nicht portiert (die Befehle sind ausgegraut): Archive anlegen, Suche, Kommentar, Archivinfo,
+Passwort, Einstellungen, Ordner im Archiv anlegen, Datei teilen und zusammenfügen.
 
 Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;
 es öffnet die Archive, die ihm auf der Kommandozeile genannt werden.
@@ -58,7 +59,7 @@ und, wenn es entschieden ist, als PR nach NewGUI.
 | `BStringView` ohne eigene Textfarbe (Haikus `SetHighColor()`) | offen; Beezer hat eine eigene Überschrift-View |
 | Kein `B_NOT_MINIMIZABLE` | offen; Beezers About-Fenster ist modal und braucht es nicht |
 | Kinder, die eine View in `AttachedToWindow()` anlegt, wurden doppelt eingehängt (Assertion) | behoben in NewGUI ([NewGUI#235](https://github.com/dirkjink/NewGUI/pull/235)) |
-| `BColumnListView` ohne `InitiateDrag()`/`MessageDropped()` (Haikus `BColumnListView` hat beides nicht, Beezers alte Liste schon) | offen; Ziehen aus der Liste und Ablegen auf ihr fehlen vorerst |
+| `BColumnListView` ohne Haikus `InitiateDrag()`/`MessageDropped()` | ergänzt, [NewGUI#245](https://github.com/dirkjink/NewGUI/pull/245) |
 | Kein `B_NOT_V_RESIZABLE` | offen; Beezers Fortschrittsfenster lässt sich in der Höhe ändern |
 | Kein `BScreen` | offen; neue Fenster nehmen Haikus Größe für große Bildschirme, `MoveOnScreen()` hält sie auf kleinen |
 | `ViewRef::IsEnabled()` des Test-Kits kennt nur `BControl`s | offen; die Tests fragen Beezers `ImageButton` selbst |

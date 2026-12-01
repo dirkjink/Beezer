@@ -69,8 +69,11 @@ class WindowMgr;
 //   the window does not close while one runs, it cancels it and closes when it is done.
 // - The application hands it the archive as a path (kPath of M_OPEN_REQUESTED); paths of files
 //   to add come in "paths" (NewGUI's file panel), not as entry_refs.
+// - Dragging entries out extracts them to a temporary folder first and drags the files (Haiku's
+//   Tracker told the folder of the drop, and Beezer extracted there); files dropped on the list or
+//   the window are added, in the folder of the row dropped on.
 // Not ported yet (their commands are disabled): search, comment, archive information, password,
-// new folder in the archive, the archiver menu in the add panel, drag and drop.
+// new folder in the archive, the archiver menu in the add panel.
 class MainWindow : public BWindow
 {
     public:
@@ -183,7 +186,9 @@ class MainWindow : public BWindow
         int32               AddFolderToMessage(ListEntry* item, BMessage* message, bool countOnlyFiles,
                                                BList* fileList = NULL, BList* dirList = NULL,
                                                bool skipFiles = false);
+        bool                DragSelection(gfx::Point where);
         void                CountComplete(BMessage* message);
+        void                CheckAddSize();
         void                PrepareAdd();
         void                ConfirmNextAdd();
         void                ConfirmAddAnswer(int32 which);
@@ -247,7 +252,8 @@ class MainWindow : public BWindow
         size_t              m_addIndex;
         int32               m_addSkipped;
         BString             m_addParentPath;
-        ListEntry*          m_addSuperItem;
+        bool                m_addIntoFolder;
+        int32               m_dragCount;
 };
 
 #endif /* _MAIN_WINDOW_H */

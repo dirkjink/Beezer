@@ -124,6 +124,7 @@ const uint32 M_ANSWER_SAVE_ARCHIVE = 'asar';
 const uint32 M_ANSWER_SAVE_ARK_DEFAULT = 'asad';
 const uint32 M_ANSWER_SAVE_ARK_ARCHIVE = 'asaa';
 const uint32 M_ANSWER_CRITICAL = 'acrt';
+const uint32 M_ANSWER_DROP_ADD = 'adra';
 
 
 std::unique_ptr<BAlert> MakeAlert(const char* title, const char* text, const char* button1,
@@ -214,7 +215,8 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
       m_publicThreadCancel(false),
       m_addIndex(0),
       m_addSkipped(0),
-      m_addSuperItem(NULL)
+      m_addIntoFolder(false),
+      m_dragCount(0)
 {
     // NewGUI port: the views are placed by a layout, from top to bottom: the menu, the tool bar,
     // the info bar and the split view with the list and the log (the order of construction is
@@ -240,6 +242,7 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentM
     m_splitView->SetCollapsible(0, false);
     m_splitView->SetCollapsible(1, true);
     m_logTextView->SetContextMenu(m_mainMenu->m_logContextMenu.get());
+    m_listView->SetDragHandler([this](gfx::Point where) { return DragSelection(where); });
 
     // Disable things we need to like toolbar commands etc.
     UpdateFileSelectNeeders(false);
@@ -848,7 +851,11 @@ void MainWindow::MessageReceived(BMessage* message)
         case M_ADD:
         {
             m_addStarted = true;
-            if (m_archiver == NULL || CountValues(*message, kPaths) == 0)
+            if (m_archiver == NULL || CountValues(*message, kPaths) == 0 || m_runningThreads > 0)
+                break;
+
+            // Entries dragged out of this archive are not added to it again
+            if (message->GetString(kDragArchive, "") == std::string_view(ArchivePath()))
                 break;
 
             if (CanWriteArchive() == false)
@@ -878,6 +885,28 @@ void MainWindow::MessageReceived(BMessage* message)
         {
             if (ThreadFinished())
                 CountComplete(message);
+            break;
+        }
+
+        case kSimpleData:
+        {
+            // Files dropped on the window, not on the list: added at the top
+            if (message->WasDropped() && message->HasString(kPaths))
+            {
+                BMessage add(*message);
+                add.what = M_ADD;
+                (void)add.SetString(kDropFolder, "");
+                (void)PostMessage(add);
+            }
+            break;
+        }
+
+        case M_ANSWER_DROP_ADD:
+        {
+            if (message->GetInt32(kWhich, 1) == 0)
+                CheckAddSize();
+            else
+                m_addMessage.reset();
             break;
         }
 
@@ -2586,6 +2615,88 @@ int32 MainWindow::AddItemsFromList(BList* fileList, int32 index)
 
 
 
+bool MainWindow::DragSelection(gfx::Point where)
+{
+    // NewGUI port: the entries are extracted to a temporary folder at once and the files there are
+    // dragged, to other programs as file:// URLs (Haiku's version dragged a message that Tracker
+    // answered with the folder of the drop, then extracted there)
+    if (m_archiver == NULL || m_runningThreads > 0 || m_opening)
+        return false;
+
+    std::vector<ListEntry*> selection = m_listView->Selection();
+    std::set<ListEntry*> selected(selection.begin(), selection.end());
+    auto folderSelected = [this, &selected](ListEntry* entry)
+    {
+        for (ListEntry* parent = m_listView->Superitem(entry); parent != NULL; parent = m_listView->Superitem(parent))
+        {
+            if (selected.count(parent) > 0)
+                return true;
+        }
+        return false;
+    };
+
+    // What to extract: the selected files, and the selected folders with all their entries
+    BMessage files('drag');
+    std::vector<ListEntry*> dragged;
+    for (ListEntry* entry : selection)
+    {
+        if (folderSelected(entry))
+            continue;
+
+        dragged.push_back(entry);
+        if (entry->IsSuperItem())
+            AddFolderToMessage(entry, &files, true);
+        else
+            (void)files.AddString(kPath, entry->m_fullPath.String());
+    }
+    if (dragged.empty())
+        return false;
+
+    BString dirPath = MakeTempDirectory();
+    dirPath << "/drag-" << ++m_dragCount;
+    if (create_directory(dirPath.String(), 0777) != B_OK)
+        return false;
+
+    entry_ref dirRef;
+    BEntry(dirPath.String()).GetRef(&dirRef);
+    m_publicThreadCancel = false;
+    if (CountValues(files, kPath) > 0
+        && m_archiver->Extract(&dirRef, &files, NULL, &m_publicThreadCancel) != BZR_DONE)
+    {
+        Log(str(S_UNKNOWN_ERROR), true, true, true);
+        return false;
+    }
+
+    // What is dragged: the entries, or with "full paths" (kPfDrag) the top folders they are in
+    std::set<std::string> paths;
+    bool fullPaths = _prefs_extract.FindBoolDef(kPfDrag, true);
+    for (ListEntry* entry : dragged)
+    {
+        BString path = entry->m_fullPath;
+        if (fullPaths && path.FindFirst('/') > 0)
+            path.Truncate(path.FindFirst('/'));
+        BString full = dirPath;
+        full << "/" << path;
+        // folders without files come along too
+        if (entry->IsSuperItem())
+            create_directory(full.String(), 0777);
+        paths.insert(full.String());
+    }
+
+    BMessage drag(kSimpleData);
+    for (const std::string& path : paths)
+        (void)drag.AddString(kPaths, path);
+    (void)drag.AddString(kDragArchive, ArchivePath());
+
+    gfx::Rect rowRect;
+    if (m_listView->GetRowRect(m_listView->RowAt(where), &rowRect) == false)
+        rowRect = gfx::Rect{where.x, where.y, where.x + 1, where.y + 1};
+    m_listView->ScrollView()->DragMessage(drag, rowRect);
+    return true;
+}
+
+
+
 void MainWindow::CountComplete(BMessage* message)
 {
     // Now we really get down to business...
@@ -2597,7 +2708,27 @@ void MainWindow::CountComplete(BMessage* message)
     }
 
     m_addMessage = std::make_unique<BMessage>(*message);
-    off_t totalSize = message->GetInt64(kSize, 0);
+
+    // If drag and drop must be confirmed -- do it
+    if (message->HasString(kDropFolder) && _prefs_add.FindBoolDef(kPfConfirmDropAdd, true))
+    {
+        auto confirmAlert = MakeAlert("confirm", str(S_CONFIRM_DROP_ADD), str(S_YES_ADD), str(S_NO));
+        confirmAlert->SetShortcut(1, keys::kEscape);
+        Ask(std::move(confirmAlert), M_ANSWER_DROP_ADD);
+        return;
+    }
+
+    CheckAddSize();
+}
+
+
+
+void MainWindow::CheckAddSize()
+{
+    if (m_addMessage == NULL)
+        return;
+
+    off_t totalSize = m_addMessage->GetInt64(kSize, 0);
     if (_prefs_add.FindBoolDef(kPfWarnBeforeAdd, true))
     {
         // if more than "n" MB is being added, warn, get "n" from prefs or default to 100 MB
@@ -2623,32 +2754,33 @@ void MainWindow::PrepareAdd()
     if (m_addMessage == NULL)
         return;
 
-    ListEntry* selectedItem = m_listView->FirstSelected();
-
     // Add common fields applicable to both "adding at root" or "adding at sub-dir or archive"
     (void)m_addMessage->SetInt32(kCount, m_addMessage->GetInt32(kFiles, 0));
-    bool addingAtRoot = false;
-    if (!selectedItem)
-        addingAtRoot = true;
-    else if (selectedItem->IsSuperItem() == false && selectedItem->OutlineLevel() == 0L)
-        addingAtRoot = true;
+
+    // Into the folder dropped on, else that of the selection
+    BString folder;
+    if (m_addMessage->HasString(kDropFolder))
+        folder = std::string(m_addMessage->GetString(kDropFolder, "")).c_str();
+    else if (ListEntry* selectedItem = m_listView->FirstSelected())
+    {
+        // If a folder item is selected, add files inside it otherwise add files inside
+        // the directory of the selected file item
+        if (selectedItem->IsSuperItem())
+            folder = selectedItem->m_fullPath;
+        else if (selectedItem->OutlineLevel() > 0)
+            folder = selectedItem->m_dirPath;
+    }
+    bool addingAtRoot = folder.Length() == 0;
 
     m_addPaths.clear();
     for (int32 i = 0; i < CountValues(*m_addMessage, kPaths); i++)
         m_addPaths.push_back(StringAt(*m_addMessage, kPaths, i).String());
     m_addIndex = 0;
     m_addSkipped = 0;
-    m_addSuperItem = NULL;
-    m_addParentPath = "";
+    m_addIntoFolder = !addingAtRoot;
+    m_addParentPath = folder;
 
-    if (addingAtRoot == false)
-    {
-        // If a folder item is selected, add files inside it otherwise add files inside
-        // the directory of the selected file item
-        m_addSuperItem = selectedItem;
-        m_addParentPath = selectedItem->IsSuperItem() ? selectedItem->m_fullPath : selectedItem->m_dirPath;
-    }
-    else if (m_createMode == true)
+    if (addingAtRoot && m_createMode == true)
     {
         StartAdd();
         return;
@@ -2835,8 +2967,9 @@ void MainWindow::StartAdd()
     (void)copyMsg->RemoveName(kWindowMessenger);
     (void)copyMsg->RemoveName(kStatusPtr);
     (void)copyMsg->RemoveName(::kCancel);
+    (void)copyMsg->RemoveName(kDropFolder);
 
-    if (m_addSuperItem != NULL)
+    if (m_addIntoFolder)
     {
         // Adding inside a folder of the archive: the files are copied to the same folder in the
         // temporary directory first, from where the archiver adds them

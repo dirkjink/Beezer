@@ -32,6 +32,7 @@
 
 #include <ngui/ColumnListView.h>
 
+#include <functional>
 #include <vector>
 
 #include "NewGUI.h"
@@ -44,7 +45,9 @@ class ListEntry;
 // (M_SELECTION_CHANGED with the count and the bytes), Enter and double clicks (M_ENTER), Delete
 // (M_ACTIONS_DELETE) and gets the context menu with a secondary click; folders can have their entries
 // selected along. What BColumnListView does itself (moving with the keys, expanding with left and
-// right) it does as NewGUI does it. No drag and drop of rows (NewGUI's BColumnListView has none).
+// right) it does as NewGUI does it. Dragging rows asks the window (SetDragHandler()), which
+// extracts them and drags the files; files dropped on the rows go to the window as M_ADD with
+// the folder they are dropped in (kDropFolder).
 class BeezerListView : public BColumnListView
 {
     public:
@@ -55,6 +58,8 @@ class BeezerListView : public BColumnListView
         void                KeyDown(std::string_view bytes) override;
         void                SelectionChanged() override;
         void                ItemInvoked() override;
+        bool                InitiateDrag(gfx::Point where, bool wasSelected) override;
+        void                MessageDropped(BMessage* message, gfx::Point where) override;
 
         // Additional hooks
         void                AddColumns();
@@ -62,6 +67,7 @@ class BeezerListView : public BColumnListView
         void                SendSelectionMessage(bool send);
         void                PostSelectionMessage(int32 count, int64 bytes);
         void                SetContextMenu(BPopUpMenu* menu);
+        void                SetDragHandler(std::function<bool(gfx::Point)> handler);
         void                ShowContextMenu();
 
         std::vector<ListEntry*> Selection() const;
@@ -93,6 +99,7 @@ class BeezerListView : public BColumnListView
         BPopUpMenu*         m_contextMenu;
         bool                m_sendSelectionMessage;
         BColumn*            m_columns[8];
+        std::function<bool(gfx::Point)> m_dragHandler;
 };
 
 #endif /* _BEEZER_LIST_VIEW_H */

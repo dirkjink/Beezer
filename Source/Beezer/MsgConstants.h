@@ -89,6 +89,10 @@ const char* const kSuperItem =               "sitem",
 *const kCommentContent =                "comment_content",
 *const kFailOnNull =                    "fail_on_null",
 *const kListItem =                      "list_item",
+// NewGUI port: drag and drop; the folder of the archive files are dropped in ("" for the top)
+// and the archive files are dragged out of
+*const kDropFolder =                    "bzr:drop_folder",
+*const kDragArchive =                   "bzr:drag_archive",
 *const kBytes =                        "sel_bytes",
 *const kArchivePath =                   "archive_path",
 
