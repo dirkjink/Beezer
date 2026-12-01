@@ -27,8 +27,11 @@ Rückfragen von Haikus Fassung; Dateien öffnet es mit `xdg-open`, den Papierkor
 ein temporäres Verzeichnis), auf die Liste abgelegte Dateien kommen in den Ordner der Zeile.
 Neue Archive legt Beezer über den Speichern-Dialog des Systems an; den Typ bestimmt die Endung des
 Namens (ohne bekannte Endung der Standardtyp), danach wählt der Hinzufügen-Dialog die Dateien.
-Noch nicht portiert (die Befehle sind ausgegraut): Suche, Kommentar, Archivinfo, Passwort,
-Einstellungen, Ordner im Archiv anlegen, Datei teilen und zusammenfügen.
+Kommentare (beim Öffnen gezeigt, wenn das Archiv einen hat), die Archivinfo und das Passwort
+(für 7z und rar) gehen wie in Haikus Fassung; das Passwort-Feld im Hinzufügen-Dialog gibt es nicht,
+der Dialog des Systems nimmt keine eigenen Views auf (das Passwort aus „Datei“ gilt auch dort).
+Noch nicht portiert (die Befehle sind ausgegraut): Suche, Einstellungen, Ordner im Archiv anlegen,
+Datei teilen und zusammenfügen.
 
 Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons und Bilder;
 es öffnet die Archive, die ihm auf der Kommandozeile genannt werden.

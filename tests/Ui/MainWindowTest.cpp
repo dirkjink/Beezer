@@ -164,7 +164,7 @@ protected:
 		ASSERT_TRUE(WaitFor([this]() { return Entries().size() == 5 && !Busy(); }));
 	}
 
-	WindowRef Window() { return fDriver.Window("archive.zip"); }
+	WindowRef Window() { return fDriver.Window(std::filesystem::path(fArchive).filename().string()); }
 
 	ViewRef List() { return Window().Find("MainWindow:ListView"); }
 
@@ -540,6 +540,56 @@ TEST_F(MainWindowTest, AddsFilesDroppedOnAFolder)
 	const std::vector<std::string> entries = Entries();
 	EXPECT_NE(std::find(entries.begin(), entries.end(), "dir/sub/e.txt"), entries.end());
 	EXPECT_NE(ArchiveListing().find("dir/sub/e.txt"), std::string::npos);
+}
+
+
+TEST_F(MainWindowTest, ShowsTheCommentAndSavesIt)
+{
+	Shell(fTemp.Path(), "echo 'the old comment' | zip -qz archive.zip");
+	Open(fArchive);
+
+	// a comment shows when the archive opens
+	WindowRef comment;
+	ASSERT_TRUE(WaitFor([&]() {
+		comment = fDriver.Window(str(S_COMMENT_WINDOW_TITLE));
+		return comment.IsValid();
+	}));
+	ViewRef text = comment.Find("CommentWindow:TextView");
+	EXPECT_NE(text.With<BTextView>([](BTextView& view) { return std::string(view.Text()); })
+		.value_or(std::string()).find("the old comment"), std::string::npos);
+	EXPECT_EQ(comment.Find("CommentWindow:FileNameView").Text(), "archive.zip");
+
+	// saving writes it into the archive
+	(void)text.With<BTextView>([](BTextView& view) {
+		view.SetText("the new comment");
+		return true;
+	});
+	ASSERT_TRUE(fDriver.Click(comment.FindByLabel(str(S_COMMENT_WINDOW_SAVE))).has_value());
+	ASSERT_TRUE(WaitFor([this]() {
+		return Shell(fTemp.Path(), "unzip -z archive.zip").find("the new comment") != std::string::npos;
+	})) << Shell(fTemp.Path(), "unzip -z archive.zip");
+	EXPECT_TRUE(beezer_test::WaitUntilClosed(comment));
+}
+
+
+TEST_F(MainWindowTest, ShowsTheArchiveInformation)
+{
+	OpenArchive();
+	ASSERT_TRUE(fWindow.SendMessage(M_FILE_ARCHIVE_INFO).has_value());
+	WindowRef info;
+	ASSERT_TRUE(WaitFor([&]() {
+		info = fDriver.Window(str(S_ARK_INFO_WINDOW_TITLE));
+		return info.IsValid();
+	}));
+	EXPECT_EQ(info.Find("ArkInfoWindow:FileNameView").Text(), "archive.zip");
+	EXPECT_EQ(info.Find("ArkInfoWindow:FileCountStr").Text(), "3");
+	EXPECT_EQ(info.Find("ArkInfoWindow:FolderCountStr").Text(), "2");
+	EXPECT_EQ(info.Find("ArkInfoWindow:TotalCountStr").Text(), "5");
+	EXPECT_EQ(info.Find("ArkInfoWindow:TypeStr").Text().rfind("zip", 0), 0u);
+	EXPECT_EQ(info.Find("ArkInfoWindow:PathStr").Text(), fTemp.Path());
+	EXPECT_NE(info.Find("ArkInfoWindow:OriginalSizeStr").Text().find("31"), std::string::npos);
+	ASSERT_TRUE(info.PlatformWindow()->RequestClose().has_value());
+	EXPECT_TRUE(beezer_test::WaitUntilClosed(info));
 }
 
 

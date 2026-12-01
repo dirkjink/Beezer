@@ -13,6 +13,7 @@ add_executable(beezer_tests
     HaikuKits/TempDirectory.h
     Ui/AboutWindowTest.cpp
     Ui/BeezerAppTest.cpp
+    Ui/InputAlertTest.cpp
     Ui/MainWindowTest.cpp
     Ui/SettingsTest.cpp
     Ui/StartupWindowTest.cpp

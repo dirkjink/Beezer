@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,35 +30,37 @@
 #ifndef _ARK_INFO_WINDOW_H
 #define _ARK_INFO_WINDOW_H
 
-#include <Window.h>
+#include <Entry.h>
+#include <List.h>
 
-class BButton;
-class BEntry;
-class BList;
-class BStatusBar;
-class BStringView;
+#include <ngui/Messenger.h>
+#include <ngui/Window.h>
+
+#include "NewGUI.h"
 
 class Archiver;
 
+// NewGUI port: the caller shows it and hands it to BLooper::Run(). The details are taken from
+// the archiver when it is made (the archiver belongs to the caller's thread); the archive's
+// entry is a copy.
 class ArkInfoWindow : public BWindow
 {
     public:
-        ArkInfoWindow(BWindow* callerWindow, Archiver* archiver, BEntry* archiveEntry);
+        ArkInfoWindow(const BMessenger& callerWindow, Archiver* archiver, const BEntry* archiveEntry);
 
         // Inherited hooks
-        virtual bool        QuitRequested();
+        bool                QuitRequested() override;
+
+        // Whether the archive was there to show (else the caller tells so)
+        bool                IsValid() const;
 
     private:
         // Private hooks
-        void                FillDetails();
+        void                FillDetails(Archiver* archiver);
 
         // Private members
-        Archiver*           m_archiver;
-
-        BEntry*             m_entry;
-        BList*              m_fileList,
-                            *m_dirList;
-        BButton*            m_closeButton;
+        BEntry              m_entry;
+        bool                m_valid;
         BStatusBar*         m_compressRatioBar;
         BStringView*        m_fileNameStr,
                             *m_compressedSizeStr,
@@ -72,4 +74,4 @@ class ArkInfoWindow : public BWindow
                             *m_modifiedStr;
 };
 
-#endif /*_ARK_INFO_WINDOW_H */
+#endif /* _ARK_INFO_WINDOW_H */
