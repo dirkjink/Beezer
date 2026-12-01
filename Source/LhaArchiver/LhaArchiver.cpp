@@ -83,9 +83,12 @@ status_t LhaArchiver::ReadOpen(FILE* fp)
 {
     uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
-         permStr[25], sizeStr[25], uidgidStr[20], methodStr[25], packedStr[25], ratioStr[15], dayStr[5],
-         monthStr[5], yearStr[8], hourStr[5], minuteStr[5], secondStr[5], dateStr[90], crcStr[25],
-         pathStr[B_PATH_NAME_LENGTH + 1];
+         permStr[len], sizeStr[len], uidgidStr[len], methodStr[len], packedStr[len], ratioStr[len], dayStr[len],
+         monthStr[len], yearStr[len], hourStr[len], minuteStr[len], secondStr[len], dateStr[90], crcStr[len],
+         pathStr[len];
+    // NewGUI port: every field as long as a line, so that no field of a line overruns its buffer
+    // (Haiku's fixed sizes were overrun by a long name or size), and empty when sscanf() does not
+    // reach it
 
     // Lha doesn't report the time for files (only date) hence we use the modification time of the
     // archive along with the corresponding date reported by lha
@@ -109,16 +112,20 @@ status_t LhaArchiver::ReadOpen(FILE* fp)
 
     while (more && (strstr(lineString, "----------") == NULL))
     {
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
 
         if (strncmp(lineString, "[generic]", 9) == 0)
         {
+            ClearFields({permStr, sizeStr, uidgidStr, methodStr, packedStr, ratioStr, dayStr, monthStr,
+                        yearStr, hourStr, minuteStr, secondStr, crcStr, pathStr});
             sscanf(lineString,
                    "%[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ]%[^\n]", permStr, packedStr, sizeStr,
                    ratioStr, methodStr, crcStr, monthStr, dayStr, yearStr, pathStr);
         }
         else
         {
+            ClearFields({permStr, sizeStr, uidgidStr, methodStr, packedStr, ratioStr, dayStr, monthStr,
+                        yearStr, hourStr, minuteStr, secondStr, crcStr, pathStr});
             sscanf(lineString,
                    "%[^ ] %[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[0-9] %[^ ]%[^\n]",
                    permStr, uidgidStr, packedStr, sizeStr, ratioStr, methodStr, crcStr, monthStr, dayStr, yearStr,
@@ -143,8 +150,8 @@ status_t LhaArchiver::ReadOpen(FILE* fp)
         FormatDate(dateStr, 60, &timeStruct);
 
         // Check to see if last char of pathStr = '/' add it as folder, else as a file
-        uint16 pathLength = pathString.Length() - 1;
-        if (pathString[pathLength] == '/' || permStr[0] == 'd')
+        int32 pathLength = pathString.Length() - 1;
+        if ((pathLength >= 0 && pathString[pathLength] == '/') || permStr[0] == 'd')
         {
             m_entriesList.AddItem(new ArchiveEntry(true, pathString.String(), sizeStr, packedStr, dateStr,
                                                    timeValue, methodStr, crcStr));
@@ -287,7 +294,7 @@ status_t LhaArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         buf = lineString;
         int32 found = buf.FindLast("- Melting  :");
 
@@ -622,10 +629,10 @@ status_t LhaArchiver::ReadDelete(FILE* fp, char*& /*outputStr*/, BMessenger* pro
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         if (strncmp(lineString, "delete ", 7) == 0)
         {
-            SendProgress(progress, FinalPathComponent(lineString + 7));
+            SendProgress(progress, FinalPathComponent(TextAfter(lineString, 7)));
         }
     }
 

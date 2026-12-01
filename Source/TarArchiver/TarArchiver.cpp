@@ -104,14 +104,18 @@ status_t TarArchiver::ReadOpen(FILE* fp)
 {
     uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
-         permStr[15], ownerStr[100], sizeStr[15],
-         dayStr[5], monthStr[5], yearStr[8], hourStr[5], minuteStr[5], dateStr[80],
-         pathStr[2 * B_PATH_NAME_LENGTH + 10];
+         permStr[len], ownerStr[len], sizeStr[len],
+         dayStr[len], monthStr[len], yearStr[len], hourStr[len], minuteStr[len], dateStr[80],
+         pathStr[len];
+    // NewGUI port: every field as long as a line, so that no field of a line overruns its buffer
+    // (Haiku's fixed sizes were overrun by a long name or size), and empty when sscanf() does not
+    // reach it
 
     while (fgets(lineString, len, fp))
     {
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
 
+        ClearFields({permStr, ownerStr, sizeStr, dayStr, monthStr, yearStr, hourStr, minuteStr, pathStr});
         sscanf(lineString,
                "%[^ ] %[^ ] %[0-9] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]%[^\n]",
                permStr, ownerStr, sizeStr, yearStr, monthStr, dayStr, hourStr, minuteStr, pathStr);
@@ -134,8 +138,8 @@ status_t TarArchiver::ReadOpen(FILE* fp)
         }
 
         // Check to see if last char of pathStr = '/' add it as folder, else as a file
-        uint16 pathLength = pathString.Length() - 1;
-        if (pathString[pathLength] == '/' || permStr[0] == 'd')
+        int32 pathLength = pathString.Length() - 1;
+        if ((pathLength >= 0 && pathString[pathLength] == '/') || permStr[0] == 'd')
         {
             m_entriesList.AddItem(new ArchiveEntry(true, pathString.String(), sizeStr, sizeStr, dateStr,
                                                    timeValue, "-", "-"));
@@ -278,8 +282,8 @@ status_t TarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
+        StripNewline(lineString);
         int32 len = strlen(lineString);
-        lineString[--len] = '\0';
         if (len >= 1 && lineString[len - 1] != '/')
         {
             SendProgress(progress, LeafFromPath(lineString));
@@ -375,11 +379,11 @@ status_t TarArchiver::ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progre
             break;
         }
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         const char* fileName = FinalPathComponent(lineString);
 
         // Don't update progress bar for folders
-        if (fileName[strlen(fileName) - 1] != '/' && progress)
+        if (fileName[0] != '\0' && fileName[strlen(fileName) - 1] != '/' && progress)
         {
             SendProgress(progress, fileName);
         }

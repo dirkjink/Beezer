@@ -105,5 +105,6 @@ void ArchiveEntry::RecalculateRatio() {
     else if (ratio < 0)
         ratio = 0;
 
-    sprintf(m_ratioStr, "%.1f%%", ratio);
+    // NewGUI port: never more than the 8 bytes of m_ratioStr
+    snprintf(m_ratioStr, 8, "%.1f%%", ratio);
 }

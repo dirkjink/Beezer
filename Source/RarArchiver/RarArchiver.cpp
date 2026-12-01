@@ -81,9 +81,12 @@ status_t RarArchiver::ReadOpen(FILE* fp)
 {
     uint16 len = B_PATH_NAME_LENGTH + 500;
     char lineString[len],
-         sizeStr[25], packedStr[25], ratioStr[15], dayStr[5], permStr[50],
-         monthStr[5], yearStr[8], hourStr[5], minuteStr[5], dateStr[90], crcStr[25],
-         pathStr[B_PATH_NAME_LENGTH + 1];
+         sizeStr[len], packedStr[len], ratioStr[len], dayStr[len], permStr[len],
+         monthStr[len], yearStr[len], hourStr[len], minuteStr[len], dateStr[90], crcStr[len],
+         pathStr[len];
+    // NewGUI port: every field as long as a line, so that no field of a line overruns its buffer
+    // (Haiku's fixed sizes were overrun by a long name or size), and empty when sscanf() does not
+    // reach it
 
     bool parseLine = false;
     // NewGUI port: ends when fgets() reads nothing (Haiku's version parsed the last line again)
@@ -92,7 +95,9 @@ status_t RarArchiver::ReadOpen(FILE* fp)
         if (strstr(lineString, "--------"))
             parseLine = !parseLine;
         else if (parseLine) {
-            lineString[strlen(lineString) - 1] = '\0';
+            StripNewline(lineString);
+            ClearFields({sizeStr, packedStr, ratioStr, dayStr, permStr, monthStr, yearStr, hourStr, minuteStr,
+                        crcStr, pathStr});
             sscanf(lineString,
                    " %[^ ] %[0-9] %[0-9] %[^ ] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9] %[^ ] %[^\n]",
                    permStr, sizeStr, packedStr, ratioStr, dayStr, monthStr, yearStr, hourStr, minuteStr,
@@ -128,7 +133,13 @@ status_t RarArchiver::ReadOpen(FILE* fp)
                     // Files that span multiple volumes show a ratio of -->, <->, or <--
                     // Recalculate the packed size and ratio
                     if (ratioStr[1] == '-') {
-                        sprintf(entry->m_packedStr, "%li", atol(entry->m_packedStr) + atol(packedStr));
+                        // NewGUI port: the sum in a string of its own (Haiku's version wrote it over
+                        // the old one, which a longer sum overran), unsigned so that it cannot overflow
+                        char sum[32];
+                        snprintf(sum, sizeof(sum), "%llu",
+                                 strtoull(entry->m_packedStr, NULL, 10) + strtoull(packedStr, NULL, 10));
+                        free(entry->m_packedStr);
+                        entry->m_packedStr = strdup(sum);
                         entry->RecalculateRatio();
                     }
                 }
@@ -304,7 +315,7 @@ status_t RarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
         if (cancel && *cancel == true)
             return BZR_CANCEL_ARCHIVER;
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         if (strncmp(lineString, "Extracting  ", 12) == 0)
         {
             BString lineStr = lineString;
@@ -408,7 +419,7 @@ status_t RarArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
             break;
         }
 
-        lineString[strlen(lineString) - 1] = '\0';
+        StripNewline(lineString);
         fullOutputStr << lineString << "\n";
         lineCount++;
 
@@ -427,12 +438,12 @@ status_t RarArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
                     exitCode = BZR_ERRSTREAM_FOUND;
 
                 pathStr.RemoveLast("OK");
-                while (pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
+                while (pathStr.Length() > 0 && pathStr[pathStr.Length() - 1] == ' ')     // Trim right hand side spaces
                     pathStr.RemoveLast(" ");
 
                 if (pathStr.ByteAt(pathStr.Length() - 1) != '/')
                 {
-                    SendProgress(progress, FinalPathComponent(pathStr.String() + 12));
+                    SendProgress(progress, FinalPathComponent(TextAfter(pathStr.String(), 12)));
                 }
             }
         }

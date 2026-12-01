@@ -126,7 +126,8 @@ const char* FinalPathComponent(const char* path)
     // for sake of speed.
     int32 len = strlen(path);
 
-    if (path[len - 1] == '/') len--;
+    // NewGUI port: not before the start of an empty path
+    if (len > 0 && path[len - 1] == '/') len--;
 
     while (len > 0)
         if (path[--len] == '/')

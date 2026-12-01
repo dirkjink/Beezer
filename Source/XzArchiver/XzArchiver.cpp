@@ -43,6 +43,11 @@
 #include <unistd.h>
 #include <malloc.h>
 #include <fstream>
+#include <string>
+#include <string_view>
+#include <vector>
+#include <string.h>
+#include <strings.h>
 
 #include "XzArchiver.h"
 #include "XzStrings.h"
@@ -78,49 +83,55 @@ XzArchiver::XzArchiver()
 
 status_t XzArchiver::ReadOpen(FILE* fp)
 {
-    uint16 len = B_PATH_NAME_LENGTH + 500;
-    char lineString[len],
-         sizeStr[15], methodStr[15], packedStr[15], ratioStr[10], dayStr[5],
-         monthStr[5], hourStr[5], minuteStr[5], dateStr[80], crcStr[15],
-         pathStr[B_PATH_NAME_LENGTH + 1];
-
-    // Skip first header line
-    if (fgets(lineString, len, fp) == NULL)
-        return BZR_DONE;
-
-    while (fgets(lineString, len, fp))
+    // NewGUI port: the listing of "xz --robot --list", the format xz keeps for programs: a line
+    // "name<TAB><file>", then "file<TAB><streams><TAB><blocks><TAB><compressed><TAB><uncompressed>
+    // <TAB><ratio><TAB><check><TAB><padding>". Haiku's version read "xz -lv" as if it were gzip's
+    // listing, which it is not (it listed garbage and overran its buffers).
+    std::string name;
+    char lineString[B_PATH_NAME_LENGTH + 500];
+    while (fgets(lineString, sizeof(lineString), fp) != NULL)
     {
-        lineString[strlen(lineString) - 1] = '\0';
-
-        sscanf(lineString,
-               "%[^ ] %[^ ] %[^ ] %[^ ] %[0-9]:%[0-9] %[0-9] %[0-9] %[^ ]%[^\n]",
-               methodStr, crcStr, monthStr, dayStr, hourStr, minuteStr, packedStr, sizeStr, ratioStr,
-               pathStr);
-
-        BString pathString = pathStr;
-        pathString.Remove(0, 1);
-
-        // Ugly cruft -- gzip does NOT report the file time of the compressed file correctly - no year
-        // hard-to-read output format etc, so we take the last modified time of the archive as the modified
-        // time of the file inside it - this should be accurate
-        time_t modTime;
-        tm mod_tm;
-        BEntry archiveEntry(m_archivePath.Path(), true);
-        archiveEntry.GetModificationTime(&modTime);
-        localtime_r(&modTime, &mod_tm);
-        FormatDate(dateStr, 60, &mod_tm);
-
-        // Check to see if last char of pathStr = '/' add it as folder, else as a file
-        uint16 pathLength = pathString.Length() - 1;
-        if (pathString[pathLength] == '/')
+        StripNewline(lineString);
+        std::vector<std::string> fields;
+        std::string_view rest(lineString);
+        while (true)
         {
-            m_entriesList.AddItem(new ArchiveEntry(true, pathString.String(), sizeStr, packedStr, dateStr,
-                                                   modTime, methodStr, crcStr));
+            size_t tab = rest.find('\t');
+            fields.emplace_back(rest.substr(0, tab));
+            if (tab == std::string_view::npos)
+                break;
+            rest.remove_prefix(tab + 1);
         }
-        else
+
+        if (fields[0] == "name" && fields.size() >= 2)
+            name = fields[1];
+        else if (fields[0] == "file" && fields.size() >= 7 && name.empty() == false)
         {
-            m_entriesList.AddItem(new ArchiveEntry(false, pathString.String(), sizeStr, packedStr, dateStr,
-                                                   modTime, methodStr, crcStr));
+            // The file inside is the archive's name without ".xz" (or ".lzma"), as xz -d names it
+            std::string pathString = name.substr(name.rfind('/') + 1);
+            for (const char* extension : {".xz", ".lzma"})
+            {
+                size_t length = strlen(extension);
+                if (pathString.size() > length
+                    && strcasecmp(pathString.c_str() + pathString.size() - length, extension) == 0)
+                {
+                    pathString.resize(pathString.size() - length);
+                    break;
+                }
+            }
+
+            // xz keeps no date: the archive's modification time stands for the file's, as for gzip
+            time_t modTime = 0;
+            tm mod_tm;
+            char dateStr[80];
+            BEntry archiveEntry(m_archivePath.Path(), true);
+            archiveEntry.GetModificationTime(&modTime);
+            localtime_r(&modTime, &mod_tm);
+            FormatDate(dateStr, 60, &mod_tm);
+
+            m_entriesList.AddItem(new ArchiveEntry(false, pathString.c_str(), fields[4].c_str(),
+                                                   fields[3].c_str(), dateStr, modTime, "xz", fields[6].c_str()));
+            name.clear();
         }
     }
 
@@ -175,7 +186,7 @@ status_t XzArchiver::Open(entry_ref* ref, BMessage* fileList)
     else        // its a pure GZip
     {
         m_pipeMgr.FlushArgs();
-        m_pipeMgr << m_xzPath << "-lv" << m_archivePath.Leaf();
+        m_pipeMgr << m_xzPath << "--robot" << "--list" << m_archivePath.Leaf();
 
         FILE* out, *err;
         int outdes[2], errdes[2];

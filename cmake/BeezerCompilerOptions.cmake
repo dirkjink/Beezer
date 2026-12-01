@@ -17,6 +17,15 @@ function(beezer_configure_target target)
     endif()
     # Coverage of the docs site (preset docs): the notes of every target that
     # is Beezer's, gcovr reads them after the test run
+    # The libFuzzer build (preset fuzz): Beezer's code instrumented for the
+    # fuzzer and checked by ASan and UBSan; the executables link the fuzzer
+    # itself (tests/CMakeLists.txt)
+    if(BEEZER_FUZZING)
+        target_compile_options(${target} PRIVATE
+            -fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=undefined
+            -fno-sanitize=vptr -fno-omit-frame-pointer)
+        target_link_options(${target} PUBLIC -fsanitize=address,undefined)
+    endif()
     if(BEEZER_COVERAGE)
         target_compile_options(${target} PRIVATE --coverage)
         target_link_options(${target} PUBLIC --coverage)

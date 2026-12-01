@@ -73,6 +73,16 @@
         "BEEZER_BUILD_API_DOCS": "ON",
         "BEEZER_WARNINGS_AS_ERRORS": "ON"
       }
+    },
+    {
+      "name": "fuzz",
+      "displayName": "Fuzz (libFuzzer, ASan, UBSan; requires CC=clang CXX=clang++)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "BEEZER_FUZZING": "ON",
+        "BEEZER_WARNINGS_AS_ERRORS": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -106,6 +116,10 @@
       "targets": [
         "beezer_api_docs"
       ]
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz"
     }
   ],
   "testPresets": [
@@ -136,6 +150,13 @@
       "output": {
         "outputOnFailure": true,
         "outputJUnitFile": "test-results.xml"
+      }
+    },
+    {
+      "name": "fuzz",
+      "configurePreset": "fuzz",
+      "output": {
+        "outputOnFailure": true
       }
     }
   ],
@@ -175,6 +196,23 @@
         {
           "type": "build",
           "name": "docs-api"
+        }
+      ]
+    },
+    {
+      "name": "fuzz",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "fuzz"
+        },
+        {
+          "type": "build",
+          "name": "fuzz"
+        },
+        {
+          "type": "test",
+          "name": "fuzz"
         }
       ]
     }
