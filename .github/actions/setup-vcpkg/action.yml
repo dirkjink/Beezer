@@ -1,0 +1,141 @@
+# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+#
+# Taken from NewGUI (.github/actions/setup-vcpkg/action.yml).
+
+# Check out vcpkg at exactly the builtin-baseline of vcpkg.json, bootstrap it
+# and restore the binary cache; on Linux and macOS also make sure Ninja is
+# present. The job saves the packages it built with ../save-vcpkg.
+#
+# The cache: each run that builds packages saves the whole directory under a
+# key of its own, and a run restores the newest one (restore-keys), so new
+# packages are found by the next run. vcpkg's own CMake (pinned by the
+# baseline) builds the ports: the runners' CMake changes with their images,
+# and vcpkg hashes its version into every package, so that a new image found
+# none of the old ones (macOS, while two images were rolled out). vcpkg
+# itself and its tools come from a cache of their own (step "Restore vcpkg
+# and its tools").
+# Sets VCPKG_ROOT and VCPKG_BINARY_SOURCES for the following steps. The
+# repository itself must already be checked out.
+
+name: Set up vcpkg
+description: vcpkg at the manifest baseline, with a binary cache
+
+inputs:
+  cache-key:
+    description: Distinguishes the binary caches (vcpkg's ABI hash includes the compiler)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Read vcpkg baseline
+      id: baseline
+      shell: bash
+      run: |
+        echo "sha=$(jq -r '."builtin-baseline"' vcpkg.json)" >> "$GITHUB_OUTPUT"
+        mkdir -p .vcpkg-cache
+        echo "VCPKG_ROOT=$GITHUB_WORKSPACE/vcpkg" >> "$GITHUB_ENV"
+        echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/.vcpkg-cache,readwrite" >> "$GITHUB_ENV"
+        echo "VCPKG_DISABLE_METRICS=1" >> "$GITHUB_ENV"
+        echo "VCPKG_FORCE_DOWNLOADED_BINARIES=1" >> "$GITHUB_ENV"
+
+    - name: Check out vcpkg at the baseline
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: microsoft/vcpkg
+        ref: ${{ steps.baseline.outputs.sha }}
+        path: vcpkg
+        persist-credentials: false
+
+    # vcpkg itself (the program the bootstrap downloads) and its own tools
+    # (CMake, Ninja, ..., unpacked under downloads/tools), which it would
+    # download from GitHub's releases in every job, the tools to detect the
+    # compiler. Such downloads failed now and then with a response code 618,
+    # which neither vcpkg nor curl --retry repeats, and with them the job.
+    # vcpkg takes an unpacked tool without its archive. The baseline pins
+    # the program's and the tools' versions (scripts/vcpkg-tool-metadata.txt,
+    # scripts/vcpkg-tools.json), so the key names it; one cache per system,
+    # as all its jobs use the same (the repository's caches are near their
+    # limit). Saved after the job, only when it succeeded.
+    - name: Restore vcpkg and its tools
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          vcpkg/vcpkg
+          vcpkg/vcpkg.exe
+          vcpkg/downloads/tools
+        key: vcpkg-programs-${{ runner.os }}-${{ runner.arch }}-${{ steps.baseline.outputs.sha }}
+
+    # Without the program from the cache: the bootstrap, three times at most
+    - name: Bootstrap vcpkg (Linux, macOS)
+      if: runner.os != 'Windows'
+      shell: bash
+      run: |
+        [ -x vcpkg/vcpkg ] && exit 0
+        for attempt in 1 2 3; do
+          ./vcpkg/bootstrap-vcpkg.sh -disableMetrics && exit 0
+          echo "bootstrapping vcpkg failed (attempt $attempt of 3)" >&2
+          sleep 15
+        done
+        exit 1
+
+    # Preinstalled on the GitHub runners; vcpkg and the presets need it.
+    - name: Ensure Ninja (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: command -v ninja || "$GITHUB_WORKSPACE/.github/scripts/apt-install.sh" ninja-build
+
+    - name: Ensure Ninja (macOS)
+      if: runner.os == 'macOS'
+      shell: bash
+      run: command -v ninja || brew install ninja
+
+    - name: Bootstrap vcpkg (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if (Test-Path vcpkg\vcpkg.exe) { exit 0 }
+        foreach ($attempt in 1..3) {
+          & vcpkg\bootstrap-vcpkg.bat -disableMetrics
+          if ($LASTEXITCODE -eq 0) { exit 0 }
+          Write-Host "bootstrapping vcpkg failed (attempt $attempt of 3)"
+          Start-Sleep -Seconds 15
+        }
+        exit 1
+
+    # CMake and Ninja, which vcpkg needs to detect the compiler, fetched here
+    # where a failed download is tried again (in the configure step it is
+    # not); from the cache this takes no time.
+    - name: Fetch vcpkg's tools
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          ./vcpkg/vcpkg fetch cmake > /dev/null && ./vcpkg/vcpkg fetch ninja > /dev/null && exit 0
+          echo "fetching vcpkg's tools failed (attempt $attempt of 3)" >&2
+          sleep 15
+        done
+        exit 1
+
+    - name: Restore vcpkg packages
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .vcpkg-cache
+        key: vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json') }}
+        restore-keys: |
+          vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json') }}-
+          vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-
+
+    # What save-vcpkg compares with, and the key it saves under.
+    - name: Count vcpkg packages
+      shell: bash
+      env:
+        KEY: vcpkg2-${{ runner.os }}-${{ inputs.cache-key }}-${{ hashFiles('vcpkg.json') }}
+      run: |
+        count=$(find .vcpkg-cache -type f | wc -l | tr -d ' ')
+        echo "packages restored: $count"
+        echo "VCPKG_CACHE_FILES=$count" >> "$GITHUB_ENV"
+        # the job's name too: jobs of a run may share a cache-key
+        echo "VCPKG_CACHE_KEY=$KEY-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}" >> "$GITHUB_ENV"

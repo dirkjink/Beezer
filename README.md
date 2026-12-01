@@ -1,4 +1,8 @@
 # Beezer
+
+[![Build](https://github.com/dirkjink/Beezer/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/dirkjink/Beezer/actions/workflows/build.yml)
+[![CodeQL](https://github.com/dirkjink/Beezer/actions/workflows/codeql.yml/badge.svg?branch=master)](https://github.com/dirkjink/Beezer/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dirkjink/Beezer/badge)](https://scorecard.dev/viewer/?uri=github.com/dirkjink/Beezer)
 Beezer is an archive manager that can extract and browse, create and add to archive files and also split and rejoin them. 
 It extracts 7zip, bzip2, gzip, lha, rar, tar, xz and zip files and creates 7zip, bzip2, gzip, tar and zip archives.
 
@@ -64,7 +68,15 @@ ctest --preset debug
 
 `cmake --workflow --preset ci` baut und testet in einem Schritt, mit Warnungen als Fehler;
 das Preset `asan` baut mit AddressSanitizer und UBSan (`cmake --preset asan`,
-`cmake --build --preset asan`, `ctest --preset asan`).
+`cmake --build --preset asan`, `ctest --preset asan`). Das Preset `package` baut das Programm,
+wie es ausgeliefert wird (Release, ohne Tests).
+
+**CI:** Der Workflow `Build` baut und testet jede Änderung mit GCC 13 und 14 und Clang 19 und 20
+(Preset `ci`), dazu mit den Sanitizern, und prüft, dass zwei Builds an verschiedenen Pfaden
+byte-gleich sind. Er erzeugt eine SBOM von allem, was ausgeliefert wird, und prüft sie gegen
+[OSV](https://osv.dev/) (Ausnahmen begründet in `osv-scanner.toml`). CodeQL analysiert den Code
+und die Workflows, OpenSSF Scorecard die Aufstellung des Repositorys. Mehr in
+[SECURITY.md](SECURITY.md).
 
 ### Was der Port in NewGUI findet
 
