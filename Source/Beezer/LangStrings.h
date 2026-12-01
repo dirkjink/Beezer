@@ -30,7 +30,11 @@
 #ifndef _LANG_STRINGS_H
 #define _LANG_STRINGS_H
 
-#include <InterfaceDefs.h>
+
+// NewGUI port: Haiku's InterfaceDefs.h has these, NewGUI's not
+#define B_UTF8_ELLIPSIS     "\xE2\x80\xA6"
+#define B_UTF8_OPEN_QUOTE   "\xE2\x80\x9C"
+#define B_UTF8_CLOSE_QUOTE  "\xE2\x80\x9D"
 
 #define str(X) strR5(X)
 

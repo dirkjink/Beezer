@@ -27,24 +27,22 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-
-#include <Application.h>
-#include <Bitmap.h>
-#include <GroupLayoutBuilder.h>
-#include <MenuItem.h>
-#include <Message.h>
-#include <PopUpMenu.h>
 #include <String.h>
-#include <StringView.h>
+
+#include <ngui/AppDefs.h>
+#include <ngui/Application.h>
+#include <ngui/Font.h>
+#include <ngui/GroupLayout.h>
+#include <ngui/LayoutBuilder.h>
+#include <ngui/LayoutUtils.h>
+#include <ngui/Message.h>
+#include <ngui/Palette.h>
+#include <ngui/PopUpMenu.h>
+
+#include <cmath>
 
 #include "AppConstants.h"
-#include "AppUtils.h"
-#include "ArchiverMgr.h"
-#include "Beezer.h"
-#include "BeezerStringView.h"
-#include "BevelView.h"
 #include "BitmapPool.h"
-#include "FileSplitterWindow.h"
 #include "ImageButton.h"
 #include "LangStrings.h"
 #include "MsgConstants.h"
@@ -52,108 +50,164 @@
 #include "PrefsFields.h"
 #include "RecentMgr.h"
 #include "StartupWindow.h"
+#include "ToolsMenu.h"
 #include "UIConstants.h"
 
 
 
-StartupWindow::StartupWindow(RecentMgr* recentMgr, bool startup)
-    : BWindow(BRect(10, 10, 0, 100), K_APP_TITLE, B_TITLED_WINDOW,
-              B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
-    m_recentMgr(recentMgr)
+HeadingView::HeadingView(const char* name, const char* text, const gfx::Color& color)
+    : BView(name, BViewFlag::WillDraw),
+      m_text(text),
+      m_color(color)
 {
-    SetLayout(new BGroupLayout(B_VERTICAL, 0));
+    SetFont(BFont::Bold());
+    SetViewUIColor(BColorWhich::PanelBackground);
+}
 
-    float width, height;
-    m_headingView = new BStringView("StartupWindow:HeadingView", str(S_WELCOME_TO));
-    m_headingView->SetFont(be_bold_font);
-    m_headingView->SetHighColor(K_STARTUP_MAIN_HEADING);
-    m_headingView->SetLowColor(m_headingView->ViewColor());
 
-    BView* sepViewLiteEdge = new BView("StartupWindow:SepViewLiteEdge", B_WILL_DRAW);
-    sepViewLiteEdge->SetViewColor(tint_color(ui_color(B_PANEL_BACKGROUND_COLOR), B_DARKEN_2_TINT));
 
-    BView* sepViewDarkEdge = new BView("StartupWindow:SepViewDarkEdge", B_WILL_DRAW);
-    sepViewDarkEdge->SetViewColor(K_WHITE_COLOR);
+void HeadingView::Draw(DrawContext& context)
+{
+    FontHeight height;
+    GetFontHeight(&height);
+    const float y = std::floor((Bounds().Height() - (height.ascent + height.descent)) / 2.0f + height.ascent);
+    Look().DrawLabel(context, m_text, Palette::Current().Get(BColorWhich::PanelBackground), {},
+                     gfx::Point{0, y}, &m_color);
+}
 
-    // FIXME this is a bogus rect used until ImageButton has been made more layout friendly
-    BRect buttonRect(0, 0, 1, 1);
+
+
+void HeadingView::GetPreferredSize(float* width, float* height)
+{
+    FontHeight fontHeight;
+    GetFontHeight(&fontHeight);
+    *width = std::ceil(StringWidth(m_text));
+    *height = std::ceil(fontHeight.ascent + fontHeight.descent + fontHeight.leading);
+}
+
+
+
+const std::string& HeadingView::Text() const
+{
+    return m_text;
+}
+
+
+
+namespace {
+
+
+// A line one pixel high in \a color, across the window
+std::unique_ptr<BView> SeparatorLine(const char* name, const gfx::Color& color)
+{
+    auto view = std::make_unique<BView>(name, BViewFlag::WillDraw);
+    view->SetViewColor(color);
+    view->SetExplicitMinSize({0, 1});
+    view->SetExplicitMaxSize({kSizeUnlimited, 1});
+    return view;
+}
+
+
+} // namespace
+
+
+
+StartupWindow::StartupWindow(RecentMgr* recentMgr, bool startup)
+    : BWindow(gfx::Rect{10, 10, 11, 101}, K_APP_TITLE, BWindowLook::Titled,
+              BWindowFlag::NotResizable | BWindowFlag::NotZoomable | BWindowFlag::AutoUpdateSizeLimits),
+      m_recentMgr(recentMgr),
+      m_wantsToShow(false)
+{
+    auto heading = std::make_unique<HeadingView>("StartupWindow:HeadingView", str(S_WELCOME_TO),
+                                                 K_STARTUP_MAIN_HEADING);
+    m_headingView = heading.get();
+
+    const gfx::Color background = Palette::Current().Get(BColorWhich::PanelBackground);
+    auto sepViewLiteEdge = SeparatorLine("StartupWindow:SepViewLiteEdge", TintColor(background, kDarken2Tint));
+    auto sepViewDarkEdge = SeparatorLine("StartupWindow:SepViewDarkEdge", K_WHITE_COLOR);
 
     BitmapPool* _bmps = _glob_bitmap_pool;
+    auto button = [&](const char* name, int text, SharedBitmap icon, uint32 command)
+    {
+        auto created = std::make_unique<ImageButton>(name, str(text), std::move(icon), nullptr,
+                                                     std::make_unique<BMessage>(command), false, background,
+                                                     kBelowIcon, false, true, true);
+        // NewGUI port: at least the toolbar's width, more if the label needs it
+        float width, height;
+        created->GetPreferredSize(&width, &height);
+        created->SetExplicitMinSize({std::fmax(K_TOOLBAR_WIDTH, width), kSizeUnset});
+        return created;
+    };
+    auto createBtn = button("StartupWindow:New", S_TOOLBAR_NEW, _bmps->m_tbarNewBmp, M_FILE_NEW);
+    auto openBtn = button("StartupWindow:Open", S_TOOLBAR_OPEN, _bmps->m_tbarOpenBmp, M_FILE_OPEN);
+    auto openRecentBtn = button("StartupWindow:OpenRecent", S_TOOLBAR_OPEN_RECENT, _bmps->m_tbarOpenRecentBmp,
+                                M_FILE_OPEN_RECENT);
+    auto toolsBtn = button("StartupWindow:Tools", S_TOOLBAR_TOOLS, _bmps->m_tbarToolsBmp, M_TOOLS_LIST);
+    auto prefsBtn = button("StartupWindow:Prefs", S_TOOLBAR_PREFS, _bmps->m_tbarPrefsBmp, M_EDIT_PREFERENCES);
+    m_createBtn = createBtn.get();
+    m_openBtn = openBtn.get();
+    m_openRecentBtn = openRecentBtn.get();
+    m_toolsBtn = toolsBtn.get();
+    m_prefsBtn = prefsBtn.get();
 
-    m_createBtn = new ImageButton(buttonRect, "StartupWindow:New", str(S_TOOLBAR_NEW),
-                                  _bmps->m_tbarNewBmp, NULL, new BMessage(M_FILE_NEW), false, ui_color(B_PANEL_BACKGROUND_COLOR), kBelowIcon,
-                                  false, true, true, B_FOLLOW_H_CENTER);
-    m_createBtn->SetExplicitMinSize(BSize(K_TOOLBAR_WIDTH, -1));
-
-    m_openBtn = new ImageButton(buttonRect, "StartupWindow:Open", str(S_TOOLBAR_OPEN),
-                                _bmps->m_tbarOpenBmp, NULL, new BMessage(M_FILE_OPEN), false, ui_color(B_PANEL_BACKGROUND_COLOR), kBelowIcon,
-                                false, true, true, B_FOLLOW_H_CENTER);
-    m_openBtn->SetExplicitMinSize(BSize(K_TOOLBAR_WIDTH, -1));
-
-    m_openRecentBtn = new ImageButton(buttonRect, "StartupWindow:OpenRecent", str(S_TOOLBAR_OPEN_RECENT),
-                                      _bmps->m_tbarOpenRecentBmp, NULL, new BMessage(M_FILE_OPEN_RECENT), false,
-                                      ui_color(B_PANEL_BACKGROUND_COLOR), kBelowIcon, false, true, true, B_FOLLOW_H_CENTER);
-    m_openRecentBtn->SetExplicitMinSize(BSize(K_TOOLBAR_WIDTH, -1));
-
-    m_toolsBtn = new ImageButton(buttonRect, "StartupWindow:Tools", str(S_TOOLBAR_TOOLS),
-                                 _bmps->m_tbarToolsBmp, NULL, new BMessage(M_TOOLS_LIST), false,
-                                 ui_color(B_PANEL_BACKGROUND_COLOR), kBelowIcon, false, true, true, B_FOLLOW_H_CENTER);
-    m_toolsBtn->SetExplicitMinSize(BSize(K_TOOLBAR_WIDTH, -1));
-
-    m_prefsBtn = new ImageButton(buttonRect, "StartupWindow:Prefs", str(S_TOOLBAR_PREFS),
-                                 _bmps->m_tbarPrefsBmp, NULL, new BMessage(M_EDIT_PREFERENCES), false, ui_color(B_PANEL_BACKGROUND_COLOR),
-                                 kBelowIcon,    false, true, true, B_FOLLOW_H_CENTER);
-
-    AddChild(BGroupLayoutBuilder(B_VERTICAL, 0)
-             .AddStrut(5)
-             .AddGroup(B_HORIZONTAL)
-             .AddGlue()
-             .Add(m_headingView)
-             .AddGlue()
-             .End()
-             .AddStrut(5)
-             .Add(sepViewLiteEdge, 0)
-             .Add(sepViewDarkEdge, 0)
-             .AddStrut(5)
-             .AddGroup(B_HORIZONTAL)
-             .Add(m_createBtn)
-             .Add(m_openBtn)
-             .Add(m_openRecentBtn)
-             .Add(m_toolsBtn)
-             .Add(m_prefsBtn)
-             .SetInsets(5, 5, 5, 5)
-             .End()
-            );
+    BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
+        .AddStrut(5)
+        .AddGroup(BOrientation::Horizontal)
+            .AddGlue()
+            .Add(std::move(heading))
+            .AddGlue()
+        .End()
+        .AddStrut(5)
+        .Add(std::move(sepViewLiteEdge), 0)
+        .Add(std::move(sepViewDarkEdge), 0)
+        .AddStrut(5)
+        .AddGroup(BOrientation::Horizontal)
+            .Add(std::move(createBtn))
+            .Add(std::move(openBtn))
+            .Add(std::move(openRecentBtn))
+            .Add(std::move(toolsBtn))
+            .Add(std::move(prefsBtn))
+            .SetInsets(5, 5, 5, 5)
+        .End();
 
     // Setup the tooltips
-    m_createBtn->SetToolTip(const_cast<char*>(str(S_BUBBLEHELP_NEW)));
-    m_openBtn->SetToolTip(const_cast<char*>(str(S_BUBBLEHELP_OPEN)));
-    m_openRecentBtn->SetToolTip(const_cast<char*>(str(S_BUBBLEHELP_OPEN_RECENT)));
-    m_prefsBtn->SetToolTip(const_cast<char*>(str(S_BUBBLEHELP_PREFS)));
-    m_toolsBtn->SetToolTip(const_cast<char*>(str(S_BUBBLEHELP_TOOLS)));
+    m_createBtn->SetToolTip(str(S_BUBBLEHELP_NEW));
+    m_openBtn->SetToolTip(str(S_BUBBLEHELP_OPEN));
+    m_openRecentBtn->SetToolTip(str(S_BUBBLEHELP_OPEN_RECENT));
+    m_prefsBtn->SetToolTip(str(S_BUBBLEHELP_PREFS));
+    m_toolsBtn->SetToolTip(str(S_BUBBLEHELP_TOOLS));
+
+    // NewGUI port: the window starts at the size the layout prefers (Haiku's grew from its tiny frame
+    // to the buttons' explicit minimum width, which is less than "Preferences" needs)
+    ResizeToPreferred();
 
     // Center window on-screen
     CenterOnScreen();
 
     // Restore from prefs
-    BRect frame;
     if (_prefs_windows.FindBoolDef(kPfWelcomeWnd, true))
-        if (_prefs_windows.FindRect(kPfWelcomeWndFrame, &frame) == B_OK)
+    {
+        if (auto frame = _prefs_windows.FindRect(kPfWelcomeWndFrame))
         {
-            MoveTo(frame.LeftTop());
-            ResizeTo(frame.Width(), frame.Height());
+            MoveTo({frame->x0, frame->y0});
+            ResizeTo(frame->Width(), frame->Height());
         }
-
-    m_recentMenu = NULL;
-    m_toolsMenu = NULL;
+    }
 
     int8 startupAction = _prefs_misc.FindInt8Def(kPfStartup, 0);
     if (startupAction == 0 || startup == false)
-        Show();
+        m_wantsToShow = true;
     else if (startupAction == 1)
-        be_app_messenger.SendMessage(M_FILE_NEW);
+        (void)AppMessenger().SendMessage(M_FILE_NEW);
     else if (startupAction == 2)
-        be_app_messenger.SendMessage(M_FILE_OPEN);
+        (void)AppMessenger().SendMessage(M_FILE_OPEN);
+}
+
+
+
+bool StartupWindow::WantsToShow() const
+{
+    return m_wantsToShow;
 }
 
 
@@ -161,17 +215,28 @@ StartupWindow::StartupWindow(RecentMgr* recentMgr, bool startup)
 bool StartupWindow::QuitRequested()
 {
     if (_prefs_windows.FindBoolDef(kPfWelcomeWnd, true))
-        _prefs_windows.SetRect(kPfWelcomeWndFrame, Frame());
+        (void)_prefs_windows.SetRect(kPfWelcomeWndFrame, Frame());
 
     return BWindow::QuitRequested();
 }
 
 
 
-void StartupWindow::Quit()
+StartupWindow::~StartupWindow()
 {
-    be_app_messenger.SendMessage(M_CLOSE_STARTUP);
-    return BWindow::Quit();
+    (void)AppMessenger().SendMessage(M_CLOSE_STARTUP);
+}
+
+
+
+void StartupWindow::ShowMenuBelow(std::unique_ptr<BPopUpMenu> menu, ImageButton* button)
+{
+    // At the left bottom corner of the button; the menu is destroyed when it closed
+    const gfx::Rect frame = button->Frame();
+    const gfx::Point screenPt = ConvertToScreen(gfx::Point{frame.x0, frame.y1});
+    BPopUpMenu::GoOptions options;
+    options.autoInvoke = true;
+    (void)BPopUpMenu::Go(std::move(menu), screenPt, options);
 }
 
 
@@ -182,66 +247,31 @@ void StartupWindow::MessageReceived(BMessage* message)
     {
         case M_FILE_OPEN: case M_FILE_NEW: case M_EDIT_PREFERENCES:
         {
-            be_app_messenger.SendMessage(message);
+            (void)AppMessenger().SendMessage(*message);
             break;
         }
 
-        case B_SIMPLE_DATA:
+        case kSimpleData:
         {
-            message->what = B_REFS_RECEIVED;
-            be_app_messenger.SendMessage(message);
+            // Files dropped on the window are opened (NewGUI: their paths in "paths")
+            if (message->WasDropped() && message->HasData("paths"))
+            {
+                BMessage refs(*message);
+                refs.what = kRefsReceived;
+                (void)AppMessenger().SendMessage(refs);
+            }
             break;
         }
 
         case M_FILE_OPEN_RECENT:
         {
-            if (m_recentMenu)
-            {
-                delete m_recentMenu;
-                m_recentMenu = NULL;
-            }
-
-            m_recentMenu = m_recentMgr->BuildPopUpMenu(NULL, "refs", be_app);
-
-            // FIXME not sure what's up with these odd calculations.
-            // they y coordinate of the point should be recentRect.bottom
-            // but that puts the menu near the top
-            BRect recentRect(m_openRecentBtn->Frame());
-            BPoint point(recentRect.left, recentRect.bottom + recentRect.Height() - 4);
-            BPoint screenPt = point;
-            BRect ignoreClickRect(m_openRecentBtn->Frame());
-
-            ConvertToScreen(&screenPt);
-            ConvertToScreen(&ignoreClickRect);
-
-            m_recentMenu->SetAsyncAutoDestruct(true);
-            m_recentMenu->Go(screenPt, true, true, ignoreClickRect, false);
+            ShowMenuBelow(m_recentMgr->BuildPopUpMenu(NULL, "refs", AppMessenger()), m_openRecentBtn);
             break;
         }
 
         case M_TOOLS_LIST:
         {
-            if (m_toolsMenu)
-            {
-                delete m_toolsMenu;
-                m_toolsMenu = NULL;
-            }
-
-            m_toolsMenu = _bzr()->BuildToolsPopUpMenu();
-            m_toolsMenu->SetTargetForItems(be_app);         // send-directly to be_app object ;)
-
-            // FIXME not sure what's up with these odd calculations.
-            // they y coordinate of the point should be toolRect.bottom
-            // but that puts the menu near the top
-            BRect toolRect(m_toolsBtn->Frame());
-            BPoint point(toolRect.left, toolRect.bottom + toolRect.Height() - 4);
-            BPoint screenPt = point;
-            BRect ignoreClickRect(m_toolsBtn->Frame());
-
-            ConvertToScreen(&screenPt);
-            ConvertToScreen(&ignoreClickRect);
-            m_toolsMenu->SetAsyncAutoDestruct(true);
-            m_toolsMenu->Go(screenPt, true, true, ignoreClickRect, false);
+            ShowMenuBelow(BuildToolsPopUpMenu(), m_toolsBtn);
             break;
         }
 
@@ -259,5 +289,3 @@ void StartupWindow::MessageReceived(BMessage* message)
             BWindow::MessageReceived(message);
     }
 }
-
-

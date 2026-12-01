@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2011, Ramshankar (aka Teknomancer)
+ * Copyright (c) 2009, Ramshankar (aka Teknomancer)
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
@@ -30,51 +30,57 @@
 #ifndef _ABOUT_WINDOW_H
 #define _ABOUT_WINDOW_H
 
-#include <TextView.h>
-#include <Window.h>
+#include <String.h>
+
+#include <ngui/MessageRunner.h>
+#include <ngui/TextView.h>
+#include <ngui/Window.h>
+
+#include <memory>
+#include <string>
+
+#include "NewGUI.h"
 
 #define K_SCROLL_DELAY        35000
 #define M_CLOSE_ABOUT        'clab'
+#define M_SCROLL_CREDITS     'scrl'
+
+// NewGUI port: the credits scroll on the window's thread, one pixel per message of a
+// BMessageRunner; Haiku's version had a thread of its own that locked the window, which NewGUI's
+// windows do not allow. The fading at the top is a gradient drawn over the text (Haiku's version
+// drew a white band into the view while it scrolled).
 
 class MarqueeView : public BTextView
 {
     public:
-        MarqueeView(BRect frame, const char* name, BRect textRect, uint32 resizeMask,
-                    uint32 flags = B_WILL_DRAW);
-        MarqueeView(BRect frame, const char* name, BRect textRect, const BFont* initialFont,
-                    const rgb_color* initialColor, uint32 resizeMask, uint32 flags);
+        MarqueeView(gfx::Rect frame, const char* name, gfx::Rect textRect,
+                    BResizingMode resizeMask, BViewFlags flags = BViewFlag::WillDraw);
 
         // Inherited hooks
-        void                ScrollBy(float dh, float dv);
-        void                ScrollTo(float x, float y);
-
-    private:
-        // Private members
-        float               m_curPos,
-                            m_rightEdge;
+        void                Draw(DrawContext& context) override;
 };
+
 
 class AboutWindow : public BWindow
 {
     public:
-        AboutWindow(const char* compileTimeStr);
+        AboutWindow(const std::string& compileTimeStr);
+        // Tells the application it is gone (Haiku's version did in Quit())
+        ~AboutWindow() override;
 
         // Inherited hooks
-        virtual void        DispatchMessage(BMessage* message, BHandler* handler);
-        virtual void        Quit();
+        void                DispatchMessage(BMessage* message, BHandler* handler) override;
+        void                MessageReceived(BMessage* message) override;
+
+        MarqueeView*        CreditsView() const;
 
     private:
-        // Thread functions
-        static int32        _scroller(void* data);
-
         // Private members
         BView*              m_backView;
         BString             m_lineFeeds;
-        thread_id           m_scrollThreadID;
-        const char*         m_creditsText;
-
         MarqueeView*        m_textView;
-
+        float               m_endY;
+        std::unique_ptr<BMessageRunner> m_scroller;
 };
 
 #endif /* _ABOUT_WINDOW_H */

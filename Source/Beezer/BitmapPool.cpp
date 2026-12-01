@@ -27,18 +27,102 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <Application.h>
-#include <Bitmap.h>
-#include <IconUtils.h>
-#include <Message.h>
-#include <Resources.h>
-#include <Roster.h>
+#include <OS.h>
+
+#include <ngui/Bitmap.h>
+#include <ngui/IconUtils.h>
+#include <ngui/MimeType.h>
+
+#include <cmath>
+#include <fstream>
+#include <iterator>
+#include <mutex>
+#include <string_view>
+#include <unistd.h>
 
 #include "BitmapPool.h"
-#include "LocalUtils.h"
+
+
 
 BitmapPool* _glob_bitmap_pool;
 int32 BitmapPool::m_runCount = 0;
+
+
+
+namespace {
+
+
+// Haiku's version named its icons by their resources (Beezer.rdef); these are the SVGs converted
+// from the Icon-O-Matic files in Icons/ that the resources were exported from
+struct IconName
+{
+    std::string_view    resource;
+    std::string_view    file;
+};
+
+
+constexpr IconName kIconFiles[] =
+{
+    {"BEOS:ICON", "Startup_New"},
+    {"Img:New", "File_Archive_Template"},
+    {"Img:OpenRecent", "Startup_Open_Recent2"},
+    {"Img:Prefs", "Prefs_Interface4"},
+    {"Img:Tools", "Toolbox"},
+    {"Img:Search", "Toolbar_Search"},
+    {"Img:SearchDisabled", "Toolbar_Search_Disabled"},
+    {"Img:Extract", "Prefs_Extract"},
+    {"Img:ExtractDisabled", "Prefs_Extract_Disabled"},
+    {"Img:View", "Toolbar_View"},
+    {"Img:ViewDisabled", "Toolbar_View_Disabled"},
+    {"Img:Add", "Toolbar_Add"},
+    {"Img:AddDisabled", "Toolbar_Add_Disabled"},
+    {"Img:Delete", "Toolbar_Delete"},
+    {"Img:DeleteDisabled", "Toolbar_Delete_Disabled"},
+    {"Img:DeleteStatus", "Archive_Delete"},
+    {"Img:TestStatus", "Archive_Test"},
+    {"Img:ArchiveInfo", "Archive_Info"},
+    {"Img:Comment", "Archive_Comment"},
+    {"Img:SearchArchive", "Archive_Search"},
+    {"Img:ExtractStatus", "Archive_Extract"},
+    {"Img:AddStatus", "Archive_Add"},
+    {"Img:FileSplitter", "Split"},
+    {"Img:FileJoiner", "Join"},
+    {"Img:WarnAlert", "WarnAlert"},
+    {"Img:PlusSign", "plus"},
+    {"Img:MinusSign", "minus2"},
+    {"Img:Prefs_State", "Prefs_State"},
+    {"Img:Prefs_Windows", "Prefs_Windows"},
+    {"Img:Prefs_Extract", "Prefs_Extract"},
+    {"Img:Prefs_Add", "Prefs_Add"},
+    {"Img:Prefs_Interface", "Prefs_Interface"},
+    {"Img:Prefs_Recent", "Prefs_Recent"},
+    {"Img:Prefs_Misc", "Prefs_Misc"},
+};
+
+
+std::mutex sIconDirectoryLock;
+std::filesystem::path sIconDirectory;
+
+
+std::filesystem::path
+ExecutableDirectory()
+{
+    char buffer[B_PATH_NAME_LENGTH];
+    const ssize_t length = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+    if (length <= 0)
+        return std::filesystem::current_path();
+    return std::filesystem::path(std::string(buffer, (size_t)length)).parent_path();
+}
+
+
+std::shared_ptr<BBitmap>
+NewIcon(int width, int height)
+{
+    return std::make_shared<BBitmap>(gfx::Rect{0, 0, (float)width, (float)height}, BColorSpace::RGBA32);
+}
+
+
+} // namespace
 
 
 
@@ -59,10 +143,7 @@ BitmapPool::BitmapPool()
     // whereas AppUtils is a seperate class initialized before be_app, it is also used in Archiver
 
     if (atomic_add(&m_runCount, 1) != 0)
-    {
         debugger("only one BitmapPool instance allowed/necessary");
-        return;
-    }
 
     m_folderBmp = LoadSystemVector("application/x-vnd.Be-directory", 16, 16);
     m_executableBmp = LoadSystemVector("application/x-vnd.Be-elfexecutable", 16, 16);
@@ -75,17 +156,9 @@ BitmapPool::BitmapPool()
     m_pdfBmp = LoadSystemVector("application/pdf", 16, 16);
     m_imageBmp = LoadSystemVector("image", 16, 16);
 
-    // The **ORDER** in which the bmps are added to the BList is critical
-    m_iconList.AddItem((void*)m_folderBmp);
-    m_iconList.AddItem((void*)m_executableBmp);
-    m_iconList.AddItem((void*)m_htmlBmp);
-    m_iconList.AddItem((void*)m_textBmp);
-    m_iconList.AddItem((void*)m_sourceBmp);
-    m_iconList.AddItem((void*)m_audioBmp);
-    m_iconList.AddItem((void*)m_archiveBmp);
-    m_iconList.AddItem((void*)m_packageBmp);
-    m_iconList.AddItem((void*)m_pdfBmp);
-    m_iconList.AddItem((void*)m_imageBmp);
+    // The **ORDER** in which the bmps are added to the list is critical
+    m_iconList = {m_folderBmp, m_executableBmp, m_htmlBmp, m_textBmp, m_sourceBmp, m_audioBmp,
+                  m_archiveBmp, m_packageBmp, m_pdfBmp, m_imageBmp};
 
     m_tbarNewBmp = LoadAppVector("Img:New", 20, 20);
     m_tbarOpenBmp = LoadSystemVector("application/x-vnd.Be-directory", 20, 20);
@@ -113,78 +186,68 @@ BitmapPool::BitmapPool()
 
 BitmapPool::~BitmapPool()
 {
-    // This is fun :)
-    delete m_folderBmp;
-    delete m_executableBmp;
-    delete m_audioBmp;
-    delete m_htmlBmp;
-    delete m_textBmp;
-    delete m_archiveBmp;
-    delete m_packageBmp;
-    delete m_imageBmp;
-    delete m_pdfBmp;
-    delete m_sourceBmp;
-
-    delete m_tbarNewBmp;
-    delete m_tbarOpenBmp;
-    delete m_tbarOpenRecentBmp;
-    delete m_tbarPrefsBmp;
-    delete m_tbarToolsBmp;
-    delete m_tbarSearchDisabledBmp;
-    delete m_tbarSearchBmp;
-    delete m_tbarExtractDisabledBmp;
-    delete m_tbarExtractBmp;
-    delete m_tbarViewDisabledBmp;
-    delete m_tbarViewBmp;
-    delete m_tbarAddDisabledBmp;
-    delete m_tbarAddBmp;
-    delete m_tbarDeleteDisabledBmp;
-    delete m_tbarDeleteBmp;
-
-    delete m_smallAppIcon;
-    delete m_largeAppIcon;
+    // The bitmaps go with the last one showing them
+    atomic_add(&m_runCount, -1);
 }
 
 
-BBitmap* BitmapPool::LoadSystemVector(const char* mimestring, int width, int height)
+
+void BitmapPool::SetIconDirectory(const std::filesystem::path& directory)
 {
-    BMimeType mime(mimestring);
-    if (mime.InitCheck() != B_OK)
-        return NULL;
+    std::lock_guard<std::mutex> locker(sIconDirectoryLock);
+    sIconDirectory = directory;
+}
 
-    uint8* vectorData;
-    size_t vectorDataSize;
 
-    //Try the File Type database
-    if (mime.GetIcon(&vectorData, &vectorDataSize) != B_OK)
-    {
-        //Try the supertype
-        BMimeType superType;
-        mime.GetSupertype(&superType);
-        if (superType.GetIcon(&vectorData, &vectorDataSize) != B_OK)
-        {
-            //still no luck, use generic icon
-            mime.SetTo("application/octet-stream");
-            if (mime.GetIcon(&vectorData, &vectorDataSize) != B_OK)
-                return NULL;
-        }
-    }
 
-    BBitmap* icon = new BBitmap(BRect(0, 0, width - 1, height - 1), B_RGBA32);
-    BIconUtils::GetVectorIcon(vectorData, vectorDataSize, icon);
+std::filesystem::path BitmapPool::IconDirectory()
+{
+    std::lock_guard<std::mutex> locker(sIconDirectoryLock);
+    if (sIconDirectory.empty())
+        sIconDirectory = ExecutableDirectory() / "icons" / "beezer";
+    return sIconDirectory;
+}
 
+
+
+SharedBitmap BitmapPool::LoadSystemVector(const char* mimestring, int width, int height)
+{
+    // NewGUI's Haiku icons by type; like Haiku's version, the supertype's and then the generic
+    // file's if the type has none (GetTypeIcon() does both)
+    const BMimeType mime(mimestring);
+    if (!mime.IsValid())
+        return nullptr;
+
+    auto icon = NewIcon(width, height);
+    if (!BIconUtils::GetTypeIcon(mime, icon.get()).has_value())
+        return nullptr;
     return icon;
 }
 
-BBitmap* BitmapPool::LoadAppVector(const char* resource, int width, int height)
+
+
+SharedBitmap BitmapPool::LoadAppVector(const char* resource, int width, int height)
 {
-    size_t size;
-    const void* buf = be_app->AppResources()->LoadResource(B_VECTOR_ICON_TYPE, resource, &size);
-    if (buf == NULL)
-        return NULL;
+    std::string_view file;
+    for (const IconName& name : kIconFiles)
+    {
+        if (name.resource == resource)
+        {
+            file = name.file;
+            break;
+        }
+    }
+    if (file.empty())
+        return nullptr;
 
-    BBitmap* icon = new BBitmap(BRect(0, 0, width - 1, height - 1), B_RGBA32);
-    BIconUtils::GetVectorIcon((const uint8*)buf, size, icon);
+    std::ifstream input(IconDirectory() / (std::string(file) + ".svg"), std::ios::binary);
+    if (!input)
+        return nullptr;
+    const std::vector<uint8> data((std::istreambuf_iterator<char>(input)),
+                                  std::istreambuf_iterator<char>());
 
+    auto icon = NewIcon(width, height);
+    if (!BIconUtils::GetVectorIcon(data, icon.get()).has_value())
+        return nullptr;
     return icon;
 }

@@ -30,8 +30,17 @@
 #ifndef _PREFERENCES_H
 #define _PREFERENCES_H
 
-#include <GraphicsDefs.h>
-#include <Message.h>
+#include <String.h>
+
+#include <ngui/Message.h>
+#include <ngui/gfx/Color.h>
+
+#include "NewGUI.h"
+
+// NewGUI port: NewGUI's BMessage has SetBool(), SetRect() ... (add or replace) and
+// GetBool(name, default) ... itself, which Haiku's lacked and this class added; the ones left
+// here are the reading with a default under Beezer's names and the colors, which are kept as
+// one int32 (0xRRGGBBAA) as before.
 
 class Preferences : public BMessage
 {
@@ -47,31 +56,16 @@ class Preferences : public BMessage
         virtual void        SetLocation(const char* path);
         const char*         Location() const;
 
-        status_t            SetBool(const char* name, bool b);
-        status_t            SetInt8(const char* name, int8 i);
-        status_t            SetInt16(const char* name, int16 i);
-        status_t            SetInt32(const char* name, int32 i);
-        status_t            SetInt64(const char* name, int64 i);
-        status_t            SetFloat(const char* name, float f);
-        status_t            SetDouble(const char* name, double d);
-        status_t            SetString(const char* name, const char* string);
-        status_t            SetPoint(const char* name, BPoint p);
-        status_t            SetRect(const char* name, BRect r);
-        status_t            SetMessage(const char* name, const BMessage* message);
-        status_t            SetColor(const char* name, rgb_color& color);
-        status_t            SetFlat(const char* name, const BFlattenable* obj);
+        void                SetColor(const char* name, const gfx::Color& color);
 
-        bool                FindBoolDef(const char* name, bool defaultValue);
-        int8                FindInt8Def(const char* name, int8 defaultValue);
-        int16               FindInt16Def(const char* name, int16 defaultValue);
-        rgb_color           FindColorDef(const char* name, rgb_color defaultValue);
+        bool                FindBoolDef(const char* name, bool defaultValue) const;
+        int8                FindInt8Def(const char* name, int8 defaultValue) const;
+        int16               FindInt16Def(const char* name, int16 defaultValue) const;
+        gfx::Color          FindColorDef(const char* name, const gfx::Color& defaultValue) const;
 
     private:
-        // Private hooks
-        void                FreePathString();
-
         // Private members
-        const char*         m_prefsPathStr;
+        BString             m_prefsPathStr;
 };
 
 extern Preferences _prefs_colors;

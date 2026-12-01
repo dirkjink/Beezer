@@ -29,6 +29,24 @@
 #ifndef _IMAGE_BUTTON_H
 #define _IMAGE_BUTTON_H
 
+#include <SupportDefs.h>
+
+#include <ngui/Messenger.h>
+#include <ngui/View.h>
+#include <ngui/gfx/Color.h>
+
+#include <memory>
+#include <string>
+
+#include "BitmapPool.h"
+#include "NewGUI.h"
+
+// NewGUI port: the button draws with NewGUI's canvas (Draw(DrawContext&)) and its look's labels;
+// it keeps Haiku's version's appearance (Be's raised edges when the mouse is over it, sunken and
+// darker while pressed, the icon above or left of the text, a triangle for the menu) and its
+// interface, with ownership in the signatures (the message, the context menu) and shared
+// bitmaps. A click sends a copy of the message to the target, else to the window.
+
 const float kContextWidth = 14;
 
 enum textPosition
@@ -37,37 +55,41 @@ enum textPosition
     kBelowIcon
 };
 
-class BPopUpMenu;
-
 class ImageButton : public BView
 {
     public:
-        ImageButton(BRect frame, const char* name, const char* text, BBitmap* bitmap, BBitmap* disabled,
-                    BMessage* message, bool popUpMenu, const rgb_color backColor,
+        ImageButton(gfx::Rect frame, const char* name, const char* text, SharedBitmap bitmap,
+                    SharedBitmap disabled, std::unique_ptr<BMessage> message, bool popUpMenu,
+                    const gfx::Color& backColor, textPosition textPos = kBelowIcon, bool borders = true,
+                    bool smallFont = true, bool hoverHighlight = true,
+                    BResizingMode resizeMask = kFollowLeftTop,
+                    BViewFlags flags = BViewFlag::WillDraw);
+        // For layouts: the size comes from GetPreferredSize() (Haiku's version had a frame only)
+        ImageButton(const char* name, const char* text, SharedBitmap bitmap, SharedBitmap disabled,
+                    std::unique_ptr<BMessage> message, bool popUpMenu, const gfx::Color& backColor,
                     textPosition textPos = kBelowIcon, bool borders = true, bool smallFont = true,
-                    bool hoverHighlight = true, uint32 resizeMask = B_FOLLOW_LEFT | B_FOLLOW_TOP,
-                    uint32 flags = B_WILL_DRAW);
+                    bool hoverHighlight = true);
         virtual ~ImageButton();
 
+
         // Inherited hooks
-        virtual void        Draw(BRect updateRect);
-        virtual void        MouseMoved(BPoint point, uint32 status, const BMessage* dragInfo);
-        virtual void        MouseDown(BPoint point);
-        virtual void        MouseUp(BPoint point);
-        virtual void        GetPreferredSize(float* width, float* height);
-        virtual void        AttachedToWindow();
-        virtual void        WindowActivated(bool state);
+        void                Draw(DrawContext& context) override;
+        void                MouseMoved(gfx::Point point, BMouseTransit transit,
+                                       const BMessage* dragInfo) override;
+        void                MouseDown(gfx::Point point) override;
+        void                MouseUp(gfx::Point point) override;
+        void                GetPreferredSize(float* width, float* height) override;
+        void                WindowActivated(bool state) override;
 
         // Additional hooks
         virtual void        SetTarget(const BHandler* handler);
-        virtual void        SetContextMenu(BPopUpMenu* contextMenu);
-        virtual void        DrawContextMenuTriangle(BPoint topLeftPoint);
+        virtual void        SetContextMenu(std::unique_ptr<BPopUpMenu> contextMenu);
         virtual void        SetBorderPadding(float horizontal, float vertical);
         virtual void        GetBorderPadding(float* horizontal, float* vertical);
         virtual void        SetEnabled(bool enable);
         virtual bool        IsEnabled() const;
-        virtual void        SetMessage(BMessage* msg);
-        virtual BMessage*    Message() const;
+        virtual void        SetMessage(std::unique_ptr<BMessage> msg);
+        virtual BMessage*   Message() const;
         virtual void        SetClickable(bool clickable);
         virtual bool        IsClickable() const;
         virtual status_t    SetMargin(float width, float height);
@@ -75,35 +97,34 @@ class ImageButton : public BView
 
     protected:
         // Protected hooks
-        virtual void        DrawOutsideEdge(BRect rect);
-        virtual void        DrawShinyEdge(BRect rect, bool isPressing);
-        virtual void        PushButton(BRect rect);
-        virtual void        ShowContextMenu(BPoint point);
-        virtual void        HighlightNow(bool isPressing);
+        virtual void        DrawOutsideEdge(gfx::Canvas& canvas, const gfx::Rect& bounds);
+        virtual void        DrawShinyEdge(gfx::Canvas& canvas, const gfx::Rect& bounds, bool isPressing);
+        virtual void        DrawContextMenuTriangle(gfx::Canvas& canvas, gfx::Point topLeftPoint);
+        virtual void        ShowContextMenu();
+        gfx::Rect           TriangleRect() const;
+        void                InitObject();
 
         // Protected members
-        const char*         m_buttonText;
-        BHandler*           m_handler;
-        BBitmap*            m_clickBitmap,
-                            *m_disabledBitmap;
-        BMessage*           m_clickMessage;
-        BPopUpMenu*         m_contextMenu;
-        rgb_color           m_backColor,
+        std::string         m_buttonText;
+        const BHandler*     m_handler;
+        SharedBitmap        m_clickBitmap,
+                            m_disabledBitmap;
+        std::unique_ptr<BMessage> m_clickMessage;
+        std::unique_ptr<BPopUpMenu> m_contextMenu;
+        gfx::Color          m_backColor,
                             m_darkEdge1,
                             m_darkEdge2,
                             m_lightEdge,
                             m_lightEdge2;
         bool                m_drawingTriangle,
                             m_popUpMenu,
-                            m_firstClick,
                             m_isPushed,
                             m_isEnabled,
                             m_isClickable,
                             m_borders,
                             m_smallFont,
                             m_hoverHighlight,
-                            m_mouseInside,
-                            m_globalMouse;
+                            m_mouseInside;
         int                 m_textPosition;
         float               m_fontPlacement,
                             m_marginWidth,

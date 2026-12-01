@@ -28,13 +28,17 @@
  */
 
 #include <Debug.h>
+#include <File.h>
 #include <List.h>
 #include <NodeInfo.h>
 #include <Path.h>
 #include <String.h>
 
+#include <ngui/MimeType.h>
+
 #include <fstream>
 
+#include "NewGUI.h"
 #include "RuleDefaults.h"
 #include "RuleMgr.h"
 
@@ -55,10 +59,9 @@ int32 RuleMgr::m_runCount = 0;
 RuleMgr::RuleMgr(BDirectory* ruleDir, const char* ruleFile)
 {
     // You only need one instance per application
-    if (atomic_add(&m_runCount, 1) == 0)
-        m_ruleList = new BList(10L);
-    else
+    if (atomic_add(&m_runCount, 1) != 0)
         debugger("only one RuleMgr instance allowed/necessary");
+    m_ruleList = new BList(10L);
 
     BEntry rulesEntry(ruleDir, ruleFile);
     // If we can't find our rules file then create a default one
@@ -79,7 +82,10 @@ RuleMgr::RuleMgr(BDirectory* ruleDir, const char* ruleFile)
 
 RuleMgr::~RuleMgr()
 {
+    for (int32 i = 0; i < m_ruleList->CountItems(); i++)
+        delete (MimeRule*)m_ruleList->ItemAtFast(i);
     delete m_ruleList;
+    atomic_add(&m_runCount, -1);
 }
 
 
@@ -125,14 +131,14 @@ void RuleMgr::ReadRules(BEntry* rulesEntry)
 
 char* RuleMgr::ValidateFileType(BPath* filePath) const
 {
-    char type[B_MIME_TYPE_LENGTH+1];
-    char* mime = new char [B_MIME_TYPE_LENGTH+1];
+    // NewGUI port: Haiku's version compared the file's type attribute with the rules, corrected a
+    // wrong one with update_mime_info() and returned NULL when the attribute was right (the caller
+    // then read it). On Linux files rarely have a type attribute and there is no MIME database to
+    // ask; so the type comes from, in this order: the first rule (in the order of the rules file,
+    // as before) whose extension the name ends with, the type attribute if it is a
+    // type one of the rules knows, the type NewGUI guesses from the name. The type is always
+    // returned (new[]ed, the caller deletes it), NULL only if none is found.
     BString fileName = filePath->Leaf();
-    BNode node(filePath->Path());
-    BNodeInfo nodeInfo(&node);
-    nodeInfo.GetType(type);
-
-    int32 extensionIndex = -1;
     for (int32 i = 0; i < m_ruleList->CountItems(); i++)
     {
         MimeRule* rule = (MimeRule*)m_ruleList->ItemAtFast(i);
@@ -141,51 +147,42 @@ char* RuleMgr::ValidateFileType(BPath* filePath) const
         // xyz.zip           .zip
         // 0123457           0123
         //    (len7)           (len4)
-
         // Check if extension matches
         if (foundIndex > 0 && foundIndex == fileName.Length() - rule->m_extension.Length())
         {
-            // check if mime-type matches, if so everything is okay no need for any corrections
-            if (strcmp(rule->m_mime.String(), type) == 0)
-                return NULL;
-            else
-                extensionIndex = i;
+            char* mime = new char[rule->m_mime.Length() + 1];
+            strcpy(mime, rule->m_mime.String());
+            return mime;
         }
     }
 
-    // Check if mime matches when no extension matches -- bug fix
-    if (extensionIndex == -1)
+    // Like say a .zip named "test" without any extension but with correct mime
+    char type[B_MIME_TYPE_LENGTH + 1];
+    BNode node(filePath->Path());
+    BNodeInfo nodeInfo(&node);
+    if (nodeInfo.GetType(type) == B_OK)
     {
         for (int32 i = 0; i < m_ruleList->CountItems(); i++)
         {
             MimeRule* rule = (MimeRule*)m_ruleList->ItemAtFast(i);
-
-            // Like say a .zip named "test" without any extension but with correct mime
             if (strcmp(rule->m_mime.String(), type) == 0)
             {
-                strcpy(mime, rule->m_mime.String());
+                char* mime = new char[B_MIME_TYPE_LENGTH + 1];
+                strcpy(mime, type);
                 return mime;
             }
         }
     }
 
-    // No rules matched the extension for the mime type,
-    // remove mime type and ask BeOS to set the correct type
-    // This will also take place in case the rules file could not be opened (deleted,renamed or moved etc)
-    // as CountItems() would be zero, the loop wouldn't have entered
-    status_t result = nodeInfo.SetType("application/octet-stream");
-    update_mime_info(filePath->Path(), false, true, B_UPDATE_MIME_INFO_FORCE_UPDATE_ALL);
-
-    if (result != B_OK && extensionIndex >= 0L)
+    const BMimeType guessed = BMimeType::GuessMimeType(fileName.String());
+    if (guessed.IsValid())
     {
-        // If extension matched but not mime type return a mime type from the rule's list
-        // This is for archives on , say, a CD without mime-types but with extensions
-        strcpy(mime, ((MimeRule*)m_ruleList->ItemAtFast(extensionIndex))->m_mime.String());
+        const std::string guessedType(guessed.Type());
+        char* mime = new char[guessedType.size() + 1];
+        strcpy(mime, guessedType.c_str());
         return mime;
     }
 
     // If no mime-type or extension matched, return NULL
     return NULL;
 }
-
-

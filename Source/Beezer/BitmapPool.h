@@ -30,8 +30,19 @@
 #ifndef _BITMAP_POOL_H
 #define _BITMAP_POOL_H
 
-class BBitmap;
-class BList;
+#include <filesystem>
+#include <memory>
+#include <vector>
+
+#include "NewGUI.h"
+
+// NewGUI port: the icons are SVGs, drawn by NewGUI's vector icon renderer. Beezer's own come
+// from the directory SetIconDirectory() names (data/icons/beezer, converted from the
+// Icon-O-Matic files in Icons/; Haiku's version had them as HVIF resources), the icons of file
+// types from Haiku's set NewGUI knows (BIconUtils::GetTypeIcon()). The bitmaps are shared
+// (std::shared_ptr) by everyone who shows them.
+
+typedef std::shared_ptr<const BBitmap> SharedBitmap;
 
 class BitmapPool
 {
@@ -39,40 +50,43 @@ class BitmapPool
         BitmapPool();
         ~BitmapPool();
 
-        static BBitmap* LoadSystemVector(const char* mimestring, int width, int height);
-        static BBitmap* LoadAppVector(const char* resource, int width, int height);
+        static SharedBitmap LoadSystemVector(const char* mimestring, int width, int height);
+        static SharedBitmap LoadAppVector(const char* resource, int width, int height);
 
-        BList               m_iconList;
-        BBitmap*            m_folderBmp,
-                            *m_executableBmp,
-                            *m_audioBmp,
-                            *m_htmlBmp,
-                            *m_textBmp,
-                            *m_archiveBmp,
-                            *m_packageBmp,
-                            *m_imageBmp,
-                            *m_pdfBmp,
-                            *m_sourceBmp,
-                            *m_tbarNewBmp,
-                            *m_tbarOpenBmp,
-                            *m_tbarOpenRecentBmp,
-                            *m_tbarPrefsBmp,
-                            *m_tbarToolsBmp,
-                            *m_tbarSearchDisabledBmp,
-                            *m_tbarSearchBmp,
-                            *m_tbarExtractDisabledBmp,
-                            *m_tbarExtractBmp,
-                            *m_tbarViewDisabledBmp,
-                            *m_tbarViewBmp,
-                            *m_tbarAddDisabledBmp,
-                            *m_tbarAddBmp,
-                            *m_tbarDeleteDisabledBmp,
-                            *m_tbarDeleteBmp,
-                            *m_smallAppIcon,
-                            *m_largeAppIcon;
+        // Where Beezer's own icons are; by default "icons/beezer" beside the executable
+        static void         SetIconDirectory(const std::filesystem::path& directory);
+        static std::filesystem::path IconDirectory();
+
+        std::vector<SharedBitmap> m_iconList;
+        SharedBitmap        m_folderBmp,
+                            m_executableBmp,
+                            m_audioBmp,
+                            m_htmlBmp,
+                            m_textBmp,
+                            m_archiveBmp,
+                            m_packageBmp,
+                            m_imageBmp,
+                            m_pdfBmp,
+                            m_sourceBmp,
+                            m_tbarNewBmp,
+                            m_tbarOpenBmp,
+                            m_tbarOpenRecentBmp,
+                            m_tbarPrefsBmp,
+                            m_tbarToolsBmp,
+                            m_tbarSearchDisabledBmp,
+                            m_tbarSearchBmp,
+                            m_tbarExtractDisabledBmp,
+                            m_tbarExtractBmp,
+                            m_tbarViewDisabledBmp,
+                            m_tbarViewBmp,
+                            m_tbarAddDisabledBmp,
+                            m_tbarAddBmp,
+                            m_tbarDeleteDisabledBmp,
+                            m_tbarDeleteBmp,
+                            m_smallAppIcon,
+                            m_largeAppIcon;
 
     private:
-
         static int32        m_runCount;
 };
 

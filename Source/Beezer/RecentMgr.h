@@ -30,9 +30,14 @@
 #ifndef _RECENT_MGR_H
 #define _RECENT_MGR_H
 
+#include <List.h>
 
-class BLocker;
-class BPopUpMenu;
+#include <ngui/Messenger.h>
+
+#include <memory>
+#include <mutex>
+
+#include "NewGUI.h"
 
 class Preferences;
 
@@ -43,7 +48,10 @@ enum RecentItemType
     ritAny,
 };
 
-extern BLocker _recent_locker;
+// NewGUI port: the menus' items carry their path as a string in the field the caller names
+// ("refs" as before; Haiku's version flattened a BPath into it) and go to a messenger (the
+// application has no BHandler a window could name). NewGUI's menus own their items,
+// so the menus come as std::unique_ptr. A mutex takes the place of the BLocker.
 
 class RecentMgr
 {
@@ -59,15 +67,16 @@ class RecentMgr
         void                SetCommand(uint32 command);
         void                SetMaxPaths(int32 maxNumPaths);
         void                SetShowFullPath(bool showFullPath);
-
-        BMenu*              BuildMenu(const char* menuName, const char* fieldName, BHandler* targetForItems);
-        BPopUpMenu*         BuildPopUpMenu(const char* menuName, const char* fieldName,
-                                           BHandler* targetForItems);
-        void                UpdateMenu(BMenu* recentMenu, const char* fieldName, BHandler* targetForItems);
+        std::unique_ptr<BMenu> BuildMenu(const char* menuName, const char* fieldName,
+                                         BMessenger targetForItems);
+        std::unique_ptr<BPopUpMenu> BuildPopUpMenu(const char* menuName, const char* fieldName,
+                                                   BMessenger targetForItems);
+        void                UpdateMenu(BMenu* recentMenu, const char* fieldName,
+                                       BMessenger targetForItems);
 
     private:
         // Private hooks
-        void                FillMenu(BMenu* menu, const char* fieldName, BHandler* targetForItems);
+        void                FillMenu(BMenu* menu, const char* fieldName, BMessenger targetForItems);
 
         // Static members
         static int32        m_maxInternalCount;
@@ -79,6 +88,7 @@ class RecentMgr
         int32               m_maxNumPaths;
         uint32              m_command;
         RecentItemType       m_type;
+        std::recursive_mutex m_lock;
 };
 
 #endif /* _RECENT_MGR_H */
