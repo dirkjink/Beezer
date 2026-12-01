@@ -119,6 +119,15 @@ protected:
 
 TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere)
 {
+	// What is tested: The file splitter cutting a 1000-byte file into pieces of 300 bytes with the
+	//   joining script, the script run, then the file joiner joining from the first piece into
+	//   another folder.
+	// Success criteria: Both windows match their snapshots; there are four pieces, the last of 100
+	//   bytes; the script exists, exits with 0 and rebuilds the file exactly; the joiner writes
+	//   joined/data.bin equal to the original; both windows close after their "Done" alert.
+	// Why it matters: Split files are moved in pieces and joined elsewhere, with Beezer or with the
+	//   script alone; a lost byte or a wrong piece would corrupt the joined file.
+
 	// Split: the file, the folder for the pieces, 300 bytes each, with the joining script
 	auto splitter = std::make_unique<FileSplitterWindow>(&fFiles, &fDirs);
 	splitter->Show();
@@ -184,6 +193,12 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere)
 // name with a leading '-' is no option of cat
 TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames)
 {
+	// What is tested: The joining script for a file named "-x $(touch pwned) `touch pwned` 'q\" ;
+	//   touch pwned", run from another folder.
+	// Success criteria: The script exists and exits with 0, no file "pwned" appears in either
+	//   folder, and the file is rebuilt exactly.
+	// Why it matters: Users run the script, often on other machines; shell syntax in a file name
+	//   must not run commands, and a leading '-' must not become an option of cat.
 	const std::string name = "-x $(touch pwned) `touch pwned` 'q\" ; touch pwned";
 	std::ofstream(fTemp.Child("pieces/" + name), std::ios::binary) << fContent;
 

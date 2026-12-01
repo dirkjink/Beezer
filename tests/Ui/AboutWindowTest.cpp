@@ -51,6 +51,13 @@ protected:
 
 TEST_F(AboutWindowTest, ShowsPictureAndCredits)
 {
+	// What is tested: The about window, opened with the date "2026-12-01" on NewGUI's headless
+	//   platform.
+	// Success criteria: The window is 320 wide; its credits view holds the date and the credits
+	//   text; it matches the snapshot "AboutWindow" and, after 150 scroll steps,
+	//   "AboutWindow_scrolled" (the credits come up from the bottom, their headings in color).
+	// Why it matters: The about window is all drawing (picture, scrolling colored text); only a
+	//   snapshot shows that the port draws it in Be's look as Haiku's Beezer did.
 	Open();
 	WindowRef window = fDriver.Window(str(S_ABOUT_TITLE));
 	ASSERT_TRUE(window.IsValid());
@@ -72,6 +79,12 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits)
 
 TEST_F(AboutWindowTest, CreditsScroll)
 {
+	// What is tested: The scrolling of the credits view, driven by the test's clock
+	//   (Driver::Advance()).
+	// Success criteria: After ten steps of K_SCROLL_DELAY the view's bounds have moved down by
+	//   exactly 10 pixels, one per step.
+	// Why it matters: The scrolling runs on a message runner; if the port's runner fired at another
+	//   rate or not at all, the credits would jump or stand still.
 	Open();
 	WindowRef window = fDriver.Window(str(S_ABOUT_TITLE));
 	ViewRef credits = window.Find("AboutWindow:CreditsView");
@@ -88,6 +101,10 @@ TEST_F(AboutWindowTest, CreditsScroll)
 
 TEST_F(AboutWindowTest, ClickCloses)
 {
+	// What is tested: A mouse click into the about window.
+	// Success criteria: The window closes and the application receives M_CLOSE_ABOUT.
+	// Why it matters: A click is how the user dismisses the about window, and the application must
+	//   be told it is gone so that it can show it again.
 	Open();
 	WindowRef window = fDriver.Window(str(S_ABOUT_TITLE));
 	// the window closes when the button goes down, so the release that follows may find it gone

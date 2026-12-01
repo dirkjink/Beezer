@@ -16,6 +16,13 @@ namespace {
 
 TEST(String, AppendsAndFormats)
 {
+	// What is tested: BString's << for strings, int32, char and uint32, Length(), and
+	//   SetToFormat().
+	// Success criteria: The result is "Beezer 2.0" of length 10; SetToFormat() gives "archive.zip:
+	//   12 files".
+	// Why it matters: Beezer builds its log lines, status texts and the names of split pieces
+	//   (SetToFormat()) from BStrings; a wrong conversion would show wrong numbers or name the
+	//   pieces wrongly.
 	BString string("Beezer");
 	string << " " << (int32)2 << '.' << (uint32)0;
 	EXPECT_STREQ(string.String(), "Beezer 2.0");
@@ -29,6 +36,14 @@ TEST(String, AppendsAndFormats)
 
 TEST(String, FindsAndReplaces)
 {
+	// What is tested: BString's FindFirst(), FindLast(), their case-insensitive forms,
+	//   ReplaceAll(), ToLower(), CopyInto(), Truncate() and RemoveFirst().
+	// Success criteria: Every position matches the text "tar.gz and TAR.GZ" (4, 15, 0, 11);
+	//   replacing touches only the lowercase "gz"; the later steps give "tar.bz2 and tar.gz",
+	//   "bz2", "tar.bz2" and "bz2".
+	// Why it matters: The archivers, the type rules and the search (RegExString) parse and rewrite
+	//   names with these functions; an off-by-one or a case mix-up would break listings and
+	//   matches.
 	BString string("tar.gz and TAR.GZ");
 	EXPECT_EQ(string.FindFirst("gz"), 4);
 	EXPECT_EQ(string.FindLast("GZ"), 15);
@@ -52,6 +67,12 @@ TEST(String, FindsAndReplaces)
 
 TEST(String, CountsCharactersOfUtf8)
 {
+	// What is tested: BString with the UTF-8 text "Größe": Length(), CountChars(), ICompare() and
+	//   operator<.
+	// Success criteria: Length() counts 7 bytes and CountChars() 5 characters; "GRÖSSE" does not
+	//   compare equal ignoring case (no ß folding); "abc" sorts before "abd".
+	// Why it matters: Archives hold file names in UTF-8; mixing up bytes and characters would cut
+	//   names in the middle of a character.
 	BString string("Größe");
 	EXPECT_EQ(string.Length(), 7);
 	EXPECT_EQ(string.CountChars(), 5);
@@ -62,6 +83,13 @@ TEST(String, CountsCharactersOfUtf8)
 
 TEST(StringList, SplitsAndJoins)
 {
+	// What is tested: BString::Split() into a BStringList, StringAt(), HasString(), Sort() and
+	//   Join().
+	// Success criteria: "zip,7z,tar" splits into three strings with "7z" second; "tar" is found;
+	//   sorted and joined with spaces they read "7z tar zip".
+	// Why it matters: The port builds BString::Split() and BStringList from Haiku's sources, and
+	//   code taken over from Haiku expects them to behave as there; a lost or merged item would
+	//   drop data silently.
 	BStringList list;
 	ASSERT_TRUE(BString("zip,7z,tar").Split(",", true, list));
 	ASSERT_EQ(list.CountStrings(), 3);

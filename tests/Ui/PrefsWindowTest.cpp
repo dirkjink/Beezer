@@ -85,6 +85,11 @@ protected:
 
 TEST_F(PrefsWindowTest, ShowsEachPage)
 {
+	// What is tested: Each of the eight pages of the preferences window, selected in its list.
+	// Success criteria: Each page matches its snapshot "PrefsWindow_<page>"; the window closes on
+	//   request.
+	// Why it matters: The pages hold many controls, laid out by the port with NewGUI; a snapshot
+	//   catches controls that overlap, are cut off or are missing.
 	WindowRef window = Open();
 	ASSERT_TRUE(window.IsValid());
 	const char* pages[] = {"Extract", "Add", "State", "Windows", "Paths", "Recent", "Interface", "Misc"};
@@ -99,6 +104,11 @@ TEST_F(PrefsWindowTest, ShowsEachPage)
 
 TEST_F(PrefsWindowTest, SavesAndTellsTheApplication)
 {
+	// What is tested: Unchecking "open the folder after extracting" on the Extract page and saving.
+	// Success criteria: The checkbox is on at first; after Save the window closes, the preference
+	//   kPfOpen is false and the application receives M_CLOSE_PREFS.
+	// Why it matters: A change the user saved must reach the preferences Beezer works with, and the
+	//   application must learn that the window is gone so that it can open it again.
 	WindowRef window = Open();
 	ASSERT_TRUE(window.IsValid());
 	ViewRef openFolder = window.Find("PrefsViewExtract:openFolderChk");
@@ -115,6 +125,12 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication)
 
 TEST_F(PrefsWindowTest, RevertsAPageAndDiscards)
 {
+	// What is tested: The Revert button of the page shown, and Discard, after unchecking "open the
+	//   folder after extracting".
+	// Success criteria: Revert turns the checkbox on again; after unchecking once more, Discard
+	//   closes the window and kPfOpen stays true.
+	// Why it matters: Revert and Discard are the user's way back; a change that slipped into the
+	//   preferences anyway would alter Beezer's behaviour against their will.
 	WindowRef window = Open();
 	ViewRef openFolder = window.Find("PrefsViewExtract:openFolderChk");
 	ASSERT_TRUE(fDriver.Click(openFolder).has_value());

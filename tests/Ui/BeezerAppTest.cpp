@@ -61,6 +61,15 @@ Shell(const std::string& command)
 
 TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs)
 {
+	// What is tested: Beezer's whole application: New (M_FILE_NEW) with the save and the open
+	//   dialog answered by NewGUI's headless platform, as the system's dialogs would answer.
+	// Success criteria: backup.zip is created with one.txt and two.txt and shown in one window
+	//   titled backup.zip, which closes when the application quits; there were exactly two dialogs:
+	//   a save dialog with the title S_CREATE_PANEL_TITLE, a location with Untitled.zip and at
+	//   least five filters, then an open dialog for many files.
+	// Why it matters: On Linux a new archive goes through the system's file dialogs instead of
+	//   Haiku's file panels; a wrong dialog kind, missing type filters or a lost answer would make
+	//   New a dead end.
 	if (Shell("command -v zip && command -v unzip").find("unzip") == std::string::npos)
 		GTEST_SKIP() << "zip and unzip are missing";
 

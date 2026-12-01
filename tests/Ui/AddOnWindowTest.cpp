@@ -177,6 +177,14 @@ protected:
 
 TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder)
 {
+	// What is tested: The QuickCreate window (AddOnWindow) for two files of one folder, with zip as
+	//   the default type, creating the archive with its Create button.
+	// Success criteria: The suggested name is <folder>/Archive.zip and the status "ready"; the
+	//   window matches the snapshot "AddOnWindow" (with the name "/Archive.zip"); after Create the
+	//   window closes, the archive holds exactly one.txt and two.txt with their content, and the
+	//   application gets M_CLOSE_ADDON.
+	// Why it matters: QuickCreate replaces Haiku's Tracker add-on ("beezer --create"); a wrong
+	//   name, folder or content would put an unexpected archive next to the user's files.
 	Open({fTemp.Child("source/one.txt"), fTemp.Child("source/two.txt")});
 	EXPECT_EQ(FileName(), fTemp.Child("source/Archive.zip"));
 	EXPECT_EQ(Status(), str(S_TA_READY));
@@ -197,6 +205,11 @@ TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder)
 
 TEST_F(AddOnWindowTest, AddsFilesOfSeveralFoldersBelowTheirCommonFolder)
 {
+	// What is tested: QuickCreate for a/three.txt and b/four.txt, files of two different folders.
+	// Success criteria: The archive is suggested in their common folder (source/Archive.zip) and
+	//   holds a/three.txt and b/four.txt with their folders.
+	// Why it matters: Files from several folders must keep their relative paths; stored flat,
+	//   extracting would not restore their layout and equal names would collide.
 	Open({fTemp.Child("source/a/three.txt"), fTemp.Child("source/b/four.txt")});
 	EXPECT_EQ(FileName(), fTemp.Child("source/Archive.zip"));
 
@@ -209,6 +222,11 @@ TEST_F(AddOnWindowTest, AddsFilesOfSeveralFoldersBelowTheirCommonFolder)
 
 TEST_F(AddOnWindowTest, NamesTheArchiveOfOneFileAfterItAndItsType)
 {
+	// What is tested: QuickCreate for one file, then choosing tar as the archive type.
+	// Success criteria: The name suggested first is one.txt.zip; after selecting tar it becomes
+	//   one.txt.tar.
+	// Why it matters: The name must follow the chosen type, or the archive's extension would lie
+	//   about its format and the system would open it with the wrong program.
 	Open({fTemp.Child("source/one.txt")});
 	EXPECT_EQ(FileName(), fTemp.Child("source/one.txt.zip"));
 
@@ -229,6 +247,14 @@ TEST_F(AddOnWindowTest, NamesTheArchiveOfOneFileAfterItAndItsType)
 
 TEST_F(AddOnWindowTest, TellsOfAMissingFolderAndAnArchiveToBeOverwritten)
 {
+	// What is tested: QuickCreate's status and Create button for a name in a missing folder and for
+	//   the name of an existing file.
+	// Success criteria: A missing folder shows S_TA_DIR_MISSING and disables Create; an existing
+	//   file shows S_TA_OVERWRITE with Create enabled; creating then replaces old.zip by an archive
+	//   of one.txt only.
+	// Why it matters: The user must see beforehand that a file will be overwritten and must not be
+	//   able to start an archive that cannot be written; the new archive must take the old file's
+	//   place.
 	Open({fTemp.Child("source/one.txt")});
 	ASSERT_TRUE(fWindow.Find("AddOnWindow:CreateBtn").IsEnabled());
 
@@ -249,6 +275,14 @@ TEST_F(AddOnWindowTest, TellsOfAMissingFolderAndAnArchiveToBeOverwritten)
 
 TEST_F(AddOnWindowTest, WaitsForDroppedFiles)
 {
+	// What is tested: QuickCreate opened without files, then a file dropped on it as from the file
+	//   manager (kDropBegin, kDropPosition, kDropFile, kDropComplete).
+	// Success criteria: Without files the status is S_TA_NOT_READY, Create is disabled and the
+	//   window matches the snapshot "AddOnWindowWaiting"; after the drop the name is two.txt.zip
+	//   and the status "ready", and Create makes an archive of two.txt.
+	// Why it matters: Started without files, the window is only useful as a drop target; NewGUI
+	//   delivers drops from other programs as these messages, and a lost drop would leave the
+	//   window useless.
 	Open({});
 	EXPECT_EQ(Status(), str(S_TA_NOT_READY));
 	EXPECT_FALSE(fWindow.Find("AddOnWindow:CreateBtn").IsEnabled());
@@ -276,6 +310,12 @@ TEST_F(AddOnWindowTest, WaitsForDroppedFiles)
 
 TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt)
 {
+	// What is tested: Beezer's application started as "beezer --create one.txt", with its settings
+	//   in a temporary XDG_CONFIG_HOME.
+	// Success criteria: The QuickCreate window opens and no startup window; clicking Create closes
+	//   it, one.txt.zip exists, and the application quits (its messenger becomes invalid).
+	// Why it matters: "--create" is the Linux stand-in for Haiku's Tracker add-on; showing the
+	//   startup window or creating nothing would break the one-step archive it promises.
 	if (!HasZip())
 		GTEST_SKIP() << "zip and unzip are missing";
 
@@ -305,6 +345,7 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt)
 			quit = !AppMessenger().IsValid();
 			std::this_thread::sleep_for(std::chrono::milliseconds(10));
 		}
+		EXPECT_TRUE(quit) << "the application quits with its only window";
 		EXPECT_TRUE(BEntry(temp.Child("one.txt.zip").c_str()).Exists());
 	}
 	unsetenv("XDG_CONFIG_HOME");
@@ -313,6 +354,11 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt)
 
 TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed)
 {
+	// What is tested: Beezer's application started with two zip archives as arguments.
+	// Success criteria: Two main windows open, titled first.zip and second.zip, and no startup
+	//   window; quitting the application closes both.
+	// Why it matters: Archives opened from a file manager or a shell arrive as arguments; the first
+	//   one must not be mistaken for the program's name and skipped, and none may be lost.
 	if (!HasZip())
 		GTEST_SKIP() << "zip and unzip are missing";
 

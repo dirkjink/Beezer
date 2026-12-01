@@ -72,6 +72,13 @@ protected:
 
 TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText)
 {
+	// What is tested: The InputAlert (as Beezer asks for a password) with an empty field, typing
+	//   "secret" and clicking OK.
+	// Success criteria: OK is disabled while the field is empty and enabled after typing; the field
+	//   holds "secret"; the alert closes and its target gets one answer: button 2 with the text
+	//   "secret".
+	// Why it matters: The text typed into the alert must reach Beezer unchanged, and OK must not
+	//   let an empty answer through.
 	WindowRef alert = Show("");
 	ASSERT_TRUE(alert.IsValid());
 	ViewRef ok = alert.FindByLabel("OK");
@@ -91,6 +98,11 @@ TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText)
 
 TEST_F(InputAlertTest, EscapeIsTheFirstButton)
 {
+	// What is tested: Escape in the InputAlert with the initial text "old".
+	// Success criteria: OK is enabled (there is text); Escape closes the alert, answering button 0
+	//   with the text "old".
+	// Why it matters: Escape must mean the first button (Cancel); mapped to another button it would
+	//   act on a prompt the user meant to dismiss.
 	WindowRef alert = Show("old");
 	ASSERT_TRUE(alert.IsValid());
 	EXPECT_TRUE(alert.FindByLabel("OK").IsEnabled());
@@ -102,6 +114,10 @@ TEST_F(InputAlertTest, EscapeIsTheFirstButton)
 
 TEST_F(InputAlertTest, ClearIsTheMiddleButton)
 {
+	// What is tested: A click on the middle button "Clear" of the InputAlert.
+	// Success criteria: The alert closes, answering button 1 with the text "old".
+	// Why it matters: The callers tell the buttons apart by their index only; mixed-up indexes
+	//   would make Beezer do something else than the button pressed says.
 	WindowRef alert = Show("old");
 	ASSERT_TRUE(fDriver.Click(alert.FindByLabel("Clear")).has_value());
 	EXPECT_TRUE(beezer_test::WaitUntilClosed(alert));

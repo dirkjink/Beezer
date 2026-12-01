@@ -235,6 +235,17 @@ namespace {
 
 TEST_P(ArchiverTest, CreatesListsAndExtracts)
 {
+	// What is tested: Each archiver (zip, tar, gzip, bzip2, xz, 7zip, lha) with the system's
+	//   archive programs, skipped where they are missing: Create() of an archive of three files
+	//   (one binary) in two folders, listing it with Open() and FillLists(), and Extract() of all
+	//   of it.
+	// Success criteria: Creating reports BZR_DONE and at least three added paths; the listing holds
+	//   exactly the three files and the folders "dir" and "dir/sub"; each file has the date that
+	//   was set (within 60 s, local time, daylight saving time included); the extracted files equal
+	//   the originals byte for byte.
+	// Why it matters: This is Beezer's core path, and it parses the text output of the Linux
+	//   programs, which differ from Haiku's; a changed output format would show a wrong or empty
+	//   list or lose data while extracting.
 	Create();
 
 	std::set<std::string> folders;
@@ -258,6 +269,12 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts)
 
 TEST_P(ArchiverTest, ExtractsWithEverySetting)
 {
+	// What is tested: Extract() after every item of the archiver's settings menu that is not in a
+	//   radio menu has been flipped, submenus included.
+	// Success criteria: Opening and extracting still report BZR_DONE and a.txt has its content.
+	// Why it matters: The settings become options of the archive programs; an option Haiku's
+	//   program had and the Linux one has not (unzip, for one) would make every extraction with
+	//   that setting fail.
 	BMenu* menu = fArchiver->SettingsMenu();
 	if (menu == nullptr)
 		GTEST_SKIP() << GetParam().type << " has no settings";
@@ -290,6 +307,13 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting)
 
 TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress)
 {
+	// What is tested: Create() and Extract() of an archive of 1500 files with long names, without a
+	//   progress messenger.
+	// Success criteria: Both report BZR_DONE and the last file is extracted with its content.
+	// Why it matters: The programs print a line per file, more than a pipe holds; if Beezer did not
+	//   read their output while nobody watches the progress, the program would block on the full
+	//   pipe and the operation would hang.
+
 	// more output than a pipe holds: the programs print a line per file
 	ASSERT_EQ(create_directory(fTemp.Child("many/files").c_str(), 0755), B_OK);
 	for (int i = 0; i < 1500; i++)
@@ -312,6 +336,13 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress)
 
 TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress)
 {
+	// What is tested: Extract() of a selection (dir/b.c) with a progress looper that answers the
+	//   progress messages as Beezer's progress window does.
+	// Success criteria: The extraction reports BZR_DONE; the progress got exactly one text, "b.c";
+	//   dir/b.c is extracted with its content and a.txt is not.
+	// Why it matters: Extracting the selected entries is a main window command; extracting more
+	//   would overwrite files the user did not ask for, and the progress window counts on one
+	//   message per file.
 	Create();
 
 	auto texts = std::make_shared<std::vector<std::string>>();
@@ -338,6 +369,12 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress)
 
 TEST_P(ArchiverTest, DeletesAndAdds)
 {
+	// What is tested: Delete() of a.txt and Add() of a new file to an existing archive, for the
+	//   archivers that can delete.
+	// Success criteria: Both report BZR_DONE; after deleting, the listing holds only dir/b.c and
+	//   dir/sub/c.png; Add() reports "new.txt" as added and the listing then has it too.
+	// Why it matters: Beezer edits archives in place; a wrong delete would remove other entries,
+	//   and an add that is not reported would leave the window's list out of step with the archive.
 	if (!GetParam().canDelete)
 		GTEST_SKIP() << GetParam().type << " cannot delete";
 	Create();
@@ -365,6 +402,11 @@ TEST_P(ArchiverTest, DeletesAndAdds)
 
 TEST_P(ArchiverTest, Tests)
 {
+	// What is tested: Test(), the integrity check, of a newly created archive.
+	// Success criteria: Archivers that can test report BZR_DONE (on failure the program's output is
+	//   shown); tar, which cannot, reports BZR_NOT_SUPPORTED.
+	// Why it matters: "Test" tells the user whether an archive is intact; a false failure alarms, a
+	//   false success hides damage, and an unsupported test must be reported as such.
 	Create();
 	entry_ref archiveRef;
 	ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
@@ -383,6 +425,13 @@ TEST_P(ArchiverTest, Tests)
 
 TEST_P(ArchiverTest, KeepsItsSettings)
 {
+	// What is tested: SaveSettingsMenu() and LoadSettingsMenu() in a new archiver, after marking an
+	//   unmarked item of a radio menu (the compression levels) and, if there is one, an unmarked
+	//   check item.
+	// Success criteria: After loading, every changed item is found by its label and is marked, and
+	//   the radio menu has exactly one mark.
+	// Why it matters: The user's choices for each archive type (compression level, options) must
+	//   survive a restart; two marked levels would give the program contradicting options.
 	BMenu* menu = fArchiver->SettingsMenu();
 	if (menu == nullptr)
 		GTEST_SKIP() << GetParam().type << " has no settings";
@@ -453,6 +502,12 @@ INSTANTIATE_TEST_SUITE_P(Archivers, ArchiverTest,
 
 TEST(Archivers, KnowsTheirTypes)
 {
+	// What is tested: ArchiversInstalled(), ArchiverForMime() and ArchiverForType().
+	// Success criteria: zip and tar are among the installed types; "application/zip" yields the zip
+	//   archiver; an unknown MIME type or type name yields nullptr.
+	// Why it matters: Beezer picks the archiver for a file by its MIME type and offers the
+	//   installed types when it creates an archive; an unknown type must give no archiver rather
+	//   than a wrong one.
 	BList extensions;
 	BList types = ArchiversInstalled(&extensions);
 	std::set<std::string> names;
@@ -474,6 +529,13 @@ TEST(Archivers, KnowsTheirTypes)
 
 TEST(Archivers, ZipKeepsComments)
 {
+	// What is tested: The zip archiver's SetComment() and GetComment() on an archive whose name
+	//   holds shell syntax (we"ird $(touch pwned).zip).
+	// Success criteria: Creating succeeds, the archiver supports comments, the comment reads back
+	//   as "Made by Beezer", and no file "pwned" appears.
+	// Why it matters: Haiku's version set the comment through system(), so an archive's name could
+	//   run commands; the port must pass names as arguments, and the comment the comment window
+	//   shows must round-trip.
 	std::unique_ptr<Archiver> zip(ArchiverForType("zip"));
 	if (zip->InitCheck() != BZR_DONE)
 		GTEST_SKIP() << "zip, unzip or zipnote missing";

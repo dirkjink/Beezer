@@ -319,6 +319,14 @@ protected:
 
 TEST_F(MainWindowTest, OpensAndListsTheArchive)
 {
+	// What is tested: The window of a real zip archive (a.txt, dir/b.c, dir/sub/c.txt, made with
+	//   zip) opened with M_OPEN_REQUESTED.
+	// Success criteria: All five entries are listed, the top rows being "dir" before "a.txt"; the
+	//   log says loading is done; the window manager has one window titled archive.zip; Extract is
+	//   enabled, Delete is not; the window matches the snapshot "MainWindow".
+	// Why it matters: This is the window users see for every archive; folders first, the title and
+	//   the states of the commands are what Haiku's Beezer showed, and the snapshot guards the
+	//   port's drawing.
 	OpenArchive();
 	const std::vector<std::string> entries = Entries();
 	for (const char* path : {"a.txt", "dir", "dir/b.c", "dir/sub", "dir/sub/c.txt"})
@@ -348,6 +356,11 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive)
 
 TEST_F(MainWindowTest, SelectionEnablesTheCommands)
 {
+	// What is tested: The tool bar's Delete and View buttons as the selection changes.
+	// Success criteria: Selecting a.txt enables Delete and View; selecting the folder "dir" alone
+	//   disables View and keeps Delete enabled.
+	// Why it matters: Commands must be offered only where they can act: viewing a folder would
+	//   fail, and a Delete that stayed disabled would leave no way to edit the archive.
 	OpenArchive();
 	Select("a.txt");
 	ASSERT_TRUE(WaitFor([this]() { return ButtonEnabled("MainWindow:Delete"); }));
@@ -362,6 +375,11 @@ TEST_F(MainWindowTest, SelectionEnablesTheCommands)
 
 TEST_F(MainWindowTest, ExtractsTheArchive)
 {
+	// What is tested: Extracting the whole archive into a folder (M_EXTRACT_TO).
+	// Success criteria: The log reports extracting done once more, and the folder holds the three
+	//   files with their paths and content.
+	// Why it matters: Extracting an archive is Beezer's most common use; a missing file, a wrong
+	//   path or a log that claimed done too early would mislead the user.
 	OpenArchive();
 	const std::string destination = fTemp.Child("out");
 	ASSERT_EQ(create_directory(destination.c_str(), 0755), B_OK);
@@ -382,6 +400,12 @@ TEST_F(MainWindowTest, ExtractsTheArchive)
 
 TEST_F(MainWindowTest, ExtractsTheSelection)
 {
+	// What is tested: Extracting the selection (M_EXTRACT_SELECTED_TO) with the folder dir/sub
+	//   selected.
+	// Success criteria: Only dir/sub/c.txt is extracted, with its path and content; a.txt and
+	//   dir/b.c are not.
+	// Why it matters: Extracting a folder must take its content along and nothing else, or files
+	//   the user did not select would appear or be overwritten.
 	OpenArchive();
 	Select("dir/sub");
 	const std::string destination = fTemp.Child("out");
@@ -403,6 +427,11 @@ TEST_F(MainWindowTest, ExtractsTheSelection)
 
 TEST_F(MainWindowTest, TestsTheArchive)
 {
+	// What is tested: The Test command (M_ACTIONS_TEST) of the window.
+	// Success criteria: A "Result" alert appears and is confirmed; the log holds the testing and
+	//   the testing-done lines.
+	// Why it matters: The alert and the log are how the user learns whether the archive is intact;
+	//   without them the test's outcome would stay unknown.
 	OpenArchive();
 	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_TEST).has_value());
 	ASSERT_TRUE(Answer("Result", str(S_OK)));
@@ -413,6 +442,12 @@ TEST_F(MainWindowTest, TestsTheArchive)
 
 TEST_F(MainWindowTest, DeletesAfterAsking)
 {
+	// What is tested: Deleting the selected folder dir/sub (M_ACTIONS_DELETE), confirmed in the
+	//   warning alert.
+	// Success criteria: The list drops to three entries, without dir/sub/c.txt; unzip's listing has
+	//   no dir/sub/c.txt but still dir/b.c.
+	// Why it matters: Deleting changes the archive on disk: it must happen only after asking,
+	//   remove exactly the selection, and the list must show what the archive then holds.
 	OpenArchive();
 	Select("dir/sub");
 	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_DELETE).has_value());
@@ -429,6 +464,10 @@ TEST_F(MainWindowTest, DeletesAfterAsking)
 
 TEST_F(MainWindowTest, KeepsTheArchiveWhenDeleteIsDeclined)
 {
+	// What is tested: Deleting a.txt, declined in the warning alert.
+	// Success criteria: The list keeps its five entries and the archive still holds a.txt.
+	// Why it matters: "No" must leave the archive untouched; deleting anyway would destroy data the
+	//   user chose to keep.
 	OpenArchive();
 	Select("a.txt");
 	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_DELETE).has_value());
@@ -441,6 +480,11 @@ TEST_F(MainWindowTest, KeepsTheArchiveWhenDeleteIsDeclined)
 
 TEST_F(MainWindowTest, AddsFilesAtTheTop)
 {
+	// What is tested: Adding a file (M_ADD) with nothing selected.
+	// Success criteria: The log reports adding done once more; new.txt is in the list and in the
+	//   archive.
+	// Why it matters: Adding files is how archives are edited in Beezer; the list and the archive
+	//   must agree afterwards.
 	OpenArchive();
 	const size_t done = InLog(str(S_ADDING_DONE));
 	WriteFile(fTemp.Child("new.txt"), "new\n");
@@ -459,6 +503,10 @@ TEST_F(MainWindowTest, AddsFilesAtTheTop)
 
 TEST_F(MainWindowTest, AddsFilesIntoTheSelectedFolder)
 {
+	// What is tested: Adding a file (M_ADD) with the folder dir/sub selected.
+	// Success criteria: The file is in the list and in the archive as dir/sub/d.txt.
+	// Why it matters: Beezer adds into the selected folder, as on Haiku; adding at the top instead
+	//   would put the file where the user did not want it.
 	OpenArchive();
 	const size_t done = InLog(str(S_ADDING_DONE));
 	Select("dir/sub");
@@ -478,6 +526,12 @@ TEST_F(MainWindowTest, AddsFilesIntoTheSelectedFolder)
 
 TEST_F(MainWindowTest, AsksBeforeReplacingAFile)
 {
+	// What is tested: Adding a file named like an entry of the archive (a.txt), answering the
+	//   question first with Skip, then with Replace.
+	// Success criteria: After Skip nothing is added (no new adding-done line) and a.txt still holds
+	//   "alpha"; after Replace adding is done and a.txt holds "replaced".
+	// Why it matters: Replacing an entry loses its old content, so it must be asked, and Skip must
+	//   leave the archive as it was.
 	OpenArchive();
 	const size_t done = InLog(str(S_ADDING_DONE));
 	ASSERT_EQ(create_directory(fTemp.Child("again").c_str(), 0755), B_OK);
@@ -504,6 +558,14 @@ TEST_F(MainWindowTest, AsksBeforeReplacingAFile)
 
 TEST_F(MainWindowTest, DragsEntriesOutAsFiles)
 {
+	// What is tested: Dragging rows out of the window to other programs (a headless platform with
+	//   system drags): first a.txt, then dir/sub/c.txt.
+	// Success criteria: Two drags, each with one file:// URI in a text/uri-list: first a.txt with
+	//   its content; then, with full paths (the default), the top folder "dir" holding sub/c.txt
+	//   but not b.c.
+	// Why it matters: Dragging entries into a file manager extracts them; on Linux this goes
+	//   through the system's drag and drop as a URI list instead of Haiku's drag messages, and
+	//   dragging more than the entry would scatter unwanted files.
 	ASSERT_TRUE(fPlatform);
 	OpenArchive();
 
@@ -528,6 +590,12 @@ TEST_F(MainWindowTest, DragsEntriesOutAsFiles)
 
 TEST_F(MainWindowTest, AddsFilesDroppedOnAFolder)
 {
+	// What is tested: A file dropped on the row of dir/sub as from the file manager (kDropBegin,
+	//   kDropPosition, kDropFile, kDropComplete), confirmed in the alert.
+	// Success criteria: The log reports adding done once more; e.txt is in the list and in the
+	//   archive as dir/sub/e.txt.
+	// Why it matters: Dropping files on a folder row is the quick way to add them where they
+	//   belong; a drop that added at the top or not at all would defeat it.
 	OpenArchive();
 	const size_t done = InLog(str(S_ADDING_DONE));
 	WriteFile(fTemp.Child("e.txt"), "epsilon\n");
@@ -558,6 +626,12 @@ TEST_F(MainWindowTest, AddsFilesDroppedOnAFolder)
 
 TEST_F(MainWindowTest, ShowsTheCommentAndSavesIt)
 {
+	// What is tested: An archive with a zip comment: the comment window that opens with it, and
+	//   saving an edited comment.
+	// Success criteria: The comment window shows "the old comment" and the file name archive.zip;
+	//   after editing and Save, unzip -z shows "the new comment" and the window closes.
+	// Why it matters: The comment must be shown when the archive opens and saved into the archive
+	//   file, not only into the window's text.
 	Shell(fTemp.Path(), "echo 'the old comment' | zip -qz archive.zip");
 	Open(fArchive);
 
@@ -587,6 +661,12 @@ TEST_F(MainWindowTest, ShowsTheCommentAndSavesIt)
 
 TEST_F(MainWindowTest, ShowsTheArchiveInformation)
 {
+	// What is tested: The archive information window (M_FILE_ARCHIVE_INFO).
+	// Success criteria: It shows the file name archive.zip, 3 files, 2 folders, 5 entries in total,
+	//   a type starting with "zip", the archive's folder as path and an original size with "31"
+	//   (the bytes of the three files); it closes on request.
+	// Why it matters: The information window is where the user checks an archive's size and
+	//   content; wrong counts or sizes would misinform them.
 	OpenArchive();
 	ASSERT_TRUE(fWindow.SendMessage(M_FILE_ARCHIVE_INFO).has_value());
 	WindowRef info;
@@ -608,6 +688,13 @@ TEST_F(MainWindowTest, ShowsTheArchiveInformation)
 
 TEST_F(MainWindowTest, SearchesFromTheSearchWindow)
 {
+	// What is tested: The search window: "txt" over all entries, then the search window opened
+	//   again.
+	// Success criteria: Search is disabled until there is text; after searching, the window closes,
+	//   dir/sub/c.txt and a.txt are selected and the log says searching is done; the next search
+	//   window has "txt" again.
+	// Why it matters: Searching selects the entries the user then extracts or deletes; a wrong
+	//   selection would act on the wrong files, and keeping the last search saves typing it again.
 	OpenArchive();
 	ASSERT_TRUE(fWindow.SendMessage(M_ACTIONS_SEARCH_ARCHIVE).has_value());
 	WindowRef search;
@@ -644,6 +731,13 @@ TEST_F(MainWindowTest, SearchesFromTheSearchWindow)
 
 TEST_F(MainWindowTest, SearchesByEachKindOfExpression)
 {
+	// What is tested: M_SEARCH with each kind of expression (starts with, ends with, contains,
+	//   glob, regular expression), inverted, and within the selection deselecting what does not
+	//   match; then an invalid regular expression.
+	// Success criteria: Each search selects exactly the expected entries (case ignored, so "C"
+	//   finds dir/sub/c.txt); "(a" shows an error alert and keeps the selection.
+	// Why it matters: Each kind is a code path of its own; a broken one would select entries that
+	//   the user then extracts or deletes, and a bad expression must not clear the selection.
 	OpenArchive();
 	auto search = [this](int32 type, const char* expression, bool invert = false, bool inSelection = false,
 		bool deselect = false) {
@@ -678,6 +772,12 @@ TEST_F(MainWindowTest, SearchesByEachKindOfExpression)
 
 TEST_F(MainWindowTest, CreatesAFolderInTheArchive)
 {
+	// What is tested: Creating a folder (M_ACTIONS_CREATE_FOLDER) in the selected folder dir/sub,
+	//   its name typed into the input alert; then a folder named like one that exists in dir.
+	// Success criteria: The alert's title names dir/sub; after Create the list has dir/sub/new and
+	//   unzip shows dir/sub/new/; creating "sub" in dir ends in an error alert.
+	// Why it matters: The new folder must land in the selected folder of the archive file itself,
+	//   and a duplicate must be refused instead of making two entries with one path.
 	OpenArchive();
 	auto askForName = [this]() {
 		WindowRef ask;
@@ -717,6 +817,13 @@ TEST_F(MainWindowTest, CreatesAFolderInTheArchive)
 
 TEST_F(MainWindowTest, TogglesTheBarsAndTheLog)
 {
+	// What is tested: Hiding and showing the tool bar (M_TOGGLE_TOOLBAR) and the log
+	//   (M_TOGGLE_LOG).
+	// Success criteria: Hiding the tool bar shrinks it below half its height; hiding the log grows
+	//   the list by more than 100 pixels; showing both again restores the tool bar's height.
+	// Why it matters: The port lays the window out with NewGUI; if hiding did not give the room to
+	//   the list or showing did not restore the bar, the window would keep gaps or a cut-off tool
+	//   bar.
 	OpenArchive();
 	const float toolBarHeight = Window().Find("MainWindow:ToolBar").Frame()->Height();
 	const float listHeight = List().Frame()->Height();
@@ -739,6 +846,12 @@ TEST_F(MainWindowTest, TogglesTheBarsAndTheLog)
 
 TEST_F(MainWindowTest, ClosesForAFileItCannotOpen)
 {
+	// What is tested: Opening notes.xyz, a file that is no archive.
+	// Success criteria: An error alert appears, the window closes and the application receives
+	//   M_UNREG_WINDOW.
+	// Why it matters: An unknown file must not leave an empty window behind, and the application
+	//   must hear that the window is gone (M_UNREG_WINDOW), since that is how it knows when to
+	//   quit.
 	WriteFile(fTemp.Child("notes.xyz"), "not an archive\n");
 	Open(fTemp.Child("notes.xyz"));
 
