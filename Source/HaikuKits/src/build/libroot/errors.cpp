@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include <map>
+#include <mutex>
 
 using namespace std;
 
@@ -17,7 +18,7 @@ static bool sErrorMapsInitialized = false;
 
 // init_error_map
 static void
-init_error_map()
+fill_error_maps()	// Beezer: init_error_map() below calls it once
 {
 	if (sErrorMapsInitialized)
 		return;
@@ -151,6 +152,14 @@ init_error_map()
 	#endif
 
 	sErrorMapsInitialized = true;
+}
+
+// Beezer: once for all threads (Haiku's build tools have one)
+static void
+init_error_map()
+{
+	static std::once_flag sOnce;
+	std::call_once(sOnce, fill_error_maps);
 }
 
 // to_host_error

@@ -19,6 +19,7 @@
 #include <sys/time.h>
 
 #include <map>
+#include <mutex>
 #include <string>
 
 #include <fs_attr.h>
@@ -345,6 +346,8 @@ normalize_entry_path(const char *path, string &normalizedPath)
 
 typedef map<NodeRef, string> DirPathMap;
 static DirPathMap sDirPathMap;
+// Beezer: used from several threads (Haiku's build tools have one)
+static std::mutex sDirPathMapLock;
 
 // get_path
 static status_t
@@ -361,6 +364,7 @@ get_path(const NodeRef *ref, const char *name, string &path)
 
 	// get the dir path
 	if (ref) {
+		std::lock_guard<std::mutex> locker(sDirPathMapLock);	// Beezer
 		DirPathMap::iterator it = sDirPathMap.find(*ref);
 		if (it == sDirPathMap.end())
 			return B_ENTRY_NOT_FOUND;
@@ -448,8 +452,10 @@ add_dir_path(const char *path, const NodeRef &ref)
 {
 	// add the normalized path
 	string normalizedPath;
-	if (normalize_dir_path(path, normalizedPath) == B_OK)
+	if (normalize_dir_path(path, normalizedPath) == B_OK) {
+		std::lock_guard<std::mutex> locker(sDirPathMapLock);	// Beezer
 		sDirPathMap[ref] = normalizedPath;
+	}
 }
 
 

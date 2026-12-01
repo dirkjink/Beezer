@@ -20,8 +20,11 @@
 
 #include <cerrno>
 #include <cstring>
+#include <atomic>
 #include <set>
 #include <string>
+#include <thread>
+#include <vector>
 #include <sys/xattr.h>
 
 #include "TempDirectory.h"
@@ -224,5 +227,41 @@ TEST(Storage, NodeKeepsAttributesAndType)
 	EXPECT_EQ(node.GetAttrInfo("beezer:value", &info), B_ENTRY_NOT_FOUND);
 }
 
+
+
+// Beezer's windows and archivers use the kit from several threads at once: the descriptors and
+// the paths of the directories are shared by all of them
+TEST(Storage, OpensFilesFromManyThreads)
+{
+	TempDirectory temp;
+	ASSERT_EQ(create_directory(temp.Child("dir").c_str(), 0755), B_OK);
+	{
+		BFile file(temp.Child("dir/file").c_str(), B_WRITE_ONLY | B_CREATE_FILE);
+		ASSERT_EQ(file.Write("data", 4), 4);
+	}
+
+	std::atomic<int> failures{0};
+	std::vector<std::thread> threads;
+	for (int t = 0; t < 8; t++) {
+		threads.emplace_back([&temp, &failures]() {
+			for (int i = 0; i < 200; i++) {
+				BDirectory dir(temp.Child("dir").c_str());
+				BEntry entry(&dir, "file");
+				BNode node(&entry);
+				BPath path;
+				char buffer[4];
+				BFile file(&entry, B_READ_ONLY);
+				if (dir.InitCheck() != B_OK || node.InitCheck() != B_OK
+						|| entry.GetPath(&path) != B_OK || file.Read(buffer, 4) != 4
+						|| std::string(path.Path()) != temp.Child("dir/file")) {
+					failures++;
+				}
+			}
+		});
+	}
+	for (std::thread& thread : threads)
+		thread.join();
+	EXPECT_EQ(failures.load(), 0);
+}
 
 } // namespace
