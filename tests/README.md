@@ -11,7 +11,7 @@ Bericht in `build/<Preset>/snapshot-report/`, in der CI als Artefakt `snapshot-r
 |---|---|
 | `HaikuKits/` | Haikus Storage und Support Kit unter Linux, und dass sie neben NewGUI bestehen |
 | `Core/` | die Archivierer mit den Archivprogrammen des Systems; fehlt ein Programm, wird sein Format übersprungen |
-| `Ui/` | die Fenster und die Anwendung |
+| `Ui/` | die Fenster, die Anwendung und ihre Installation |
 | `fuzz/` | die Fuzz-Ziele und ihr Korpus (unten) |
 
 ## Begründungsblock

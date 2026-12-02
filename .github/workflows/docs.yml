@@ -68,9 +68,10 @@ jobs:
       # development headers; the archive programs let the tests of every
       # format run (unrar is non-free and may be missing: rar is skipped then).
       # Doxygen from the signed Ubuntu archive (1.9.8 on 24.04, the minimum
-      # cmake/BeezerApiDocs.cmake asks for).
-      - name: Install the headers, the archive programs and Doxygen
-        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev zip unzip 7zip lhasa doxygen
+      # cmake/BeezerApiDocs.cmake asks for). The validators check the
+      # installed desktop file and AppStream metadata (InstallationTest).
+      - name: Install the headers, the archive programs, Doxygen and the validators
+        run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev zip unzip 7zip lhasa doxygen desktop-file-utils appstream
 
       - name: Install unrar
         continue-on-error: true

@@ -34,6 +34,7 @@ DOCUMENTS = [
     "README.md",
     "SECURITY.md",
     "Source/HaikuKits/README.md",
+    "data/desktop/README.md",
     "data/icons/beezer/README.md",
     "tests/README.md",
 ]

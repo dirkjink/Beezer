@@ -30,6 +30,8 @@
 #ifndef _BITMAP_POOL_H
 #define _BITMAP_POOL_H
 
+#include <SupportDefs.h>
+
 #include <filesystem>
 #include <memory>
 #include <vector>
@@ -53,9 +55,16 @@ class BitmapPool
         static SharedBitmap LoadSystemVector(const char* mimestring, int width, int height);
         static SharedBitmap LoadAppVector(const char* resource, int width, int height);
 
-        // Where Beezer's own icons are; by default "icons/beezer" beside the executable
+        // Where Beezer's own icons are; by default "icons/beezer" in DataDirectory() of the
+        // executable's directory
         static void         SetIconDirectory(const std::filesystem::path& directory);
         static std::filesystem::path IconDirectory();
+
+        // Where the files Beezer loads are (icons/beezer, icons/haiku, images, docs) for an
+        // executable in the given directory: beside it in the build tree, otherwise where the
+        // installation puts them relative to it (BEEZER_DATA_FROM_PROGRAM, "../share/beezer"),
+        // so an installed Beezer can be moved
+        static std::filesystem::path DataDirectory(const std::filesystem::path& executableDirectory);
 
         std::vector<SharedBitmap> m_iconList;
         SharedBitmap        m_folderBmp,

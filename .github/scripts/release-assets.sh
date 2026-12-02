@@ -10,8 +10,9 @@
 #
 #   beezer-<version>.tar.gz              the sources, NewGUI included
 #   beezer-<version>-linux-x86_64.tar.gz the program as built by the preset
-#                                        "package", with its icons, pictures,
-#                                        manual and the licenses
+#                                        "package" and installed (bin/, share/:
+#                                        its icons, pictures, manual, desktop
+#                                        file and the licenses), stripped
 #
 # Usage: .github/scripts/release-assets.sh <version> <output directory>
 # Needs VCPKG_ROOT, and the compiler in CC/CXX (the release uses gcc-13).
@@ -49,24 +50,13 @@ for dir in "$work/a/beezer" "$work/b/other/place/beezer"; do
 done
 cmp "$work/a/beezer/build/package/beezer" "$work/b/other/place/beezer/build/package/beezer"
 
-# Beside the program: what it loads (icons, pictures, the manual) and the
-# licenses of everything in it - Beezer's, NewGUI's, Haiku's kits,
-# OpenTracker's RegExp and the vcpkg ports' (their copyright files)
-build="$work/a/beezer/build/package"
-source="$work/a/beezer"
+# The installation (cmake/BeezerInstall.cmake): the program in bin/, what it
+# loads in share/beezer/, where it finds it from bin/ wherever the archive is
+# unpacked, the desktop file, AppStream metadata and icon, and the licenses of
+# everything in it in share/doc/beezer/licenses/. Stripped: the symbols are
+# half the program.
 stage="$work/stage"
-mkdir -p "$stage/licenses/vcpkg"
-cp "$build/beezer" "$stage/"
-cp -r "$build/icons" "$build/images" "$build/docs" "$stage/"
-cp "$source/Source/License.txt" "$stage/licenses/Beezer.txt"
-cp "$source/external/NewGUI/LICENSE" "$stage/licenses/NewGUI.txt"
-cp "$source/Source/HaikuKits/License.md" "$stage/licenses/Haiku.md"
-cp "$source/Source/Beezer/RegExString/License.txt" "$stage/licenses/OpenTracker.txt"
-for copyright in "$build"/vcpkg_installed/x64-linux/share/*/copyright; do
-	port=$(basename "$(dirname "$copyright")")
-	case "$port" in vcpkg-*|pkgconf|gtest) continue ;; esac
-	cp "$copyright" "$stage/licenses/vcpkg/$port.txt"
-done
+cmake --install "$work/a/beezer/build/package" --prefix "$stage" --strip > /dev/null
 (cd "$stage" && find . -mindepth 1 -printf '%P\0') \
 	| (cd "$stage" && pack "beezer-$version-linux-x86_64" "$out/beezer-$version-linux-x86_64.tar.gz")
 
