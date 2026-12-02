@@ -32,6 +32,7 @@ add_executable(beezer_tests
     Ui/AddOnWindowTest.cpp
     Ui/BeezerAppTest.cpp
     Ui/InputAlertTest.cpp
+    Ui/InstallationTest.cpp
     Ui/MainWindowTest.cpp
     Ui/PrefsWindowTest.cpp
     Ui/SettingsTest.cpp
@@ -57,7 +58,13 @@ target_compile_definitions(beezer_tests PRIVATE
     BEEZER_IMAGES_DIR="${PROJECT_SOURCE_DIR}/data/images"
     BEEZER_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Core/data"
     BEEZER_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/external/NewGUI/data/icons/haiku/svg"
-    BEEZER_FUZZ_CORPUS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus")
+    BEEZER_FUZZ_CORPUS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus"
+    # InstallationTest: this build installed with this CMake, and the desktop's ID
+    BEEZER_BINARY_DIR="${PROJECT_BINARY_DIR}"
+    BEEZER_CMAKE_COMMAND="${CMAKE_COMMAND}"
+    BEEZER_APP_ID="${BEEZER_APP_ID}")
+# InstallationTest installs the program
+add_dependencies(beezer_tests beezer)
 beezer_configure_target(beezer_tests)
 # a deadlock between Beezer and an archive program ends the test, not the run
 # Snapshots of the windows: the references are checked in under tests/snapshots, failed

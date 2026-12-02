@@ -54,7 +54,7 @@ ohne Dateien wartet das Fenster auf Dateien, die darauf abgelegt werden.
 
 Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons, Bilder und das
 Handbuch (`docs`, das „Hilfe“ öffnet); es öffnet die Archive, die ihm auf der Kommandozeile genannt
-werden.
+werden. Installiert findet es sie in `share/beezer` neben seinem `bin` (siehe „Installieren“).
 Die Archivierer rufen die Programme des Systems auf (`zip`/`unzip`/`zipnote`, `tar`, `gzip`,
 `bzip2`, `xz`, `7za`, `lha`, `unrar`); ihre Tests überspringen ein Format, dessen Programme
 fehlen. 7-Zip ist auf heutigen Distributionen 7-Zip 23 (statt p7zip), das seine Dateien nur mit
@@ -76,6 +76,22 @@ ctest --preset debug
 das Preset `asan` baut mit AddressSanitizer und UBSan (`cmake --preset asan`,
 `cmake --build --preset asan`, `ctest --preset asan`). Das Preset `package` baut das Programm,
 wie es ausgeliefert wird (Release, ohne Tests).
+
+**Installieren:** `cmake --install` legt Beezer ab, wie eine Distribution es tut: das Programm in
+`bin`, was es lädt in `share/beezer`, dazu die `.desktop`-Datei (Menüeintrag, „Öffnen mit“ für
+die Archivtypen, Aktion „Archiv erstellen“), die AppStream-Metadaten, das Icon und die Lizenzen in
+`share/doc/beezer/licenses` ([data/desktop](data/desktop/README.md)). Das Programm findet seine
+Dateien von `bin` aus, die Installation funktioniert also unter jedem Präfix:
+
+```sh
+cmake --preset package
+cmake --build --preset package
+cmake --install build/package --prefix ~/.local --strip   # oder: sudo cmake --install build/package --strip
+```
+
+Der Präfix ist ohne `--prefix` `/usr/local`. Das Release-Archiv des Programms ist genau diese
+Installation; entpackt läuft es aus seinem Ordner (`bin/beezer`) oder wird nach `~/.local` bzw.
+`/usr/local` kopiert.
 
 **CI:** Der Workflow `Build` baut und testet jede Änderung mit GCC 13 und 14 und Clang 19 und 20
 (Preset `ci`), dazu mit den Sanitizern, und prüft, dass zwei Builds an verschiedenen Pfaden
@@ -99,8 +115,9 @@ aus jedem Commit auf `master`.
 2. **Release** auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `master`
    veröffentlichen. Der Workflow `release.yml` baut aus dem Tag und hängt an das Release:
    - `beezer-X.Y.Z.tar.gz`: die Quellen mit NewGUI,
-   - `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13) mit Icons,
-     Bildern, Handbuch und den Lizenzen von allem, was darin steckt,
+   - `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13), installiert
+     und gestrippt (`bin/`, `share/`: Icons, Bilder, Handbuch, `.desktop`-Datei, AppStream und die
+     Lizenzen von allem, was darin steckt),
    - `beezer-X.Y.Z.spdx.json`: die SBOM,
    - `beezer-X.Y.Z.intoto.jsonl`: die mit Sigstore signierte SLSA-Provenance.
 3. **Reproduzierbarkeit:** Alle Zeitstempel kommen aus dem getaggten Commit (`SOURCE_DATE_EPOCH`),
@@ -137,3 +154,5 @@ und, wenn es entschieden ist, als PR nach NewGUI.
 | Kein `B_NOT_V_RESIZABLE` | offen; Beezers Fortschrittsfenster lässt sich in der Höhe ändern |
 | Kein `BScreen` | offen; neue Fenster nehmen Haikus Größe für große Bildschirme, `MoveOnScreen()` hält sie auf kleinen |
 | `ViewRef::IsEnabled()` des Test-Kits kennt nur `BControl`s | offen; die Tests fragen Beezers `ImageButton` selbst |
+| Keine App-ID für den Desktop (Waylands `app_id`, X11s `WM_CLASS`); SDL nimmt den Programmnamen | offen; Beezers `main()` setzt sie selbst (`SDL_SetAppMetadata`), damit der Desktop Fenster und `.desktop`-Datei zusammenbringt |
+| Der Icon-Konverter las kein HVIF, das Format von Beezers Programm-Icon | ergänzt, [NewGUI#273](https://github.com/dirkjink/NewGUI/pull/273) |

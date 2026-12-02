@@ -204,8 +204,18 @@ std::filesystem::path BitmapPool::IconDirectory()
 {
     std::lock_guard<std::mutex> locker(sIconDirectoryLock);
     if (sIconDirectory.empty())
-        sIconDirectory = ExecutableDirectory() / "icons" / "beezer";
+        sIconDirectory = DataDirectory(ExecutableDirectory()) / "icons" / "beezer";
     return sIconDirectory;
+}
+
+
+
+std::filesystem::path BitmapPool::DataDirectory(const std::filesystem::path& executableDirectory)
+{
+    std::error_code error;
+    if (std::filesystem::is_directory(executableDirectory / "icons" / "beezer", error))
+        return executableDirectory;
+    return (executableDirectory / BEEZER_DATA_FROM_PROGRAM).lexically_normal();
 }
 
 

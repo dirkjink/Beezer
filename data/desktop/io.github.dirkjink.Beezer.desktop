@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Beezer
+GenericName=Archive Manager
+GenericName[de]=Archivverwaltung
+Comment=Open, create and extract archives
+Comment[de]=Archive öffnen, erstellen und entpacken
+Icon=io.github.dirkjink.Beezer
+TryExec=beezer
+Exec=beezer %F
+Terminal=false
+Categories=Utility;Archiving;Compression;
+Keywords=archive;compress;extract;zip;tar;7z;rar;lha;
+Keywords[de]=Archiv;packen;entpacken;komprimieren;zip;tar;7z;rar;lha;
+MimeType=application/zip;application/x-tar;application/x-compressed-tar;application/gzip;application/x-bzip2;application/x-bzip2-compressed-tar;application/x-xz;application/x-xz-compressed-tar;application/x-7z-compressed;application/x-lha;application/vnd.rar;
+Actions=create;
+
+[Desktop Action create]
+Name=Create Archive
+Name[de]=Archiv erstellen
+Exec=beezer --create

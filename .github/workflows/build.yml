@@ -43,6 +43,9 @@ env:
   # is lhasa, which only lists, tests and extracts (the lha tests read
   # tests/Core/data/archive.lzh).
   ARCHIVE_PROGRAMS: zip unzip 7zip lhasa
+  # The validators of the installed desktop file and AppStream metadata
+  # (InstallationTest); without them the test skips the validation.
+  DESKTOP_VALIDATORS: desktop-file-utils appstream
 
 jobs:
   linux:
@@ -73,8 +76,8 @@ jobs:
       - name: Install the compiler
         run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
 
-      - name: Install the headers and the archive programs
-        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS
+      - name: Install the headers, the archive programs and the validators
+        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS $DESKTOP_VALIDATORS
 
       # unrar is non-free (multiverse); without it the rar tests are skipped
       # rather than the job failing.
@@ -120,8 +123,8 @@ jobs:
           persist-credentials: false
           submodules: true
 
-      - name: Install the headers and the archive programs
-        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS
+      - name: Install the headers, the archive programs and the validators
+        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS $DESKTOP_VALIDATORS
 
       - name: Install unrar
         continue-on-error: true
