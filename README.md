@@ -156,3 +156,4 @@ und, wenn es entschieden ist, als PR nach NewGUI.
 | `ViewRef::IsEnabled()` des Test-Kits kennt nur `BControl`s | offen; die Tests fragen Beezers `ImageButton` selbst |
 | Keine App-ID für den Desktop (Waylands `app_id`, X11s `WM_CLASS`); SDL nimmt den Programmnamen | offen; Beezers `main()` setzt sie selbst (`SDL_SetAppMetadata`), damit der Desktop Fenster und `.desktop`-Datei zusammenbringt |
 | Der Icon-Konverter las kein HVIF, das Format von Beezers Programm-Icon | ergänzt, [NewGUI#273](https://github.com/dirkjink/NewGUI/pull/273) |
+| Einträge eines Untermenüs ließen sich unter X11 und Wayland nicht mit der Maus wählen: das Verlassen eines Menü-Popups galt als Position auf der Menüleiste | behoben in NewGUI ([NewGUI#276](https://github.com/dirkjink/NewGUI/pull/276)); Beezers Test wählt „Extract to“ über die Menüs mit den Ereignissen des Fenstersystems |

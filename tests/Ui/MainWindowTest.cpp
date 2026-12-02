@@ -13,6 +13,9 @@
 
 #include <ngui/AppDefs.h>
 #include <ngui/Looper.h>
+#include <ngui/Menu.h>
+#include <ngui/MenuBar.h>
+#include <ngui/MenuItem.h>
 #include <ngui/Message.h>
 #include <ngui/Messenger.h>
 #include <ngui/TextControl.h>
@@ -62,6 +65,7 @@ namespace {
 
 using namespace ngui;
 using namespace ngui::test;
+using ngui::platform::HeadlessWindow;
 using beezer_test::RecordingApp;
 using beezer_test::UiEnvironment;
 
@@ -422,6 +426,92 @@ TEST_F(MainWindowTest, ExtractsTheSelection)
 	EXPECT_EQ(ReadFile(destination + "/dir/sub/c.txt"), "gamma gamma gamma\n");
 	EXPECT_FALSE(BEntry((destination + "/a.txt").c_str()).Exists());
 	EXPECT_FALSE(BEntry((destination + "/dir/b.c").c_str()).Exists());
+}
+
+
+TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu)
+{
+	// What is tested: Actions > Extract to > the archive's folder, chosen with the mouse as the
+	//   window system sends it: a click on the title "Actions", the mouse moved in its menu onto
+	//   "Extract to", the leave as it goes on (-1, -1, be:exited), moved in the submenu onto the
+	//   first path, a click there. Each menu is a popup of its own and gets the events in its own
+	//   coordinates.
+	// Success criteria: After the leave both menus are still open; the click closes them and
+	//   extracts the archive into its folder.
+	// Why it matters: The paths of "Extract to" are the quickest way to extract; NewGUI took the
+	//   leave for a place on the menu bar, opened the menu beside "Actions" and closed the
+	//   submenu before it could be reached (NewGUI#276).
+	OpenArchive();
+	WindowRef window = Window();
+	HeadlessWindow* main = window.PlatformWindow();
+	ASSERT_NE(main, nullptr);
+	// the middle of the item at the end of \a path, from the bar, on the screen
+	const auto middleOf = [&window](std::vector<std::string> path) {
+		gfx::Point middle{-1, -1};
+		(void)window.Find("MainMenu").Run([&](BView& view) {
+			BMenu* menu = static_cast<BMenu*>(&view);
+			for (size_t i = 0; i < path.size() && menu != nullptr; i++) {
+				BMenuItem* item = path[i].empty() ? menu->ItemAt(0) : menu->FindItem(path[i]);
+				if (item == nullptr)
+					return;
+				if (i + 1 == path.size()) {
+					const gfx::Rect frame = item->Frame();
+					middle = menu->ConvertToScreen(
+						{(frame.x0 + frame.x1) / 2, (frame.y0 + frame.y1) / 2});
+				}
+				menu = item->Submenu();
+			}
+		});
+		return middle;
+	};
+	const auto popups = [this, main]() {
+		std::vector<HeadlessWindow*> open;
+		for (HeadlessWindow* candidate : fDriver.Platform().Windows()) {
+			if (candidate->IsPopup() && candidate->Parent() == main)
+				open.push_back(candidate);
+		}
+		return open;
+	};
+	const auto send = [this](HeadlessWindow* to, uint32 what, gfx::Point screen, int32 buttons,
+		bool exited = false) {
+		BMessage message(what);
+		const gfx::Rect frame = to->Frame();
+		(void)message.AddPoint("where", exited ? gfx::Point{-1, -1}
+			: gfx::Point{screen.x - frame.x0, screen.y - frame.y0});
+		(void)message.AddInt32("buttons", buttons);
+		(void)message.AddInt32("modifiers", 0);
+		if (what == kMouseDown)
+			(void)message.AddInt32("clicks", 1);
+		if (exited)
+			(void)message.AddBool("be:exited", true);
+		EXPECT_TRUE(to->Send(message).has_value());
+		(void)fDriver.WaitForIdle();
+	};
+	const size_t done = InLog(str(S_EXTRACTING_DONE));
+
+	const gfx::Point actions = middleOf({str(S_ACTIONS)});
+	send(main, kMouseMoved, actions, 0);
+	send(main, kMouseDown, actions, 1);
+	send(main, kMouseUp, actions, 0);
+	ASSERT_EQ(popups().size(), 1u);
+	HeadlessWindow* menu = popups()[0];
+	send(menu, kMouseMoved, middleOf({str(S_ACTIONS), str(S_EXTRACT_TO)}), 0);
+	ASSERT_EQ(popups().size(), 2u);
+	HeadlessWindow* submenu = popups()[1];
+	send(menu, kMouseMoved, {}, 0, true);
+	const size_t afterLeave = popups().size();
+	const gfx::Point folder = middleOf({str(S_ACTIONS), str(S_EXTRACT_TO), ""});
+	send(submenu, kMouseMoved, folder, 0);
+	send(submenu, kMouseDown, folder, 1);
+	send(submenu, kMouseUp, folder, 0);
+
+	EXPECT_EQ(afterLeave, 2u);
+	EXPECT_TRUE(popups().empty());
+	ASSERT_TRUE(WaitFor([&]() {
+		return !Busy() && InLog(str(S_EXTRACTING_DONE)) > done;
+	})) << Log();
+	EXPECT_EQ(ReadFile(fTemp.Child("a.txt")), "alpha\n");
+	EXPECT_EQ(ReadFile(fTemp.Child("dir/sub/c.txt")), "gamma gamma gamma\n");
 }
 
 
