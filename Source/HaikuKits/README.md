@@ -76,15 +76,18 @@ Jede Abweichung ist im Code mit `Beezer:` kommentiert.
   geschützt, und die Fehlerabbildung (`errors.cpp`) wird mit `std::call_once` gefüllt. Zwei
   Fenster, die zugleich Archive öffnen, haben die Deskriptor-Tabelle sonst beschädigt.
 - **Fehlerkorrekturen:** Die `*at()`-Funktionen in `fs.cpp` reichen für einen Deskriptor ohne
-  Pfad nicht mehr `NULL` an `fstatat()`, `fchmodat()` und `fchownat()` weiter (unter glibc nicht
-  erlaubt), sondern rufen `fstat()`, `fchmod()` und `fchown()`. `snooze()` (`misc.cpp`) prüfte das
-  Ergebnis von `sleep()` auf `< 0`, das ist unsigned; `BVolume::SetTo()` prüfte `dev_t` auf
-  `>= 0`, das unter Linux unsigned ist.
+  Pfad nicht mehr `NULL` an `fstatat()`, `fchmodat()`, `fchownat()` und `utimensat()` weiter
+  (unter glibc nicht erlaubt), sondern rufen `fstat()`, `fchmod()`, `fchown()` und `futimens()`.
+  `snooze()` (`misc.cpp`) prüfte das Ergebnis von `sleep()` auf `< 0`, das ist unsigned;
+  `BVolume::SetTo()` prüfte `dev_t` auf `>= 0`, das unter Linux unsigned ist.
 - **Warnungen:** Die Bibliothek baut mit `-Wall -Wextra` ohne Warnungen, mit GCC und mit Clang.
   Dafür sind die Namen unbenutzter Parameter auskommentiert (`/*name*/`), der Kopierkonstruktor
   von `BDirectory` initialisiert `BNode` ausdrücklich, die für die Binärkompatibilität
   reservierten Felder der Header (`_reserved`, `_reservedData`, `fSecretEntry`) sind
   `[[maybe_unused]]`, und der Puffer in `BString::SetToFormatVarArgs()` hat eine konstante Größe
-  statt eines Arrays variabler Länge. `String.cpp` hat die beiden Symbole für alte Haiku-Programme
+  statt eines Arrays variabler Länge. `BString` kopiert Zeichenketten mit `copy_up_to()` statt
+  `strncpy()`, das dasselbe tut: GCC warnt im optimierten Build (`-Wstringop-truncation`), wenn
+  `strncpy()` genau die Länge der Zeichenkette kopiert und die Null nicht mitnimmt. Die setzt
+  `BString` selbst. `String.cpp` hat die beiden Symbole für alte Haiku-Programme
   nicht mehr (`__ls__7BStringR7BString`, `_ZN7BStringixEi`): Sie gaben C++-Typen mit C-Linkage
   zurück, und Beezers statische Bibliothek hat keine solchen Programme zu bedienen.

@@ -25,7 +25,10 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <sys/xattr.h>
+#include <unistd.h>
 
 #include "TempDirectory.h"
 
@@ -321,6 +324,30 @@ TEST(Storage, OpensFilesFromManyThreads)
 	for (std::thread& thread : threads)
 		thread.join();
 	EXPECT_EQ(failures.load(), 0);
+}
+
+
+TEST(Storage, SetsTheTimesOfAnOpenFile)
+{
+	// What is tested: Haiku's futimens() (_haiku_build_futimens()) on a descriptor of the
+	//   system, which Haiku's descriptor table does not know.
+	// Success criteria: It returns 0, and stat() gives the access and modification times it set.
+	// Why it matters: Haiku's version passed the descriptor on to utimensat() without a path,
+	//   which glibc does not allow; Beezer's version calls the system's futimens()
+	//   (HaikuKits/README.md, "Fehlerkorrekturen").
+	TempDirectory temp;
+	const std::string name = temp.Child("file");
+	const int fd = ::open(name.c_str(), O_CREAT | O_WRONLY, 0644);
+	ASSERT_GE(fd, 0);
+	const struct timespec times[2] = {{1000000000, 0}, {1200000000, 500}};
+	EXPECT_EQ(_haiku_build_futimens(fd, times), 0);
+	::close(fd);
+
+	struct stat st = {};
+	ASSERT_EQ(::stat(name.c_str(), &st), 0);
+	EXPECT_EQ(st.st_atim.tv_sec, 1000000000);
+	EXPECT_EQ(st.st_mtim.tv_sec, 1200000000);
+	EXPECT_EQ(st.st_mtim.tv_nsec, 500);
 }
 
 } // namespace

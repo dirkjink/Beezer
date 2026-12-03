@@ -75,7 +75,8 @@ ctest --preset debug
 `cmake --workflow --preset ci` baut und testet in einem Schritt, mit Warnungen als Fehler;
 das Preset `asan` baut mit AddressSanitizer und UBSan (`cmake --preset asan`,
 `cmake --build --preset asan`, `ctest --preset asan`). Das Preset `package` baut das Programm,
-wie es ausgeliefert wird (Release, ohne Tests).
+wie es ausgeliefert wird (Release, ohne Tests). Die CI baut es mit Warnungen als Fehler
+(`-DBEEZER_WARNINGS_AS_ERRORS=ON`): GCC warnt über manchen Code erst mit `-O3`, `ci` baut mit `-O2`.
 
 **Installieren:** `cmake --install` legt Beezer ab, wie eine Distribution es tut: das Programm in
 `bin`, was es lädt in `share/beezer`, dazu die `.desktop`-Datei (Menüeintrag, „Öffnen mit“ für

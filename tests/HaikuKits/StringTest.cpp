@@ -81,6 +81,40 @@ TEST(String, CountsCharactersOfUtf8)
 }
 
 
+TEST(String, CopiesWholeStringsAndTheirStarts)
+{
+	// What is tested: the copies into a BString's buffer: the constructor, SetTo() with a
+	//   maximum beyond the string's end, Append(), Prepend() and Insert() of whole strings and of
+	//   their first bytes, += and << for a bool.
+	// Success criteria: Each step gives exactly the expected text and length.
+	// Why it matters: Beezer builds paths, archive names and log lines this way; a copy a byte
+	//   too short or too long would cut names or leave garbage in them. The copies use a helper
+	//   of Beezer's instead of strncpy() (HaikuKits/README.md, "Warnungen").
+	BString string("Beezer");
+	EXPECT_STREQ(string.String(), "Beezer");
+	EXPECT_EQ(string.Length(), 6);
+
+	string.SetTo("zip", 10);
+	EXPECT_STREQ(string.String(), "zip");
+	EXPECT_EQ(string.Length(), 3);
+
+	string.Append(".tar.gz", 4);
+	EXPECT_STREQ(string.String(), "zip.tar");
+	string.Prepend("archive", 3);
+	EXPECT_STREQ(string.String(), "arczip.tar");
+	string.Prepend("/");
+	EXPECT_STREQ(string.String(), "/arczip.tar");
+	string.Insert("-_-", 1, 4);
+	EXPECT_STREQ(string.String(), "/arc-zip.tar");
+	string.Insert("hive", 4);
+	EXPECT_STREQ(string.String(), "/archive-zip.tar");
+	string += ": ";
+	string << true;
+	EXPECT_STREQ(string.String(), "/archive-zip.tar: true");
+	EXPECT_EQ(string.Length(), 22);
+}
+
+
 TEST(StringList, SplitsAndJoins)
 {
 	// What is tested: BString::Split() into a BStringList, StringAt(), HasString(), Sort() and

@@ -82,6 +82,19 @@ safestr(const char* string)
 }
 
 
+/*!	Beezer: strncpy() without its warning on copies of a string's own length
+	(-Wstringop-truncation; the terminator is set by _Allocate() and
+	_Resize()): copies the string up to \a length bytes, zeros the rest.
+*/
+static inline void
+copy_up_to(char* dest, const char* source, int32 length)
+{
+	size_t sourceLength = strnlen(source, length);
+	memcpy(dest, source, sourceLength);
+	memset(dest + sourceLength, 0, length - sourceLength);
+}
+
+
 //	#pragma mark - PosVect
 
 
@@ -2388,7 +2401,7 @@ BString::_Clone(const char* data, int32 length)
 
 	if (data != NULL && length > 0) {
 		// "data" may not span over the whole length
-		strncpy(newData, data, length);
+		copy_up_to(newData, data, length);
 	}
 
 	return newData;
@@ -2453,7 +2466,7 @@ BString::_DoAppend(const char* string, int32 length)
 {
 	int32 oldLength = Length();
 	if (_MakeWritable(oldLength + length, true) == B_OK) {
-		strncpy(fPrivateData + oldLength, string, length);
+		copy_up_to(fPrivateData + oldLength, string, length);
 		return true;
 	}
 	return false;
@@ -2468,7 +2481,7 @@ BString::_DoPrepend(const char* string, int32 length)
 	if (_MakeWritable(oldLength + length, true) == B_OK) {
 		memmove(fPrivateData + length, fPrivateData, oldLength);
 		if (string && length)
-			strncpy(fPrivateData, string, length);
+			copy_up_to(fPrivateData, string, length);
 		return true;
 	}
 	return false;
@@ -2483,7 +2496,7 @@ BString::_DoInsert(const char* string, int32 offset, int32 length)
 		memmove(fPrivateData + offset + length, fPrivateData + offset,
 			oldLength - offset);
 		if (string != NULL && length)
-			strncpy(fPrivateData + offset, string, length);
+			copy_up_to(fPrivateData + offset, string, length);
 		return true;
 	}
 	return false;
