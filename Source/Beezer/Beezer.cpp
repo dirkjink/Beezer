@@ -549,8 +549,10 @@ void Beezer::ShowCreatePanel()
                                                          std::make_unique<BMessage>(M_CREATE_REQUESTED));
         m_createFilePanel->SetTitle(str(S_CREATE_PANEL_TITLE));
         m_createFilePanel->SetButtonLabel(BFilePanelButton::Default, str(S_CREATE));
+        // A filter names the extension without its dot ("zip", "tar.gz"); SDL refuses "*.zip",
+        // and the dialog did not open
         for (const auto& [type, extension] : ArchiveTypesAndExtensions())
-            m_createFilePanel->AddFilter(type, "*" + extension);
+            m_createFilePanel->AddFilter(type, extension.substr(extension.starts_with('.') ? 1 : 0));
     }
 
     // The name starts with the default type's extension
