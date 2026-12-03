@@ -161,7 +161,10 @@ jobs:
   # paths; both builds must give the same bytes. This guards -ffile-prefix-map
   # and -Wdate-time (cmake/BeezerCompilerOptions.cmake) and the build date of
   # the about window, which follows SOURCE_DATE_EPOCH (here the commit's
-  # time, as in the release).
+  # time, as in the release). The builds are the release's (preset package,
+  # -O3) with warnings as errors: GCC warns about some code only when it
+  # optimizes that far, and the preset ci builds with -O2. -Werror does not
+  # change the code, so the bytes are the release's.
   reproducible:
     name: Reproducible (gcc-13)
     runs-on: ubuntu-24.04
@@ -190,7 +193,8 @@ jobs:
           for dir in "$RUNNER_TEMP/a/Beezer" "$RUNNER_TEMP/b/other/place/Beezer"; do
             mkdir -p "$dir"
             git ls-files -z --recurse-submodules | tar --null -T - -cf - | tar -x -C "$dir"
-            (cd "$dir" && cmake --preset package && cmake --build --preset package)
+            (cd "$dir" && cmake --preset package -DBEEZER_WARNINGS_AS_ERRORS=ON \
+              && cmake --build --preset package)
           done
           sha256sum "$RUNNER_TEMP"/a/Beezer/build/package/beezer \
             "$RUNNER_TEMP"/b/other/place/Beezer/build/package/beezer | tee hashes.txt

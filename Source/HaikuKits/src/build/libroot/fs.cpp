@@ -1281,8 +1281,13 @@ int
 _haiku_build_utimensat(int fd, const char* path, const struct timespec times[2],
 	int flag)
 {
-	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL)
+	if (fd >= 0 && fd != AT_FDCWD && get_descriptor(fd) == NULL) {
+		// Beezer: without a path the descriptor itself, as the *at()
+		// functions take no NULL path on Linux
+		if (path == NULL)
+			return futimens(fd, times);
 		return utimensat(fd, path, times, flag);
+	}
 
 	struct stat stat;
 	status_t status;
