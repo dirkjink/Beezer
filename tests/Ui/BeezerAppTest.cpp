@@ -20,11 +20,13 @@
 
 #include <stdlib.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <regex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -66,10 +68,11 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs)
 	// Success criteria: backup.zip is created with one.txt and two.txt and shown in one window
 	//   titled backup.zip, which closes when the application quits; there were exactly two dialogs:
 	//   a save dialog with the title S_CREATE_PANEL_TITLE, a location with Untitled.zip and at
-	//   least five filters, then an open dialog for many files.
+	//   least five filters, among them "zip", all in the form SDL takes, then an open dialog for
+	//   many files.
 	// Why it matters: On Linux a new archive goes through the system's file dialogs instead of
 	//   Haiku's file panels; a wrong dialog kind, missing type filters or a lost answer would make
-	//   New a dead end.
+	//   New a dead end. A filter "*.zip" did: SDL refused it, and New opened no dialog.
 	if (Shell("command -v zip && command -v unzip").find("unzip") == std::string::npos)
 		GTEST_SKIP() << "zip and unzip are missing";
 
@@ -129,6 +132,14 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs)
 	EXPECT_EQ(dialogs[0].title, str(S_CREATE_PANEL_TITLE));
 	EXPECT_NE(dialogs[0].location.find("Untitled.zip"), std::string::npos) << dialogs[0].location;
 	EXPECT_GE(dialogs[0].filters.size(), 5u) << "a filter for each archive type";
+	// the patterns as SDL's dialogs take them (SDL's validate_list()): extensions of letters,
+	// digits, "-", "_" and ".", separated by ";", or "*"; SDL refuses any other pattern, and no
+	// dialog opens
+	const std::regex sdlPattern("\\*|[A-Za-z0-9._-]+(;[A-Za-z0-9._-]+)*");
+	for (const auto& [name, pattern] : dialogs[0].filters)
+		EXPECT_TRUE(std::regex_match(pattern, sdlPattern)) << name << ": " << pattern;
+	EXPECT_TRUE(std::ranges::any_of(dialogs[0].filters,
+		[](const auto& filter) { return filter.second == "zip"; }));
 	EXPECT_EQ(dialogs[1].kind, platform::FileDialogSpec::Kind::Open);
 	EXPECT_TRUE(dialogs[1].many);
 	unsetenv("XDG_CONFIG_HOME");
