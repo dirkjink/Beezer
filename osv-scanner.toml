@@ -39,3 +39,13 @@ reason = "Quadratic CPU time for repeated ATTLIST declarations in a DTD; no expa
 id = "CVE-2026-139881"
 ignoreUntil = 2027-02-28
 reason = "Predictable hash salt after a short read of /dev/urandom (CPU time with crafted XML); no expat release fixes it yet (2.11.0 is the last affected one); expat is not linked into Beezer, which parses no XML (nm, 2026-12-01). Assessed 2026-12-01."
+
+[[IgnoredVulns]]
+id = "CVE-2026-141595"
+ignoreUntil = 2027-02-28
+reason = "Quadratic CPU time in storeAtts for many valueless (#IMPLIED) default attributes of one element in an internal DTD; no expat release fixes it yet (2.11.0 is the last affected one); expat is not linked into Beezer, which parses no XML (nm on the build with NewGUI e4cadd5, 2026-12-03). Assessed 2026-12-03."
+
+[[IgnoredVulns]]
+id = "CVE-2026-141596"
+ignoreUntil = 2027-02-28
+reason = "NULL pointer dereference in doContent when a handler suspends the parser inside a CDATA section of an internal general entity; no expat release fixes it yet (2.11.0 is the last affected one); expat is not linked into Beezer, which parses no XML and suspends no parser (nm on the build with NewGUI e4cadd5, 2026-12-03). Assessed 2026-12-03."
