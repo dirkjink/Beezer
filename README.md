@@ -75,7 +75,8 @@ ctest --preset debug
 `cmake --workflow --preset ci` baut und testet in einem Schritt, mit Warnungen als Fehler;
 das Preset `asan` baut mit AddressSanitizer und UBSan (`cmake --preset asan`,
 `cmake --build --preset asan`, `ctest --preset asan`). Das Preset `package` baut das Programm,
-wie es ausgeliefert wird (Release, ohne Tests). Die CI baut es mit Warnungen als Fehler
+wie es ausgeliefert wird (Release, gestrippt, ohne Tests: `-DBEEZER_STRIP=ON` linkt es ohne Symbole
+und Debug-Informationen). Die CI baut es mit Warnungen als Fehler
 (`-DBEEZER_WARNINGS_AS_ERRORS=ON`): GCC warnt über manchen Code erst mit `-O3`, `ci` baut mit `-O2`.
 
 **Installieren:** `cmake --install` legt Beezer ab, wie eine Distribution es tut: das Programm in
@@ -87,7 +88,7 @@ Dateien von `bin` aus, die Installation funktioniert also unter jedem Präfix:
 ```sh
 cmake --preset package
 cmake --build --preset package
-cmake --install build/package --prefix ~/.local --strip   # oder: sudo cmake --install build/package --strip
+cmake --install build/package --prefix ~/.local   # oder: sudo cmake --install build/package
 ```
 
 Der Präfix ist ohne `--prefix` `/usr/local`. Das Release-Archiv des Programms ist genau diese
@@ -116,8 +117,8 @@ aus jedem Commit auf `master`.
 2. **Release** auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `master`
    veröffentlichen. Der Workflow `release.yml` baut aus dem Tag und hängt an das Release:
    - `beezer-X.Y.Z.tar.gz`: die Quellen mit NewGUI,
-   - `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13), installiert
-     und gestrippt (`bin/`, `share/`: Icons, Bilder, Handbuch, `.desktop`-Datei, AppStream und die
+   - `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13), gestrippt
+     und installiert (`bin/`, `share/`: Icons, Bilder, Handbuch, `.desktop`-Datei, AppStream und die
      Lizenzen von allem, was darin steckt),
    - `beezer-X.Y.Z.spdx.json`: die SBOM,
    - `beezer-X.Y.Z.intoto.jsonl`: die mit Sigstore signierte SLSA-Provenance.

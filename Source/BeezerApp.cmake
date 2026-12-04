@@ -92,6 +92,12 @@ set_property(SOURCE ${beezerUiSource}/Beezer.cpp APPEND PROPERTY
 # The version of the about window is the project's
 target_compile_definitions(beezer_ui PUBLIC BEEZER_VERSION="${PROJECT_VERSION}")
 beezer_configure_target(beezer)
+# Stripped (preset package): the symbols and debug information of the program and of the static
+# vcpkg libraries are half its size, and only a debugger needs them; the build gives the
+# program as it ships, so an installation needs no --strip
+if(BEEZER_STRIP)
+    target_link_options(beezer PRIVATE -s)
+endif()
 add_custom_command(TARGET beezer POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PROJECT_SOURCE_DIR}/data/icons/beezer" "$<TARGET_FILE_DIR:beezer>/icons/beezer"

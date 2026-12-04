@@ -21,6 +21,7 @@ option(BEEZER_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 option(BEEZER_COVERAGE "Instrument for coverage measurement (GCC and Clang)" OFF)
 option(BEEZER_BUILD_API_DOCS "Add the target beezer_api_docs (requires Doxygen)" OFF)
 option(BEEZER_FUZZING "Build the libFuzzer executables with sanitizers (Clang)" OFF)
+option(BEEZER_STRIP "Link the program without symbols and debug information" OFF)
 
 if(BEEZER_FUZZING AND NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "BEEZER_FUZZING requires Clang (libFuzzer)")
