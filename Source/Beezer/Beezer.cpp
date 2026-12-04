@@ -114,6 +114,7 @@ Beezer::~Beezer()
     m_openFilePanel.reset();
     m_createFilePanel.reset();
     _glob_bitmap_pool = NULL;
+    ClosePrefs();
 }
 
 
@@ -628,4 +629,29 @@ void Beezer::InitPrefs()
     _prefs_interface.Init(dir, K_SETTINGS_INTERFACE);
     _prefs_recent_splitfiles.Init(dir, K_SETTINGS_RECENT_SPLIT_FILES);
     _prefs_recent_splitdirs.Init(dir, K_SETTINGS_RECENT_SPLIT_DIRS);
+}
+
+
+
+void Beezer::ClosePrefs()
+{
+    // NewGUI port: the settings are written here, while everything lives. Haiku's version left
+    // that to the destructors of the global Preferences, after main(); on Linux they write
+    // through the storage kit's statics (HaikuKits' libroot), which may be destroyed by then:
+    // the settings came out of freed memory, and the program crashed or hung as it ended. Run()
+    // has ended every window and looper, so nothing changes them any more.
+    _prefs_colors.Close();
+    _prefs_paths.Close();
+    _prefs_extract.Close();
+    _prefs_add.Close();
+    _prefs_state.Close();
+    _prefs_windows.Close();
+    _prefs_recent.Close();
+    _prefs_lang.Close();
+    _prefs_misc.Close();
+    _prefs_recent_archives.Close();
+    _prefs_recent_extract.Close();
+    _prefs_interface.Close();
+    _prefs_recent_splitfiles.Close();
+    _prefs_recent_splitdirs.Close();
 }

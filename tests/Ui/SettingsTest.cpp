@@ -78,6 +78,36 @@ TEST(Preferences, IgnoresBrokenFiles)
 }
 
 
+TEST(Preferences, CloseWritesAndLetsGoOfTheFile)
+{
+	// What is tested: Close() on preferences with a value, then another value set and the
+	//   preferences destroyed.
+	// Success criteria: After Close() the file has the first value and Location() is null; the
+	//   value set afterwards is not written, the file still has only the first.
+	// Why it matters: Beezer closes its global preferences when the application goes
+	//   (Beezer::~Beezer()), so that their destructors, which run after main() returns, no longer
+	//   write through the storage kit, whose statics may be gone by then. Writing there used
+	//   freed memory and crashed or hung Beezer as it ended.
+	TempDirectory temp;
+	{
+		Preferences prefs(temp.Path().c_str(), "misc_settings");
+		(void)prefs.SetInt8("startup", 2);
+		prefs.Close();
+		EXPECT_EQ(prefs.Location(), nullptr);
+
+		Preferences written(temp.Path().c_str(), "misc_settings");
+		EXPECT_EQ(written.FindInt8Def("startup", 0), 2);
+		written.SetLocation("");
+
+		(void)prefs.SetInt8("later", 3);
+	}
+
+	Preferences prefs(temp.Path().c_str(), "misc_settings");
+	EXPECT_EQ(prefs.FindInt8Def("startup", 0), 2);
+	EXPECT_EQ(prefs.FindInt8Def("later", 0), 0);
+}
+
+
 TEST(RecentMgr, KeepsTheNewestFirstOnce)
 {
 	// What is tested: RecentMgr for files (at most 2, saved in preferences and loaded again) and

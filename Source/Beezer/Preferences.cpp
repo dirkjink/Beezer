@@ -102,6 +102,14 @@ const char* Preferences::Location() const
 
 
 
+void Preferences::Close()
+{
+    WritePrefs();
+    m_prefsPathStr = "";
+}
+
+
+
 void Preferences::WritePrefs()
 {
     // Serialize contents of "prefs" to a file on disk
