@@ -36,12 +36,13 @@
     },
     {
       "name": "package",
-      "displayName": "Package (Release, without tests: the program as it ships)",
+      "displayName": "Package (Release, stripped, without tests: the program as it ships)",
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "BEEZER_BUILD_TESTS": "OFF",
-        "VCPKG_MANIFEST_FEATURES": ""
+        "VCPKG_MANIFEST_FEATURES": "",
+        "BEEZER_STRIP": "ON"
       }
     },
     {

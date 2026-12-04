@@ -10,9 +10,9 @@
 #
 #   beezer-<version>.tar.gz              the sources, NewGUI included
 #   beezer-<version>-linux-x86_64.tar.gz the program as built by the preset
-#                                        "package" and installed (bin/, share/:
-#                                        its icons, pictures, manual, desktop
-#                                        file and the licenses), stripped
+#                                        "package", stripped, and installed
+#                                        (bin/, share/: its icons, pictures,
+#                                        manual, desktop file and the licenses)
 #
 # Usage: .github/scripts/release-assets.sh <version> <output directory>
 # Needs VCPKG_ROOT, and the compiler in CC/CXX (the release uses gcc-13).
@@ -53,10 +53,10 @@ cmp "$work/a/beezer/build/package/beezer" "$work/b/other/place/beezer/build/pack
 # The installation (cmake/BeezerInstall.cmake): the program in bin/, what it
 # loads in share/beezer/, where it finds it from bin/ wherever the archive is
 # unpacked, the desktop file, AppStream metadata and icon, and the licenses of
-# everything in it in share/doc/beezer/licenses/. Stripped: the symbols are
-# half the program.
+# everything in it in share/doc/beezer/licenses/. The preset links the
+# program stripped (BEEZER_STRIP), so the compared bytes are the shipped ones.
 stage="$work/stage"
-cmake --install "$work/a/beezer/build/package" --prefix "$stage" --strip > /dev/null
+cmake --install "$work/a/beezer/build/package" --prefix "$stage" > /dev/null
 (cd "$stage" && find . -mindepth 1 -printf '%P\0') \
 	| (cd "$stage" && pack "beezer-$version-linux-x86_64" "$out/beezer-$version-linux-x86_64.tar.gz")
 
