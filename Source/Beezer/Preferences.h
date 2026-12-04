@@ -55,6 +55,10 @@ class Preferences : public BMessage
         virtual void        ReadPrefs();
         virtual void        SetLocation(const char* path);
         const char*         Location() const;
+        // Beezer: writes the settings and lets go of the file, so that the destructor writes
+        // nothing; for the global ones (_prefs_...), whose destructors run after main(), when the
+        // storage kit's own statics may be gone (Beezer::~Beezer())
+        void                Close();
 
         void                SetColor(const char* name, const gfx::Color& color);
 

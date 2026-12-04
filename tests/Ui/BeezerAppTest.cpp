@@ -90,6 +90,37 @@ TEST(BeezerAppTest, NamesItselfToTheDesktop)
 }
 
 
+TEST(BeezerAppTest, WritesItsSettingsWhenItGoes)
+{
+	// What is tested: Beezer's application, run on NewGUI's headless platform, with a value set
+	//   in its preferences (_prefs_misc), then destroyed.
+	// Success criteria: The value is in Beezer/misc_settings of the settings folder, and the
+	//   global preferences have let go of their files (Location() is null).
+	// Why it matters: Haiku's Beezer left the writing to the destructors of the global
+	//   preferences, after main(). On Linux they write through the storage kit's statics, which
+	//   may be destroyed before them: the settings came out of freed memory, and Beezer crashed or
+	//   hung as it ended (one run in ten, after SIGTERM as after closing its last window).
+	TempDirectory temp;
+	ASSERT_EQ(create_directory(temp.Child("config").c_str(), 0755), B_OK);
+	setenv("XDG_CONFIG_HOME", temp.Child("config").c_str(), 1);
+	beezer_test::SetUpNewGui();
+
+	{
+		Beezer app;
+		Driver driver(app);
+		ASSERT_TRUE(driver.WaitForIdle().has_value());
+		(void)_prefs_misc.SetString("test", "kept");
+	}
+
+	EXPECT_EQ(_prefs_misc.Location(), nullptr);
+	EXPECT_EQ(_prefs_windows.Location(), nullptr);
+	Preferences written(temp.Child("config/Beezer").c_str(), "misc_settings");
+	EXPECT_EQ(written.GetString("test", ""), "kept");
+	written.SetLocation("");
+	unsetenv("XDG_CONFIG_HOME");
+}
+
+
 TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs)
 {
 	// What is tested: Beezer's whole application: New (M_FILE_NEW) with the save and the open
