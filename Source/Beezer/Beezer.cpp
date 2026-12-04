@@ -75,6 +75,10 @@ Beezer::Beezer(int argc, char** argv)
       m_nWindows(0L),
       m_quitting(false)
 {
+    // NewGUI port: the desktop finds Beezer's desktop file, its name and icon, for its windows and
+    // notifications by this ID (Wayland's app_id, X11's WM_CLASS; data/desktop); before
+    // UsePlatform(), which hands it on, and the first window. The ID is a valid one (BeezerAppTest).
+    (void)SetAppMetadata("Beezer", BEEZER_VERSION, BEEZER_APP_ID);
     // NewGUI port: the size Haiku's version took for screens larger than 640x480 (NewGUI has no
     // BScreen; MoveOnScreen() keeps a window on a smaller one)
     m_defaultWindowRect = gfx::Rect{0, 0, 711, 501};

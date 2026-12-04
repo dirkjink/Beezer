@@ -17,8 +17,6 @@
 #include <ngui/text/FontSource.h>
 #include <ngui/text/FontTextSystem.h>
 
-#include <SDL3/SDL_init.h>
-
 #include <cstdio>
 
 #include "Beezer.h"
@@ -43,10 +41,6 @@ int main(int argc, char** argv)
     VectorIconRenderer::SetDefault(&icons);
     BIconUtils::SetSystemIconDirectory(BitmapPool::IconDirectory().parent_path() / "haiku");
 
-    // The desktop finds Beezer's desktop file and icon for its windows by this ID (Wayland's
-    // app_id, X11's WM_CLASS); without it SDL takes the program's name. NewGUI does not pass one
-    // on yet (README.md, "Was der Port in NewGUI findet").
-    (void)SDL_SetAppMetadata("Beezer", BEEZER_VERSION, BEEZER_APP_ID);
     (void)platform::SdlPlatform::Register(platform::PlatformRegistry::Default());
     int result = 1;
     {
