@@ -73,19 +73,17 @@ beezer_configure_target(beezer_ui)
 # look for them, and the manual (docs), which Help opens. An installation puts them in
 # share/beezer (cmake/BeezerInstall.cmake).
 add_executable(beezer ${beezerUiSource}/main.cpp)
-find_package(SDL3 CONFIG REQUIRED)
 target_link_libraries(beezer
     PRIVATE
         beezer::ui
         ngui::sdl3
         ngui::skia
         ngui::svg
-        ngui::text
-        SDL3::SDL3)
+        ngui::text)
 # The ID the desktop knows Beezer by: the names of its desktop file, AppStream metadata and icon
-# (data/desktop), and its windows' (main.cpp)
+# (data/desktop), and its windows' and notifications' (Beezer::Beezer(), SetAppMetadata())
 set(BEEZER_APP_ID "io.github.dirkjink.Beezer")
-target_compile_definitions(beezer PRIVATE BEEZER_APP_ID="${BEEZER_APP_ID}")
+target_compile_definitions(beezer_ui PUBLIC BEEZER_APP_ID="${BEEZER_APP_ID}")
 # The build date of the about window; string(TIMESTAMP) follows SOURCE_DATE_EPOCH, so a
 # reproducible build has the date of its sources
 string(TIMESTAMP beezerBuildDate "%Y-%m-%d" UTC)

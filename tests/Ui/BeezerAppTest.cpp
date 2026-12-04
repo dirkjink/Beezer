@@ -61,6 +61,35 @@ Shell(const std::string& command)
 }
 
 
+TEST(BeezerAppTest, NamesItselfToTheDesktop)
+{
+	// What is tested: Beezer's application, made and given NewGUI's headless platform (as main()
+	//   gives it the SDL platform).
+	// Success criteria: The platform has the name "Beezer", the version BEEZER_VERSION and the ID
+	//   BEEZER_APP_ID (io.github.dirkjink.Beezer).
+	// Why it matters: The desktop finds Beezer's desktop file, its name and icon, for its windows
+	//   and notifications by this ID (Wayland's app_id, X11's WM_CLASS); with another one the
+	//   windows show with a generic icon, apart from the launcher (data/desktop/README.md).
+	TempDirectory temp;
+	ASSERT_EQ(create_directory(temp.Child("config").c_str(), 0755), B_OK);
+	setenv("XDG_CONFIG_HOME", temp.Child("config").c_str(), 1);
+	beezer_test::SetUpNewGui();
+
+	platform::AppMetadata metadata;
+	{
+		Beezer app;
+		Driver driver(app);
+		metadata = driver.Platform().AppMetadata();
+	}
+
+	EXPECT_EQ(metadata.name, "Beezer");
+	EXPECT_EQ(metadata.version, BEEZER_VERSION);
+	EXPECT_EQ(metadata.id, BEEZER_APP_ID);
+	EXPECT_EQ(std::string(BEEZER_APP_ID), "io.github.dirkjink.Beezer");
+	unsetenv("XDG_CONFIG_HOME");
+}
+
+
 TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs)
 {
 	// What is tested: Beezer's whole application: New (M_FILE_NEW) with the save and the open

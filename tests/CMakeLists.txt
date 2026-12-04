@@ -59,10 +59,10 @@ target_compile_definitions(beezer_tests PRIVATE
     BEEZER_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Core/data"
     BEEZER_HAIKU_ICONS_DIR="${PROJECT_SOURCE_DIR}/external/NewGUI/data/icons/haiku/svg"
     BEEZER_FUZZ_CORPUS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fuzz/corpus"
-    # InstallationTest: this build installed with this CMake, and the desktop's ID
+    # InstallationTest: this build installed with this CMake (the desktop's ID, BEEZER_APP_ID,
+    # comes with beezer::ui)
     BEEZER_BINARY_DIR="${PROJECT_BINARY_DIR}"
-    BEEZER_CMAKE_COMMAND="${CMAKE_COMMAND}"
-    BEEZER_APP_ID="${BEEZER_APP_ID}")
+    BEEZER_CMAKE_COMMAND="${CMAKE_COMMAND}")
 # InstallationTest installs the program
 add_dependencies(beezer_tests beezer)
 beezer_configure_target(beezer_tests)

@@ -155,7 +155,7 @@ und, wenn es entschieden ist, als PR nach NewGUI.
 | Kein `B_NOT_V_RESIZABLE` | offen; Beezers Fortschrittsfenster lässt sich in der Höhe ändern |
 | Kein `BScreen` | offen; neue Fenster nehmen Haikus Größe für große Bildschirme, `MoveOnScreen()` hält sie auf kleinen |
 | `ViewRef::IsEnabled()` des Test-Kits kennt nur `BControl`s | offen; die Tests fragen Beezers `ImageButton` selbst |
-| Keine App-ID für den Desktop (Waylands `app_id`, X11s `WM_CLASS`); SDL nimmt den Programmnamen | offen; Beezers `main()` setzt sie selbst (`SDL_SetAppMetadata`), damit der Desktop Fenster und `.desktop`-Datei zusammenbringt |
+| Keine App-ID für den Desktop (Waylands `app_id`, X11s `WM_CLASS`); SDL nahm den Programmnamen, und Beezer rief dafür SDL selbst auf | ergänzt, [NewGUI#296](https://github.com/dirkjink/NewGUI/pull/296): `BApplication::SetAppMetadata()`, auch für Benachrichtigungen (`desktop-entry`); Beezer bindet SDL nicht mehr selbst ein |
 | Der Icon-Konverter las kein HVIF, das Format von Beezers Programm-Icon | ergänzt, [NewGUI#273](https://github.com/dirkjink/NewGUI/pull/273) |
 | Einträge eines Untermenüs ließen sich unter X11 und Wayland nicht mit der Maus wählen: das Verlassen eines Menü-Popups galt als Position auf der Menüleiste | behoben in NewGUI ([NewGUI#276](https://github.com/dirkjink/NewGUI/pull/276)); Beezers Test wählt „Extract to“ über die Menüs mit den Ereignissen des Fenstersystems |
 | Unter GNOME kam ein Drop aus Nautilus nicht in Beezer an (Beezer läuft dort als X11-Programm): Mutter schickt direkt nach `XdndDrop` ein `XdndLeave`, das den Drop abbrach | behoben in NewGUI ([NewGUI#294](https://github.com/dirkjink/NewGUI/pull/294)) mit einem X11-Test in Mutters Reihenfolge |
