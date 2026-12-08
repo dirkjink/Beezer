@@ -14,14 +14,18 @@ on:
   pull_request:
     branches: [master]
     # Nothing CodeQL analyzes (C++ and the workflows): documentation, the
-    # docs site's and the spelling check's files, the Python scripts and the
-    # Dependabot configuration. A workflow change is analyzed.
+    # files of the docs site and of the formatting and spelling checks, the
+    # Python scripts and the Dependabot configuration. A workflow change is
+    # analyzed.
     paths-ignore:
       - "**.md"
       - mkdocs.yml
       - .github/ISSUE_TEMPLATE/**
       - docs/**
       - .codespellrc
+      - .clang-format
+      - "**/.clang-format"
+      - .git-blame-ignore-revs
       - .github/requirements.txt
       - .github/docs-requirements.in
       - .github/docs-requirements.txt

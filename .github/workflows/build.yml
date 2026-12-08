@@ -6,13 +6,12 @@
 # headers, the archive programs and the desktop validators the tests need,
 # the submodule external/NewGUI, the snapshot reports of failed window tests,
 # NewGUI's libngui in the standalone build, the program as it ships (preset
-# "package") in the reproducibility check; no formatting check (CONVENTION.md,
-# section "Beezer").
+# "package") in the reproducibility check.
 
 # Runs every check of README: the workflow presets "ci" (on every supported
 # compiler, docs/TOOLSET.md) and "multi", the presets "shared", "asan" and
-# "tidy", the standalone build against an installation, codespell and the
-# gitlink check. Further jobs check that the build is reproducible and that
+# "tidy", the standalone build against an installation, the formatting
+# check, codespell and the gitlink check. Further jobs check that the build is reproducible and that
 # every test carries a well-formed rationale block. The dependency scan runs
 # alongside, outside the required check.
 # The job "Build" summarizes all of them and is the required status check
@@ -103,10 +102,12 @@ jobs:
                 case "$file" in
                   libhaiku_kits/License.md) code=true ;;
                   *.md | mkdocs.yml | .github/ISSUE_TEMPLATE/*) ;;
-                  # Used only by the docs site (docs.yml), the spelling check
-                  # (job "style", which always runs), Dependabot or another
-                  # workflow; nothing the build matrix builds or tests.
+                  # Used only by the docs site (docs.yml), the formatting and
+                  # spelling checks (job "style", which always runs),
+                  # Dependabot or another workflow; nothing the build matrix
+                  # builds or tests.
                   docs/* | .codespellrc | .github/requirements.txt \
+                  | .clang-format | */.clang-format | .git-blame-ignore-revs \
                   | .github/docs-requirements.in | .github/docs-requirements.txt \
                   | .github/dependabot.yml \
                   | .github/scripts/mkdocs_links.py \
@@ -422,12 +423,11 @@ jobs:
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-  # Spelling (.codespellrc) and the gitlinks of the submodules
-  # (docs/THIRD_PARTY.md, rule 1). No formatting check: Beezer keeps Haiku's
-  # formatting and has no .clang-format, like NewGUI (CONVENTION.md, section
-  # "Beezer"). Reads the sources only, no build needed.
+  # Formatting (.clang-format), spelling (.codespellrc) and the gitlinks of
+  # the submodules (docs/THIRD_PARTY.md, rule 1). Reads the sources only, no
+  # build needed.
   style:
-    name: Spelling and submodules
+    name: Format, spelling and submodules
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -435,6 +435,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # clang-format 20 from the Ubuntu archive (docs/TOOLSET.md). Haiku's
+      # and Open Tracker's code have a .clang-format of their own that turns
+      # formatting off (CONVENTION.md, section "Beezer").
+      - name: Install clang-format
+        run: .github/scripts/apt-install.sh clang-format-20
+
+      - name: Check the formatting
+        run: |
+          clang-format-20 --version
+          git ls-files -z '*.hpp' '*.cpp' '*.h' | xargs -0 clang-format-20 --dry-run --Werror
 
       # In a virtual environment: the runner's Python is externally managed
       # (PEP 668). Hash-pinned, see .github/requirements.txt.
@@ -535,7 +546,7 @@ jobs:
   # The required status check for "master": succeeds only if every job above
   # succeeded (a skipped or canceled one fails it too). For a pull request
   # that changes only documentation, the jobs that "changes" leaves out count
-  # as passed when skipped; the spelling check must still pass.
+  # as passed when skipped; the formatting and spelling check must still pass.
   build:
     name: Build
     if: always()

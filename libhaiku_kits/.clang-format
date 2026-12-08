@@ -1,0 +1,7 @@
+---
+# Haiku's code keeps Haiku's formatting (CONVENTION.md, section "Beezer"):
+# the formatter leaves it alone, also when an IDE formats on save, so that it
+# stays comparable with Haiku.
+DisableFormat: true
+SortIncludes: Never
+...

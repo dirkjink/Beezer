@@ -122,7 +122,8 @@ its folder (`bin/beezer`) or is copied to `~/.local` or `/usr/local`.
 
 **CI:** The workflow `Build` builds and tests every change with GCC 13 and 14 and Clang 19 and 20
 (preset `ci`), plus with the sanitizers and clang-tidy, each package also on its own (against the
-others installed), and checks that two builds at different paths are byte-identical. It creates an
+others installed), and checks that two builds at different paths are byte-identical. It checks the
+formatting (`.clang-format`, [CONVENTION.md](CONVENTION.md)) and the spelling. It creates an
 SBOM of everything that ships and checks it against [OSV](https://osv.dev/) (exceptions justified
 in `osv-scanner.toml`); the fuzz targets run every night. CodeQL analyzes the code and the
 workflows, OpenSSF Scorecard the setup of the repository. More in [SECURITY.md](SECURITY.md).

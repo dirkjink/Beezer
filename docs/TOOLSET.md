@@ -47,8 +47,9 @@ The source archive of a release with NewGUI inside
 
 | Tool | Supported | Tested | Lower bound because |
 | --- | --- | --- | --- |
+| clang-format | 20 | 20.1.2, CI (job `Format, spelling and submodules`) and locally | Only 20 was run on Beezer; the template found identical output from 15 on |
 | clang-tidy | 20 | 20.1.2, CI (job `Preset tidy`) and locally; no findings | The version Beezer's code is free of findings with (NewGUI's `.clang-tidy` of its port phase, CONVENTION.md, section "Beezer") |
-| codespell | 2.4.3 (pinned) | 2.4.3, CI (job `Spelling and submodules`) and locally | Pinned by hash in `.github/requirements.txt`; the template found 2.3 as the lower bound (inline `codespell:ignore`) |
+| codespell | 2.4.3 (pinned) | 2.4.3, CI (job `Format, spelling and submodules`) and locally | Pinned by hash in `.github/requirements.txt`; the template found 2.3 as the lower bound (inline `codespell:ignore`) |
 | AddressSanitizer, UBSan (preset `asan`) | GCC 13 | CI 13.3.0 (job `Preset asan`), locally 13.3.0 | The compiler's own sanitizers |
 | libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`), CI (workflow `Fuzz`) and locally | The version the Fuzz workflow uses; GCC has no libFuzzer, its test runs replay the corpus instead |
 | CodeQL | the action's pinned release | workflow `CodeQL` (`github/codeql-action`, pinned by SHA) | Analyzes C++ and the workflows |
@@ -111,7 +112,7 @@ example CLion, or VS Code with CMake Tools 1.17 or newer) can use the presets.
 ## Changing a version
 
 Run every check in the README (presets `ci`, `multi`, `dev`, `shared`,
-`asan`, `tidy`, `docs`, `fuzz` and `codespell`) and the standalone build against
+`asan`, `tidy`, `docs`, `fuzz`, the formatting check and `codespell`) and the standalone build against
 an installation, then update this file. For the archive programs, run the
 archiver tests (`ctest --preset dev -R Archiver`) with the new program. For
 Git, also run the recipes in [THIRD_PARTY.md](THIRD_PARTY.md); for vcpkg, the

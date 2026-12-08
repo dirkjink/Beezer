@@ -3,11 +3,11 @@
  * Copyright (c) 2011, Chris Roberts
  * All rights reserved.
  *
- * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided that the following conditions are met:
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
  *
- * -> Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
+ * -> Redistributions of source code must retain the above copyright notice,
+ * this list of conditions and the following disclaimer.
  * -> Redistributions in binary form must reproduce the above copyright notice,
  *    this list of conditions and the following disclaimer in the documentation
  *    and/or other materials provided with the distribution.
@@ -15,16 +15,17 @@
  *    be used to endorse or promote products derived from this software without
  *    specific prior written permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
  */
 
 #include <OS.h>
@@ -36,10 +37,9 @@ static int _language = LANG_ENGLISH;
 
 const char* strR5(int whichLang, int language);
 
-// The long texts are split over lines on purpose; the array has one entry per string
-// NOLINTBEGIN(bugprone-suspicious-missing-comma)
-static const char* _englishStrings [NUM_STRINGS] =
-{
+// The long texts are split over lines on purpose; the array has one entry per
+// string NOLINTBEGIN(bugprone-suspicious-missing-comma)
+static const char* _englishStrings[NUM_STRINGS] = {
     "English",
     "Untitled",
     "Developer info…",
@@ -162,7 +162,8 @@ static const char* _englishStrings [NUM_STRINGS] =
     "View report",
     "Cancel",
     "Close",
-    "Cannot open the archive:\n\t" B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE "\n"
+    "Cannot open the archive:\n\t" B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
+    "\n"
     "The file is not an archive or is an unsupported one.",
     "Archiver binary missing. Cannot continue…",
     "The archiver could not find an optional binary. As a result of this "
@@ -180,8 +181,10 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Extraction canceled.",
     "Couldn't initialize output folder.",
     "Couldn't initialize archive path.",
-    "Couldn't initialize archive path.\nThe location of the archive has been changed.\n\nEither "
-    "the archive was deleted or moved to another location.\n\n-- Operation failed!",
+    "Couldn't initialize archive path.\nThe location of the archive has been "
+    "changed.\n\nEither "
+    "the archive was deleted or moved to another location.\n\n-- Operation "
+    "failed!",
     "Deleting… ",
     "Preparing to delete…",
     "Done.",
@@ -201,8 +204,10 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Errors & warnings: ",
     "Test results: ",
     "About",
-    "An error was encountered while trying to load resources for the About window. Try "
-    "fixing the error by opening this binary using the QuickRes tool.\n\nIf you still "
+    "An error was encountered while trying to load resources for the About "
+    "window. Try "
+    "fixing the error by opening this binary using the QuickRes tool.\n\nIf "
+    "you still "
     "can't fix the bug, try mailing the author for help.",
     "CREDITS",
     "LEGAL MUMBO JUMBO",
@@ -215,11 +220,13 @@ static const char* _englishStrings [NUM_STRINGS] =
     "[ 7zip Add-on ]",
     "[ Documentation Updates ]",
     "[ Disclaimer ]",
-    "Version " K_APP_VERSION "\n"
+    "Version " K_APP_VERSION
+    "\n"
     "$DEBUG_BUILD$\n\n"
     "Compiled on:\n$BUILD_DATE$\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
-    "$S_PROGRAMMING$\n" K_APP_AUTHOR "\n" K_APP_AUTHOR_MAIL "\n\n"
-    K_APP_AUTHOR_2 "\n" K_APP_AUTHOR_2_MAIL "\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
+    "$S_PROGRAMMING$\n" K_APP_AUTHOR "\n" K_APP_AUTHOR_MAIL
+    "\n\n" K_APP_AUTHOR_2 "\n" K_APP_AUTHOR_2_MAIL
+    "\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
     "$S_CREDITS$\n\n"
     "$S_COLUMN_LIST_VIEW$\nBrian Tietz\n\n"
     "$S_SPLITPANE$\nYNOP Talton\n\n"
@@ -228,14 +235,18 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Thank you for your contributions\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
     "A special round of applause\n"
     "to BeShare/IRC members:\n\n"
-    "Zartan\nxyphn\nBiPolar\nTechnix\ntschertel\nDaaT\nEsperantolo\nIcewarp\nAlienSoldier\nSoulbender\ndisreali\n"
-    "RepairmanJack\nJack Burton\nslaad\nBegasus\nWilliam Kakes\nJeremy Friesner\n"
-    "BeGeistert\nBGA\nhUMUNGUs\nmmu_man\nmahlzeit\nBryan\nPahtz\nfyysik\nSir Mik\nIngenu\nTenzin\nand "
+    "Zartan\nxyphn\nBiPolar\nTechnix\ntschertel\nDaaT\nEsperantolo\nIcewarp\nAl"
+    "ienSoldier\nSoulbender\ndisreali\n"
+    "RepairmanJack\nJack Burton\nslaad\nBegasus\nWilliam Kakes\nJeremy "
+    "Friesner\n"
+    "BeGeistert\nBGA\nhUMUNGUs\nmmu_man\nmahlzeit\nBryan\nPahtz\nfyysik\nSir "
+    "Mik\nIngenu\nTenzin\nand "
     "others…\n\n"
     "for testing, feedback, suggestions\n"
     "& some timely help as well… :)\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
     "Also thanks to:\n\n"
-    "BeIDE\nbdb\nEvaluator\nRL's Icon Collection\nJess Tipton (BeWicked icons)\n\n"
+    "BeIDE\nbdb\nEvaluator\nRL's Icon Collection\nJess Tipton (BeWicked "
+    "icons)\n\n"
     "… for various reasons :^)\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
     "$S_LEGAL_MUMBO_JUMBO$\n\n"
     "This program is distributed under\n"
@@ -415,17 +426,23 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Create",
     "Type: ",
     "A critical operation has been canceled. Due to the nature of this "
-    "operation the archive is at an indeterminate state.\n\nCannot continue, closing window…",
+    "operation the archive is at an indeterminate state.\n\nCannot continue, "
+    "closing window…",
     "New folder name: ",
     "Create folder in:\n   %s\n",
     ":Root:",
-    "Cannot add " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE " as a folder with the same name already exists.",
-    "Cannot add " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE " as a file with the same name already exists.",
-    "A folder named " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE " already exists. Replace it with the "
+    "Cannot add " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
+    " as a folder with the same name already exists.",
+    "Cannot add " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
+    " as a file with the same name already exists.",
+    "A folder named " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
+    " already exists. Replace it with the "
     "one being added?",
-    "You are trying to replace the file:\n\t%s1\n\t(%z1, %d1)\nwith:\n\t%s2\n\t(%z2, %d2)\n\nWould you "
+    "You are trying to replace the file:\n\t%s1\n\t(%z1, "
+    "%d1)\nwith:\n\t%s2\n\t(%z2, %d2)\n\nWould you "
     "like to replace it with the one you are adding?",
-    "You are trying to add the file:\n\t%s1\n\t(%z1, %d1)\nwhile this:\n\t%s2\n\t(%z2, %d2)\nalready exists.\n\n"
+    "You are trying to add the file:\n\t%s1\n\t(%z1, %d1)\nwhile "
+    "this:\n\t%s2\n\t(%z2, %d2)\nalready exists.\n\n"
     "Are you sure you wish to append another file with the same name?",
     "Proceed to add the dropped files to the archive?",
     "Replace",
@@ -433,20 +450,24 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Skip",
     "Creating folder…",
     "A folder with this name already exists. Cannot create folder…",
-    "Creation of destination folder failed. This could be because there exists a file with the same name.",
+    "Creation of destination folder failed. This could be because there exists "
+    "a file with the same name.",
     "Password protected file(s) found.",
     "Enter the password to be used while extracting and adding files\n",
     "Password: ",
     "Error (password protected file)",
     "Set password…",
-    "A password protection error has occurred.\nPlease set the correct password and retry…",
+    "A password protection error has occurred.\nPlease set the correct "
+    "password and retry…",
     "An error occurred",
     "Preparing to open…",
-    "The file type: " B_UTF8_OPEN_QUOTE "%t" B_UTF8_CLOSE_QUOTE "\nis currently associated with %o.\n\n"
+    "The file type: " B_UTF8_OPEN_QUOTE "%t" B_UTF8_CLOSE_QUOTE
+    "\nis currently associated with %o.\n\n"
     "Make %s the preferred app for this type?",
-    "Install " B_UTF8_OPEN_QUOTE "%t" B_UTF8_CLOSE_QUOTE "\n and associate it with %s?",
+    "Install " B_UTF8_OPEN_QUOTE "%t" B_UTF8_CLOSE_QUOTE
+    "\n and associate it with %s?",
     "Yes, make it preferred",
-    "Register all types!!",                                           // 0.06 (only 2 new in 0.06)
+    "Register all types!!",  // 0.06 (only 2 new in 0.06)
     "Completed registering of file types. Associated %ld file types with %s.",
     "%s has already been associated with all supported archive types.",
     "Couldn't locate the help files.",
@@ -472,7 +493,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Comment window",
     "Archive info window",
     "Welcome window",
-    "Preferences window",                                        // 0.06 (see above)
+    "Preferences window",  // 0.06 (see above)
     "Paths",
     "Configure default & favorite paths",
     "Default paths:",
@@ -488,7 +509,8 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Favorite extract paths:",
     "Add a favorite extract path",
     "List more paths (using archive name)",
-    "The path " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE " is already present in your "
+    "The path " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
+    " is already present in your "
     "list of favorite paths.",
     "Recent",
     "Configure recent archives & extract locations",
@@ -527,7 +549,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Show create archive panel",
     "Show open archive panel",
 
-    "Tools",                             // 0.07 starts here
+    "Tools",  // 0.07 starts here
     "Tools",
     "Additional tools",
     "File splitter",
@@ -542,7 +564,8 @@ static const char* _englishStrings [NUM_STRINGS] =
     "File size:",
     "Custom size:",
     "Custom size… ",
-    "1.44 MiB - (floppy)",               // Must be of the format !!     <size> - (description)
+    "1.44 MiB - (floppy)",  // Must be of the format !!     <size> -
+                            // (description)
     "1.20 MiB - (floppy)",
     "100 MiB - (zip disk)",
     "250 MiB - (zip disk)",
@@ -574,10 +597,10 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Select file to split",
     "Close window after splitting",
     "Stub folder not found, cannot create self-joining executable…",
-    "_Create_%s",        // The underscore at the beginning is just to make the stub file alphabetically on top
+    "_Create_%s",  // The underscore at the beginning is just to make the stub
+                   // file alphabetically on top
 
-
-    "File Joiner",                                           // Joiner strings
+    "File Joiner",  // Joiner strings
     "This tool lets you join several files into a single file.",
     "The order of joining is based on number suffixes in the filenames…",
     "First file piece:",
@@ -597,7 +620,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Joining is in progress, force it to stop?",
     "Close window after joining",
 
-    "Extract with full path during drag 'n drop",        // 0.09 starts here
+    "Extract with full path during drag 'n drop",  // 0.09 starts here
     "QuickCreate archive",
     "Archive name:",
     "Archive type:",
@@ -609,14 +632,15 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Adding files to the archive…",
     "Warning! File already exists and will be overwritten!",
     "Error! Destination folder is incorrect.",
-    "Fatal error, no add-ons found! You cannot create any archives using Beezer.",
+    "Fatal error, no add-ons found! You cannot create any archives using "
+    "Beezer.",
     "Adding: ",
     "Settings: ",
     "Password: ",
     "QuickCreate archive\n\nAdding is in progress, force it to stop?",
-    "Error! The archive could not be created.",                // NewGUI port
+    "Error! The archive could not be created.",  // NewGUI port
 
-    "Default interface settings:",                  // 0.09 preferences::interface
+    "Default interface settings:",  // 0.09 preferences::interface
     "Show toolbar",
     "Show infobar",
     "Show action log",
@@ -625,46 +649,36 @@ static const char* _englishStrings [NUM_STRINGS] =
 };
 // NOLINTEND(bugprone-suspicious-missing-comma)
 
+int GetLanguage() { return _language; }
 
-
-int GetLanguage()
-{
-    return _language;
+void SetLanguage(int whichLang) {
+  if ((whichLang >= 0) && (whichLang < NUM_LANGUAGES)) {
+    _language = whichLang;
+  }
 }
 
+const char* GetLanguageName(int whichLang, bool native) {
+  switch (whichLang) {
+    case LANG_ENGLISH:
+      return strR5(S_ENGLISH, native ? LANG_ENGLISH : _language);
 
-
-void SetLanguage(int whichLang)
-{
-    if ((whichLang >= 0) && (whichLang < NUM_LANGUAGES))
-        _language = whichLang;
+    default:
+      debugger("bad language index!");
+      return 0;
+  }
 }
 
+const char* strR5(int whichLang, int language) {
+  const char** base = NULL;
+  switch ((language < 0) ? _language : language) {
+    case LANG_ENGLISH:
+      base = _englishStrings;
+      break;
+    default:
+      break;
+  }
 
-
-const char* GetLanguageName(int whichLang, bool native)
-{
-    switch (whichLang)
-    {
-        case LANG_ENGLISH: return strR5(S_ENGLISH, native ? LANG_ENGLISH : _language);
-
-        default: debugger("bad language index!"); return 0;
-    }
+  return ((base) && (whichLang >= 0) && (whichLang < NUM_STRINGS))
+             ? base[whichLang]
+             : NULL;
 }
-
-
-
-const char* strR5(int whichLang, int language)
-{
-    const char** base = NULL;
-    switch ((language < 0) ? _language : language)
-    {
-        case LANG_ENGLISH:        base = _englishStrings;        break;
-        default:
-            break;
-    }
-
-    return ((base) && (whichLang >= 0) && (whichLang < NUM_STRINGS)) ? base[whichLang] : NULL;
-}
-
-

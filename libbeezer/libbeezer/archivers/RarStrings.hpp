@@ -2,11 +2,11 @@
  * Copyright (c) 2011, Ramshankar (aka Teknomancer)
  * All rights reserved.
  *
- * Redistribution and use in source and binary forms, with or without modification,
- * are permitted provided that the following conditions are met:
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
  *
- * -> Redistributions of source code must retain the above copyright notice, this
- *    list of conditions and the following disclaimer.
+ * -> Redistributions of source code must retain the above copyright notice,
+ * this list of conditions and the following disclaimer.
  * -> Redistributions in binary form must reproduce the above copyright notice,
  *    this list of conditions and the following disclaimer in the documentation
  *    and/or other materials provided with the distribution.
@@ -14,44 +14,44 @@
  *    be used to endorse or promote products derived from this software without
  *    specific prior written permission.
  *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
- * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
- * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
  */
 
 #ifndef _RAR_STRINGS_H
 #define _RAR_STRINGS_H
 
-const char
-*const kCompressionLevel =        "Compression level",
-*const kLevel0 =                  "0 (none)",
-*const kLevel1 =                  "1 (fastest)",
-*const kLevel2 =                  "2",
-*const kLevel3 =                  "3 (default)",
-*const kLevel4 =                  "4",
-*const kLevel5 =                  "5 (best)",
+const char* const kCompressionLevel = "Compression level";
+const char* const kLevel0 = "0 (none)";
+const char* const kLevel1 = "1 (fastest)";
+const char* const kLevel2 = "2";
+const char* const kLevel3 = "3 (default)";
+const char* const kLevel4 = "4";
+const char* const kLevel5 = "5 (best)";
 
-*const kAdding =                  "While adding",
-*const kDisableSolidArk =         "Disable solid archive",
-*const kMultimediaCompress =      "Multimedia compression",
-*const kRecoveryRecord =          "Add recovery record",
-*const kRecurse =                 "Recurse into folders",
+const char* const kAdding = "While adding";
+const char* const kDisableSolidArk = "Disable solid archive";
+const char* const kMultimediaCompress = "Multimedia compression";
+const char* const kRecoveryRecord = "Add recovery record";
+const char* const kRecurse = "Recurse into folders";
 
-*const kExtracting =              "While extracting",
-*const kAlwaysOverwrite =         "Always overwrite (default)",
-*const kNoOverwrite =             "Never overwrite existing files",
-*const kUpdate =                  "Update files, create if needed",
-*const kFreshen =                 "Freshen existing files, create none",
+const char* const kExtracting = "While extracting";
+const char* const kAlwaysOverwrite = "Always overwrite (default)";
+const char* const kNoOverwrite = "Never overwrite existing files";
+const char* const kUpdate = "Update files, create if needed";
+const char* const kFreshen = "Freshen existing files, create none";
 
-*const kOtherOptions =            "Other options",
-*const kKeepBroken =              "Keep broken extracted files",
-*const kProcessAttributes =       "Process attributes";
+const char* const kOtherOptions = "Other options";
+const char* const kKeepBroken = "Keep broken extracted files";
+const char* const kProcessAttributes = "Process attributes";
 
 #endif /* _RAR_STRINGS_H */

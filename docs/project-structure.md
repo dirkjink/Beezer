@@ -96,8 +96,9 @@ Beezer/
   it; the workspace checks it neither against the conventions nor with its
   warnings.
 - **Foreign code in the tree:** Haiku's code in `libhaiku_kits` and Open
-  Tracker's code in `beezer/beezer/RegExString` keep their style; clang-tidy
-  skips both, codespell skips Haiku's code, compiler warnings skip neither.
+  Tracker's code in `beezer/beezer/RegExString` keep their style; the
+  formatter and clang-tidy skip both, codespell skips Haiku's code, compiler
+  warnings skip neither.
 
 ## Presets
 
@@ -118,6 +119,7 @@ git submodule update --init --recursive
 export VCPKG_ROOT=~/vcpkg
 cmake --workflow --preset ci
 cmake --preset tidy && cmake --build --preset tidy
+clang-format --dry-run --Werror $(git ls-files '*.hpp' '*.cpp')   # formatting check
 ```
 
 A build directory from before this layout breaks configuring

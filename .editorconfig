@@ -1,6 +1,6 @@
-# Editor settings for every file in the repository. There is no
-# .clang-format: Beezer keeps the styles its code was written in
-# (CONVENTION.md, section "Beezer"), and this sets the editor up for each.
+# Editor settings for every file in the repository. For C and C++,
+# .clang-format decides (CONVENTION.md, section 4); this only sets the editor
+# up the same way before the formatter runs.
 root = true
 
 [*]
@@ -9,15 +9,14 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-# Beezer's own code keeps its style: four spaces
 [*.{c,cc,cpp,cppm,cxx,h,hh,hpp,hxx,inl,ixx,mxx,hpp.in,h.in}]
 indent_style = space
-indent_size = 4
-max_line_length = 120
+indent_size = 2
+max_line_length = 80
 
-# Haiku's code (as Haiku writes it), and the tests and fuzz targets (as
-# NewGUI's): tabs
-[{libhaiku_kits/**,**/tests/**,**/fuzz/**,*.test.cpp,*.fuzz.cpp}]
+# Haiku's code (libhaiku_kits) and Open Tracker's keep their style, with
+# tabs; the formatter leaves them alone (their own .clang-format).
+[{libhaiku_kits/**,beezer/beezer/RegExString/**}]
 indent_style = tab
 indent_size = 4
 tab_width = 4
