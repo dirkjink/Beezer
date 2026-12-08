@@ -53,7 +53,8 @@ comparable with Haiku. It builds with GNU extensions (`CXX_EXTENSIONS ON`, as
 Haiku does), without clang-tidy, and codespell skips it. Its compiler
 warnings are Beezer's: it builds without one. Every change to Haiku's code is
 listed in [libhaiku_kits/README.md](libhaiku_kits/README.md). Its tests keep
-Haiku's style too: `libhaiku_kits/.clang-format` turns the formatter off.
+Haiku's style too: `libhaiku_kits/.clang-format` turns the formatter off,
+`libhaiku_kits/.clang-tidy` the naming check.
 Open Tracker's regular expressions in `beezer/beezer/RegExString` (their own
 license) are foreign code in the same way: clang-tidy skips them
 (`SKIP_LINTING`), and their own `.clang-format` turns the formatter off.
