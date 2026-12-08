@@ -31,7 +31,13 @@ on:
       - vcpkg.json
       - vcpkg-configuration.json
       - .github/workflows/docs.yml
-      - .github/scripts/**
+      # The scripts this workflow and the site's hook run; the others
+      # (release, SBOM, repository settings) do not affect the site.
+      - .github/scripts/apt-install.sh
+      - .github/scripts/generate-test-catalog.py
+      - .github/scripts/generate-doc-pages.py
+      - .github/scripts/generate-coverage-badge.py
+      - .github/scripts/mkdocs_links.py
       - .github/actions/**
       - .github/docs-requirements.txt
   pull_request:

@@ -13,12 +13,20 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
-    # Documentation only, as the job "Changes" of build.yml classifies it:
-    # nothing to analyze.
+    # Nothing CodeQL analyzes (C++ and the workflows): documentation, the
+    # docs site's and the spelling check's files, the Python scripts and the
+    # Dependabot configuration. A workflow change is analyzed.
     paths-ignore:
       - "**.md"
       - mkdocs.yml
       - .github/ISSUE_TEMPLATE/**
+      - docs/**
+      - .codespellrc
+      - .github/requirements.txt
+      - .github/docs-requirements.in
+      - .github/docs-requirements.txt
+      - .github/dependabot.yml
+      - .github/scripts/*.py
   # Weekly: the query packs improve over time, so unchanged code is worth
   # re-analyzing.
   schedule:
