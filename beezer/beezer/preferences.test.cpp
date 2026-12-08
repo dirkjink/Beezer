@@ -45,22 +45,22 @@ TEST(Preferences, WritesAndReadsAgain) {
   //   ignored default would reset the user's settings at every start.
   TempDirectory temp;
   {
-    Preferences prefs(temp.Child("settings").c_str(), "misc_settings");
+    Preferences prefs(temp.child("settings").c_str(), "misc_settings");
     (void)prefs.SetBool("flag", true);
     (void)prefs.SetInt8("startup", 2);
     (void)prefs.SetRect("frame", gfx::Rect{10, 20, 330, 420});
-    prefs.SetColor("color", K_ACTIVE_SELECT_COLOR);
+    prefs.SetColor("color", active_select_color);
     // written when it goes, into a folder made for it
   }
 
-  Preferences prefs(temp.Child("settings").c_str(), "misc_settings");
-  EXPECT_STREQ(prefs.Location(), temp.Child("settings/misc_settings").c_str());
-  EXPECT_TRUE(prefs.FindBoolDef("flag", false));
-  EXPECT_EQ(prefs.FindInt8Def("startup", 0), 2);
-  EXPECT_EQ(prefs.FindInt8Def("missing", 7), 7);
+  Preferences prefs(temp.child("settings").c_str(), "misc_settings");
+  EXPECT_STREQ(prefs.location(), temp.child("settings/misc_settings").c_str());
+  EXPECT_TRUE(prefs.find_bool_def("flag", false));
+  EXPECT_EQ(prefs.find_int8_def("startup", 0), 2);
+  EXPECT_EQ(prefs.find_int8_def("missing", 7), 7);
   EXPECT_EQ(prefs.GetRect("frame", {}), (gfx::Rect{10, 20, 330, 420}));
-  EXPECT_EQ(prefs.FindColorDef("color", K_BLACK_COLOR), K_ACTIVE_SELECT_COLOR);
-  EXPECT_EQ(prefs.FindColorDef("missing", K_BLACK_COLOR), K_BLACK_COLOR);
+  EXPECT_EQ(prefs.find_color_def("color", black_color), active_select_color);
+  EXPECT_EQ(prefs.find_color_def("missing", black_color), black_color);
 }
 
 TEST(Preferences, IgnoresBrokenFiles) {
@@ -70,8 +70,8 @@ TEST(Preferences, IgnoresBrokenFiles) {
   // start; it falls
   //   back to its defaults instead.
   TempDirectory temp;
-  std::ofstream(temp.Child("broken")) << "not a flattened message";
-  Preferences prefs(temp.Path().c_str(), "broken");
+  std::ofstream(temp.child("broken")) << "not a flattened message";
+  Preferences prefs(temp.path().c_str(), "broken");
   EXPECT_TRUE(prefs.IsEmpty());
 }
 
@@ -79,7 +79,7 @@ TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
   // What is tested: Close() on preferences with a value, then another value set
   // and the
   //   preferences destroyed.
-  // Success criteria: After Close() the file has the first value and Location()
+  // Success criteria: After Close() the file has the first value and location()
   // is null; the
   //   value set afterwards is not written, the file still has only the first.
   // Why it matters: Beezer closes its global preferences when the application
@@ -90,21 +90,21 @@ TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
   //   as it ended.
   TempDirectory temp;
   {
-    Preferences prefs(temp.Path().c_str(), "misc_settings");
+    Preferences prefs(temp.path().c_str(), "misc_settings");
     (void)prefs.SetInt8("startup", 2);
-    prefs.Close();
-    EXPECT_EQ(prefs.Location(), nullptr);
+    prefs.close();
+    EXPECT_EQ(prefs.location(), nullptr);
 
-    Preferences written(temp.Path().c_str(), "misc_settings");
-    EXPECT_EQ(written.FindInt8Def("startup", 0), 2);
-    written.SetLocation("");
+    Preferences written(temp.path().c_str(), "misc_settings");
+    EXPECT_EQ(written.find_int8_def("startup", 0), 2);
+    written.set_location("");
 
     (void)prefs.SetInt8("later", 3);
   }
 
-  Preferences prefs(temp.Path().c_str(), "misc_settings");
-  EXPECT_EQ(prefs.FindInt8Def("startup", 0), 2);
-  EXPECT_EQ(prefs.FindInt8Def("later", 0), 0);
+  Preferences prefs(temp.path().c_str(), "misc_settings");
+  EXPECT_EQ(prefs.find_int8_def("startup", 0), 2);
+  EXPECT_EQ(prefs.find_int8_def("later", 0), 0);
 }
 
 TEST(RecentMgr, KeepsTheNewestFirstOnce) {
@@ -122,41 +122,42 @@ TEST(RecentMgr, KeepsTheNewestFirstOnce) {
   //   useless or open the wrong thing.
   TempDirectory temp;
   for (const char* name : {"a.zip", "b.zip", "c.zip"}) {
-    std::ofstream(temp.Child(name)) << "x";
+    std::ofstream(temp.child(name)) << "x";
   }
 
-  Preferences prefs(temp.Path().c_str(), "recent");
+  Preferences prefs(temp.path().c_str(), "recent");
   {
-    RecentMgr recent(2, &prefs, ritFile, false);
-    recent.AddPath(temp.Child("a.zip").c_str());
-    recent.AddPath(temp.Child("b.zip").c_str());
-    recent.AddPath(temp.Child("a.zip").c_str());
-    recent.AddPath(temp.Child("c.zip").c_str());
-    recent.AddPath(temp.Child("gone.zip").c_str());
-    recent.RemovePath(temp.Child("b.zip").c_str());
+    RecentMgr recent(2, &prefs, rit_file, false);
+    recent.add_path(temp.child("a.zip").c_str());
+    recent.add_path(temp.child("b.zip").c_str());
+    recent.add_path(temp.child("a.zip").c_str());
+    recent.add_path(temp.child("c.zip").c_str());
+    recent.add_path(temp.child("gone.zip").c_str());
+    recent.remove_path(temp.child("b.zip").c_str());
   }
 
   // saved and loaded again; a file that is gone is not offered, at most two are
-  RecentMgr recent(2, &prefs, ritFile, false);
-  std::unique_ptr<BMenu> menu = recent.BuildMenu("Open", "refs", BMessenger());
+  RecentMgr recent(2, &prefs, rit_file, false);
+  std::unique_ptr<BMenu> menu = recent.build_menu("Open", "refs", BMessenger());
   ASSERT_EQ(menu->CountItems(), 2);
   EXPECT_EQ(menu->ItemAt(0)->Label(), "c.zip");
   EXPECT_EQ(menu->ItemAt(1)->Label(), "a.zip");
   ASSERT_NE(menu->ItemAt(0)->Message(), nullptr);
-  EXPECT_EQ(menu->ItemAt(0)->Message()->what, (uint32)M_RECENT_ITEM);
+  EXPECT_EQ(menu->ItemAt(0)->Message()->what, (uint32)msg_recent_item);
   EXPECT_EQ(menu->ItemAt(0)->Message()->GetString("refs", ""),
-            temp.Child("c.zip"));
+            temp.child("c.zip"));
 
   // folders that do not exist (yet) are offered as extraction targets
-  RecentMgr folders(5, nullptr, ritFolder, true);
-  folders.SetCommand(M_RECENT_EXTRACT_ITEM);
-  folders.AddPath(temp.Child("not yet").c_str());
-  folders.AddPath(temp.Child("a.zip").c_str());
+  RecentMgr folders(5, nullptr, rit_folder, true);
+  folders.set_command(msg_recent_extract_item);
+  folders.add_path(temp.child("not yet").c_str());
+  folders.add_path(temp.child("a.zip").c_str());
   std::unique_ptr<BMenu> extract =
-      folders.BuildMenu("Extract to", kPath, BMessenger());
+      folders.build_menu("Extract to", path_field, BMessenger());
   ASSERT_EQ(extract->CountItems(), 1);
-  EXPECT_EQ(extract->ItemAt(0)->Label(), temp.Child("not yet"));
-  EXPECT_EQ(extract->ItemAt(0)->Message()->what, (uint32)M_RECENT_EXTRACT_ITEM);
+  EXPECT_EQ(extract->ItemAt(0)->Label(), temp.child("not yet"));
+  EXPECT_EQ(extract->ItemAt(0)->Message()->what,
+            (uint32)msg_recent_extract_item);
 }
 
 TEST(RuleMgr, TellsTheTypeByTheName) {
@@ -172,25 +173,25 @@ TEST(RuleMgr, TellsTheTypeByTheName) {
   //   archive by its name; a wrong rule would open it with the wrong archiver
   //   or not at all.
   TempDirectory temp;
-  BDirectory directory(temp.Path().c_str());
+  BDirectory directory(temp.path().c_str());
   RuleMgr rules(&directory, "_bzr_rules.txt");
-  EXPECT_TRUE(BEntry(temp.Child("_bzr_rules.txt").c_str()).Exists())
+  EXPECT_TRUE(BEntry(temp.child("_bzr_rules.txt").c_str()).Exists())
       << "the default rules are written";
 
-  auto typeOf = [&](const char* name) {
+  auto type_of = [&](const char* name) {
     BPath path("/tmp", name);
-    std::unique_ptr<char[]> type(rules.ValidateFileType(&path));
+    std::unique_ptr<char[]> type(rules.validate_file_type(&path));
     return type ? std::string(type.get()) : std::string("<none>");
   };
-  EXPECT_EQ(typeOf("archive.zip"), "application/zip");
-  EXPECT_EQ(typeOf("archive.ZIP"), "application/zip");
-  EXPECT_EQ(typeOf("archive.tar.gz"), "application/x-gzip");
-  EXPECT_EQ(typeOf("archive.tgz"), "application/x-gzip");
-  EXPECT_EQ(typeOf("archive.tar.bz2"), "application/x-bzip2");
-  EXPECT_EQ(typeOf("archive.7z"), "application/x-7zip-compressed");
-  EXPECT_EQ(typeOf("archive.rar"), "application/x-rar-compressed");
+  EXPECT_EQ(type_of("archive.zip"), "application/zip");
+  EXPECT_EQ(type_of("archive.ZIP"), "application/zip");
+  EXPECT_EQ(type_of("archive.tar.gz"), "application/x-gzip");
+  EXPECT_EQ(type_of("archive.tgz"), "application/x-gzip");
+  EXPECT_EQ(type_of("archive.tar.bz2"), "application/x-bzip2");
+  EXPECT_EQ(type_of("archive.7z"), "application/x-7zip-compressed");
+  EXPECT_EQ(type_of("archive.rar"), "application/x-rar-compressed");
   // not an archive: the type NewGUI guesses
-  EXPECT_EQ(typeOf("notes.txt"), "text/plain");
+  EXPECT_EQ(type_of("notes.txt"), "text/plain");
 }
 
 }  // namespace

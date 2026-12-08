@@ -39,52 +39,52 @@
 
 PrefsView::PrefsView(gfx::Rect frame, const char* title,
                      const char* description)
-    : BevelView(frame, "", btInset, kFollowLeftTop, BViewFlag::WillDraw),
-      m_revertBtn(NULL),
-      m_titleStr(title),
-      m_descriptionStr(description) {
+    : BevelView(frame, "", bt_inset, kFollowLeftTop, BViewFlag::WillDraw),
+      revert_btn_(NULL),
+      title_str_(title),
+      description_str_(description) {
   // For use in inherited classes - to provide consistency among them we give
   // these member functions which they are supposed to use when needed
-  m_margin = K_MARGIN + 2;
-  m_vGap = 1;
-  SetViewColor(K_BACKGROUND_COLOR);
-  m_sectionFont = BFont::Bold();
+  margin_ = ui_margin + 2;
+  v_gap_ = 1;
+  SetViewColor(background_color);
+  section_font_ = BFont::Bold();
 }
 
 PrefsView::~PrefsView() {}
 
-const char* PrefsView::Description() const { return m_descriptionStr.String(); }
+const char* PrefsView::description() const { return description_str_.String(); }
 
-const char* PrefsView::Title() const { return m_titleStr.String(); }
+const char* PrefsView::title() const { return title_str_.String(); }
 
-bool PrefsView::IsChecked(BCheckBox* chkBox) const {
+bool PrefsView::is_checked(BCheckBox* chk_box) const {
   // Convert checkbox's value as a bool
-  return chkBox->Value() == kControlOn;
+  return chk_box->Value() == kControlOn;
 }
 
-void PrefsView::AddRevertButton() {
+void PrefsView::add_revert_button() {
   gfx::Rect bounds = Bounds();
-  m_revertBtn = Add(std::make_unique<BButton>(
-      gfx::Rect{bounds.x1 - m_margin - K_BUTTON_WIDTH,
-                bounds.y1 - m_margin - K_BUTTON_HEIGHT - 1,
-                bounds.x1 - m_margin, bounds.y1 - m_margin - 1},
-      "PrefsView:defaultBtn", str(S_REVERT),
+  revert_btn_ = add(std::make_unique<BButton>(
+      gfx::Rect{bounds.x1 - margin_ - button_width,
+                bounds.y1 - margin_ - button_height - 1, bounds.x1 - margin_,
+                bounds.y1 - margin_ - 1},
+      "PrefsView:defaultBtn", str(s_revert),
       std::make_unique<BMessage>(M_REVERT), kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::Navigable));
 }
 
-void PrefsView::SetBitmap(SharedBitmap bmp) { m_bitmap = std::move(bmp); }
+void PrefsView::set_bitmap(SharedBitmap bmp) { bitmap_ = std::move(bmp); }
 
-SharedBitmap PrefsView::Bitmap() const { return m_bitmap; }
+SharedBitmap PrefsView::bitmap() const { return bitmap_; }
 
-void PrefsView::Render() {
+void PrefsView::render() {
   // Derived class will override this, deliberately not made abstract
 }
 
-void PrefsView::Save() {
+void PrefsView::save() {
   // Derived class will override this, deliberately not made abstract
 }
 
-void PrefsView::Load() {
+void PrefsView::load() {
   // Derived class will override this, deliberately not made abstract
 }

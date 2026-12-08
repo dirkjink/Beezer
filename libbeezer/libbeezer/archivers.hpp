@@ -18,11 +18,11 @@ class Archiver;
 
 //! A new archiver for the MIME type \a mimeType, which the caller deletes; NULL
 //! for an unknown type.
-LIBBEEZER_EXPORT Archiver* ArchiverForMime(const char* mimeType);
+LIBBEEZER_EXPORT Archiver* archiver_for_mime(const char* mime_type);
 //! A new archiver of the format \a archiverType ("zip"), which the caller
 //! deletes; NULL for an unknown format.
-LIBBEEZER_EXPORT Archiver* ArchiverForType(const char* archiverType);
+LIBBEEZER_EXPORT Archiver* archiver_for_type(const char* archiver_type);
 //! The names of all formats (strdup()ed strings the caller frees), and their
 //! extensions in
 //! \a extensionStrings.
-LIBBEEZER_EXPORT BList ArchiversInstalled(BList* extensionStrings);
+LIBBEEZER_EXPORT BList archivers_installed(BList* extension_strings);

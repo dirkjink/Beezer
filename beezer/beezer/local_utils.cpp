@@ -53,7 +53,7 @@ namespace {
 
 // Starts \a program with \a argument and lets it run on its own; a thread waits
 // for it, so that no zombie is left
-bool StartDetached(const char* program, const char* argument) {
+bool start_detached(const char* program, const char* argument) {
   const char* argv[] = {program, argument, NULL};
   pid_t pid = -1;
   if (posix_spawnp(&pid, program, NULL, NULL, const_cast<char**>(argv),
@@ -70,36 +70,37 @@ bool StartDetached(const char* program, const char* argument) {
 
 }  // namespace
 
-bool OpenEntry(const char* tempDirPath, const char* entryPath, bool openWith) {
-  BString extractedFilePath;
-  extractedFilePath << tempDirPath << "/";
-  extractedFilePath << entryPath;
+bool open_entry(const char* temp_dir_path, const char* entry_path,
+                bool open_with) {
+  BString extracted_file_path;
+  extracted_file_path << temp_dir_path << "/";
+  extracted_file_path << entry_path;
 
-  BEntry entry(extractedFilePath.String());
+  BEntry entry(extracted_file_path.String());
   if (entry.Exists() == false) {
     return false;
   }
 
-  BPath pathOfEntry;
-  entry.GetPath(&pathOfEntry);
+  BPath path_of_entry;
+  entry.GetPath(&path_of_entry);
 
   // Take appropriate action, either open/open with...
-  if (openWith == false) {
-    return StartDetached("xdg-open", pathOfEntry.Path());
+  if (open_with == false) {
+    return start_detached("xdg-open", path_of_entry.Path());
   }
 
-  OpenWithDesktop(pathOfEntry.Path());
+  open_with_desktop(path_of_entry.Path());
   return true;
 }
 
-void OpenWithDesktop(const char* path) {
+void open_with_desktop(const char* path) {
   // GNOME's chooser of applications (gio open --ask); without gio the default
   // application
   const char* argv[] = {"gio", "open", "--ask", path, NULL};
   pid_t pid = -1;
   if (posix_spawnp(&pid, "gio", NULL, NULL, const_cast<char**>(argv),
                    environ) != 0) {
-    StartDetached("xdg-open", path);
+    start_detached("xdg-open", path);
     return;
   }
 
@@ -109,42 +110,42 @@ void OpenWithDesktop(const char* path) {
   }).detach();
 }
 
-void OpenFolder(const char* path) {
+void open_folder(const char* path) {
   BEntry entry(path);
   if (entry.Exists() == true) {
-    StartDetached("xdg-open", path);
+    start_detached("xdg-open", path);
   }
 }
 
-BString CommaFormatString(off_t num) {
+BString comma_format_string(off_t num) {
   // Taken from OpenTracker iirc.
   // Eg; if num is 2500 then its "2,500" is returned
-  char numStr[256];
-  snprintf(numStr, sizeof(numStr), "%lld", (long long)num);
-  uint32 length = strlen(numStr);
+  char num_str[256];
+  snprintf(num_str, sizeof(num_str), "%lld", (long long)num);
+  uint32 length = strlen(num_str);
   BString bytes;
   if (length >= 4) {
-    uint32 charsTillComma = length % 3;
-    if (charsTillComma == 0) {
-      charsTillComma = 3;
+    uint32 chars_till_comma = length % 3;
+    if (chars_till_comma == 0) {
+      chars_till_comma = 3;
     }
 
-    uint32 numberIndex = 0;
-    while (numStr[numberIndex]) {
-      bytes += numStr[numberIndex++];
-      if (--charsTillComma == 0 && numStr[numberIndex]) {
+    uint32 number_index = 0;
+    while (num_str[number_index]) {
+      bytes += num_str[number_index++];
+      if (--chars_till_comma == 0 && num_str[number_index]) {
         bytes += ',';
-        charsTillComma = 3;
+        chars_till_comma = 3;
       }
     }
   } else {
-    bytes = numStr;
+    bytes = num_str;
   }
 
   return bytes;
 }
 
-int64 BytesFromString(char* text) {
+int64 bytes_from_string(char* text) {
   if (!text) {
     return 0;
   }
@@ -153,37 +154,37 @@ int64 BytesFromString(char* text) {
   char* end;
   double val = strtod(text, &end);  // Bytes
   if (strstr(text, "KiB")) {        // KB
-    val *= kKBSize;
+    val *= kb_size;
   } else if (strstr(text, "MiB")) {  // MB
-    val *= kMBSize;
+    val *= mb_size;
   } else if (strstr(text, "GiB")) {  // GB
-    val *= kGBSize;
+    val *= gb_size;
   } else if (strstr(text, "TiB")) {  // TB
-    val *= kTBSize;
+    val *= tb_size;
   }
 
   return (int64)val;
 }
 
-BString LocaleStringFromBytes(int64 v) {
+BString locale_string_from_bytes(int64 v) {
   BString text;
   if (v > -1) {
     char buf[50];
     if (v > (1024LL * 1024LL * 1024LL * 1024LL)) {
       snprintf(buf, sizeof(buf), "%.2f %s",
                ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL),
-               str(S_PREFIX_TB));
+               str(s_prefix_tb));
     } else if (v > (1024LL * 1024LL * 1024LL)) {
       snprintf(buf, sizeof(buf), "%.2f %s",
-               ((double)v) / (1024LL * 1024LL * 1024LL), str(S_PREFIX_GB));
+               ((double)v) / (1024LL * 1024LL * 1024LL), str(s_prefix_gb));
     } else if (v > (1024LL * 1024LL)) {
       snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / (1024LL * 1024LL),
-               str(S_PREFIX_MB));
+               str(s_prefix_mb));
     } else if (v > (1024LL)) {
       snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / 1024LL,
-               str(S_PREFIX_KB));
+               str(s_prefix_kb));
     } else {
-      snprintf(buf, sizeof(buf), "%lld %s", (long long)v, str(S_PREFIX_BYTES));
+      snprintf(buf, sizeof(buf), "%lld %s", (long long)v, str(s_prefix_bytes));
     }
 
     text = buf;
@@ -194,12 +195,12 @@ BString LocaleStringFromBytes(int64 v) {
   return text;
 }
 
-void SetTargetForMenuRecursive(BMenu* menu, const BMessenger& target) {
+void set_target_for_menu_recursive(BMenu* menu, const BMessenger& target) {
   // Sets the target of all items of the menu and of its submenus
   menu->SetTargetForItems(target);
   for (int32 i = 0; i < menu->CountItems(); i++) {
     if (BMenu* submenu = menu->ItemAt(i)->Submenu()) {
-      SetTargetForMenuRecursive(submenu, target);
+      set_target_for_menu_recursive(submenu, target);
     }
   }
 }

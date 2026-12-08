@@ -34,42 +34,42 @@
 
 #include <libngui/Palette.hpp>
 
-BevelView::BevelView(gfx::Rect frame, const char* name, BevelType bevelMode,
-                     BResizingMode resizeMask, BViewFlags flags)
-    : BView(frame, name, resizeMask,
+BevelView::BevelView(gfx::Rect frame, const char* name, BevelType bevel_mode,
+                     BResizingMode resize_mask, BViewFlags flags)
+    : BView(frame, name, resize_mask,
             flags | BViewFlag::WillDraw | BViewFlag::FrameEvents),
-      m_bevelType(bevelMode),
-      m_edgeThickness(btNoBevelThickness) {
-  SetColors(K_BACKGROUND_COLOR);
+      bevel_type_(bevel_mode),
+      edge_thickness_(bt_no_bevel_thickness) {
+  set_colors(background_color);
 }
 
-void BevelView::SetColors(const gfx::Color& backColor) {
+void BevelView::set_colors(const gfx::Color& back_color) {
   // Set up colors and edges
-  switch (m_bevelType) {
-    case btDeep:
-    case btInset:
-      m_darkEdge1 = TintColor(backColor, kDarken2Tint);
-      m_darkEdge2 = TintColor(backColor, kDarken3Tint);
-      m_lightEdge = K_WHITE_COLOR;
-      m_edgeThickness =
-          m_bevelType == btInset ? btInsetThickness : btDeepThickness;
+  switch (bevel_type_) {
+    case bt_deep:
+    case bt_inset:
+      dark_edge1_ = TintColor(back_color, kDarken2Tint);
+      dark_edge2_ = TintColor(back_color, kDarken3Tint);
+      light_edge_ = white_color;
+      edge_thickness_ =
+          bevel_type_ == bt_inset ? bt_inset_thickness : bt_deep_thickness;
       break;
 
-    case btOutset:
-      m_darkEdge1 = K_WHITE_COLOR;
-      m_darkEdge2 = TintColor(backColor, kDarken3Tint);
-      m_lightEdge = TintColor(backColor, kDarken2Tint);
-      m_edgeThickness = btOutsetThickness;
+    case bt_outset:
+      dark_edge1_ = white_color;
+      dark_edge2_ = TintColor(back_color, kDarken3Tint);
+      light_edge_ = TintColor(back_color, kDarken2Tint);
+      edge_thickness_ = bt_outset_thickness;
       break;
 
-    case btBulge:
-      m_lightEdge = TintColor(backColor, kDarken3Tint);
-      m_darkEdge2 = TintColor(backColor, kDarken2Tint);
-      m_darkEdge1 = TintColor(backColor, kLighten1Tint);
-      m_edgeThickness = btBulgeThickness;
+    case bt_bulge:
+      light_edge_ = TintColor(back_color, kDarken3Tint);
+      dark_edge2_ = TintColor(back_color, kDarken2Tint);
+      dark_edge1_ = TintColor(back_color, kLighten1Tint);
+      edge_thickness_ = bt_bulge_thickness;
       break;
 
-    case btNoBevel:
+    case bt_no_bevel:
       break;
   }
 }
@@ -81,46 +81,46 @@ void BevelView::Draw(DrawContext& context) {
   const float bottom = bounds.y1 - 1;
 
   // Draw the edges based on the type of edge specified
-  switch (m_bevelType) {
-    case btNoBevel:
+  switch (bevel_type_) {
+    case bt_no_bevel:
       break;
 
-    case btDeep:
-    case btBulge: {
-      DrawPixelRect(canvas, 1, 1, right - 1, bottom - 1, m_darkEdge2);
-      DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge1);
-      DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge1);
-      DrawPixelLine(canvas, right, 0, right, bottom, m_lightEdge);
-      DrawPixelLine(canvas, 0, bottom, right, bottom, m_lightEdge);
+    case bt_deep:
+    case bt_bulge: {
+      draw_pixel_rect(canvas, 1, 1, right - 1, bottom - 1, dark_edge2_);
+      draw_pixel_line(canvas, 0, 0, right, 0, dark_edge1_);
+      draw_pixel_line(canvas, 0, 0, 0, bottom, dark_edge1_);
+      draw_pixel_line(canvas, right, 0, right, bottom, light_edge_);
+      draw_pixel_line(canvas, 0, bottom, right, bottom, light_edge_);
       break;
     }
 
-    case btInset:
-    case btOutset: {
-      DrawPixelRect(
-          canvas, 0, 0, right, bottom,
-          m_bevelType == btInset ? m_lightEdge : OffsetColor(m_lightEdge, 30));
-      DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge1);
-      DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge1);
+    case bt_inset:
+    case bt_outset: {
+      draw_pixel_rect(canvas, 0, 0, right, bottom,
+                      bevel_type_ == bt_inset ? light_edge_
+                                              : offset_color(light_edge_, 30));
+      draw_pixel_line(canvas, 0, 0, right, 0, dark_edge1_);
+      draw_pixel_line(canvas, 0, 0, 0, bottom, dark_edge1_);
       break;
     }
   }
 }
 
-void BevelView::FrameResized(float newWidth, float newHeight) {
+void BevelView::FrameResized(float new_width, float new_height) {
   // The edges move with the size
   Invalidate();
-  BView::FrameResized(newWidth, newHeight);
+  BView::FrameResized(new_width, new_height);
 }
 
-float BevelView::EdgeThickness() const { return m_edgeThickness; }
+float BevelView::edge_thickness() const { return edge_thickness_; }
 
 void BevelView::AttachedToWindow() {
   if (Parent()) {
-    const gfx::Color parentColor =
-        Parent()->ViewColor().value_or(K_BACKGROUND_COLOR);
-    SetViewColor(parentColor);
-    SetColors(parentColor);
+    const gfx::Color parent_color =
+        Parent()->ViewColor().value_or(background_color);
+    SetViewColor(parent_color);
+    set_colors(parent_color);
   }
 
   BView::AttachedToWindow();

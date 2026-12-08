@@ -44,64 +44,64 @@
 
 namespace {
 
-constexpr float kIconSize = 20;
+constexpr float icon_size = 20;
 
 }  // namespace
 
 ImageButton::ImageButton(gfx::Rect frame, const char* name, const char* text,
-                         SharedBitmap smallIcon, SharedBitmap disabled,
-                         std::unique_ptr<BMessage> message, bool popUpMenu,
-                         const gfx::Color& bgColor, textPosition textPos,
-                         bool borders, bool smallFont, bool hoverHighlight,
-                         BResizingMode resizeMask, BViewFlags flags)
-    : BView(frame, name, resizeMask, flags),
-      m_buttonText(text != NULL ? text : ""),
-      m_handler(NULL),
-      m_clickBitmap(std::move(smallIcon)),
-      m_disabledBitmap(std::move(disabled)),
-      m_clickMessage(std::move(message)),
-      m_backColor(bgColor),
-      m_drawingTriangle(false),
-      m_popUpMenu(popUpMenu),
-      m_isPushed(false),
-      m_isEnabled(true),
-      m_isClickable(true),
-      m_borders(borders),
-      m_smallFont(smallFont),
-      m_hoverHighlight(hoverHighlight),
-      m_mouseInside(false),
-      m_textPosition(textPos) {
-  InitObject();
+                         SharedBitmap small_icon, SharedBitmap disabled,
+                         std::unique_ptr<BMessage> message, bool pop_up_menu,
+                         const gfx::Color& bg_color, TextPosition text_pos,
+                         bool borders, bool small_font, bool hover_highlight,
+                         BResizingMode resize_mask, BViewFlags flags)
+    : BView(frame, name, resize_mask, flags),
+      button_text_(text != NULL ? text : ""),
+      handler_(NULL),
+      click_bitmap_(std::move(small_icon)),
+      disabled_bitmap_(std::move(disabled)),
+      click_message_(std::move(message)),
+      back_color_(bg_color),
+      drawing_triangle_(false),
+      pop_up_menu_(pop_up_menu),
+      is_pushed_(false),
+      is_enabled_(true),
+      is_clickable_(true),
+      borders_(borders),
+      small_font_(small_font),
+      hover_highlight_(hover_highlight),
+      mouse_inside_(false),
+      text_position_(text_pos) {
+  init_object();
 }
 
 ImageButton::ImageButton(const char* name, const char* text,
-                         SharedBitmap smallIcon, SharedBitmap disabled,
-                         std::unique_ptr<BMessage> message, bool popUpMenu,
-                         const gfx::Color& bgColor, textPosition textPos,
-                         bool borders, bool smallFont, bool hoverHighlight)
+                         SharedBitmap small_icon, SharedBitmap disabled,
+                         std::unique_ptr<BMessage> message, bool pop_up_menu,
+                         const gfx::Color& bg_color, TextPosition text_pos,
+                         bool borders, bool small_font, bool hover_highlight)
     : BView(name, BViewFlag::WillDraw),
-      m_buttonText(text != NULL ? text : ""),
-      m_handler(NULL),
-      m_clickBitmap(std::move(smallIcon)),
-      m_disabledBitmap(std::move(disabled)),
-      m_clickMessage(std::move(message)),
-      m_backColor(bgColor),
-      m_drawingTriangle(false),
-      m_popUpMenu(popUpMenu),
-      m_isPushed(false),
-      m_isEnabled(true),
-      m_isClickable(true),
-      m_borders(borders),
-      m_smallFont(smallFont),
-      m_hoverHighlight(hoverHighlight),
-      m_mouseInside(false),
-      m_textPosition(textPos) {
-  InitObject();
+      button_text_(text != NULL ? text : ""),
+      handler_(NULL),
+      click_bitmap_(std::move(small_icon)),
+      disabled_bitmap_(std::move(disabled)),
+      click_message_(std::move(message)),
+      back_color_(bg_color),
+      drawing_triangle_(false),
+      pop_up_menu_(pop_up_menu),
+      is_pushed_(false),
+      is_enabled_(true),
+      is_clickable_(true),
+      borders_(borders),
+      small_font_(small_font),
+      hover_highlight_(hover_highlight),
+      mouse_inside_(false),
+      text_position_(text_pos) {
+  init_object();
 }
 
-void ImageButton::InitObject() {
-  m_marginWidth = 5;
-  m_marginHeight = 4;
+void ImageButton::init_object() {
+  margin_width_ = 5;
+  margin_height_ = 4;
 
   BFont font;
   GetFont(&font);
@@ -109,101 +109,102 @@ void ImageButton::InitObject() {
     font.SetSize(10.0f);
     SetFont(font);
   }
-  FontHeight fontHeight;
-  GetFontHeight(&fontHeight);
-  m_fontPlacement = std::ceil(fontHeight.ascent + fontHeight.descent) - 1;
+  FontHeight font_height;
+  GetFontHeight(&font_height);
+  font_placement_ = std::ceil(font_height.ascent + font_height.descent) - 1;
 
   // Calculate the tinted colors for our edges
-  m_lightEdge = K_WHITE_COLOR;
-  m_lightEdge2 = OffsetColor(m_backColor, -40);
-  m_darkEdge1 = TintColor(m_backColor, kDarken2Tint);
-  m_darkEdge2 = TintColor(m_backColor, kDarken4Tint);
+  light_edge_ = white_color;
+  light_edge2_ = offset_color(back_color_, -40);
+  dark_edge1_ = TintColor(back_color_, kDarken2Tint);
+  dark_edge2_ = TintColor(back_color_, kDarken4Tint);
 
-  SetViewColor(m_backColor);
+  SetViewColor(back_color_);
 }
 
 ImageButton::~ImageButton() {}
 
-gfx::Rect ImageButton::TriangleRect() const {
+gfx::Rect ImageButton::triangle_rect() const {
   const gfx::Rect bounds = Bounds();
-  return {bounds.x1 - kContextWidth - 2, bounds.y0, bounds.x1, bounds.y1};
+  return {bounds.x1 - context_width - 2, bounds.y0, bounds.x1, bounds.y1};
 }
 
 void ImageButton::Draw(DrawContext& context) {
   gfx::Canvas& canvas = context.canvas;
   const gfx::Rect bounds = Bounds();
   const bool pushed =
-      m_isPushed && m_mouseInside && m_isEnabled && m_isClickable;
+      is_pushed_ && mouse_inside_ && is_enabled_ && is_clickable_;
 
-  canvas.FillRect(bounds, gfx::Paint{.color = m_backColor});
-  if (pushed || !m_hoverHighlight || m_mouseInside) {
-    DrawOutsideEdge(canvas, bounds);
-    DrawShinyEdge(canvas, bounds, pushed && !m_drawingTriangle);
+  canvas.FillRect(bounds, gfx::Paint{.color = back_color_});
+  if (pushed || !hover_highlight_ || mouse_inside_) {
+    draw_outside_edge(canvas, bounds);
+    draw_shiny_edge(canvas, bounds, pushed && !drawing_triangle_);
   }
 
   // Pressed, the icon and the text move one pixel to the right and down
-  const float shift = pushed && !m_drawingTriangle ? 1 : 0;
-  const float contentWidth = bounds.Width() - (m_popUpMenu ? kContextWidth : 0);
+  const float shift = pushed && !drawing_triangle_ ? 1 : 0;
+  const float content_width =
+      bounds.Width() - (pop_up_menu_ ? context_width : 0);
 
   // Draw the picture & render the text on its left, check for 'activeness'
   // and for missing data as well (in case we have NULL bmps or text)
   const BBitmap* icon =
-      m_isEnabled
-          ? (m_clickBitmap ? m_clickBitmap.get() : m_disabledBitmap.get())
-          : (m_disabledBitmap ? m_disabledBitmap.get() : m_clickBitmap.get());
-  float iconX = m_marginWidth;
-  if (m_textPosition == kBelowIcon && !m_buttonText.empty()) {
-    iconX = std::floor(contentWidth / 2.0f - kIconSize / 2.0f);
+      is_enabled_
+          ? (click_bitmap_ ? click_bitmap_.get() : disabled_bitmap_.get())
+          : (disabled_bitmap_ ? disabled_bitmap_.get() : click_bitmap_.get());
+  float icon_x = margin_width_;
+  if (text_position_ == below_icon && !button_text_.empty()) {
+    icon_x = std::floor(content_width / 2.0f - icon_size / 2.0f);
   }
   if (icon != NULL) {
     const gfx::Rect pixels = icon->Bounds();
     canvas.DrawImage(
         icon->Image(), {0, 0, pixels.Width(), pixels.Height()},
-        {iconX + shift, m_marginHeight + shift, iconX + shift + kIconSize,
-         m_marginHeight + shift + kIconSize});
+        {icon_x + shift, margin_height_ + shift, icon_x + shift + icon_size,
+         margin_height_ + shift + icon_size});
   }
 
-  if (!m_buttonText.empty()) {
+  if (!button_text_.empty()) {
     gfx::Point where;
-    const bool hasIcon = m_clickBitmap || m_disabledBitmap;
-    if (m_textPosition == kRightOfIcon) {
-      where = {hasIcon ? 2 * m_marginWidth + kIconSize : m_marginWidth,
-               m_marginHeight + m_fontPlacement};
+    const bool has_icon = click_bitmap_ || disabled_bitmap_;
+    if (text_position_ == right_of_icon) {
+      where = {has_icon ? 2 * margin_width_ + icon_size : margin_width_,
+               margin_height_ + font_placement_};
     } else {
       where = {
-          std::floor(contentWidth / 2.0f - StringWidth(m_buttonText) / 2.0f),
-          (hasIcon ? kIconSize + m_marginHeight + 1 : m_marginHeight + 1) +
-              m_fontPlacement};
+          std::floor(content_width / 2.0f - StringWidth(button_text_) / 2.0f),
+          (has_icon ? icon_size + margin_height_ + 1 : margin_height_ + 1) +
+              font_placement_};
     }
     where.x += shift;
     where.y += shift;
 
-    if (m_isEnabled == false) {
+    if (is_enabled_ == false) {
       // Be's engraved look of a disabled label
-      const gfx::Color white = K_WHITE_COLOR;
-      Look().DrawLabel(context, m_buttonText, m_backColor, {},
+      const gfx::Color white = white_color;
+      Look().DrawLabel(context, button_text_, back_color_, {},
                        {where.x + 1, where.y + 1}, &white);
     }
-    const gfx::Color textColor =
-        m_isEnabled ? K_BLACK_COLOR
-                    : TintColor(m_backColor, kDisabledLabelTint);
-    Look().DrawLabel(context, m_buttonText, m_backColor, {}, where, &textColor);
+    const gfx::Color text_color =
+        is_enabled_ ? black_color : TintColor(back_color_, kDisabledLabelTint);
+    Look().DrawLabel(context, button_text_, back_color_, {}, where,
+                     &text_color);
   }
 
-  if (m_popUpMenu) {
-    DrawContextMenuTriangle(canvas,
-                            {bounds.x1 - kContextWidth +
-                                 (m_drawingTriangle && pushed ? 1.0f : 0.0f),
-                             std::floor(bounds.Height() / 2.0f - 5) +
-                                 (m_drawingTriangle && pushed ? 1.0f : 0.0f)});
+  if (pop_up_menu_) {
+    draw_context_menu_triangle(
+        canvas, {bounds.x1 - context_width +
+                     (drawing_triangle_ && pushed ? 1.0f : 0.0f),
+                 std::floor(bounds.Height() / 2.0f - 5) +
+                     (drawing_triangle_ && pushed ? 1.0f : 0.0f)});
   }
 
   // Darkening the pushed down button (only when borders are on); Haiku's
   // version subtracted 25 from each component (B_OP_SUBTRACT)
-  if (pushed && m_borders) {
-    gfx::Rect inside = m_drawingTriangle ? TriangleRect() : bounds;
-    if (m_popUpMenu && !m_drawingTriangle) {
-      inside.x1 -= kContextWidth + 3;
+  if (pushed && borders_) {
+    gfx::Rect inside = drawing_triangle_ ? triangle_rect() : bounds;
+    if (pop_up_menu_ && !drawing_triangle_) {
+      inside.x1 -= context_width + 3;
     }
     inside = {inside.x0 + 2, inside.y0 + 2, inside.x1 - 2, inside.y1 - 2};
     canvas.FillRect(inside,
@@ -211,73 +212,73 @@ void ImageButton::Draw(DrawContext& context) {
   }
 }
 
-void ImageButton::DrawOutsideEdge(gfx::Canvas& canvas,
-                                  const gfx::Rect& bounds) {
-  if (m_borders == false) {
+void ImageButton::draw_outside_edge(gfx::Canvas& canvas,
+                                    const gfx::Rect& bounds) {
+  if (borders_ == false) {
     return;
   }
 
   const float right = bounds.x1 - 1;
   const float bottom = bounds.y1 - 1;
-  DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge2);
-  DrawPixelLine(canvas, 0, bottom, right, bottom, m_darkEdge2);
-  DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge2);
-  DrawPixelLine(canvas, right, 0, right, bottom, m_darkEdge2);
-  DrawPixelLine(canvas, 0, 0, right, 0, m_darkEdge1);
-  DrawPixelLine(canvas, 0, 0, 0, bottom, m_darkEdge1);
+  draw_pixel_line(canvas, 0, 0, right, 0, dark_edge2_);
+  draw_pixel_line(canvas, 0, bottom, right, bottom, dark_edge2_);
+  draw_pixel_line(canvas, 0, 0, 0, bottom, dark_edge2_);
+  draw_pixel_line(canvas, right, 0, right, bottom, dark_edge2_);
+  draw_pixel_line(canvas, 0, 0, right, 0, dark_edge1_);
+  draw_pixel_line(canvas, 0, 0, 0, bottom, dark_edge1_);
 }
 
-void ImageButton::DrawShinyEdge(gfx::Canvas& canvas, const gfx::Rect& bounds,
-                                bool isPressing) {
+void ImageButton::draw_shiny_edge(gfx::Canvas& canvas, const gfx::Rect& bounds,
+                                  bool is_pressing) {
   // Draw the four edges. isPressing determines which color goes to which edge
   // (to give pressed effect)
-  if (m_borders == false) {
+  if (borders_ == false) {
     return;
   }
 
   const float right = bounds.x1 - 1;
   const float bottom = bounds.y1 - 1;
-  if (isPressing == false) {
-    DrawPixelLine(canvas, 1, 1, right - 1, 1, m_lightEdge);
-    DrawPixelLine(canvas, 1, 1, 1, bottom - 1, m_lightEdge);
-    DrawPixelLine(canvas, 2, bottom - 1, right - 1, bottom - 1, m_lightEdge2);
-    DrawPixelLine(canvas, right - 1, 1, right - 1, bottom - 1, m_lightEdge2);
+  if (is_pressing == false) {
+    draw_pixel_line(canvas, 1, 1, right - 1, 1, light_edge_);
+    draw_pixel_line(canvas, 1, 1, 1, bottom - 1, light_edge_);
+    draw_pixel_line(canvas, 2, bottom - 1, right - 1, bottom - 1, light_edge2_);
+    draw_pixel_line(canvas, right - 1, 1, right - 1, bottom - 1, light_edge2_);
 
     // Draw popup menu separator line
-    if (m_popUpMenu == true) {
-      const float x = right - kContextWidth - 3;
-      DrawPixelLine(canvas, x, 1, x, bottom - 1, m_lightEdge2);
-      DrawPixelLine(canvas, x + 1, 0, x + 1, bottom - 1, m_darkEdge1);
-      DrawPixelLine(canvas, x + 2, 1, x + 2, bottom - 1, m_lightEdge);
+    if (pop_up_menu_ == true) {
+      const float x = right - context_width - 3;
+      draw_pixel_line(canvas, x, 1, x, bottom - 1, light_edge2_);
+      draw_pixel_line(canvas, x + 1, 0, x + 1, bottom - 1, dark_edge1_);
+      draw_pixel_line(canvas, x + 2, 1, x + 2, bottom - 1, light_edge_);
     }
   } else {
-    DrawPixelLine(canvas, 1, 1, right - 1, 1, m_darkEdge2);
-    DrawPixelLine(canvas, 1, 1, 1, bottom - 1, m_darkEdge2);
-    DrawPixelLine(canvas, 1, bottom, right, bottom, m_lightEdge);
-    DrawPixelLine(canvas, right, 1, right, bottom - 1, m_lightEdge);
-    DrawPixelLine(canvas, 2, bottom - 1, right - 1, bottom - 1, m_backColor);
-    DrawPixelLine(canvas, right - 1, 1, right - 1, bottom - 1, m_backColor);
+    draw_pixel_line(canvas, 1, 1, right - 1, 1, dark_edge2_);
+    draw_pixel_line(canvas, 1, 1, 1, bottom - 1, dark_edge2_);
+    draw_pixel_line(canvas, 1, bottom, right, bottom, light_edge_);
+    draw_pixel_line(canvas, right, 1, right, bottom - 1, light_edge_);
+    draw_pixel_line(canvas, 2, bottom - 1, right - 1, bottom - 1, back_color_);
+    draw_pixel_line(canvas, right - 1, 1, right - 1, bottom - 1, back_color_);
   }
 }
 
-void ImageButton::DrawContextMenuTriangle(gfx::Canvas& canvas,
-                                          gfx::Point topLeft) {
+void ImageButton::draw_context_menu_triangle(gfx::Canvas& canvas,
+                                             gfx::Point top_left) {
   // Draws the down-pointing triangle: its outline, then a light edge on the
   // upper and the left side and a darker one on the right side
-  const gfx::Color slightlyDarker = OffsetColor(m_darkEdge1, -30);
-  const gfx::Point points[] = {{topLeft.x + 0.5f, topLeft.y + 0.5f},
-                               {topLeft.x + 8.5f, topLeft.y + 0.5f},
-                               {topLeft.x + 4.5f, topLeft.y + 9.5f}};
-  canvas.StrokePolyline(points, true, gfx::Paint{.color = slightlyDarker});
-  DrawPixelLine(canvas, topLeft.x + 1, topLeft.y + 1, topLeft.x + 7,
-                topLeft.y + 1, m_lightEdge);
-  const gfx::Point light[] = {{topLeft.x + 2.5f, topLeft.y + 2.5f},
-                              {topLeft.x + 4.5f, topLeft.y + 7.5f}};
-  canvas.StrokePolyline(light, false, gfx::Paint{.color = m_lightEdge});
-  const gfx::Point dark[] = {{topLeft.x + 6.5f, topLeft.y + 2.5f},
-                             {topLeft.x + 5.5f, topLeft.y + 6.5f}};
+  const gfx::Color slightly_darker = offset_color(dark_edge1_, -30);
+  const gfx::Point points[] = {{top_left.x + 0.5f, top_left.y + 0.5f},
+                               {top_left.x + 8.5f, top_left.y + 0.5f},
+                               {top_left.x + 4.5f, top_left.y + 9.5f}};
+  canvas.StrokePolyline(points, true, gfx::Paint{.color = slightly_darker});
+  draw_pixel_line(canvas, top_left.x + 1, top_left.y + 1, top_left.x + 7,
+                  top_left.y + 1, light_edge_);
+  const gfx::Point light[] = {{top_left.x + 2.5f, top_left.y + 2.5f},
+                              {top_left.x + 4.5f, top_left.y + 7.5f}};
+  canvas.StrokePolyline(light, false, gfx::Paint{.color = light_edge_});
+  const gfx::Point dark[] = {{top_left.x + 6.5f, top_left.y + 2.5f},
+                             {top_left.x + 5.5f, top_left.y + 6.5f}};
   canvas.StrokePolyline(dark, false,
-                        gfx::Paint{.color = OffsetColor(m_lightEdge2, -18)});
+                        gfx::Paint{.color = offset_color(light_edge2_, -18)});
 }
 
 void ImageButton::MouseMoved(gfx::Point /*point*/, BMouseTransit transit,
@@ -287,171 +288,171 @@ void ImageButton::MouseMoved(gfx::Point /*point*/, BMouseTransit transit,
   // MouseDown())
   const bool inside =
       transit == BMouseTransit::Entered || transit == BMouseTransit::Inside;
-  if (inside && Window() != NULL && !Window()->IsActive() && !m_isPushed) {
+  if (inside && Window() != NULL && !Window()->IsActive() && !is_pushed_) {
     return;
   }
 
-  if (inside != m_mouseInside) {
-    m_mouseInside = inside;
+  if (inside != mouse_inside_) {
+    mouse_inside_ = inside;
     Invalidate();
   }
 }
 
 void ImageButton::MouseDown(gfx::Point point) {
-  if (m_isClickable == false || m_isEnabled == false) {
+  if (is_clickable_ == false || is_enabled_ == false) {
     return;
   }
 
   SetMouseEventMask(BEventMask::Pointer);
 
-  m_drawingTriangle =
-      m_popUpMenu && m_borders && TriangleRect().Contains(point);
-  m_isPushed = true;
-  m_mouseInside = true;
+  drawing_triangle_ =
+      pop_up_menu_ && borders_ && triangle_rect().Contains(point);
+  is_pushed_ = true;
+  mouse_inside_ = true;
   Invalidate();
 
-  if (m_drawingTriangle && m_contextMenu) {
-    ShowContextMenu();
+  if (drawing_triangle_ && context_menu_) {
+    show_context_menu();
   }
 }
 
 void ImageButton::MouseUp(gfx::Point point) {
-  if (m_isPushed == false) {
+  if (is_pushed_ == false) {
     return;
   }
 
-  const bool wasTriangle = m_drawingTriangle;
-  m_isPushed = false;
-  m_drawingTriangle = false;
-  m_mouseInside = Bounds().Contains(point);
+  const bool was_triangle = drawing_triangle_;
+  is_pushed_ = false;
+  drawing_triangle_ = false;
+  mouse_inside_ = Bounds().Contains(point);
   Invalidate();
 
   // A click in the triangle shows the menu (MouseDown()), it does not invoke
   // the button
-  if (m_mouseInside == false || wasTriangle || m_isEnabled == false ||
-      m_clickMessage == nullptr) {
+  if (mouse_inside_ == false || was_triangle || is_enabled_ == false ||
+      click_message_ == nullptr) {
     return;
   }
 
   BMessenger target =
-      m_handler != NULL ? BMessenger(m_handler) : BMessenger(Window());
-  (void)target.SendMessage(*m_clickMessage);
+      handler_ != NULL ? BMessenger(handler_) : BMessenger(Window());
+  (void)target.SendMessage(*click_message_);
 }
 
 void ImageButton::WindowActivated(bool state) {
-  if (state == false && m_mouseInside) {
-    m_mouseInside = false;
+  if (state == false && mouse_inside_) {
+    mouse_inside_ = false;
     Invalidate();
   }
   BView::WindowActivated(state);
 }
 
-void ImageButton::ShowContextMenu() {
-  if (m_contextMenu == NULL) {
+void ImageButton::show_context_menu() {
+  if (context_menu_ == NULL) {
     return;
   }
 
   // Below the button, at its left edge
-  const gfx::Point screenPt =
+  const gfx::Point screen_pt =
       ConvertToScreen(gfx::Point{1, Bounds().Height() + 1});
   BMessenger target =
-      m_handler != NULL ? BMessenger(m_handler) : BMessenger(Window());
+      handler_ != NULL ? BMessenger(handler_) : BMessenger(Window());
   BPopUpMenu::GoOptions options;
-  (void)m_contextMenu->Go(
-      screenPt, options, [this, target](BMenuItem* selectedItem) {
-        m_isPushed = false;
-        m_drawingTriangle = false;
+  (void)context_menu_->Go(
+      screen_pt, options, [this, target](BMenuItem* selected_item) {
+        is_pushed_ = false;
+        drawing_triangle_ = false;
         Invalidate();
-        if (selectedItem == NULL || selectedItem->Message() == NULL) {
+        if (selected_item == NULL || selected_item->Message() == NULL) {
           return;
         }
 
         // Some times the caller might need the source (see
         // MainWindow:M_DYNEXTRACT_ITEM it needs source)
-        BMessage msg(*selectedItem->Message());
-        (void)msg.AddPointer("source", selectedItem);
+        BMessage msg(*selected_item->Message());
+        (void)msg.AddPointer("source", selected_item);
         (void)target.SendMessage(msg);
       });
 }
 
 void ImageButton::GetPreferredSize(float* width, float* height) {
   // NewGUI port: sizes are pixel counts (Haiku's one less)
-  const bool hasIcon = m_clickBitmap || m_disabledBitmap;
-  const float textWidth = m_buttonText.empty() ? 0 : StringWidth(m_buttonText);
-  if (m_buttonText.empty()) {
-    *height = hasIcon ? m_marginHeight + kIconSize + m_marginHeight
-                      : 2 * m_marginHeight + m_fontPlacement + 3;
-    *width = m_marginWidth + kIconSize + m_marginWidth;
+  const bool has_icon = click_bitmap_ || disabled_bitmap_;
+  const float text_width = button_text_.empty() ? 0 : StringWidth(button_text_);
+  if (button_text_.empty()) {
+    *height = has_icon ? margin_height_ + icon_size + margin_height_
+                       : 2 * margin_height_ + font_placement_ + 3;
+    *width = margin_width_ + icon_size + margin_width_;
     return;
   }
 
-  if (m_textPosition == kRightOfIcon) {
-    *height = hasIcon ? m_marginHeight + kIconSize + m_marginHeight
-                      : 2 * m_marginHeight + m_fontPlacement + 3;
-    *width = 2 * m_marginWidth + kIconSize + m_marginWidth +
-             std::ceil(textWidth) + 1;
+  if (text_position_ == right_of_icon) {
+    *height = has_icon ? margin_height_ + icon_size + margin_height_
+                       : 2 * margin_height_ + font_placement_ + 3;
+    *width = 2 * margin_width_ + icon_size + margin_width_ +
+             std::ceil(text_width) + 1;
     return;
   }
 
-  *height = hasIcon ? 2 * m_marginHeight + kIconSize + m_fontPlacement + 3
-                    : 2 * m_marginHeight + m_fontPlacement + 3;
-  if (m_borders == false) {
+  *height = has_icon ? 2 * margin_height_ + icon_size + font_placement_ + 3
+                     : 2 * margin_height_ + font_placement_ + 3;
+  if (borders_ == false) {
     *height -= 4;
   }
 
   // NewGUI port: from the text and the icon alone (Haiku's version started from
   // the frame's width, which a layout would grow with each round)
-  *width = std::fmax(std::ceil(textWidth) + 2 * m_marginWidth,
-                     kIconSize + 2 * m_marginWidth);
-  if (m_popUpMenu) {
-    *width += kContextWidth;
+  *width = std::fmax(std::ceil(text_width) + 2 * margin_width_,
+                     icon_size + 2 * margin_width_);
+  if (pop_up_menu_) {
+    *width += context_width;
   }
 }
 
-void ImageButton::SetTarget(const BHandler* handler) { m_handler = handler; }
+void ImageButton::set_target(const BHandler* handler) { handler_ = handler; }
 
-void ImageButton::SetContextMenu(std::unique_ptr<BPopUpMenu> contextMenu) {
-  m_contextMenu = std::move(contextMenu);
+void ImageButton::set_context_menu(std::unique_ptr<BPopUpMenu> context_menu) {
+  context_menu_ = std::move(context_menu);
 }
 
-void ImageButton::SetBorderPadding(float horizontal, float vertical) {
-  m_marginWidth = horizontal;
-  m_marginHeight = vertical;
+void ImageButton::set_border_padding(float horizontal, float vertical) {
+  margin_width_ = horizontal;
+  margin_height_ = vertical;
 }
 
-void ImageButton::GetBorderPadding(float* horizontal, float* vertical) {
-  *horizontal = m_marginWidth;
-  *vertical = m_marginHeight;
+void ImageButton::get_border_padding(float* horizontal, float* vertical) {
+  *horizontal = margin_width_;
+  *vertical = margin_height_;
 }
 
-void ImageButton::SetEnabled(bool enable) {
-  if (enable == m_isEnabled) {
+void ImageButton::set_enabled(bool enable) {
+  if (enable == is_enabled_) {
     return;
   }
 
-  m_isEnabled = enable;
+  is_enabled_ = enable;
   Invalidate();
 }
 
-bool ImageButton::IsEnabled() const { return m_isEnabled; }
+bool ImageButton::is_enabled() const { return is_enabled_; }
 
-void ImageButton::SetMessage(std::unique_ptr<BMessage> msg) {
-  m_clickMessage = std::move(msg);
+void ImageButton::set_message(std::unique_ptr<BMessage> msg) {
+  click_message_ = std::move(msg);
 }
 
-BMessage* ImageButton::Message() const { return m_clickMessage.get(); }
+BMessage* ImageButton::message() const { return click_message_.get(); }
 
-void ImageButton::SetClickable(bool clickable) { m_isClickable = clickable; }
+void ImageButton::set_clickable(bool clickable) { is_clickable_ = clickable; }
 
-bool ImageButton::IsClickable() const { return m_isClickable; }
+bool ImageButton::is_clickable() const { return is_clickable_; }
 
-status_t ImageButton::SetMargin(float width, float height) {
-  m_marginWidth = width;
-  m_marginHeight = height;
+status_t ImageButton::set_margin(float width, float height) {
+  margin_width_ = width;
+  margin_height_ = height;
   return B_OK;
 }
 
-void ImageButton::GetMargin(float* width, float* height) {
-  *width = m_marginWidth;
-  *height = m_marginHeight;
+void ImageButton::get_margin(float* width, float* height) {
+  *width = margin_width_;
+  *height = margin_height_;
 }

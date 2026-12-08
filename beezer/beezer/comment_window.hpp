@@ -38,8 +38,8 @@
 // M_SAVE_COMMENT goes to the caller's messenger.
 class CommentWindow : public BWindow {
  public:
-  CommentWindow(const BMessenger& callerWindow, const char* archiveName,
-                const char* commentText, const BFont* displayFont = NULL);
+  CommentWindow(const BMessenger& caller_window, const char* archive_name,
+                const char* comment_text, const BFont* display_font = NULL);
 
   // Inherited hooks
   bool QuitRequested() override;
@@ -47,6 +47,6 @@ class CommentWindow : public BWindow {
 
  private:
   // Private members
-  BTextView* m_textView;
-  BMessenger m_callerWindow;
+  BTextView* text_view_;
+  BMessenger caller_window_;
 };

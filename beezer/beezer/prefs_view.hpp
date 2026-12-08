@@ -47,39 +47,39 @@
 class PrefsView : public BevelView {
  public:
   PrefsView(gfx::Rect frame, const char* title, const char* description);
-  virtual ~PrefsView();
+  ~PrefsView() override;
 
   // Additional hooks
-  const char* Description() const;
-  const char* Title() const;
-  virtual bool IsChecked(BCheckBox* chkBox) const;
-  virtual void Render();
-  virtual void Save();
-  virtual void Load();
-  virtual void SetBitmap(SharedBitmap bmp);
-  virtual SharedBitmap Bitmap() const;
+  const char* description() const;
+  const char* title() const;
+  virtual bool is_checked(BCheckBox* chk_box) const;
+  virtual void render();
+  virtual void save();
+  virtual void load();
+  virtual void set_bitmap(SharedBitmap bmp);
+  virtual SharedBitmap bitmap() const;
 
  protected:
   // Protected hooks
-  void AddRevertButton();
+  void add_revert_button();
 
   // Adds a child and returns it
   template <typename ViewType>
-  ViewType* Add(std::unique_ptr<ViewType> view) {
+  ViewType* add(std::unique_ptr<ViewType> view) {
     ViewType* added = view.get();
     AddChild(std::move(view));
     return added;
   }
 
   // Protected members
-  BButton* m_revertBtn;
-  float m_margin;
-  float m_vGap;
-  BFont m_sectionFont;
+  BButton* revert_btn_;
+  float margin_;
+  float v_gap_;
+  BFont section_font_;
 
  private:
   // Private members
-  BString m_titleStr;
-  BString m_descriptionStr;
-  SharedBitmap m_bitmap;
+  BString title_str_;
+  BString description_str_;
+  SharedBitmap bitmap_;
 };

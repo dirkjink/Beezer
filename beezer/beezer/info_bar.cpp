@@ -47,269 +47,274 @@
 
 #include <cmath>
 
-InfoBar::InfoBar(gfx::Rect frame, const char* name, const gfx::Color& backColor)
+InfoBar::InfoBar(gfx::Rect frame, const char* name,
+                 const gfx::Color& back_color)
     : BView(frame, name,
             BResizingMode{BHorizontalFollow::LeftRight, BVerticalFollow::Top},
             BViewFlag::WillDraw),
-      m_finalSep(NULL),
-      m_finalSepEdge(NULL),
-      m_filesStr(NULL),
-      m_bytesStr(NULL),
-      m_barberPole(NULL),
-      m_isHidden(false),
-      m_horizGap((int32)mk_horizSpacing),
-      m_vertGap((int32)mk_vertSpacing),
-      m_filesTotal(0L),
-      m_selectedFiles(0L),
-      m_finalX(0),
-      m_unHiddenHeight(frame.Height() - mk_vertSpacing),
-      m_totalBytes(0),
-      m_selectedBytes(0),
-      m_backColor(backColor) {
-  SetViewColor(m_backColor);
-  m_lightEdge = K_WHITE_COLOR;
-  m_darkEdge1 = OffsetColor(TintColor(m_backColor, kDarken1Tint), -10);
-  m_darkEdge2 = TintColor(m_backColor, kDarken2Tint);
-  m_darkEdge3 = TintColor(m_backColor, kDarken3Tint);
+      final_sep_(NULL),
+      final_sep_edge_(NULL),
+      files_str_(NULL),
+      bytes_str_(NULL),
+      barber_pole_(NULL),
+      is_hidden_(false),
+      horiz_gap_((int32)mk_horiz_spacing),
+      vert_gap_((int32)mk_vert_spacing),
+      files_total_(0L),
+      selected_files_(0L),
+      final_x_(0),
+      un_hidden_height_(frame.Height() - mk_vert_spacing),
+      total_bytes_(0),
+      selected_bytes_(0),
+      back_color_(back_color) {
+  SetViewColor(back_color_);
+  light_edge_ = white_color;
+  dark_edge1_ = offset_color(TintColor(back_color_, kDarken1Tint), -10);
+  dark_edge2_ = TintColor(back_color_, kDarken2Tint);
+  dark_edge3_ = TintColor(back_color_, kDarken3Tint);
 }
 
 InfoBar::~InfoBar() {}
 
 void InfoBar::AttachedToWindow() {
   BView::AttachedToWindow();
-  if (m_barberPole != NULL) {
+  if (barber_pole_ != NULL) {
     return;
   }
 
   // NewGUI port: Haiku's frames are inclusive (right = left + width - 1),
   // NewGUI's not
   const gfx::Rect bounds = Bounds();
-  auto barberPole = std::make_unique<BarberPole>(
-      gfx::Rect{(float)m_horizGap + 6, (float)m_vertGap, 1,
-                bounds.Height() - static_cast<float>(m_vertGap) + 1},
+  auto barber_pole = std::make_unique<BarberPole>(
+      gfx::Rect{(float)horiz_gap_ + 6, (float)vert_gap_, 1,
+                bounds.Height() - static_cast<float>(vert_gap_) + 1},
       "InfoBar:BarberPole");
-  m_barberPole = barberPole.get();
-  AddChild(std::move(barberPole));
+  barber_pole_ = barber_pole.get();
+  AddChild(std::move(barber_pole));
 
-  FontHeight fntHt;
-  GetFontHeight(&fntHt);
-  float normFontHeight = fntHt.ascent + fntHt.descent + fntHt.leading + 2.0f;
+  FontHeight fnt_ht;
+  GetFontHeight(&fnt_ht);
+  float norm_font_height =
+      fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0f;
 
   // Use realistic maximums for now, later figure a way to resize this
   // dynamically
-  float oneX = StringWidth(str(S_INFOBAR_FILES)) + StringWidth(str(S_OF)) +
-               2 * StringWidth(" 9999999");  // 99 million files
-  float twoX = StringWidth(str(S_INFOBAR_BYTES)) + StringWidth(str(S_OF)) +
-               StringWidth("(100%)") +
-               2 * StringWidth(" 1099511627776");  // 1 TB
+  float one_x = StringWidth(str(s_infobar_files)) + StringWidth(str(s_of)) +
+                2 * StringWidth(" 9999999");  // 99 million files
+  float two_x = StringWidth(str(s_infobar_bytes)) + StringWidth(str(s_of)) +
+                StringWidth("(100%)") +
+                2 * StringWidth(" 1099511627776");  // 1 TB
 
-  const float top = std::floor(bounds.Height() / 2 - normFontHeight / 2 - 1);
+  const float top = std::floor(bounds.Height() / 2 - norm_font_height / 2 - 1);
   const float bottom =
-      std::ceil(bounds.Height() / 2 - normFontHeight / 2 + normFontHeight) + 1;
-  const float filesLeft =
-      m_barberPole->Frame().x1 + static_cast<float>(m_horizGap) + 6;
-  auto filesStr = std::make_unique<BeezerStringView>(
-      gfx::Rect{filesLeft, top, filesLeft + std::ceil(oneX), bottom},
-      "InfoBar:FilesStr", str(S_INFOBAR_FILES));
-  m_filesStr = filesStr.get();
-  AddChild(std::move(filesStr));
-  m_filesStr->SendMouseEventsTo(this);
-  UpdateFilesDisplay(0L, 0L, true);
-  AddSeparatorItem(m_filesStr->Frame().x1, false);
+      std::ceil(bounds.Height() / 2 - norm_font_height / 2 + norm_font_height) +
+      1;
+  const float files_left =
+      barber_pole_->Frame().x1 + static_cast<float>(horiz_gap_) + 6;
+  auto files_str = std::make_unique<BeezerStringView>(
+      gfx::Rect{files_left, top, files_left + std::ceil(one_x), bottom},
+      "InfoBar:FilesStr", str(s_infobar_files));
+  files_str_ = files_str.get();
+  AddChild(std::move(files_str));
+  files_str_->send_mouse_events_to(this);
+  update_files_display(0L, 0L, true);
+  add_separator_item(files_str_->Frame().x1, false);
 
-  const float bytesLeft =
-      m_filesStr->Frame().x1 + static_cast<float>(m_horizGap) + 6;
-  auto bytesStr = std::make_unique<BeezerStringView>(
-      gfx::Rect{bytesLeft, top, bytesLeft + std::ceil(twoX), bottom},
-      "InfoBar:BytesStr", str(S_INFOBAR_BYTES));
-  m_bytesStr = bytesStr.get();
-  AddChild(std::move(bytesStr));
-  m_bytesStr->SendMouseEventsTo(this);
-  UpdateBytesDisplay(0L, 0L, true);
-  AddSeparatorItem(m_filesStr->Frame().x1 + static_cast<float>(m_horizGap) + 6 +
-                       std::ceil(twoX),
-                   true);
+  const float bytes_left =
+      files_str_->Frame().x1 + static_cast<float>(horiz_gap_) + 6;
+  auto bytes_str = std::make_unique<BeezerStringView>(
+      gfx::Rect{bytes_left, top, bytes_left + std::ceil(two_x), bottom},
+      "InfoBar:BytesStr", str(s_infobar_bytes));
+  bytes_str_ = bytes_str.get();
+  AddChild(std::move(bytes_str));
+  bytes_str_->send_mouse_events_to(this);
+  update_bytes_display(0L, 0L, true);
+  add_separator_item(files_str_->Frame().x1 + static_cast<float>(horiz_gap_) +
+                         6 + std::ceil(two_x),
+                     true);
 }
 
-void InfoBar::UpdateFilesDisplay(int32 selectedCount, int32 totalCount,
-                                 bool setTotalCount) {
-  if (setTotalCount == true) {
-    m_filesTotal = totalCount;
+void InfoBar::update_files_display(int32 selected_count, int32 total_count,
+                                   bool set_total_count) {
+  if (set_total_count == true) {
+    files_total_ = total_count;
   }
 
-  m_selectedFiles = selectedCount;
-  UpdateBy(0, 0);
+  selected_files_ = selected_count;
+  update_by(0, 0);
 }
 
-void InfoBar::UpdateBytesDisplay(int64 selectedBytes, int64 totalBytes,
-                                 bool setTotalBytes) {
-  if (setTotalBytes == true) {
-    m_totalBytes = totalBytes;
+void InfoBar::update_bytes_display(int64 selected_bytes, int64 total_bytes,
+                                   bool set_total_bytes) {
+  if (set_total_bytes == true) {
+    total_bytes_ = total_bytes;
   }
 
-  m_selectedBytes = selectedBytes;
-  UpdateBy(0, 0);
+  selected_bytes_ = selected_bytes;
+  update_by(0, 0);
 }
 
-void InfoBar::UpdateBy(int32 countBy, int64 bytesBy) {
-  m_selectedFiles += countBy;
-  m_selectedBytes += bytesBy;
-  if (m_filesStr == NULL || m_bytesStr == NULL) {
+void InfoBar::update_by(int32 count_by, int64 bytes_by) {
+  selected_files_ += count_by;
+  selected_bytes_ += bytes_by;
+  if (files_str_ == NULL || bytes_str_ == NULL) {
     return;
   }
 
   BString files;
-  files << str(S_INFOBAR_FILES) << m_selectedFiles << " " << str(S_OF) << " "
-        << m_filesTotal;
-  m_filesStr->SetText(files.String());
+  files << str(s_infobar_files) << selected_files_ << " " << str(s_of) << " "
+        << files_total_;
+  files_str_->set_text(files.String());
 
-  const int percent = m_totalBytes > 0
-                          ? (int)(static_cast<double>(m_selectedBytes) /
-                                  static_cast<double>(m_totalBytes) * 100)
+  const int percent = total_bytes_ > 0
+                          ? (int)(static_cast<double>(selected_bytes_) /
+                                  static_cast<double>(total_bytes_) * 100)
                           : 0;
   BString bytes;
-  bytes << str(S_INFOBAR_BYTES) << m_selectedBytes << " " << str(S_OF) << " "
-        << m_totalBytes << " (" << (int32)percent << "%)";
-  m_bytesStr->SetText(bytes.String());
+  bytes << str(s_infobar_bytes) << selected_bytes_ << " " << str(s_of) << " "
+        << total_bytes_ << " (" << (int32)percent << "%)";
+  bytes_str_->set_text(bytes.String());
 }
 
-void InfoBar::Draw(DrawContext& context) { RenderEdges(context.canvas); }
+void InfoBar::Draw(DrawContext& context) { render_edges(context.canvas); }
 
-void InfoBar::RenderEdges(gfx::Canvas& canvas) {
+void InfoBar::render_edges(gfx::Canvas& canvas) {
   const gfx::Rect bounds(Bounds());
   const float right = bounds.x1 - 1;
   const float bottom = bounds.y1 - 1;
-  const gfx::Color midCol = OffsetColor(m_darkEdge1, 20);
-  const gfx::Color midColDark = m_darkEdge2;
+  const gfx::Color mid_col = offset_color(dark_edge1_, 20);
+  const gfx::Color mid_col_dark = dark_edge2_;
 
-  float rightLimit;
-  if (m_isHidden == false &&
-      _prefs_interface.FindBoolDef(kPfFullLengthBars, false) == false) {
-    rightLimit = m_finalX - 2;
+  float right_limit;
+  if (is_hidden_ == false &&
+      prefs_interface.find_bool_def(pf_full_length_bars, false) == false) {
+    right_limit = final_x_ - 2;
   } else {
-    rightLimit = right;
+    right_limit = right;
   }
 
   // Draw the dark borders first
-  DrawPixelLine(canvas, 0, bottom, right, bottom, midColDark);
-  DrawPixelLine(canvas, 0, bottom - 1, rightLimit, bottom - 1, midCol);
+  draw_pixel_line(canvas, 0, bottom, right, bottom, mid_col_dark);
+  draw_pixel_line(canvas, 0, bottom - 1, right_limit, bottom - 1, mid_col);
 
   // Draw the light edges
-  DrawPixelLine(canvas, 0, 0, 0, bottom - 1, m_lightEdge);
-  DrawPixelLine(canvas, 0, 0, rightLimit, 0, m_lightEdge);
+  draw_pixel_line(canvas, 0, 0, 0, bottom - 1, light_edge_);
+  draw_pixel_line(canvas, 0, 0, right_limit, 0, light_edge_);
 }
 
 void InfoBar::MouseDown(gfx::Point point) {
   // Right click detection
   const BMessage* message = Window()->CurrentMessage();
   if (message != NULL && message->GetInt32("buttons", 0) == 2) {
-    Toggle();
+    toggle();
   }
 
   BView::MouseDown(point);
 }
 
-void InfoBar::Toggle() {
-  int32 separatorCount = m_separatorList.CountItems();
-  if (!m_isHidden) {
-    m_barberPole->Hide();
-    for (int32 i = 0L; i < separatorCount; i++) {
-      ((BView*)m_separatorList.ItemAtFast(i))->Hide();
+void InfoBar::toggle() {
+  int32 separator_count = separator_list_.CountItems();
+  if (!is_hidden_) {
+    barber_pole_->Hide();
+    for (int32 i = 0L; i < separator_count; i++) {
+      ((BView*)separator_list_.ItemAtFast(i))->Hide();
     }
 
-    ResizeBy(0, -m_unHiddenHeight);
+    ResizeBy(0, -un_hidden_height_);
   } else {
-    if (m_barberPole->IsAnimating()) {
-      m_barberPole->Show();
+    if (barber_pole_->is_animating()) {
+      barber_pole_->Show();
     }
 
-    for (int32 i = 0L; i < separatorCount; i++) {
-      ((BView*)m_separatorList.ItemAtFast(i))->Show();
+    for (int32 i = 0L; i < separator_count; i++) {
+      ((BView*)separator_list_.ItemAtFast(i))->Show();
     }
 
-    ResizeBy(0, m_unHiddenHeight);
+    ResizeBy(0, un_hidden_height_);
   }
 
-  m_isHidden = !m_isHidden;
+  is_hidden_ = !is_hidden_;
   Invalidate();
 
   // Inform the window about our state change
-  BMessage notifierMessage(M_INFOBAR_TOGGLED);
-  (void)notifierMessage.AddBool(kHidden, m_isHidden);
-  (void)notifierMessage.AddFloat(kBarHeight, m_unHiddenHeight);
-  (void)Window()->PostMessage(notifierMessage);
+  BMessage notifier_message(msg_infobar_toggled);
+  (void)notifier_message.AddBool(hidden_field, is_hidden_);
+  (void)notifier_message.AddFloat(bar_height_field, un_hidden_height_);
+  (void)Window()->PostMessage(notifier_message);
 }
 
-BView* InfoBar::AddSeparatorView(float x, float top, float bottomInset,
-                                 const gfx::Color& color, const char* name) {
+BView* InfoBar::add_separator_view(float x, float top, float bottom_inset,
+                                   const gfx::Color& color, const char* name) {
   auto view = std::make_unique<BView>(
-      gfx::Rect{x, top, x + 1, Bounds().y1 - bottomInset}, name, kFollowLeftTop,
-      BViewFlag::WillDraw);
+      gfx::Rect{x, top, x + 1, Bounds().y1 - bottom_inset}, name,
+      kFollowLeftTop, BViewFlag::WillDraw);
   view->SetViewColor(color);
   BView* added = view.get();
   AddChild(std::move(view));
   return added;
 }
 
-void InfoBar::AddSeparatorItem(float x, bool finalSeparator) {
-  const gfx::Color midCol = OffsetColor(m_darkEdge1, 20);
-  BView* sepViewEdge1 = AddSeparatorView(x, 1, 2, midCol, "Infobar:Separator");
+void InfoBar::add_separator_item(float x, bool final_separator) {
+  const gfx::Color mid_col = offset_color(dark_edge1_, 20);
+  BView* sep_view_edge1 =
+      add_separator_view(x, 1, 2, mid_col, "Infobar:Separator");
   x++;
-  BView* sepView = AddSeparatorView(x, 0, 1, m_darkEdge2, "InfoBar:Separator");
+  BView* sep_view =
+      add_separator_view(x, 0, 1, dark_edge2_, "InfoBar:Separator");
   x++;
 
-  if (finalSeparator == false) {
-    BView* sepViewEdge2 =
-        AddSeparatorView(x, 0, 1, m_lightEdge, "InfoBar:SeparatorEdge");
+  if (final_separator == false) {
+    BView* sep_view_edge2 =
+        add_separator_view(x, 0, 1, light_edge_, "InfoBar:SeparatorEdge");
     x++;
-    m_separatorList.AddItem((void*)sepViewEdge2);
+    separator_list_.AddItem((void*)sep_view_edge2);
   }
 
-  if (finalSeparator) {
-    m_finalSepEdge = sepViewEdge1;
-    m_finalSep = sepView;
+  if (final_separator) {
+    final_sep_edge_ = sep_view_edge1;
+    final_sep_ = sep_view;
 
     // If full length bars are needed by user then hide the final separators
-    if (_prefs_interface.FindBoolDef(kPfFullLengthBars, false) == true) {
-      m_finalSepEdge->Hide();
-      m_finalSep->Hide();
+    if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+      final_sep_edge_->Hide();
+      final_sep_->Hide();
     }
   }
 
-  m_separatorList.AddItem((void*)sepView);
-  m_separatorList.AddItem((void*)sepViewEdge1);
+  separator_list_.AddItem((void*)sep_view);
+  separator_list_.AddItem((void*)sep_view_edge1);
 
   x++;
-  if (finalSeparator) {
-    m_finalX = x;
+  if (final_separator) {
+    final_x_ = x;
   }
 }
 
-bool InfoBar::IsShown() const { return !m_isHidden; }
+bool InfoBar::is_shown() const { return !is_hidden_; }
 
-BarberPole* InfoBar::LoadIndicator() const { return m_barberPole; }
+BarberPole* InfoBar::load_indicator() const { return barber_pole_; }
 
-float InfoBar::Height() const {
-  if (m_isHidden) {
-    return Frame().Height() - static_cast<float>(m_vertGap);
+float InfoBar::height() const {
+  if (is_hidden_) {
+    return Frame().Height() - static_cast<float>(vert_gap_);
   } else {
     return Frame().Height();
   }
 }
 
-void InfoBar::Redraw() {
+void InfoBar::redraw() {
   // Called when preferences have changed
-  if (m_finalSepEdge == NULL || m_finalSep == NULL) {
+  if (final_sep_edge_ == NULL || final_sep_ == NULL) {
     return;
   }
 
   // If full length bars are needed by user then hide the final separators
-  if (_prefs_interface.FindBoolDef(kPfFullLengthBars, false) == true) {
-    m_finalSepEdge->Hide();
-    m_finalSep->Hide();
+  if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+    final_sep_edge_->Hide();
+    final_sep_->Hide();
   } else {
-    m_finalSepEdge->Show();
-    m_finalSep->Show();
+    final_sep_edge_->Show();
+    final_sep_->Show();
   }
 
   Invalidate();

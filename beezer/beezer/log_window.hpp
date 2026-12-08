@@ -38,8 +38,8 @@
 // that makes it modal comes as a messenger.
 class LogWindow : public BWindow {
  public:
-  LogWindow(const BMessenger& callerWindow, const char* title,
-            const char* logText, const BFont* displayFont = NULL);
+  LogWindow(const BMessenger& caller_window, const char* title,
+            const char* log_text, const BFont* display_font = NULL);
 
   // Inherited hooks
   bool QuitRequested() override;

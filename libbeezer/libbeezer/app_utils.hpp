@@ -41,32 +41,33 @@
 */
 
 //! The MIME signature of Haiku's file manager Tracker.
-const char* const kTrackerSignature = "application/x-vnd.Be-TRAK";
+const char* const tracker_signature = "application/x-vnd.Be-TRAK";
 
 //! \a bytes as text with a binary unit ("1.50 MiB", "512 bytes"); "-" for a
 //! negative size.
-extern LIBBEEZER_EXPORT BString StringFromBytes(int64 bytes);
+extern LIBBEEZER_EXPORT BString string_from_bytes(int64 bytes);
 //! The number of \a whatChar at the start of \a str.
-extern LIBBEEZER_EXPORT int32 CountCharsInFront(char* str, char whatChar);
+extern LIBBEEZER_EXPORT int32 count_chars_in_front(char* str, char what_char);
 //! The number of \a whatChar in \a buffer (the archivers count the slashes of a
 //! path).
-extern LIBBEEZER_EXPORT int32 LastOccurrence(const char* buffer, char whatChar);
+extern LIBBEEZER_EXPORT int32 last_occurrence(const char* buffer,
+                                              char what_char);
 //! The extension of \a fileName in lower case, without the dot, at most \a
 //! extLen characters (new[], the caller deletes it); NULL if there is no dot
 //! among the last \a extLen + 1 characters.
-extern LIBBEEZER_EXPORT char* Extension(const char* fileName, int extLen);
+extern LIBBEEZER_EXPORT char* extension(const char* file_name, int ext_len);
 //! The folder of \a pathStr ("be/book" gives "be/", or "be" with \a
 //! truncateSlash), "" at the top; malloc()ed, the caller frees it.
-extern LIBBEEZER_EXPORT char* ParentPath(const char* pathStr,
-                                         bool truncateSlash);
+extern LIBBEEZER_EXPORT char* parent_path(const char* path_str,
+                                          bool truncate_slash);
 //! The part of \a path after its last slash; "" for a path that ends with one.
-extern LIBBEEZER_EXPORT const char* LeafFromPath(const char* path);
+extern LIBBEEZER_EXPORT const char* leaf_from_path(const char* path);
 //! The last component of \a path, a folder's too (then with its trailing
 //! slash).
-extern LIBBEEZER_EXPORT const char* FinalPathComponent(const char* path);
+extern LIBBEEZER_EXPORT const char* final_path_component(const char* path);
 //! \a str with "[" and "*" escaped, so that an archive program takes them
 //! literally.
-extern LIBBEEZER_EXPORT BString SupressWildcards(const char* str);
+extern LIBBEEZER_EXPORT BString supress_wildcards(const char* str);
 //! \a str with "[" escaped, "*" kept (arj deletes a whole folder with
 //! "folder/*").
-extern LIBBEEZER_EXPORT BString SupressWildcardSet(const char* str);
+extern LIBBEEZER_EXPORT BString supress_wildcard_set(const char* str);

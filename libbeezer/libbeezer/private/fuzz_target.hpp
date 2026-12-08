@@ -30,7 +30,7 @@ class FuzzTargetRegistration {
 /*!	Reports a broken invariant: a test failure in the regression build, an
         abort (and thus a finding) in the libFuzzer build.
 */
-void FuzzCheckFailed(const char* expression, const char* file, int line);
+void fuzz_check_failed(const char* expression, const char* file, int line);
 
 }  // namespace beezer_test
 
@@ -46,8 +46,8 @@ void FuzzCheckFailed(const char* expression, const char* file, int line);
   static void BeezerFuzz##Name(std::span<const std::uint8_t> data)
 
 /*!	Checks an invariant inside a fuzz target. */
-#define BEEZER_FUZZ_CHECK(condition)                                  \
-  do {                                                                \
-    if (!(condition))                                                 \
-      ::beezer_test::FuzzCheckFailed(#condition, __FILE__, __LINE__); \
+#define BEEZER_FUZZ_CHECK(condition)                                    \
+  do {                                                                  \
+    if (!(condition))                                                   \
+      ::beezer_test::fuzz_check_failed(#condition, __FILE__, __LINE__); \
   } while (false)

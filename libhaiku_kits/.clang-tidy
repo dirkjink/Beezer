@@ -1,0 +1,4 @@
+# Haiku's kits and their tests keep Haiku's names (CONVENTION.md, section
+# "Beezer"), as libhaiku_kits/.clang-format keeps Haiku's formatting.
+InheritParentConfig: true
+Checks: '-readability-identifier-naming'

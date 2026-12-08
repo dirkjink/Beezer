@@ -8,7 +8,7 @@
 #   share/icons/hicolor/scalable/apps/<app id>.svg  its icon
 #   share/doc/beezer/licenses/                      the licenses of everything in it
 #
-# The program finds share/beezer relative to itself (BitmapPool::DataDirectory()), so the
+# The program finds share/beezer relative to itself (BitmapPool::data_directory()), so the
 # installation works under any prefix and can be moved; the release's program archive is this
 # installation (.github/scripts/release-assets.sh). Every rule is in the component beezer: the
 # workspace's libraries install their headers and CMake packages as well, which the program

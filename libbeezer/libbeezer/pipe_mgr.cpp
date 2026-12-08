@@ -49,7 +49,7 @@ extern char** environ;
 // stderr at the pipes for the moment of load_image(), which other threads
 // would see as well; here only the child gets the pipes (and /dev/null as
 // stdin, so that no program waits for an answer), and the working directory
-// is set for the child alone (SetWorkingDirectory(), where the archivers
+// is set for the child alone (set_working_directory(), where the archivers
 // called chdir() for the whole process). The thread_id returned is the
 // child's process id, a team for resume_thread() and wait_for_thread() (see
 // HaikuKits' thread.cpp); the child runs at once, resume_thread() is
@@ -57,50 +57,50 @@ extern char** environ;
 
 PipeMgr::PipeMgr() {}
 
-PipeMgr::~PipeMgr() { FlushArgs(); }
+PipeMgr::~PipeMgr() { flush_args(); }
 
-void PipeMgr::FlushArgs() {
-  int32 count = m_argList.CountItems();
+void PipeMgr::flush_args() {
+  int32 count = arg_list_.CountItems();
   for (int32 i = 0; i < count; i++) {
-    free(m_argList.RemoveItem((int32)0));
+    free(arg_list_.RemoveItem((int32)0));
   }
 
-  m_argList.MakeEmpty();
-  m_workingDirectory = "";
-  m_inputFile = "";
-  m_outputFile = "";
-  m_environment = "";
+  arg_list_.MakeEmpty();
+  working_directory_ = "";
+  input_file_ = "";
+  output_file_ = "";
+  environment_ = "";
 }
 
-void PipeMgr::SetEnvironment(const char* name, const char* value) {
-  m_environment = name;
-  m_environment << "=" << value;
+void PipeMgr::set_environment(const char* name, const char* value) {
+  environment_ = name;
+  environment_ << "=" << value;
 }
 
-status_t PipeMgr::AddArg(const char* arg) {
-  return (m_argList.AddItem(reinterpret_cast<void*>(strdup(arg))) == true
+status_t PipeMgr::add_arg(const char* arg) {
+  return (arg_list_.AddItem(reinterpret_cast<void*>(strdup(arg))) == true
               ? B_OK
               : B_ERROR);
 }
 
-void PipeMgr::SetWorkingDirectory(const char* path) {
-  m_workingDirectory = path;
+void PipeMgr::set_working_directory(const char* path) {
+  working_directory_ = path;
 }
 
-void PipeMgr::SetInputFile(const char* path) {
+void PipeMgr::set_input_file(const char* path) {
   // The child reads this file as its stdin (for what a shell would do with "<")
-  m_inputFile = path;
+  input_file_ = path;
 }
 
-void PipeMgr::SetOutputFile(const char* path) {
-  // Pipe() without pipes writes the child's stdout into this file, created or
+void PipeMgr::set_output_file(const char* path) {
+  // pipe() without pipes writes the child's stdout into this file, created or
   // emptied (for what a shell would do with ">")
-  m_outputFile = path;
+  output_file_ = path;
 }
 
-thread_id PipeMgr::Spawn(int* outdes, int* errdes) const {
+thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
   // Construct the argv vector
-  int32 argc = m_argList.CountItems();
+  int32 argc = arg_list_.CountItems();
   if (argc == 0) {
     return B_ERROR;
   }
@@ -110,7 +110,7 @@ thread_id PipeMgr::Spawn(int* outdes, int* errdes) const {
     return B_NO_MEMORY;
   }
   for (int32 i = 0; i < argc; i++) {
-    argv[i] = (char*)m_argList.ItemAtFast(i);
+    argv[i] = (char*)arg_list_.ItemAtFast(i);
   }
   argv[argc] = NULL;
 
@@ -118,13 +118,13 @@ thread_id PipeMgr::Spawn(int* outdes, int* errdes) const {
   posix_spawn_file_actions_init(&actions);
   posix_spawn_file_actions_addopen(
       &actions, STDIN_FILENO,
-      m_inputFile.Length() > 0 ? m_inputFile.String() : "/dev/null", O_RDONLY,
+      input_file_.Length() > 0 ? input_file_.String() : "/dev/null", O_RDONLY,
       0);
   if (outdes != NULL) {
     posix_spawn_file_actions_adddup2(&actions, outdes[1], STDOUT_FILENO);
-  } else if (m_outputFile.Length() > 0) {
+  } else if (output_file_.Length() > 0) {
     posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO,
-                                     m_outputFile.String(),
+                                     output_file_.String(),
                                      O_WRONLY | O_CREAT | O_TRUNC, 0666);
   } else {
     posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null",
@@ -136,21 +136,21 @@ thread_id PipeMgr::Spawn(int* outdes, int* errdes) const {
     posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null",
                                      O_WRONLY, 0);
   }
-  if (m_workingDirectory.Length() > 0) {
-    posix_spawn_file_actions_addchdir_np(&actions, m_workingDirectory.String());
+  if (working_directory_.Length() > 0) {
+    posix_spawn_file_actions_addchdir_np(&actions, working_directory_.String());
   }
 
-  // The environment: Beezer's, with the variable of SetEnvironment() in place
+  // The environment: Beezer's, with the variable of set_environment() in place
   // of its own
   std::vector<char*> environment;
-  if (m_environment.Length() > 0) {
-    size_t nameLength = m_environment.FindFirst('=') + 1;
+  if (environment_.Length() > 0) {
+    size_t name_length = environment_.FindFirst('=') + 1;
     for (char** variable = environ; *variable != NULL; variable++) {
-      if (strncmp(*variable, m_environment.String(), nameLength) != 0) {
+      if (strncmp(*variable, environment_.String(), name_length) != 0) {
         environment.push_back(*variable);
       }
     }
-    environment.push_back(const_cast<char*>(m_environment.String()));
+    environment.push_back(const_cast<char*>(environment_.String()));
     environment.push_back(NULL);
   }
 
@@ -163,7 +163,7 @@ thread_id PipeMgr::Spawn(int* outdes, int* errdes) const {
   return result == 0 ? (thread_id)pid : B_ERROR;
 }
 
-thread_id PipeMgr::Pipe(int* outdes, int* errdes) const {
+thread_id PipeMgr::pipe(int* outdes, int* errdes) const {
   // The pipes are closed on exec: the child gets its ends as stdout and
   // stderr (dup2() clears the flag), no other child inherits them.
   if (pipe2(outdes, O_CLOEXEC) != 0) {
@@ -175,8 +175,8 @@ thread_id PipeMgr::Pipe(int* outdes, int* errdes) const {
     return B_ERROR;
   }
 
-  thread_id appThread = Spawn(outdes, errdes);
-  if (appThread < 0) {
+  thread_id app_thread = spawn(outdes, errdes);
+  if (app_thread < 0) {
     // The callers close the pipes only when they got a process
     close(outdes[0]);
     close(outdes[1]);
@@ -184,49 +184,49 @@ thread_id PipeMgr::Pipe(int* outdes, int* errdes) const {
     close(errdes[1]);
   }
 
-  return appThread;
+  return app_thread;
 }
 
-thread_id PipeMgr::Pipe(int* outdes) const {
+thread_id PipeMgr::pipe(int* outdes) const {
   if (pipe2(outdes, O_CLOEXEC) != 0) {
     return B_ERROR;
   }
 
   // stderr goes nowhere (Haiku's version made a pipe for it and closed it,
   // which made a program writing there fail on a broken pipe)
-  thread_id appThread = Spawn(outdes, NULL);
-  if (appThread < 0) {
+  thread_id app_thread = spawn(outdes, NULL);
+  if (app_thread < 0) {
     close(outdes[0]);
     close(outdes[1]);
   }
 
-  return appThread;
+  return app_thread;
 }
 
-void PipeMgr::Pipe() const {
+void PipeMgr::pipe() const {
   // Runs the program to its end; its output goes into the output file or
   // nowhere (Haiku's version made pipes nobody read, which a program writing
   // more than a pipe holds would have waited on forever)
-  thread_id appThread = Spawn(NULL, NULL);
-  if (appThread >= 0) {
-    status_t exitCode;
-    wait_for_thread(appThread, &exitCode);
+  thread_id app_thread = spawn(NULL, NULL);
+  if (app_thread >= 0) {
+    status_t exit_code;
+    wait_for_thread(app_thread, &exit_code);
   }
 }
 
 PipeMgr& PipeMgr::operator<<(const char* arg) {
-  AddArg(arg);
+  add_arg(arg);
   return *this;
 }
 
 PipeMgr& PipeMgr::operator<<(const BString& arg) {
-  AddArg(arg.String());
+  add_arg(arg.String());
   return *this;
 }
 
-void PipeMgr::PrintToStream() const {
-  for (int32 i = 0L; i < m_argList.CountItems(); i++) {
-    printf("%s ", (char*)m_argList.ItemAtFast(i));
+void PipeMgr::print_to_stream() const {
+  for (int32 i = 0L; i < arg_list_.CountItems(); i++) {
+    printf("%s ", (char*)arg_list_.ItemAtFast(i));
   }
 
   printf("\n");

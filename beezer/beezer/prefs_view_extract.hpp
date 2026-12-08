@@ -38,11 +38,11 @@ class PrefsViewExtract : public PrefsView {
 
   // Inherited hooks
 
-  void Render() override;
-  void Save() override;
-  void Load() override;
+  void render() override;
+  void save() override;
+  void load() override;
 
  private:
   // Private members
-  BCheckBox *m_openFolderChk, *m_closeChk, *m_quitChk, *m_dragChk;
+  BCheckBox *open_folder_chk_, *close_chk_, *quit_chk_, *drag_chk_;
 };

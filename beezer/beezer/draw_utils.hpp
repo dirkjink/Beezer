@@ -17,8 +17,8 @@
 
 // A line one pixel wide from (x0, y0) to (x1, y1), both pixels included,
 // horizontal or vertical
-inline void DrawPixelLine(gfx::Canvas& canvas, float x0, float y0, float x1,
-                          float y1, const gfx::Color& color) {
+inline void draw_pixel_line(gfx::Canvas& canvas, float x0, float y0, float x1,
+                            float y1, const gfx::Color& color) {
   canvas.FillRect({std::fmin(x0, x1), std::fmin(y0, y1), std::fmax(x0, x1) + 1,
                    std::fmax(y0, y1) + 1},
                   gfx::Paint{.color = color});
@@ -26,17 +26,17 @@ inline void DrawPixelLine(gfx::Canvas& canvas, float x0, float y0, float x1,
 
 // The outline of the pixels from (x0, y0) to (x1, y1), both corners included
 // (Haiku's StrokeRect() of an inclusive rectangle)
-inline void DrawPixelRect(gfx::Canvas& canvas, float x0, float y0, float x1,
-                          float y1, const gfx::Color& color) {
-  DrawPixelLine(canvas, x0, y0, x1, y0, color);
-  DrawPixelLine(canvas, x0, y1, x1, y1, color);
-  DrawPixelLine(canvas, x0, y0, x0, y1, color);
-  DrawPixelLine(canvas, x1, y0, x1, y1, color);
+inline void draw_pixel_rect(gfx::Canvas& canvas, float x0, float y0, float x1,
+                            float y1, const gfx::Color& color) {
+  draw_pixel_line(canvas, x0, y0, x1, y0, color);
+  draw_pixel_line(canvas, x0, y1, x1, y1, color);
+  draw_pixel_line(canvas, x0, y0, x0, y1, color);
+  draw_pixel_line(canvas, x1, y0, x1, y1, color);
 }
 
 // \a color with \a delta added to red, green and blue, kept within 0 and 255
 // (Haiku's code added to the components of an rgb_color)
-inline gfx::Color OffsetColor(const gfx::Color& color, int delta) {
+inline gfx::Color offset_color(const gfx::Color& color, int delta) {
   auto channel = [delta](float value) {
     return (std::uint8_t)std::lround(
         std::fmin(std::fmax(value * 255.0f + (float)delta, 0.0f), 255.0f));

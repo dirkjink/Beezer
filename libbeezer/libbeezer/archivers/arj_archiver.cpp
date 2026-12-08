@@ -72,7 +72,7 @@ ArjArchiver::ArjArchiver() {
   }
 }
 
-status_t ArjArchiver::ReadOpen(FILE* fp) {
+status_t ArjArchiver::read_open(FILE* fp) {
   uint16 len = B_PATH_NAME_LENGTH + 500;
   char lineString[len], fileCount[20], revisionStr[20], sizeStr[25],
       packedStr[25], ratioStr[15], dayStr[5], permStr[50], monthStr[5],
@@ -172,7 +172,7 @@ status_t ArjArchiver::Open(entry_ref* ref, BMessage* fileList) {
   close(outdes[1]);
 
   out = fdopen(outdes[0], "r");
-  exitCode = ReadOpen(out);
+  exitCode = read_open(out);
 
   close(outdes[0]);
   fclose(out);
@@ -263,7 +263,7 @@ status_t ArjArchiver::Extract(entry_ref* refToDir, BMessage* message,
 
   if (progress) {
     out = fdopen(outdes[0], "r");
-    exitCode = ReadExtract(out, progress, cancel);
+    exitCode = read_extract(out, progress, cancel);
     fclose(out);
   }
 
@@ -279,8 +279,8 @@ status_t ArjArchiver::Extract(entry_ref* refToDir, BMessage* message,
   return exitCode;
 }
 
-status_t ArjArchiver::ReadExtract(FILE* fp, BMessenger* progress,
-                                  volatile bool* cancel) {
+status_t ArjArchiver::read_extract(FILE* fp, BMessenger* progress,
+                                   volatile bool* cancel) {
   // Reads output of arj while extracting files and updates progress window
   // (thru messenger)
   char lineString[928];
@@ -522,7 +522,7 @@ status_t ArjArchiver::Add(bool createMode, const char* relativePath,
 
   BString outputStr;
   out = fdopen(outdes[0], "r");
-  status_t exitCode = ReadAdd(out, addedPaths, progress, cancel);
+  status_t exitCode = read_add(out, addedPaths, progress, cancel);
   if (exitCode != BZR_CANCEL_ARCHIVER) {
     err = fdopen(errdes[0], "r");
     exitCode = Archiver::ReadErrStream(err);
@@ -542,8 +542,8 @@ status_t ArjArchiver::Add(bool createMode, const char* relativePath,
   return exitCode;
 }
 
-status_t ArjArchiver::ReadAdd(FILE* fp, BMessage* addedPaths,
-                              BMessenger* progress, volatile bool* cancel) {
+status_t ArjArchiver::read_add(FILE* fp, BMessage* addedPaths,
+                               BMessenger* progress, volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exitCode = BZR_DONE;
   BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
@@ -635,7 +635,7 @@ status_t ArjArchiver::Delete(char*& outputStr, BMessage* message,
   close(outdes[1]);
 
   out = fdopen(outdes[0], "r");
-  status_t exitCode = ReadDelete(out, outputStr, progress, cancel);
+  status_t exitCode = read_delete(out, outputStr, progress, cancel);
   if (exitCode != BZR_CANCEL_ARCHIVER) {
     err = fdopen(errdes[0], "r");
     exitCode = Archiver::ReadErrStream(err);
@@ -655,8 +655,8 @@ status_t ArjArchiver::Delete(char*& outputStr, BMessage* message,
   return exitCode;
 }
 
-status_t ArjArchiver::ReadDelete(FILE* fp, char*& outputStr,
-                                 BMessenger* progress, volatile bool* cancel) {
+status_t ArjArchiver::read_delete(FILE* fp, char*& outputStr,
+                                  BMessenger* progress, volatile bool* cancel) {
   int32 len = B_PATH_NAME_LENGTH + strlen("Deleting ") + 2;
   char lineString[len];
 

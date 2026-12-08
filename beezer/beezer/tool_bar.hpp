@@ -42,8 +42,8 @@ class ImageButton;
 // at fixed frames as before, AddItem() takes the button's ownership.
 class ToolBar : public BView {
  public:
-  ToolBar(gfx::Rect frame, const char* name, const gfx::Color& backColor);
-  virtual ~ToolBar();
+  ToolBar(gfx::Rect frame, const char* name, const gfx::Color& back_color);
+  ~ToolBar() override;
 
   // Inherited hooks
   void AttachedToWindow() override;
@@ -51,35 +51,35 @@ class ToolBar : public BView {
   void MouseDown(gfx::Point point) override;
 
   // Additional hooks
-  virtual void Redraw();
-  virtual ImageButton* AddItem(std::unique_ptr<ImageButton> button);
-  virtual float AddSeparatorItem(bool finalSeparator = false);
-  virtual gfx::Rect InnerFrame();
-  virtual void Toggle();
-  virtual bool IsShown() const;
-  virtual bool IsEnabled() const;
-  virtual void SetEnabled(bool enable);
-  virtual float Height() const;
+  virtual void redraw();
+  virtual ImageButton* add_item(std::unique_ptr<ImageButton> button);
+  virtual float add_separator_item(bool final_separator = false);
+  virtual gfx::Rect inner_frame();
+  virtual void toggle();
+  virtual bool is_shown() const;
+  virtual bool is_enabled() const;
+  virtual void set_enabled(bool enable);
+  virtual float height() const;
 
   // Static constants
-  static constexpr float mk_vertSpacing = 3;
-  static constexpr float mk_horizSpacing = 2;
-  static constexpr float mk_Border = 2;
+  static constexpr float mk_vert_spacing = 3;
+  static constexpr float mk_horiz_spacing = 2;
+  static constexpr float mk_border = 2;
 
  protected:
   // Protected members
-  virtual void RenderEdges(gfx::Canvas& canvas);
-  BView* AddSeparatorView(float x, float top, float bottomInset,
-                          const gfx::Color& color, const char* name);
+  virtual void render_edges(gfx::Canvas& canvas);
+  BView* add_separator_view(float x, float top, float bottom_inset,
+                            const gfx::Color& color, const char* name);
 
   // Protected members
-  BView *m_finalSep, *m_finalSepEdge;
-  bool m_isEnabled;
-  bool m_isHidden;
-  gfx::Point m_ptToDraw;
-  int32 m_nButtons, m_nSeparators, m_horizGap, m_vertGap;
-  float m_unHiddenHeight;
-  BList m_buttonList, m_separatorList;
-  gfx::Color m_backColor, m_lightEdge, m_darkEdge1, m_darkEdge2, m_darkEdge3;
-  typedef BView _inherited;
+  BView *final_sep_, *final_sep_edge_;
+  bool is_enabled_;
+  bool is_hidden_;
+  gfx::Point pt_to_draw_;
+  int32 n_buttons_, n_separators_, horiz_gap_, vert_gap_;
+  float un_hidden_height_;
+  BList button_list_, separator_list_;
+  gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
+  typedef BView Inherited;
 };

@@ -71,36 +71,36 @@ class FileSplitterWindow : public BWindow {
 
  private:
   // Private hooks
-  void ToggleWindowHeight(bool expand);
-  void UpdateData();
-  void UpdateRecentMenus();
-  void CreateSelfJoiner();
+  void toggle_window_height(bool expand);
+  void update_data();
+  void update_recent_menus();
+  void create_self_joiner();
 
   // Thread functions
-  static int32 _splitter(void* data);
+  static int32 splitter(void* data);
 
   // Private members
-  BevelView *m_backView, *m_innerView;
-  BMenu *m_fileMenu, *m_folderMenu;
-  BMenuField *m_fileField, *m_folderField, *m_sizeField, *m_prefixField;
-  BPopUpMenu *m_sizePopUp, *m_prefixPopUp;
-  BTextControl *m_filePathView, *m_folderPathView, *m_customSizeView,
-      *m_separatorView;
-  BButton *m_selectFileBtn, *m_selectFolderBtn, *m_splitBtn;
-  BStringView *m_descStr, *m_descStr2, *m_sizeStr;
-  BeezerStringView* m_piecesStr;
-  BCheckBox *m_createChk, *m_openDirChk, *m_closeChk;
-  BStatusBar* m_statusBar;
-  std::unique_ptr<SelectDirPanel> m_dirPanel;
-  std::unique_ptr<BFilePanel> m_filePanel;
-  float m_hideProgress, m_showProgress, m_minWidth;
-  BEntry m_fileEntry;
-  BDirectory m_destDir;
-  BString m_firstChunkName;
-  uint64 m_fragmentSize;
-  uint16 m_fragmentCount;
-  BString m_sepString;
-  volatile bool m_cancel;
-  bool m_splitInProgress, m_quitNow;
-  RecentMgr *m_recentSplitFiles, *m_recentSplitDirs;
+  BevelView *back_view_, *inner_view_;
+  BMenu *file_menu_, *folder_menu_;
+  BMenuField *file_field_, *folder_field_, *size_field_, *prefix_field_;
+  BPopUpMenu *size_pop_up_, *prefix_pop_up_;
+  BTextControl *file_path_view_, *folder_path_view_, *custom_size_view_,
+      *separator_view_;
+  BButton *select_file_btn_, *select_folder_btn_, *split_btn_;
+  BStringView *desc_str_, *desc_str2_, *size_str_;
+  BeezerStringView* pieces_str_;
+  BCheckBox *create_chk_, *open_dir_chk_, *close_chk_;
+  BStatusBar* status_bar_;
+  std::unique_ptr<SelectDirPanel> dir_panel_;
+  std::unique_ptr<BFilePanel> file_panel_;
+  float hide_progress_, show_progress_, min_width_;
+  BEntry file_entry_;
+  BDirectory dest_dir_;
+  BString first_chunk_name_;
+  uint64 fragment_size_;
+  uint16 fragment_count_;
+  BString sep_string_;
+  volatile bool cancel_;
+  bool split_in_progress_, quit_now_;
+  RecentMgr *recent_split_files_, *recent_split_dirs_;
 };

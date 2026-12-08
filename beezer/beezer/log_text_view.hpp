@@ -33,14 +33,14 @@
 #include <libbeezer/newgui.hpp>
 #include <libngui/TextView.hpp>
 
-inline constexpr gfx::Rect kInternalTextRect{2, 2, 6000, 0};
+inline constexpr gfx::Rect internal_text_rect{2, 2, 6000, 0};
 
 // NewGUI port: the context menu belongs to the main menu, the log only shows it
 // (asynchronous, as NewGUI's pop-up menus are; the chosen item's message goes
 // to the window).
 class LogTextView : public BTextView {
  public:
-  LogTextView(gfx::Rect frame, const char* name, BResizingMode resizeMask,
+  LogTextView(gfx::Rect frame, const char* name, BResizingMode resize_mask,
               BViewFlags flags = BViewFlag::WillDraw);
 
   // Inherited hooks
@@ -50,14 +50,15 @@ class LogTextView : public BTextView {
   // Additional hooks
   using BTextView::Copy;
   void Copy();
-  void SetContextMenu(BPopUpMenu* contextMenu);
-  void AddText(const char* text, bool newLine = true,
-               bool capitalFirstLetter = false, bool trimLeadingSpaces = true);
+  void set_context_menu(BPopUpMenu* context_menu);
+  void add_text(const char* text, bool new_line = true,
+                bool capital_first_letter = false,
+                bool trim_leading_spaces = true);
 
  private:
   // Private hooks
-  void InitSelf();
+  void init_self();
 
   // Private members
-  BPopUpMenu* m_contextMenu;
+  BPopUpMenu* context_menu_;
 };

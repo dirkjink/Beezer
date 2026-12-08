@@ -40,171 +40,172 @@
 // would be extremely difficult to trace bugs arising from duplicate
 // constants (as compilers can't pick them up)
 
-const char* const kSuperItem = "sitem";
-const char* const kDynamic = "dynamic";
-const char* const kSuperItemPath = "sitem_path";
-const char* const kFiles = "files";
-const char* const kFolders = "folders";
-const char* const kSize = "size";
-const char* const kCancel = "cancel_ptr";
-const char* const kHidden = "hidden";
-const char* const kBarHeight = "bar_height";
-const char* const kTempPath = "tmp_path";
-const char* const kLaunchDir = "launch_dir";
-const char* const kCount = "count";
-const char* const kRef = "ref";
-const char* const kDirectoryRef = "dirref";
-const char* const kRoot = "rootzoot";
-const char* const kProgressMessenger = "progress_msgr";
-const char* const kArchiverPtr = "archiver_ptr";
-const char* const kCreateMode = "create_mode";
-const char* const kAllFiles = "all_files";
-const char* const kFileList = "file_list";
-const char* const kResult = "result";
-const char* const kProgressAction = "progress_action";
-const char* const kPreparing = "preparing";
-const char* const kWindowPtr = "window_ptr";
-const char* const kStatusPtr = "status_ptr";
-const char* const kWindowList = "window_list";
-const char* const kClosingWindow = "closing_window";
-const char* const kErroneousArchive = "erroneous_archive";
-const char* const kErrorString = "error_string";
-const char* const kTestResult = "test_result";
-const char* const kTestPassed = "test_passed";
-const char* const kText = "text";
-const char* const kNewLine = "new_line";
-const char* const kCapitalize = "capitalize";
-const char* const kLeftTrim = "trim_leading";
-const char* const kItemPointer = "item_pointer";
-const char* const kContextMenuPoint = "context_point";
-const char* const kExprType = "expr_type";
-const char* const kExpr = "expr";
-const char* const kInvertSelection = "invert_sel";
-const char* const kIgnoreCase = "ignore_case";
-const char* const kColumnPtr = "column_ptr";
-const char* const kSearchField =
+const char* const super_item_field = "sitem";
+const char* const dynamic_field = "dynamic";
+const char* const super_item_path_field = "sitem_path";
+const char* const test_files = "files";
+const char* const folders_field = "folders";
+const char* const size_field = "size";
+const char* const cancel_field = "cancel_ptr";
+const char* const hidden_field = "hidden";
+const char* const bar_height_field = "bar_height";
+const char* const temp_path_field = "tmp_path";
+const char* const launch_dir_field = "launch_dir";
+const char* const count_field = "count";
+const char* const ref_field = "ref";
+const char* const directory_ref_field = "dirref";
+const char* const root_field = "rootzoot";
+const char* const progress_messenger_field = "progress_msgr";
+const char* const archiver_ptr_field = "archiver_ptr";
+const char* const create_mode_field = "create_mode";
+const char* const all_files_field = "all_files";
+const char* const file_list_field = "file_list";
+const char* const result_field = "result";
+const char* const progress_action_field = "progress_action";
+const char* const preparing_field = "preparing";
+const char* const window_ptr_field = "window_ptr";
+const char* const status_ptr_field = "status_ptr";
+const char* const window_list_field = "window_list";
+const char* const closing_window_field = "closing_window";
+const char* const erroneous_archive_field = "erroneous_archive";
+const char* const error_string_field = "error_string";
+const char* const test_result_field = "test_result";
+const char* const test_passed_field = "test_passed";
+const char* const text_field = "text";
+const char* const new_line_field = "new_line";
+const char* const capitalize_field = "capitalize";
+const char* const left_trim_field = "trim_leading";
+const char* const item_pointer_field = "item_pointer";
+const char* const context_menu_point_field = "context_point";
+const char* const expr_type_field = "expr_type";
+const char* const expr_field = "expr";
+const char* const invert_selection_field = "invert_sel";
+const char* const ignore_case_field = "ignore_case";
+const char* const column_ptr_field = "column_ptr";
+const char* const search_field_field =
     "search_field";  // NewGUI port: in place of kColumnPtr
-const char* const kAddToSelection = "add_to_sel";
-const char* const kSearchSelection = "search_sel";
-const char* const kPersistent = "persistent";
-const char* const kWindowRect = "window_rect";
-const char* const kCommentContent = "comment_content";
-const char* const kFailOnNull = "fail_on_null";
-const char* const kListItem = "list_item";
+const char* const add_to_selection_field = "add_to_sel";
+const char* const search_selection_field = "search_sel";
+const char* const persistent_field = "persistent";
+const char* const window_rect_field = "window_rect";
+const char* const comment_content_field = "comment_content";
+const char* const fail_on_null_field = "fail_on_null";
+const char* const list_item_field = "list_item";
 // NewGUI port: drag and drop; the folder of the archive files are dropped in
 // ("" for the top) and the archive files are dragged out of
-const char* const kDropFolder = "bzr:drop_folder";
-const char* const kDragArchive = "bzr:drag_archive";
-const char* const kBytes = "sel_bytes";
-const char* const kArchivePath = "archive_path";
+const char* const drop_folder_field = "bzr:drop_folder";
+const char* const drag_archive_field = "bzr:drag_archive";
+const char* const bytes_field = "sel_bytes";
+const char* const archive_path_field = "archive_path";
 
 // Drag and drop constants
-const char* const kFieldFull = "bzr:full";
-const char* const kDropClipping = "bzr-will_magically_disappear";
+const char* const field_full_field = "bzr:full";
+const char* const drop_clipping_field = "bzr-will_magically_disappear";
 
 // Save constant fields (as small as possible to reduce size while storing)
-const char* const kToolBar = "tb";
-const char* const kInfoBar = "ib";
-const char* const kSplitter = "sp";
-const char* const kSplitterState = "ss";
-const char* const kWindowSize = "ws";
-const char* const kFolding = "fd";
-const char* const kListViewState = "ls";
+const char* const tool_bar_field = "tb";
+const char* const info_bar_field = "ib";
+const char* const splitter_field = "sp";
+const char* const splitter_state_field = "ss";
+const char* const window_size_field = "ws";
+const char* const folding_field = "fd";
+const char* const list_view_state_field = "ls";
 
-const char* const kColumnWidth = "cw";
-const char* const kColumnOrder = "co";
-const char* const kSortKey = "sk";
-const char* const kSortMode = "sm";
+const char* const column_width_field = "cw";
+const char* const column_order_field = "co";
+const char* const sort_key_field = "sk";
+const char* const sort_mode_field = "sm";
 
 // Constant aliases -- used to not break backward compatibility but still
 //                give proper meaning to the message fields
-const char* const kLooperPtr = kWindowPtr;
+const char* const looper_ptr_field = window_ptr_field;
 
-const char* const kRecentSplitFile = "recent_split_file";
-const char* const kRecentSplitDir = "recent_split_dir";
+const char* const recent_split_file_field = "recent_split_file";
+const char* const recent_split_dir_field = "recent_split_dir";
 
-const uint32 M_ARK_TYPE_SELECTED = 'atsl', M_STOP_OPERATION = 'stop',
-             M_REPLY = 'repl', M_ADD_ITEMS = 'adds', M_ADD_FOLDERS = 'adir',
-             M_ADD_ITEMS_LIST = 'affl', M_ADD_FOLDERS_LIST = 'adfl',
-             M_COPY_LISTS = 'cpyl', M_COUNT_COMPLETE = 'cocm',
-             M_SKIPPED = 'skip',
+const uint32 msg_ark_type_selected = 'atsl', msg_stop_operation = 'stop',
+             msg_reply = 'repl', msg_add_items = 'adds',
+             msg_add_folders = 'adir', msg_add_items_list = 'affl',
+             msg_add_folders_list = 'adfl', msg_copy_lists = 'cpyl',
+             msg_count_complete = 'cocm', msg_skipped = 'skip',
 
-             M_UPDATE_RECENT = 'udrc', M_BROADCAST_STATUS = 'brst',
-             M_SWITCH_WINDOW = 'swwn', M_NOTIFY_STATUS = 'ntst',
-             M_SEARCH = 'srch',
+             msg_update_recent = 'udrc', msg_broadcast_status = 'brst',
+             msg_switch_window = 'swwn', msg_notify_status = 'ntst',
+             msg_search = 'srch',
 
-             M_FILE_NEW = 'flnw', M_FILE_OPEN = 'flop',
-             M_FILE_OPEN_RECENT = 'flor', M_FILE_CLOSE = 'flcs',
-             M_FILE_ARCHIVE_INFO = 'flai', M_FILE_PASSWORD = 'flpw',
-             M_FILE_DELETE = 'fldl', M_FILE_HELP = 'flhl',
-             M_FILE_ABOUT = 'flab', M_FILE_QUIT = 'flqt',
+             msg_file_new = 'flnw', msg_file_open = 'flop',
+             msg_file_open_recent = 'flor', msg_file_close = 'flcs',
+             msg_file_archive_info = 'flai', msg_file_password = 'flpw',
+             msg_file_delete = 'fldl', msg_file_help = 'flhl',
+             msg_file_about = 'flab', msg_file_quit = 'flqt',
 
-             M_EDIT_COPY = 'edcp', M_EDIT_SELECT_ALL = 'edsa',
-             M_EDIT_SELECT_ALL_DIRS = 'edad', M_EDIT_SELECT_ALL_FILES = 'edsf',
-             M_EDIT_DESELECT_ALL = 'edda', M_EDIT_DESELECT_ALL_DIRS = 'eddd',
-             M_EDIT_DESELECT_ALL_FILES = 'eddf',
-             M_EDIT_INVERT_SELECTION = 'edis', M_EDIT_EXPAND_ALL = 'edea',
-             M_EDIT_EXPAND_SELECTED = 'edes', M_EDIT_COLLAPSE_ALL = 'edca',
-             M_EDIT_COLLAPSE_SELECTED = 'edcs', M_EDIT_PREFERENCES = 'edpf',
+             msg_edit_copy = 'edcp', msg_edit_select_all = 'edsa',
+             msg_edit_select_all_dirs = 'edad',
+             msg_edit_select_all_files = 'edsf', msg_edit_deselect_all = 'edda',
+             msg_edit_deselect_all_dirs = 'eddd',
+             msg_edit_deselect_all_files = 'eddf',
+             msg_edit_invert_selection = 'edis', msg_edit_expand_all = 'edea',
+             msg_edit_expand_selected = 'edes', msg_edit_collapse_all = 'edca',
+             msg_edit_collapse_selected = 'edcs', msg_edit_preferences = 'edpf',
 
-             M_ACTIONS_EXTRACT = 'acxt', M_ACTIONS_EXTRACT_TO = 'actt',
-             M_ACTIONS_EXTRACT_SELECTED = 'acxs', M_ACTIONS_VIEW = 'acvw',
-             M_ACTIONS_OPEN_WITH = 'acow', M_ACTIONS_TEST = 'acta',
-             M_ACTIONS_SEARCH_ARCHIVE = 'acfn', M_ACTIONS_DEEP_SEARCH = 'acds',
-             M_ACTIONS_COMMENT = 'accm', M_ACTIONS_ADD = 'acad',
-             M_ACTIONS_DELETE = 'acdl', M_ACTIONS_RENAME = 'acrn',
-             M_ACTIONS_CREATE_FOLDER = 'acmk',
+             msg_actions_extract = 'acxt', msg_actions_extract_to = 'actt',
+             msg_actions_extract_selected = 'acxs', msg_actions_view = 'acvw',
+             msg_actions_open_with = 'acow', msg_actions_test = 'acta',
+             msg_actions_search_archive = 'acfn',
+             msg_actions_deep_search = 'acds', msg_actions_comment = 'accm',
+             msg_actions_add = 'acad', msg_actions_delete = 'acdl',
+             msg_actions_rename = 'acrn', msg_actions_create_folder = 'acmk',
 
-             M_TOOLS_LIST = 'tlls', M_TOOLS_FILE_SPLITTER = 'tlfs',
-             M_CLOSE_FILE_SPLITTER = 'clsp', M_TOOLS_FILE_JOINER = 'tlfj',
-             M_CLOSE_FILE_JOINER = 'clfj',
+             msg_tools_list = 'tlls', msg_tools_file_splitter = 'tlfs',
+             msg_close_file_splitter = 'clsp', msg_tools_file_joiner = 'tlfj',
+             msg_close_file_joiner = 'clfj',
 
-             M_TOGGLE_LOG = 'lgtg', M_TOGGLE_TOOLBAR = 'tgtb',
-             M_TOGGLE_INFOBAR = 'tgib', M_TOGGLE_COLUMN_NAME = 'tgnm',
-             M_TOGGLE_COLUMN_SIZE = 'tgsz', M_TOGGLE_COLUMN_PACKED = 'tgpc',
-             M_TOGGLE_COLUMN_RATIO = 'tgrt', M_TOGGLE_COLUMN_PATH = 'tgpt',
-             M_TOGGLE_COLUMN_DATE = 'tgdt', M_TOGGLE_COLUMN_METHOD = 'tgmt',
-             M_TOGGLE_COLUMN_CRC = 'tgcc', M_SORT_COLUMN_NAME = 'srnm',
-             M_SORT_COLUMN_SIZE = 'srsz', M_SORT_COLUMN_PACKED = 'srpc',
-             M_SORT_COLUMN_RATIO = 'srrt', M_SORT_COLUMN_PATH = 'srpt',
-             M_SORT_COLUMN_DATE = 'srdt', M_SORT_COLUMN_METHOD = 'srmt',
-             M_SORT_COLUMN_CRC = 'srcc', M_SORT_NONE = 'sorn',
-             M_SORT_ASCENDING = 'sora', M_SORT_DESCENDING = 'sord',
+             msg_toggle_log = 'lgtg', msg_toggle_toolbar = 'tgtb',
+             msg_toggle_infobar = 'tgib', msg_toggle_column_name = 'tgnm',
+             msg_toggle_column_size = 'tgsz', msg_toggle_column_packed = 'tgpc',
+             msg_toggle_column_ratio = 'tgrt', msg_toggle_column_path = 'tgpt',
+             msg_toggle_column_date = 'tgdt', msg_toggle_column_method = 'tgmt',
+             msg_toggle_column_crc = 'tgcc', msg_sort_column_name = 'srnm',
+             msg_sort_column_size = 'srsz', msg_sort_column_packed = 'srpc',
+             msg_sort_column_ratio = 'srrt', msg_sort_column_path = 'srpt',
+             msg_sort_column_date = 'srdt', msg_sort_column_method = 'srmt',
+             msg_sort_column_crc = 'srcc', msg_sort_none = 'sorn',
+             msg_sort_ascending = 'sora', msg_sort_descending = 'sord',
 
-             M_SAVE_AS_DEFAULT = 'sadf', M_SAVE_ARK_AS_DEFAULT = 'saad',
-             M_SAVE_TO_ARCHIVE = 'stoa', M_SAVE_ARK_TO_ARCHIVE = 'sata',
+             msg_save_as_default = 'sadf', msg_save_ark_as_default = 'saad',
+             msg_save_to_archive = 'stoa', msg_save_ark_to_archive = 'sata',
 
-             M_SELECTION_CHANGED = 'slch', M_TOOLBAR_TOGGLED = 'tbtg',
-             M_INFOBAR_TOGGLED = 'ibtg',
+             msg_selection_changed = 'slch', msg_toolbar_toggled = 'tbtg',
+             msg_infobar_toggled = 'ibtg',
 
-             M_UNREG_WINDOW = 'unrw', M_OPEN_REQUESTED = 'oprq',
-             M_OPEN_PART_TWO = 'opp2', M_CREATE_REQUESTED = 'crrq',
-             M_ENTER = 'entr', M_GOT_FOCUS = 'gotf', M_CONTEXT_MENU = 'cntx',
-             M_OPEN_FINISHED = 'opfn', M_EXTRACT_TO = 'exto',
-             M_EXTRACT_DONE = 'exdo', M_ADD = 'addd', M_READY_TO_ADD = 'rdta',
-             M_ADD_DONE = 'addn', M_EXTRACT_SELECTED_TO = 'exst',
-             M_DELETE_SELECTED = 'dlst', M_DELETE_DONE = 'dldn',
-             M_UPDATE_PROGRESS = 'upst', M_CLOSE = 'cls!',
-             M_EXTRACT_DIR_INIT_ERROR = 'exir',
-             M_ARCHIVE_PATH_INIT_ERROR = 'apir', M_TEST_DONE = 'tsdn',
+             msg_unreg_window = 'unrw', msg_open_requested = 'oprq',
+             msg_open_part_two = 'opp2', msg_create_requested = 'crrq',
+             msg_enter = 'entr', msg_got_focus = 'gotf',
+             msg_context_menu = 'cntx', msg_open_finished = 'opfn',
+             msg_extract_to = 'exto', msg_extract_done = 'exdo',
+             msg_add = 'addd', msg_ready_to_add = 'rdta', msg_add_done = 'addn',
+             msg_extract_selected_to = 'exst', msg_delete_selected = 'dlst',
+             msg_delete_done = 'dldn', msg_update_progress = 'upst',
+             msg_close = 'cls!', msg_extract_dir_init_error = 'exir',
+             msg_archive_path_init_error = 'apir', msg_test_done = 'tsdn',
 
-             M_CONTEXT_COPY = 'cxcp', M_CONTEXT_SELECT = 'cxsl',
-             M_CONTEXT_DESELECT = 'cxds',
+             msg_context_copy = 'cxcp', msg_context_select = 'cxsl',
+             msg_context_deselect = 'cxds',
 
-             M_LOG_CONTEXT_CLEAR = 'lccl', M_LOG_CONTEXT_COPY = 'lccp',
-             M_LOG_CONTEXT_SAVE = 'lcsv',
+             msg_log_context_clear = 'lccl', msg_log_context_copy = 'lccp',
+             msg_log_context_save = 'lcsv',
 
-             M_SAVE_COMMENT = 'svcm',
+             msg_save_comment = 'svcm',
 
-             M_DROP_MESSAGE = 'drmg', M_RECENT_ITEM = 'rick',
-             M_RECENT_EXTRACT_ITEM = 'reim',
+             msg_drop_message = 'drmg', msg_recent_item = 'rick',
+             msg_recent_extract_item = 'reim',
 
-             M_RECENT_SPLIT_FILE = 'rcsf', M_RECENT_SPLIT_DIR = 'rcsd',
+             msg_recent_split_file = 'rcsf', msg_recent_split_dir = 'rcsd',
 
-             M_SELECTION_ADDED = 'sela', M_REGISTER_TYPES = 'regt',
+             msg_selection_added = 'sela', msg_register_types = 'regt',
 
-             M_UPDATE_INTERFACE = 'upif',
+             msg_update_interface = 'upif',
 
-             M_ADDON_HELP = 'ahlp', M_ADDON_CREATE = 'adca',
+             msg_addon_help = 'ahlp', msg_addon_create = 'adca',
 
-             M_PREFS_HELP = 'pffh';
+             msg_prefs_help = 'pffh';

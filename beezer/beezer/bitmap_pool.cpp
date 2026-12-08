@@ -43,8 +43,8 @@
 
 #include <unistd.h>
 
-BitmapPool* _glob_bitmap_pool;
-int32 BitmapPool::m_runCount = 0;
+BitmapPool* glob_bitmap_pool;
+int32 BitmapPool::m_run_count = 0;
 
 namespace {
 
@@ -56,7 +56,7 @@ struct IconName {
   std::string_view file;
 };
 
-constexpr IconName kIconFiles[] = {
+constexpr IconName icon_files[] = {
     {"BEOS:ICON", "Startup_New"},
     {"Img:New", "File_Archive_Template"},
     {"Img:OpenRecent", "Startup_Open_Recent2"},
@@ -93,10 +93,10 @@ constexpr IconName kIconFiles[] = {
     {"Img:Prefs_Misc", "Prefs_Misc"},
 };
 
-std::mutex sIconDirectoryLock;
-std::filesystem::path sIconDirectory;
+std::mutex icon_directory_lock;
+std::filesystem::path cached_icon_directory;
 
-std::filesystem::path ExecutableDirectory() {
+std::filesystem::path executable_directory() {
   char buffer[B_PATH_NAME_LENGTH];
   const ssize_t length = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
   if (length <= 0) {
@@ -106,7 +106,7 @@ std::filesystem::path ExecutableDirectory() {
       .parent_path();
 }
 
-std::shared_ptr<BBitmap> NewIcon(int width, int height) {
+std::shared_ptr<BBitmap> new_icon(int width, int height) {
   return std::make_shared<BBitmap>(gfx::Rect{0, 0, (float)width, (float)height},
                                    BColorSpace::RGBA32);
 }
@@ -132,78 +132,78 @@ BitmapPool::BitmapPool() {
   // be running BEFORE use of BBitmap whereas AppUtils is a separate class
   // initialized before be_app, it is also used in Archiver
 
-  if (atomic_add(&m_runCount, 1) != 0) {
+  if (atomic_add(&m_run_count, 1) != 0) {
     debugger("only one BitmapPool instance allowed/necessary");
   }
 
-  m_folderBmp = LoadSystemVector("application/x-vnd.Be-directory", 16, 16);
-  m_executableBmp =
-      LoadSystemVector("application/x-vnd.Be-elfexecutable", 16, 16);
-  m_htmlBmp = LoadSystemVector("text/html", 16, 16);
-  m_textBmp = LoadSystemVector("text/plain", 16, 16);
-  m_sourceBmp = LoadSystemVector("text/x-source-code", 16, 16);
-  m_audioBmp = LoadSystemVector("audio", 16, 16);
-  m_archiveBmp = LoadSystemVector("application/zip", 16, 16);
-  m_packageBmp = LoadSystemVector("application/x-scode-UPkg", 16, 16);
-  m_pdfBmp = LoadSystemVector("application/pdf", 16, 16);
-  m_imageBmp = LoadSystemVector("image", 16, 16);
+  folder_bmp = load_system_vector("application/x-vnd.Be-directory", 16, 16);
+  executable_bmp =
+      load_system_vector("application/x-vnd.Be-elfexecutable", 16, 16);
+  html_bmp = load_system_vector("text/html", 16, 16);
+  text_bmp = load_system_vector("text/plain", 16, 16);
+  source_bmp = load_system_vector("text/x-source-code", 16, 16);
+  audio_bmp = load_system_vector("audio", 16, 16);
+  archive_bmp = load_system_vector("application/zip", 16, 16);
+  package_bmp = load_system_vector("application/x-scode-UPkg", 16, 16);
+  pdf_bmp = load_system_vector("application/pdf", 16, 16);
+  image_bmp = load_system_vector("image", 16, 16);
 
   // The **ORDER** in which the bmps are added to the list is critical
-  m_iconList = {m_folderBmp, m_executableBmp, m_htmlBmp,    m_textBmp,
-                m_sourceBmp, m_audioBmp,      m_archiveBmp, m_packageBmp,
-                m_pdfBmp,    m_imageBmp};
+  icon_list = {folder_bmp, executable_bmp, html_bmp,    text_bmp, source_bmp,
+               audio_bmp,  archive_bmp,    package_bmp, pdf_bmp,  image_bmp};
 
-  m_tbarNewBmp = LoadAppVector("Img:New", 20, 20);
-  m_tbarOpenBmp = LoadSystemVector("application/x-vnd.Be-directory", 20, 20);
-  m_tbarOpenRecentBmp = LoadAppVector("Img:OpenRecent", 20, 20);
-  m_tbarPrefsBmp = LoadAppVector("Img:Prefs", 20, 20);
-  m_tbarToolsBmp = LoadAppVector("Img:Tools", 20, 20);
-  m_tbarSearchDisabledBmp = LoadAppVector("Img:SearchDisabled", 20, 20);
-  m_tbarSearchBmp = LoadAppVector("Img:Search", 20, 20);
-  m_tbarExtractDisabledBmp = LoadAppVector("Img:ExtractDisabled", 20, 20);
-  m_tbarExtractBmp = LoadAppVector("Img:Extract", 20, 20);
-  m_tbarViewDisabledBmp = LoadAppVector("Img:ViewDisabled", 20, 20);
-  m_tbarViewBmp = LoadAppVector("Img:View", 20, 20);
-  m_tbarAddDisabledBmp = LoadAppVector("Img:AddDisabled", 20, 20);
-  m_tbarAddBmp = LoadAppVector("Img:Add", 20, 20);
-  m_tbarDeleteDisabledBmp = LoadAppVector("Img:DeleteDisabled", 20, 20);
-  m_tbarDeleteBmp = LoadAppVector("Img:Delete", 20, 20);
+  tbar_new_bmp = load_app_vector("Img:New", 20, 20);
+  tbar_open_bmp = load_system_vector("application/x-vnd.Be-directory", 20, 20);
+  tbar_open_recent_bmp = load_app_vector("Img:OpenRecent", 20, 20);
+  tbar_prefs_bmp = load_app_vector("Img:Prefs", 20, 20);
+  tbar_tools_bmp = load_app_vector("Img:Tools", 20, 20);
+  tbar_search_disabled_bmp = load_app_vector("Img:SearchDisabled", 20, 20);
+  tbar_search_bmp = load_app_vector("Img:Search", 20, 20);
+  tbar_extract_disabled_bmp = load_app_vector("Img:ExtractDisabled", 20, 20);
+  tbar_extract_bmp = load_app_vector("Img:Extract", 20, 20);
+  tbar_view_disabled_bmp = load_app_vector("Img:ViewDisabled", 20, 20);
+  tbar_view_bmp = load_app_vector("Img:View", 20, 20);
+  tbar_add_disabled_bmp = load_app_vector("Img:AddDisabled", 20, 20);
+  tbar_add_bmp = load_app_vector("Img:Add", 20, 20);
+  tbar_delete_disabled_bmp = load_app_vector("Img:DeleteDisabled", 20, 20);
+  tbar_delete_bmp = load_app_vector("Img:Delete", 20, 20);
 
-  m_smallAppIcon = LoadAppVector("BEOS:ICON", 16, 16);
+  small_app_icon = load_app_vector("BEOS:ICON", 16, 16);
 
-  m_largeAppIcon = LoadAppVector("BEOS:ICON", 32, 32);
+  large_app_icon = load_app_vector("BEOS:ICON", 32, 32);
 }
 
 BitmapPool::~BitmapPool() {
   // The bitmaps go with the last one showing them
-  atomic_add(&m_runCount, -1);
+  atomic_add(&m_run_count, -1);
 }
 
-void BitmapPool::SetIconDirectory(const std::filesystem::path& directory) {
-  std::lock_guard<std::mutex> locker(sIconDirectoryLock);
-  sIconDirectory = directory;
+void BitmapPool::set_icon_directory(const std::filesystem::path& directory) {
+  std::lock_guard<std::mutex> locker(icon_directory_lock);
+  cached_icon_directory = directory;
 }
 
-std::filesystem::path BitmapPool::IconDirectory() {
-  std::lock_guard<std::mutex> locker(sIconDirectoryLock);
-  if (sIconDirectory.empty()) {
-    sIconDirectory = DataDirectory(ExecutableDirectory()) / "icons" / "beezer";
+std::filesystem::path BitmapPool::icon_directory() {
+  std::lock_guard<std::mutex> locker(icon_directory_lock);
+  if (cached_icon_directory.empty()) {
+    cached_icon_directory =
+        data_directory(executable_directory()) / "icons" / "beezer";
   }
-  return sIconDirectory;
+  return cached_icon_directory;
 }
 
-std::filesystem::path BitmapPool::DataDirectory(
-    const std::filesystem::path& executableDirectory) {
+std::filesystem::path BitmapPool::data_directory(
+    const std::filesystem::path& executable_directory) {
   std::error_code error;
-  if (std::filesystem::is_directory(executableDirectory / "icons" / "beezer",
+  if (std::filesystem::is_directory(executable_directory / "icons" / "beezer",
                                     error)) {
-    return executableDirectory;
+    return executable_directory;
   }
-  return (executableDirectory / BEEZER_DATA_FROM_PROGRAM).lexically_normal();
+  return (executable_directory / BEEZER_DATA_FROM_PROGRAM).lexically_normal();
 }
 
-SharedBitmap BitmapPool::LoadSystemVector(const char* mimestring, int width,
-                                          int height) {
+SharedBitmap BitmapPool::load_system_vector(const char* mimestring, int width,
+                                            int height) {
   // NewGUI's Haiku icons by type; like Haiku's version, the supertype's and
   // then the generic file's if the type has none (GetTypeIcon() does both)
   const BMimeType mime(mimestring);
@@ -211,17 +211,17 @@ SharedBitmap BitmapPool::LoadSystemVector(const char* mimestring, int width,
     return nullptr;
   }
 
-  auto icon = NewIcon(width, height);
+  auto icon = new_icon(width, height);
   if (!BIconUtils::GetTypeIcon(mime, icon.get()).has_value()) {
     return nullptr;
   }
   return icon;
 }
 
-SharedBitmap BitmapPool::LoadAppVector(const char* resource, int width,
-                                       int height) {
+SharedBitmap BitmapPool::load_app_vector(const char* resource, int width,
+                                         int height) {
   std::string_view file;
-  for (const IconName& name : kIconFiles) {
+  for (const IconName& name : icon_files) {
     if (name.resource == resource) {
       file = name.file;
       break;
@@ -231,7 +231,7 @@ SharedBitmap BitmapPool::LoadAppVector(const char* resource, int width,
     return nullptr;
   }
 
-  std::ifstream input(IconDirectory() / (std::string(file) + ".svg"),
+  std::ifstream input(icon_directory() / (std::string(file) + ".svg"),
                       std::ios::binary);
   if (!input) {
     return nullptr;
@@ -239,7 +239,7 @@ SharedBitmap BitmapPool::LoadAppVector(const char* resource, int width,
   const std::vector<uint8> data((std::istreambuf_iterator<char>(input)),
                                 std::istreambuf_iterator<char>());
 
-  auto icon = NewIcon(width, height);
+  auto icon = new_icon(width, height);
   if (!BIconUtils::GetVectorIcon(data, icon.get()).has_value()) {
     return nullptr;
   }

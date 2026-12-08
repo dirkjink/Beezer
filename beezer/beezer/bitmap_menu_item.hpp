@@ -41,12 +41,12 @@
 // the app icon)
 class BitmapMenuItem : public BMenuItem {
  public:
-  BitmapMenuItem(std::unique_ptr<BMenu> subMenu, SharedBitmap bitmap);
+  BitmapMenuItem(std::unique_ptr<BMenu> sub_menu, SharedBitmap bitmap);
 
   // Inherited hooks
   void DrawContent(DrawContext& context) override;
   void GetContentSize(float* width, float* height) override;
 
  private:
-  SharedBitmap m_bitmap;
+  SharedBitmap bitmap_;
 };

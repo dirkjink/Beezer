@@ -44,23 +44,24 @@
 #include <string.h>
 
 LogTextView::LogTextView(gfx::Rect frame, const char* name,
-                         BResizingMode resizeMask, BViewFlags flags)
-    : BTextView(frame, name, kInternalTextRect, resizeMask, flags) {
-  InitSelf();
+                         BResizingMode resize_mask, BViewFlags flags)
+    : BTextView(frame, name, internal_text_rect, resize_mask, flags) {
+  init_self();
 }
 
-void LogTextView::InitSelf() {
-  m_contextMenu = NULL;
+void LogTextView::init_self() {
+  context_menu_ = NULL;
   MakeEditable(false);
   SetWordWrap(false);
 }
 
-void LogTextView::SetContextMenu(BPopUpMenu* contextMenu) {
-  m_contextMenu = contextMenu;
+void LogTextView::set_context_menu(BPopUpMenu* context_menu) {
+  context_menu_ = context_menu;
 }
 
-void LogTextView::AddText(const char* text, bool newLine,
-                          bool capitalizeFirstLetter, bool trimLeadingSpaces) {
+void LogTextView::add_text(const char* text, bool new_line,
+                           bool capitalize_first_letter,
+                           bool trim_leading_spaces) {
   // NewGUI port: appends at the end (Haiku's version inserted before the last
   // character, which put a newline before the text of the first line too and
   // the text before the end of the last)
@@ -68,24 +69,24 @@ void LogTextView::AddText(const char* text, bool newLine,
     return;
   }
 
-  if (newLine == true && TextLength() > 0) {
+  if (new_line == true && TextLength() > 0) {
     Insert(TextLength(), "\n");
   }
 
   // Skip all leading spaces
-  if (trimLeadingSpaces == true) {
+  if (trim_leading_spaces == true) {
     while (*text == ' ') {
       text++;
     }
   }
 
-  BString outText = text;
-  outText.RemoveAll("\n");
-  if (capitalizeFirstLetter == true && outText.Length() > 0) {
-    outText.SetByteAt(0, (char)toupper(outText.ByteAt(0)));
+  BString out_text = text;
+  out_text.RemoveAll("\n");
+  if (capitalize_first_letter == true && out_text.Length() > 0) {
+    out_text.SetByteAt(0, (char)toupper(out_text.ByteAt(0)));
   }
 
-  Insert(TextLength(), outText.String());
+  Insert(TextLength(), out_text.String());
   Select(TextLength(), TextLength());
   ScrollToSelection();
 }
@@ -95,13 +96,13 @@ void LogTextView::MouseDown(gfx::Point point) {
   const int32 button = msg != NULL ? msg->GetInt32("buttons", 1) : 1;
 
   // Detect right click for context menu popup
-  if (button == 2 && m_contextMenu != NULL && TextLength() > 0) {
+  if (button == 2 && context_menu_ != NULL && TextLength() > 0) {
     BMessenger window(Window());
     BPopUpMenu::GoOptions options;
-    (void)m_contextMenu->Go(
-        ConvertToScreen(point), options, [window](BMenuItem* selectedItem) {
-          if (selectedItem != NULL && selectedItem->Message() != NULL) {
-            (void)window.SendMessage(*selectedItem->Message());
+    (void)context_menu_->Go(
+        ConvertToScreen(point), options, [window](BMenuItem* selected_item) {
+          if (selected_item != NULL && selected_item->Message() != NULL) {
+            (void)window.SendMessage(*selected_item->Message());
           }
         });
   } else {  // Bug Fix -- else added, otherwise selection will take place after
@@ -112,9 +113,9 @@ void LogTextView::MouseDown(gfx::Point point) {
 
 void LogTextView::Copy() {
   // If no selection, copy all the text, else copy only the selected text.
-  int32 selStart, selEnd;
-  GetSelection(&selStart, &selEnd);
-  if (selStart == selEnd) {
+  int32 sel_start, sel_end;
+  GetSelection(&sel_start, &sel_end);
+  if (sel_start == sel_end) {
     std::string_view text = Text();
     if (text.empty()) {
       return;
@@ -134,13 +135,13 @@ void LogTextView::Copy() {
     BTextView::Copy(&BClipboard::System());
 
     // Now remove the selection (if there was any)
-    Select(selEnd, selEnd);
+    Select(sel_end, sel_end);
   }
 }
 
 void LogTextView::MakeFocus(bool focused) {
   if (Window() != NULL) {
-    (void)Window()->PostMessage(M_GOT_FOCUS);
+    (void)Window()->PostMessage(msg_got_focus);
   }
   BTextView::MakeFocus(focused);
 }

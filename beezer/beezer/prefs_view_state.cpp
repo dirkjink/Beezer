@@ -49,56 +49,57 @@
 #include <stdlib.h>
 
 PrefsViewState::PrefsViewState(gfx::Rect frame)
-    : PrefsView(frame, str(S_PREFS_TITLE_STATE), str(S_PREFS_DESC_STATE)) {
-  SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_State", 20, 20));
-  Render();
+    : PrefsView(frame, str(s_prefs_title_state), str(s_prefs_desc_state)) {
+  set_bitmap(BitmapPool::load_app_vector("Img:Prefs_State", 20, 20));
+  render();
 }
 
-void PrefsViewState::Render() {
+void PrefsViewState::render() {
   auto section = [this](float top, const char* text) {
     auto view = std::make_unique<BStringView>(
-        gfx::Rect{m_margin, top, m_margin + 1, top + 1}, "", text);
-    view->SetFont(m_sectionFont);
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+    view->SetFont(section_font_);
     view->ResizeToPreferred();
-    return Add(std::move(view));
+    return add(std::move(view));
   };
-  auto checkBox = [this](float top, const char* name, const char* label) {
+  auto check_box = [this](float top, const char* name, const char* label) {
     auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{3 * m_margin, top, 3 * m_margin + 1, top + 1}, name, label,
+        gfx::Rect{3 * margin_, top, 3 * margin_ + 1, top + 1}, name, label,
         nullptr);
     box->ResizeToPreferred();
-    return Add(std::move(box));
+    return add(std::move(box));
   };
 
-  BStringView* storeStrView = section(m_margin, str(S_PREFS_STATE_STORE));
-  m_storeUIChk = checkBox(storeStrView->Frame().y1 + m_vGap,
-                          "PrefsViewState:storeUIChk", str(S_PREFS_STATE_UI));
-  m_storeArkChk =
-      checkBox(m_storeUIChk->Frame().y1 + m_vGap, "PrefsViewState:storeArkChk",
-               str(S_PREFS_STATE_ARK));
-  BStringView* restoreStrView = section(
-      m_storeArkChk->Frame().y1 + m_vGap + m_storeArkChk->Frame().Height() / 2,
-      str(S_PREFS_STATE_RESTORE));
-  m_restoreUIChk =
-      checkBox(restoreStrView->Frame().y1 + m_vGap,
-               "PrefsViewState:restoreUIChk", str(S_PREFS_STATE_UI));
-  m_restoreArkChk =
-      checkBox(m_restoreUIChk->Frame().y1 + m_vGap,
-               "PrefsViewState:restoreArkChk", str(S_PREFS_STATE_ARK));
-  AddRevertButton();
+  BStringView* store_str_view = section(margin_, str(s_prefs_state_store));
+  store_ui_chk_ = check_box(store_str_view->Frame().y1 + v_gap_,
+                            "PrefsViewState:storeUIChk", str(s_prefs_state_ui));
+  store_ark_chk_ =
+      check_box(store_ui_chk_->Frame().y1 + v_gap_,
+                "PrefsViewState:storeArkChk", str(s_prefs_state_ark));
+  BStringView* restore_str_view =
+      section(store_ark_chk_->Frame().y1 + v_gap_ +
+                  store_ark_chk_->Frame().Height() / 2,
+              str(s_prefs_state_restore));
+  restore_ui_chk_ =
+      check_box(restore_str_view->Frame().y1 + v_gap_,
+                "PrefsViewState:restoreUIChk", str(s_prefs_state_ui));
+  restore_ark_chk_ =
+      check_box(restore_ui_chk_->Frame().y1 + v_gap_,
+                "PrefsViewState:restoreArkChk", str(s_prefs_state_ark));
+  add_revert_button();
 }
 
-void PrefsViewState::Save() {
-  (void)_prefs_state.SetBool(kPfStoreUI, IsChecked(m_storeUIChk));
-  (void)_prefs_state.SetBool(kPfRestoreUI, IsChecked(m_restoreUIChk));
-  (void)_prefs_state.SetBool(kPfStoreArk, IsChecked(m_storeArkChk));
-  (void)_prefs_state.SetBool(kPfRestoreArk, IsChecked(m_restoreArkChk));
-  _prefs_state.WritePrefs();
+void PrefsViewState::save() {
+  (void)prefs_state.SetBool(pf_store_ui, is_checked(store_ui_chk_));
+  (void)prefs_state.SetBool(pf_restore_ui, is_checked(restore_ui_chk_));
+  (void)prefs_state.SetBool(pf_store_ark, is_checked(store_ark_chk_));
+  (void)prefs_state.SetBool(pf_restore_ark, is_checked(restore_ark_chk_));
+  prefs_state.write_prefs();
 }
 
-void PrefsViewState::Load() {
-  m_storeUIChk->SetValue(_prefs_state.FindBoolDef(kPfStoreUI, false));
-  m_restoreUIChk->SetValue(_prefs_state.FindBoolDef(kPfRestoreUI, true));
-  m_storeArkChk->SetValue(_prefs_state.FindBoolDef(kPfStoreArk, false));
-  m_restoreArkChk->SetValue(_prefs_state.FindBoolDef(kPfRestoreArk, true));
+void PrefsViewState::load() {
+  store_ui_chk_->SetValue(prefs_state.find_bool_def(pf_store_ui, false));
+  restore_ui_chk_->SetValue(prefs_state.find_bool_def(pf_restore_ui, true));
+  store_ark_chk_->SetValue(prefs_state.find_bool_def(pf_store_ark, false));
+  restore_ark_chk_->SetValue(prefs_state.find_bool_def(pf_restore_ark, true));
 }

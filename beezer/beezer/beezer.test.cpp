@@ -44,7 +44,7 @@ namespace {
 using namespace ngui;
 using namespace ngui::test;
 
-std::string Shell(const std::string& command) {
+std::string shell(const std::string& command) {
   std::string output;
   if (FILE* pipe = popen((command + " 2>&1").c_str(), "r")) {
     char buffer[256];
@@ -69,9 +69,9 @@ TEST(BeezerAppTest, NamesItselfToTheDesktop) {
   //   another one the windows show with a generic icon, apart from the launcher
   //   (data/desktop/README.md).
   TempDirectory temp;
-  ASSERT_EQ(create_directory(temp.Child("config").c_str(), 0755), B_OK);
-  setenv("XDG_CONFIG_HOME", temp.Child("config").c_str(), 1);
-  beezer_test::SetUpNewGui();
+  ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
+  setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
+  beezer_test::set_up_new_gui();
 
   platform::AppMetadata metadata;
   {
@@ -93,7 +93,7 @@ TEST(BeezerAppTest, WritesItsSettingsWhenItGoes) {
   //   in its preferences (_prefs_misc), then destroyed.
   // Success criteria: The value is in Beezer/misc_settings of the settings
   // folder, and the
-  //   global preferences have let go of their files (Location() is null).
+  //   global preferences have let go of their files (location() is null).
   // Why it matters: Haiku's Beezer left the writing to the destructors of the
   // global
   //   preferences, after main(). On Linux they write through the storage kit's
@@ -101,22 +101,22 @@ TEST(BeezerAppTest, WritesItsSettingsWhenItGoes) {
   //   freed memory, and Beezer crashed or hung as it ended (one run in ten,
   //   after SIGTERM as after closing its last window).
   TempDirectory temp;
-  ASSERT_EQ(create_directory(temp.Child("config").c_str(), 0755), B_OK);
-  setenv("XDG_CONFIG_HOME", temp.Child("config").c_str(), 1);
-  beezer_test::SetUpNewGui();
+  ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
+  setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
+  beezer_test::set_up_new_gui();
 
   {
     Beezer app;
     Driver driver(app);
     ASSERT_TRUE(driver.WaitForIdle().has_value());
-    (void)_prefs_misc.SetString("test", "kept");
+    (void)prefs_misc.SetString("test", "kept");
   }
 
-  EXPECT_EQ(_prefs_misc.Location(), nullptr);
-  EXPECT_EQ(_prefs_windows.Location(), nullptr);
-  Preferences written(temp.Child("config/Beezer").c_str(), "misc_settings");
+  EXPECT_EQ(prefs_misc.location(), nullptr);
+  EXPECT_EQ(prefs_windows.location(), nullptr);
+  Preferences written(temp.child("config/Beezer").c_str(), "misc_settings");
   EXPECT_EQ(written.GetString("test", ""), "kept");
-  written.SetLocation("");
+  written.set_location("");
   unsetenv("XDG_CONFIG_HOME");
 }
 
@@ -136,26 +136,26 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
   //   Haiku's file panels; a wrong dialog kind, missing type filters or a lost
   //   answer would make New a dead end. A filter "*.zip" did: SDL refused it,
   //   and New opened no dialog.
-  if (Shell("command -v zip && command -v unzip").find("unzip") ==
+  if (shell("command -v zip && command -v unzip").find("unzip") ==
       std::string::npos) {
     GTEST_SKIP() << "zip and unzip are missing";
   }
 
   // Given: the settings in a folder of the test, two files to add
   TempDirectory temp;
-  ASSERT_EQ(create_directory(temp.Child("config").c_str(), 0755), B_OK);
-  ASSERT_EQ(create_directory(temp.Child("source").c_str(), 0755), B_OK);
-  setenv("XDG_CONFIG_HOME", temp.Child("config").c_str(), 1);
-  std::ofstream(temp.Child("source/one.txt")) << "one\n";
-  std::ofstream(temp.Child("source/two.txt")) << "two\n";
-  beezer_test::SetUpNewGui();
+  ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
+  ASSERT_EQ(create_directory(temp.child("source").c_str(), 0755), B_OK);
+  setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
+  std::ofstream(temp.child("source/one.txt")) << "one\n";
+  std::ofstream(temp.child("source/two.txt")) << "two\n";
+  beezer_test::set_up_new_gui();
 
   std::mutex lock;
   std::vector<platform::FileDialogSpec> dialogs;
   {
     Beezer app;
-    (void)_prefs_misc.SetString(kPfDefaultArk, "zip");
-    (void)_prefs_extract.SetBool(kPfOpen, false);
+    (void)prefs_misc.SetString(pf_default_ark, "zip");
+    (void)prefs_extract.SetBool(pf_open, false);
     Driver driver(app);
     driver.Platform().SetFileDialogAnswer(
         [&](const platform::FileDialogSpec& spec)
@@ -163,53 +163,53 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
           std::lock_guard<std::mutex> locker(lock);
           dialogs.push_back(spec);
           if (spec.kind == platform::FileDialogSpec::Kind::Save) {
-            return std::vector<std::string>{temp.Child("backup")};
+            return std::vector<std::string>{temp.child("backup")};
           }
-          return std::vector<std::string>{temp.Child("source/one.txt"),
-                                          temp.Child("source/two.txt")};
+          return std::vector<std::string>{temp.child("source/one.txt"),
+                                          temp.child("source/two.txt")};
         });
     ASSERT_TRUE(driver.WaitForIdle().has_value());
 
     // When: New, as the startup window's button and the menu ask for it
-    ASSERT_TRUE(AppMessenger().SendMessage(M_FILE_NEW).has_value());
+    ASSERT_TRUE(AppMessenger().SendMessage(msg_file_new).has_value());
 
     // Then: the archive has the files, its window shows them under its name
     bool created = false;
     for (int i = 0; i < 1000 && !created; i++) {
       (void)driver.WaitForIdle();
-      created = Shell("unzip -Z1 '" + temp.Child("backup.zip") + "'")
+      created = shell("unzip -Z1 '" + temp.child("backup.zip") + "'")
                         .find("two.txt") != std::string::npos &&
                 driver.Window("backup.zip").IsValid();
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     EXPECT_TRUE(created);
     const std::string listing =
-        Shell("unzip -Z1 '" + temp.Child("backup.zip") + "'");
+        shell("unzip -Z1 '" + temp.child("backup.zip") + "'");
     EXPECT_NE(listing.find("one.txt"), std::string::npos) << listing;
-    EXPECT_EQ(Shell("unzip -p '" + temp.Child("backup.zip") + "' two.txt"),
+    EXPECT_EQ(shell("unzip -p '" + temp.child("backup.zip") + "' two.txt"),
               "two\n");
-    EXPECT_EQ(app.CountMainWindows(), 1);
+    EXPECT_EQ(app.count_main_windows(), 1);
 
     // the application quits with its window, which must be gone before the
     // driver
     WindowRef window = driver.Window("backup.zip");
     ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
-    EXPECT_TRUE(beezer_test::WaitUntilClosed(window));
+    EXPECT_TRUE(beezer_test::wait_until_closed(window));
   }
 
   std::lock_guard<std::mutex> locker(lock);
   ASSERT_EQ(dialogs.size(), 2u);
   EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Save);
-  EXPECT_EQ(dialogs[0].title, str(S_CREATE_PANEL_TITLE));
+  EXPECT_EQ(dialogs[0].title, str(s_create_panel_title));
   EXPECT_NE(dialogs[0].location.find("Untitled.zip"), std::string::npos)
       << dialogs[0].location;
   EXPECT_GE(dialogs[0].filters.size(), 5u) << "a filter for each archive type";
   // the patterns as SDL's dialogs take them (SDL's validate_list()): extensions
   // of letters, digits, "-", "_" and ".", separated by ";", or "*"; SDL refuses
   // any other pattern, and no dialog opens
-  const std::regex sdlPattern("\\*|[A-Za-z0-9._-]+(;[A-Za-z0-9._-]+)*");
+  const std::regex sdl_pattern("\\*|[A-Za-z0-9._-]+(;[A-Za-z0-9._-]+)*");
   for (const auto& [name, pattern] : dialogs[0].filters) {
-    EXPECT_TRUE(std::regex_match(pattern, sdlPattern))
+    EXPECT_TRUE(std::regex_match(pattern, sdl_pattern))
         << name << ": " << pattern;
   }
   EXPECT_TRUE(std::ranges::any_of(dialogs[0].filters, [](const auto& filter) {

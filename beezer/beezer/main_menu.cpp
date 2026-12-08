@@ -45,7 +45,7 @@
 
 namespace {
 
-std::unique_ptr<BMenuItem> Item(const char* label, uint32 command,
+std::unique_ptr<BMenuItem> item(const char* label, uint32 command,
                                 uint32 shortcut = 0,
                                 BModifierFlags modifiers = {}) {
   return std::make_unique<BMenuItem>(label, std::make_unique<BMessage>(command),
@@ -56,197 +56,207 @@ std::unique_ptr<BMenuItem> Item(const char* label, uint32 command,
 
 MainMenu::MainMenu(gfx::Rect frame)
     : BMenuBar(frame, "MainMenu"),
-      m_recentMenu(NULL),
-      m_extractPathsMenu(NULL),
-      m_extractSelPathsMenu(NULL),
-      m_sortBySubMenu(NULL),
-      m_sortOrderSubMenu(NULL) {
-  auto fileMenu = std::make_unique<BMenu>(str(S_FILE));
-  m_fileMenu = fileMenu.get();
-  m_fileMenu->AddItem(Item(str(S_NEW), M_FILE_NEW, 'N'));
-  SetRecentMenu(std::make_unique<BMenu>(str(S_OPEN)));
-  m_fileMenu->AddItem(Item(str(S_CLOSE), M_FILE_CLOSE, 'W'));
-  m_fileMenu->AddSeparatorItem();
-  m_fileMenu->AddItem(Item(str(S_DELETE), M_FILE_DELETE));
-  m_fileMenu->AddItem(Item(str(S_ARCHIVE_INFO), M_FILE_ARCHIVE_INFO));
-  m_fileMenu->AddSeparatorItem();
-  m_fileMenu->AddItem(Item(str(S_PASSWORD), M_FILE_PASSWORD));
+      recent_menu(NULL),
+      extract_paths_menu(NULL),
+      extract_sel_paths_menu(NULL),
+      sort_by_sub_menu(NULL),
+      sort_order_sub_menu(NULL) {
+  auto owned_file_menu = std::make_unique<BMenu>(str(s_file));
+  file_menu = owned_file_menu.get();
+  file_menu->AddItem(item(str(s_new), msg_file_new, 'N'));
+  set_recent_menu(std::make_unique<BMenu>(str(s_open)));
+  file_menu->AddItem(item(str(s_close), msg_file_close, 'W'));
+  file_menu->AddSeparatorItem();
+  file_menu->AddItem(item(str(s_delete), msg_file_delete));
+  file_menu->AddItem(item(str(s_archive_info), msg_file_archive_info));
+  file_menu->AddSeparatorItem();
+  file_menu->AddItem(item(str(s_password), msg_file_password));
 
-  auto editMenu = std::make_unique<BMenu>(str(S_EDIT));
-  m_editMenu = editMenu.get();
-  m_editMenu->AddItem(Item(str(S_COPY), M_EDIT_COPY, 'C'));
-  m_editMenu->AddSeparatorItem();
-  auto selectAllMenu = std::make_unique<BMenu>(str(S_SELECT_ALL));
-  m_selectAllMenu = selectAllMenu.get();
-  m_selectAllMenu->AddItem(Item(str(S_ALL_DIRS), M_EDIT_SELECT_ALL_DIRS));
-  m_selectAllMenu->AddItem(Item(str(S_ALL_FILES), M_EDIT_SELECT_ALL_FILES));
-  m_editMenu->AddItem(std::move(selectAllMenu));
-  BMenuItem* selectAllItem = m_editMenu->FindItem(str(S_SELECT_ALL));
-  selectAllItem->SetMessage(std::make_unique<BMessage>(M_EDIT_SELECT_ALL));
-  selectAllItem->SetShortcut('A', {});
-  m_editMenu->AddItem(Item(str(S_DESELECT_ALL), M_EDIT_DESELECT_ALL));
-  m_editMenu->AddItem(Item(str(S_INVERT_SELECTION), M_EDIT_INVERT_SELECTION,
-                           'I', BModifier::Shift));
-  m_editMenu->AddSeparatorItem();
-  m_editMenu->AddItem(Item(str(S_EXPAND_ALL), M_EDIT_EXPAND_ALL));
-  m_editMenu->AddItem(Item(str(S_EXPAND_SELECTED), M_EDIT_EXPAND_SELECTED));
-  m_editMenu->AddItem(Item(str(S_COLLAPSE_ALL), M_EDIT_COLLAPSE_ALL));
-  m_editMenu->AddItem(Item(str(S_COLLAPSE_SELECTED), M_EDIT_COLLAPSE_SELECTED));
-  m_editMenu->AddSeparatorItem();
-  m_editMenu->AddItem(Item(str(S_PREFERENCES), M_EDIT_PREFERENCES));
+  auto owned_edit_menu = std::make_unique<BMenu>(str(s_edit));
+  edit_menu = owned_edit_menu.get();
+  edit_menu->AddItem(item(str(s_copy), msg_edit_copy, 'C'));
+  edit_menu->AddSeparatorItem();
+  auto owned_select_all_menu = std::make_unique<BMenu>(str(s_select_all));
+  select_all_menu = owned_select_all_menu.get();
+  select_all_menu->AddItem(item(str(s_all_dirs), msg_edit_select_all_dirs));
+  select_all_menu->AddItem(item(str(s_all_files), msg_edit_select_all_files));
+  edit_menu->AddItem(std::move(owned_select_all_menu));
+  BMenuItem* select_all_item = edit_menu->FindItem(str(s_select_all));
+  select_all_item->SetMessage(std::make_unique<BMessage>(msg_edit_select_all));
+  select_all_item->SetShortcut('A', {});
+  edit_menu->AddItem(item(str(s_deselect_all), msg_edit_deselect_all));
+  edit_menu->AddItem(item(str(s_invert_selection), msg_edit_invert_selection,
+                          'I', BModifier::Shift));
+  edit_menu->AddSeparatorItem();
+  edit_menu->AddItem(item(str(s_expand_all), msg_edit_expand_all));
+  edit_menu->AddItem(item(str(s_expand_selected), msg_edit_expand_selected));
+  edit_menu->AddItem(item(str(s_collapse_all), msg_edit_collapse_all));
+  edit_menu->AddItem(
+      item(str(s_collapse_selected), msg_edit_collapse_selected));
+  edit_menu->AddSeparatorItem();
+  edit_menu->AddItem(item(str(s_preferences), msg_edit_preferences));
 
-  auto actionsMenu = std::make_unique<BMenu>(str(S_ACTIONS));
-  m_actionsMenu = actionsMenu.get();
-  m_actionsMenu->AddItem(Item(str(S_EXTRACT), M_ACTIONS_EXTRACT, 'X'));
-  SetExtractPathsMenus(std::make_unique<BMenu>(str(S_EXTRACT_TO)),
-                       std::make_unique<BMenu>(str(S_EXTRACT_SELECTED)));
-  m_actionsMenu->AddItem(Item(str(S_VIEW), M_ACTIONS_VIEW, 'V'));
-  m_actionsMenu->AddItem(Item(str(S_OPEN_WITH), M_ACTIONS_OPEN_WITH, 'O'));
-  m_actionsMenu->AddSeparatorItem();
-  m_actionsMenu->AddItem(Item(str(S_TEST), M_ACTIONS_TEST, 'T'));
-  m_actionsMenu->AddItem(
-      Item(str(S_SEARCH_ARCHIVE), M_ACTIONS_SEARCH_ARCHIVE, 'F'));
-  m_actionsMenu->AddItem(
-      Item(str(S_COMMENT), M_ACTIONS_COMMENT, 'C', BModifier::Shift));
-  m_actionsMenu->AddSeparatorItem();
-  m_actionsMenu->AddItem(Item(str(S_DELETE_IN_ACTIONS), M_ACTIONS_DELETE, 'D'));
-  m_actionsMenu->AddItem(
-      Item(str(S_CREATE_FOLDER), M_ACTIONS_CREATE_FOLDER, 'M'));
-  m_actionsMenu->AddItem(
-      Item(str(S_ADD), M_ACTIONS_ADD, 'A', BModifier::Shift));
+  auto owned_actions_menu = std::make_unique<BMenu>(str(s_actions));
+  actions_menu = owned_actions_menu.get();
+  actions_menu->AddItem(item(str(s_extract), msg_actions_extract, 'X'));
+  set_extract_paths_menus(std::make_unique<BMenu>(str(s_extract_to)),
+                          std::make_unique<BMenu>(str(s_extract_selected)));
+  actions_menu->AddItem(item(str(s_view), msg_actions_view, 'V'));
+  actions_menu->AddItem(item(str(s_open_with), msg_actions_open_with, 'O'));
+  actions_menu->AddSeparatorItem();
+  actions_menu->AddItem(item(str(s_test), msg_actions_test, 'T'));
+  actions_menu->AddItem(
+      item(str(s_search_archive), msg_actions_search_archive, 'F'));
+  actions_menu->AddItem(
+      item(str(s_comment), msg_actions_comment, 'C', BModifier::Shift));
+  actions_menu->AddSeparatorItem();
+  actions_menu->AddItem(
+      item(str(s_delete_in_actions), msg_actions_delete, 'D'));
+  actions_menu->AddItem(
+      item(str(s_create_folder), msg_actions_create_folder, 'M'));
+  actions_menu->AddItem(
+      item(str(s_add), msg_actions_add, 'A', BModifier::Shift));
 
-  auto settingsMenu = std::make_unique<BMenu>(str(S_SETTINGS));
-  m_settingsMenu = settingsMenu.get();
-  m_settingsMenu->AddItem(Item(str(S_SAVE_AS_DEFAULT), M_SAVE_AS_DEFAULT));
-  m_settingsMenu->AddItem(Item(str(S_SAVE_TO_ARCHIVE), M_SAVE_TO_ARCHIVE));
-  m_settingsMenu->AddSeparatorItem();
-  m_settingsMenu->AddItem(Item(str(S_TOOLBAR), M_TOGGLE_TOOLBAR));
-  m_settingsMenu->FindItem(M_TOGGLE_TOOLBAR)->SetMarked(true);
-  m_settingsMenu->AddItem(Item(str(S_INFOBAR), M_TOGGLE_INFOBAR));
-  m_settingsMenu->FindItem(M_TOGGLE_INFOBAR)->SetMarked(true);
-  m_settingsMenu->AddItem(Item(str(S_ACTIVITY_LOG), M_TOGGLE_LOG));
-  m_settingsMenu->FindItem(M_TOGGLE_LOG)->SetMarked(true);
+  auto owned_settings_menu = std::make_unique<BMenu>(str(s_settings));
+  settings_menu = owned_settings_menu.get();
+  settings_menu->AddItem(item(str(s_save_as_default), msg_save_as_default));
+  settings_menu->AddItem(item(str(s_save_to_archive), msg_save_to_archive));
+  settings_menu->AddSeparatorItem();
+  settings_menu->AddItem(item(str(s_toolbar), msg_toggle_toolbar));
+  settings_menu->FindItem(msg_toggle_toolbar)->SetMarked(true);
+  settings_menu->AddItem(item(str(s_infobar), msg_toggle_infobar));
+  settings_menu->FindItem(msg_toggle_infobar)->SetMarked(true);
+  settings_menu->AddItem(item(str(s_activity_log), msg_toggle_log));
+  settings_menu->FindItem(msg_toggle_log)->SetMarked(true);
 
-  auto columnsSubMenu = std::make_unique<BMenu>(str(S_COLUMNS));
-  m_columnsSubMenu = columnsSubMenu.get();
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_NAME), M_TOGGLE_COLUMN_NAME));
-  m_columnsSubMenu->ItemAt(0L)->SetEnabled(false);
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_SIZE), M_TOGGLE_COLUMN_SIZE));
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_PACKED), M_TOGGLE_COLUMN_PACKED));
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_RATIO), M_TOGGLE_COLUMN_RATIO));
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_PATH), M_TOGGLE_COLUMN_PATH));
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_DATE), M_TOGGLE_COLUMN_DATE));
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_METHOD), M_TOGGLE_COLUMN_METHOD));
-  m_columnsSubMenu->AddItem(Item(str(S_COLUMN_CRC), M_TOGGLE_COLUMN_CRC));
-  for (int32 i = 0; i < m_columnsSubMenu->CountItems(); i++) {
-    m_columnsSubMenu->ItemAt(i)->SetMarked(true);
+  auto owned_columns_sub_menu = std::make_unique<BMenu>(str(s_columns));
+  columns_sub_menu = owned_columns_sub_menu.get();
+  columns_sub_menu->AddItem(item(str(s_column_name), msg_toggle_column_name));
+  columns_sub_menu->ItemAt(0L)->SetEnabled(false);
+  columns_sub_menu->AddItem(item(str(s_column_size), msg_toggle_column_size));
+  columns_sub_menu->AddItem(
+      item(str(s_column_packed), msg_toggle_column_packed));
+  columns_sub_menu->AddItem(item(str(s_column_ratio), msg_toggle_column_ratio));
+  columns_sub_menu->AddItem(item(str(s_column_path), msg_toggle_column_path));
+  columns_sub_menu->AddItem(item(str(s_column_date), msg_toggle_column_date));
+  columns_sub_menu->AddItem(
+      item(str(s_column_method), msg_toggle_column_method));
+  columns_sub_menu->AddItem(item(str(s_column_crc), msg_toggle_column_crc));
+  for (int32 i = 0; i < columns_sub_menu->CountItems(); i++) {
+    columns_sub_menu->ItemAt(i)->SetMarked(true);
   }
-  m_settingsMenu->AddItem(std::move(columnsSubMenu));
+  settings_menu->AddItem(std::move(owned_columns_sub_menu));
 
-  auto foldingMenu = std::make_unique<BMenu>(str(S_SETTINGS_FOLDING));
-  m_foldingMenu = foldingMenu.get();
-  m_foldingMenu->SetRadioMode(true);
-  m_foldingMenu->AddItem(
-      std::make_unique<BMenuItem>(str(S_SETTINGS_FOLDING_NONE), nullptr));
-  m_foldingMenu->AddItem(
-      std::make_unique<BMenuItem>(str(S_SETTINGS_FOLDING_ONE), nullptr));
-  m_foldingMenu->AddItem(
-      std::make_unique<BMenuItem>(str(S_SETTINGS_FOLDING_TWO), nullptr));
-  m_foldingMenu->AddItem(
-      std::make_unique<BMenuItem>(str(S_SETTINGS_FOLDING_ALL), nullptr));
-  m_foldingMenu->ItemAt(3)->SetMarked(true);
-  m_settingsMenu->AddItem(std::move(foldingMenu));
+  auto owned_folding_menu = std::make_unique<BMenu>(str(s_settings_folding));
+  folding_menu = owned_folding_menu.get();
+  folding_menu->SetRadioMode(true);
+  folding_menu->AddItem(
+      std::make_unique<BMenuItem>(str(s_settings_folding_none), nullptr));
+  folding_menu->AddItem(
+      std::make_unique<BMenuItem>(str(s_settings_folding_one), nullptr));
+  folding_menu->AddItem(
+      std::make_unique<BMenuItem>(str(s_settings_folding_two), nullptr));
+  folding_menu->AddItem(
+      std::make_unique<BMenuItem>(str(s_settings_folding_all), nullptr));
+  folding_menu->ItemAt(3)->SetMarked(true);
+  settings_menu->AddItem(std::move(owned_folding_menu));
 
-  auto windowsMenu = std::make_unique<BMenu>(str(S_WINDOWS));
-  m_windowsMenu = windowsMenu.get();
+  auto owned_windows_menu = std::make_unique<BMenu>(str(s_windows));
+  windows_menu = owned_windows_menu.get();
 
-  auto systemMenu = std::make_unique<BMenu>("");
-  BString strBuf = str(S_ABOUT);
-  strBuf << " " << K_APP_TITLE << B_UTF8_ELLIPSIS;
-  systemMenu->AddItem(Item(str(S_HELP), M_FILE_HELP));
-  systemMenu->AddSeparatorItem();
-  systemMenu->AddItem(Item(strBuf.String(), M_FILE_ABOUT));
-  systemMenu->AddSeparatorItem();
-  systemMenu->AddItem(Item(str(S_QUIT), M_FILE_QUIT, 'Q'));
-  auto systemItem = std::make_unique<BitmapMenuItem>(
-      std::move(systemMenu), _glob_bitmap_pool->m_smallAppIcon);
-  m_systemMenu = systemItem.get();
+  auto owned_system_menu = std::make_unique<BMenu>("");
+  BString str_buf = str(s_about);
+  str_buf << " " << K_APP_TITLE << B_UTF8_ELLIPSIS;
+  owned_system_menu->AddItem(item(str(s_help), msg_file_help));
+  owned_system_menu->AddSeparatorItem();
+  owned_system_menu->AddItem(item(str_buf.String(), msg_file_about));
+  owned_system_menu->AddSeparatorItem();
+  owned_system_menu->AddItem(item(str(s_quit), msg_file_quit, 'Q'));
+  auto system_item = std::make_unique<BitmapMenuItem>(
+      std::move(owned_system_menu), glob_bitmap_pool->small_app_icon);
+  system_menu = system_item.get();
 
-  auto toolsMenu = BuildToolsMenu();
-  m_toolsMenu = toolsMenu.get();
+  auto owned_tools_menu = build_tools_menu();
+  tools_menu = owned_tools_menu.get();
 
-  AddItem(std::move(systemItem));
-  AddItem(std::move(fileMenu));
-  AddItem(std::move(editMenu));
-  AddItem(std::move(actionsMenu));
-  AddItem(std::move(toolsMenu));
-  AddItem(std::move(settingsMenu));
-  AddItem(std::move(windowsMenu));
+  AddItem(std::move(system_item));
+  AddItem(std::move(owned_file_menu));
+  AddItem(std::move(owned_edit_menu));
+  AddItem(std::move(owned_actions_menu));
+  AddItem(std::move(owned_tools_menu));
+  AddItem(std::move(owned_settings_menu));
+  AddItem(std::move(owned_windows_menu));
 
-  m_archiveContextMenu = std::make_unique<BPopUpMenu>("_cntxt", false, false);
-  m_archiveContextMenu->AddItem(Item(str(S_CONTEXT_VIEW), M_ACTIONS_VIEW));
-  m_archiveContextMenu->AddItem(
-      Item(str(S_CONTEXT_OPEN_WITH), M_ACTIONS_OPEN_WITH));
-  m_archiveContextMenu->AddItem(
-      Item(str(S_CONTEXT_EXTRACT), M_ACTIONS_EXTRACT_SELECTED));
-  m_archiveContextMenu->AddItem(Item(str(S_CONTEXT_DELETE), M_ACTIONS_DELETE));
-  m_archiveContextMenu->AddSeparatorItem();
-  m_archiveContextMenu->AddItem(Item(str(S_CONTEXT_COPY), M_CONTEXT_COPY));
-  m_archiveContextMenu->AddSeparatorItem();
-  m_archiveContextMenu->AddItem(Item(str(S_CONTEXT_SELECT), M_CONTEXT_SELECT));
-  m_archiveContextMenu->AddItem(
-      Item(str(S_CONTEXT_DESELECT), M_CONTEXT_DESELECT));
+  archive_context_menu = std::make_unique<BPopUpMenu>("_cntxt", false, false);
+  archive_context_menu->AddItem(item(str(s_context_view), msg_actions_view));
+  archive_context_menu->AddItem(
+      item(str(s_context_open_with), msg_actions_open_with));
+  archive_context_menu->AddItem(
+      item(str(s_context_extract), msg_actions_extract_selected));
+  archive_context_menu->AddItem(
+      item(str(s_context_delete), msg_actions_delete));
+  archive_context_menu->AddSeparatorItem();
+  archive_context_menu->AddItem(item(str(s_context_copy), msg_context_copy));
+  archive_context_menu->AddSeparatorItem();
+  archive_context_menu->AddItem(
+      item(str(s_context_select), msg_context_select));
+  archive_context_menu->AddItem(
+      item(str(s_context_deselect), msg_context_deselect));
 
-  m_logContextMenu = std::make_unique<BPopUpMenu>("_cntxt", false, false);
-  m_logContextMenu->AddItem(
-      Item(str(S_LOG_CONTEXT_CLEAR), M_LOG_CONTEXT_CLEAR));
-  m_logContextMenu->AddItem(Item(str(S_LOG_CONTEXT_COPY), M_LOG_CONTEXT_COPY));
+  log_context_menu = std::make_unique<BPopUpMenu>("_cntxt", false, false);
+  log_context_menu->AddItem(
+      item(str(s_log_context_clear), msg_log_context_clear));
+  log_context_menu->AddItem(
+      item(str(s_log_context_copy), msg_log_context_copy));
 }
 
 MainMenu::~MainMenu() {}
 
-void MainMenu::SetRecentMenu(std::unique_ptr<BMenu> menu) {
-  if (m_recentMenu != NULL) {
-    (void)m_fileMenu->RemoveItem(m_recentMenu);
+void MainMenu::set_recent_menu(std::unique_ptr<BMenu> menu) {
+  if (recent_menu != NULL) {
+    (void)file_menu->RemoveItem(recent_menu);
   }
 
-  m_recentMenu = menu.get();
-  m_fileMenu->AddItem(std::move(menu), 1);
-  BMenuItem* openItem = m_recentMenu->Superitem();
-  openItem->SetLabel(str(S_OPEN));
-  openItem->SetMessage(std::make_unique<BMessage>(M_FILE_OPEN));
-  openItem->SetShortcut('O', {});
+  recent_menu = menu.get();
+  file_menu->AddItem(std::move(menu), 1);
+  BMenuItem* open_item = recent_menu->Superitem();
+  open_item->SetLabel(str(s_open));
+  open_item->SetMessage(std::make_unique<BMessage>(msg_file_open));
+  open_item->SetShortcut('O', {});
 }
 
-BMenu* MainMenu::RecentMenu() const { return m_recentMenu; }
+BMenu* MainMenu::recent_menu_accessor() const { return recent_menu; }
 
-void MainMenu::SetExtractPathsMenus(std::unique_ptr<BMenu> extractTo,
-                                    std::unique_ptr<BMenu> extractSelected) {
+void MainMenu::set_extract_paths_menus(
+    std::unique_ptr<BMenu> extract_to,
+    std::unique_ptr<BMenu> extract_selected) {
   // Preserve enabled/disabled state
-  bool extractSelEnabled = true;
-  if (m_extractPathsMenu != NULL) {
-    (void)m_actionsMenu->RemoveItem(m_extractPathsMenu);
+  bool extract_sel_enabled = true;
+  if (extract_paths_menu != NULL) {
+    (void)actions_menu->RemoveItem(extract_paths_menu);
   }
-  if (m_extractSelPathsMenu != NULL) {
-    extractSelEnabled = m_extractSelPathsMenu->Superitem()->IsEnabled();
-    (void)m_actionsMenu->RemoveItem(m_extractSelPathsMenu);
+  if (extract_sel_paths_menu != NULL) {
+    extract_sel_enabled = extract_sel_paths_menu->Superitem()->IsEnabled();
+    (void)actions_menu->RemoveItem(extract_sel_paths_menu);
   }
 
-  m_extractPathsMenu = extractTo.get();
-  m_actionsMenu->AddItem(std::move(extractTo), 1);
-  BMenuItem* extractItem = m_extractPathsMenu->Superitem();
-  extractItem->SetLabel(str(S_EXTRACT_TO));
-  extractItem->SetMessage(std::make_unique<BMessage>(M_ACTIONS_EXTRACT_TO));
-  extractItem->SetShortcut('X', BModifier::Shift);
+  extract_paths_menu = extract_to.get();
+  actions_menu->AddItem(std::move(extract_to), 1);
+  BMenuItem* extract_item = extract_paths_menu->Superitem();
+  extract_item->SetLabel(str(s_extract_to));
+  extract_item->SetMessage(std::make_unique<BMessage>(msg_actions_extract_to));
+  extract_item->SetShortcut('X', BModifier::Shift);
 
-  m_extractSelPathsMenu = extractSelected.get();
-  m_actionsMenu->AddItem(std::move(extractSelected), 2);
-  BMenuItem* extractSelItem = m_extractSelPathsMenu->Superitem();
-  extractSelItem->SetLabel(str(S_EXTRACT_SELECTED));
-  extractSelItem->SetMessage(
-      std::make_unique<BMessage>(M_ACTIONS_EXTRACT_SELECTED));
-  extractSelItem->SetShortcut('S', BModifier::Shift);
-  extractSelItem->SetEnabled(extractSelEnabled);
+  extract_sel_paths_menu = extract_selected.get();
+  actions_menu->AddItem(std::move(extract_selected), 2);
+  BMenuItem* extract_sel_item = extract_sel_paths_menu->Superitem();
+  extract_sel_item->SetLabel(str(s_extract_selected));
+  extract_sel_item->SetMessage(
+      std::make_unique<BMessage>(msg_actions_extract_selected));
+  extract_sel_item->SetShortcut('S', BModifier::Shift);
+  extract_sel_item->SetEnabled(extract_sel_enabled);
 }
 
-BMenu* MainMenu::ExtractPathsMenu() const { return m_extractPathsMenu; }
+BMenu* MainMenu::extract_paths_menu_accessor() const {
+  return extract_paths_menu;
+}

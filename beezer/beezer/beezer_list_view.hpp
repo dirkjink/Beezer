@@ -48,60 +48,61 @@ class ListEntry;
 // secondary click; folders can have their entries selected along. What
 // BColumnListView does itself (moving with the keys, expanding with left and
 // right) it does as NewGUI does it. Dragging rows asks the window
-// (SetDragHandler()), which extracts them and drags the files; files dropped on
-// the rows go to the window as M_ADD with the folder they are dropped in
+// (set_drag_handler()), which extracts them and drags the files; files dropped
+// on the rows go to the window as M_ADD with the folder they are dropped in
 // (kDropFolder).
 class BeezerListView : public BColumnListView {
  public:
   BeezerListView(const char* name);
-  virtual ~BeezerListView();
+  ~BeezerListView() override;
 
   // Inherited hooks
   void KeyDown(std::string_view bytes) override;
   void SelectionChanged() override;
   void ItemInvoked() override;
-  bool InitiateDrag(gfx::Point where, bool wasSelected) override;
+  bool InitiateDrag(gfx::Point where, bool was_selected) override;
   void MessageDropped(BMessage* message, gfx::Point where) override;
 
   // Additional hooks
-  void AddColumns();
-  BColumn* ColumnFor(int32 field) const;
-  void SendSelectionMessage(bool send);
-  void PostSelectionMessage(int32 count, int64 bytes);
-  void SetContextMenu(BPopUpMenu* menu);
-  void SetDragHandler(std::function<bool(gfx::Point)> handler);
-  void ShowContextMenu();
+  void add_columns();
+  BColumn* column_for(int32 field) const;
+  void send_selection_message(bool send);
+  void post_selection_message(int32 count, int64 bytes);
+  void set_context_menu(BPopUpMenu* menu);
+  void set_drag_handler(std::function<bool(gfx::Point)> handler);
+  void show_context_menu();
 
-  std::vector<ListEntry*> Selection() const;
-  ListEntry* FirstSelected() const;
-  ListEntry* Superitem(const ListEntry* item) const;
-  std::vector<ListEntry*> SubItems(ListEntry* superItem, bool recursive) const;
-  std::vector<ListEntry*> AllEntries() const;
-  std::vector<ListEntry*> VisibleEntries() const;
-  void SelectSubItems(ListEntry* superItem);
-  void DeselectSubItems(ListEntry* superItem);
-  void SelectSubItemsOfSelection(bool select);
-  void InvertSelection();
-  void SelectAll();
-  void SelectAllEx(bool superItems);
+  std::vector<ListEntry*> selection() const;
+  ListEntry* first_selected() const;
+  ListEntry* superitem(const ListEntry* item) const;
+  std::vector<ListEntry*> sub_items(ListEntry* super_item,
+                                    bool recursive) const;
+  std::vector<ListEntry*> all_entries() const;
+  std::vector<ListEntry*> visible_entries() const;
+  void select_sub_items(ListEntry* super_item);
+  void deselect_sub_items(ListEntry* super_item);
+  void select_sub_items_of_selection(bool select);
+  void invert_selection();
+  void select_all();
+  void select_all_ex(bool super_items);
   void DeselectAll();
-  void ToggleAllSuperItems(bool expand);
-  void ToggleSelectedSuperItems(bool expand);
-  int32 SelectionCount() const;
-  bool HasSelection() const;
-  void CopyToClipboard(char columnSeparator);
-  std::string FieldText(ListEntry* entry, int32 field) const;
-  int32 Search(const BMessage* message, std::string& errorString);
-  void GetState(BMessage& msg) const;
-  void SetState(const BMessage* msg);
+  void toggle_all_super_items(bool expand);
+  void toggle_selected_super_items(bool expand);
+  int32 selection_count() const;
+  bool has_selection() const;
+  void copy_to_clipboard(char column_separator);
+  std::string field_text(ListEntry* entry, int32 field) const;
+  int32 search(const BMessage* message, std::string& error_string);
+  void get_state(BMessage& msg) const;
+  void set_state(const BMessage* msg);
 
  private:
-  void VisibleRows(BRow* parent, std::vector<BRow*>& rows) const;
-  void AllRows(BRow* parent, std::vector<BRow*>& rows) const;
+  void visible_rows(BRow* parent, std::vector<BRow*>& rows) const;
+  void all_rows(BRow* parent, std::vector<BRow*>& rows) const;
 
   // Private members
-  BPopUpMenu* m_contextMenu;
-  bool m_sendSelectionMessage;
-  BColumn* m_columns[8];
-  std::function<bool(gfx::Point)> m_dragHandler;
+  BPopUpMenu* context_menu_;
+  bool send_selection_message_;
+  BColumn* columns_[8];
+  std::function<bool(gfx::Point)> drag_handler_;
 };

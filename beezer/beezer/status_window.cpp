@@ -49,56 +49,56 @@
 
 #include <chrono>
 
-StatusWindow::StatusWindow(const char* title, const BMessenger& callerWindow,
+StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
                            const char* text, volatile bool* cancel)
     : BWindow(gfx::Rect{0, 0, 301, 1}, title, BWindowLook::Modal,
-              callerWindow.IsValid() ? BWindowFeel::ModalSubset
-                                     : BWindowFeel::Normal,
+              caller_window.IsValid() ? BWindowFeel::ModalSubset
+                                      : BWindowFeel::Normal,
               BWindowFlag::NotResizable | BWindowFlag::NotZoomable |
                   BWindowFlag::NotClosable |
                   BWindowFlag::AutoUpdateSizeLimits) {
-  if (callerWindow.IsValid()) {
-    (void)AddToSubset(callerWindow);
+  if (caller_window.IsValid()) {
+    (void)AddToSubset(caller_window);
   }
 
-  SharedBitmap icon = BitmapPool::LoadAppVector("Img:WarnAlert", 32, 32);
-  auto iconView = std::make_unique<StaticBitmapView>(
+  SharedBitmap icon = BitmapPool::load_app_vector("Img:WarnAlert", 32, 32);
+  auto icon_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{0, 0, 32, 32}, "StatusWindow:iconView", icon);
-  iconView->SetExplicitMinSize({32, 32});
-  iconView->SetExplicitMaxSize({32, 32});
-  auto titleStrView = std::make_unique<HeadingView>(
-      "StatusWindow:StringView", title, K_STARTUP_MAIN_HEADING);
-  auto barberPole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
-                                                 "StatusWindow::BarberPole");
-  m_barberPole = barberPole.get();
-  float poleWidth, poleHeight;
-  m_barberPole->GetPreferredSize(&poleWidth, &poleHeight);
-  m_barberPole->SetExplicitMinSize({poleWidth, 16});
-  m_barberPole->SetExplicitMaxSize({poleWidth, 16});
-  auto textLabel =
+  icon_view->SetExplicitMinSize({32, 32});
+  icon_view->SetExplicitMaxSize({32, 32});
+  auto title_str_view = std::make_unique<HeadingView>(
+      "StatusWindow:StringView", title, startup_main_heading);
+  auto barber_pole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
+                                                  "StatusWindow::BarberPole");
+  barber_pole_ = barber_pole.get();
+  float pole_width, pole_height;
+  barber_pole_->GetPreferredSize(&pole_width, &pole_height);
+  barber_pole_->SetExplicitMinSize({pole_width, 16});
+  barber_pole_->SetExplicitMaxSize({pole_width, 16});
+  auto text_label =
       std::make_unique<BStringView>("StatusWindow:StringView", text);
 
   BLayoutBuilder::Group<> layout(this, BOrientation::Vertical);
   layout.AddGroup(BOrientation::Horizontal)
-      .Add(std::move(iconView), 0)
+      .Add(std::move(icon_view), 0)
       .AddGroup(BOrientation::Vertical, 0)
-      .Add(std::move(titleStrView))
+      .Add(std::move(title_str_view))
       .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(barberPole), 0)
-      .Add(std::move(textLabel))
+      .Add(std::move(barber_pole), 0)
+      .Add(std::move(text_label))
       .AddGlue()
       .End()
       .End()
       .AddGlue()
       .End()
-      .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN);
+      .SetInsets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
 
   if (cancel != NULL) {
     layout.AddGroup(BOrientation::Horizontal, 0)
         .AddGlue()
         .Add(std::make_unique<BButton>(
-            "StatusWindow:CancelButton", str(S_STOP_OPERATION),
-            std::make_unique<BMessage>(M_STOP_OPERATION)))
+            "StatusWindow:CancelButton", str(s_stop_operation),
+            std::make_unique<BMessage>(msg_stop_operation)))
         .AddGlue()
         .End();
   }
@@ -108,28 +108,28 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& callerWindow,
   CenterOnScreen();
 
   SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
-  m_barberPole->SetValue(true, false);
+  barber_pole_->set_value(true, false);
   if (cancel) {
     *cancel = false;
   }
 
-  m_cancel = cancel;
+  cancel_ = cancel;
 }
 
 void StatusWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_STOP_OPERATION: {
-      m_barberPole->SetValue(false, false);
-      if (m_cancel) {
-        *m_cancel = true;
+    case msg_stop_operation: {
+      barber_pole_->set_value(false, false);
+      if (cancel_) {
+        *cancel_ = true;
       }
 
       break;
     }
 
-    case M_CLOSE: {
+    case msg_close: {
       snooze(70000);
-      m_barberPole->SetValue(false, false);
+      barber_pole_->set_value(false, false);
       Quit();
       break;
     }

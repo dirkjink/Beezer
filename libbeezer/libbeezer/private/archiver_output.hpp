@@ -28,7 +28,7 @@
 namespace beezer_test {
 
 // The input as a stream the readers take; nullptr if it cannot be opened.
-inline std::unique_ptr<FILE, int (*)(FILE*)> OpenOutput(
+inline std::unique_ptr<FILE, int (*)(FILE*)> open_output(
     std::span<const std::uint8_t> data) {
   // fmemopen() reads from the buffer; an empty input gets a buffer of its own
   static char empty = '\0';
@@ -42,37 +42,37 @@ inline std::unique_ptr<FILE, int (*)(FILE*)> OpenOutput(
 template <typename ArchiverType>
 class ArchiverProbe : public ArchiverType {
  public:
-  void CheckEntries() const {
-    for (int32 i = 0; i < this->m_entriesList.CountItems(); i++) {
+  void check_entries() const {
+    for (int32 i = 0; i < this->entries_list_.CountItems(); i++) {
       const ArchiveEntry* entry =
-          static_cast<const ArchiveEntry*>(this->m_entriesList.ItemAt(i));
+          static_cast<const ArchiveEntry*>(this->entries_list_.ItemAt(i));
       BEEZER_FUZZ_CHECK(entry != nullptr);
-      BEEZER_FUZZ_CHECK(entry->m_pathStr != nullptr);
-      BEEZER_FUZZ_CHECK(entry->m_nameStr != nullptr);
-      BEEZER_FUZZ_CHECK(strstr(entry->m_pathStr, entry->m_nameStr) != nullptr);
+      BEEZER_FUZZ_CHECK(entry->path_str != nullptr);
+      BEEZER_FUZZ_CHECK(entry->name_str != nullptr);
+      BEEZER_FUZZ_CHECK(strstr(entry->path_str, entry->name_str) != nullptr);
     }
   }
 
   // The tree of the archive window, as Beezer builds it from the listing: every
   // file and folder has a row with its full path, a folder's row is a super
   // item. The rows are the caller's.
-  void FillAndCheckLists() {
-    BList fileRows, folderRows;
-    this->FillLists(&fileRows, &folderRows);
+  void fill_and_check_lists() {
+    BList file_rows, folder_rows;
+    this->fill_lists(&file_rows, &folder_rows);
     BList* files;
     BList* folders;
-    this->GetLists(files, folders);
+    this->get_lists(files, folders);
     for (BList* list : {files, folders}) {
       for (int32 i = 0; i < list->CountItems(); i++) {
         HashEntry* entry = static_cast<HashEntry*>(list->ItemAt(i));
         BEEZER_FUZZ_CHECK(entry != nullptr);
-        ListEntry* row = entry->m_clvItem;
+        ListEntry* row = entry->clv_item;
         if (row == nullptr) {
           continue;
         }
-        BEEZER_FUZZ_CHECK(row->m_fullPath.String() != nullptr);
-        BEEZER_FUZZ_CHECK(row->IsSuperItem() == (list == folders));
-        entry->m_clvItem = nullptr;
+        BEEZER_FUZZ_CHECK(row->full_path.String() != nullptr);
+        BEEZER_FUZZ_CHECK(row->is_super_item() == (list == folders));
+        entry->clv_item = nullptr;
         delete row;
       }
     }
@@ -83,7 +83,7 @@ class ArchiverProbe : public ArchiverType {
 // a deletion (new[]), the paths of added files.
 struct ReaderResults {
   char* output = nullptr;
-  BMessage addedPaths;
+  BMessage added_paths;
   volatile bool cancel = false;
 
   ~ReaderResults() { delete[] output; }

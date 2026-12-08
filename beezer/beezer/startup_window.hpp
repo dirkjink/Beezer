@@ -48,20 +48,20 @@ class HeadingView : public BView {
 
   void Draw(DrawContext& context) override;
   void GetPreferredSize(float* width, float* height) override;
-  const std::string& Text() const;
+  const std::string& text() const;
 
  private:
-  std::string m_text;
-  gfx::Color m_color;
+  std::string text_;
+  gfx::Color color_;
 };
 
 class StartupWindow : public BWindow {
  public:
   // NewGUI port: the window shows itself only when Show() is called (after
-  // BLooper::Run()); Haiku's showed itself in the constructor. WantsToShow()
+  // BLooper::Run()); Haiku's showed itself in the constructor. wants_to_show()
   // says whether the preferences want it shown (startup action 0), else the
   // constructor asked the application for a new or opened archive instead.
-  StartupWindow(RecentMgr* recentMgr, bool startup);
+  StartupWindow(RecentMgr* recent_mgr, bool startup);
   // Tells the application it is gone (Haiku's version did in Quit(), which
   // NewGUI's windows do not let override)
   ~StartupWindow() override;
@@ -70,15 +70,15 @@ class StartupWindow : public BWindow {
   void MessageReceived(BMessage* message) override;
   bool QuitRequested() override;
 
-  bool WantsToShow() const;
+  bool wants_to_show() const;
 
  protected:
-  void ShowMenuBelow(std::unique_ptr<BPopUpMenu> menu, ImageButton* button);
+  void show_menu_below(std::unique_ptr<BPopUpMenu> menu, ImageButton* button);
 
   // Protected members
-  HeadingView* m_headingView;
-  ImageButton *m_createBtn, *m_openBtn, *m_openRecentBtn, *m_toolsBtn,
-      *m_prefsBtn;
-  RecentMgr* m_recentMgr;
-  bool m_wantsToShow;
+  HeadingView* heading_view_;
+  ImageButton *create_btn_, *open_btn_, *open_recent_btn_, *tools_btn_,
+      *prefs_btn_;
+  RecentMgr* recent_mgr_;
+  bool wants_to_show_;
 };

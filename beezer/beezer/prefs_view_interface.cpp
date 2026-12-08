@@ -63,15 +63,15 @@ namespace {
 // The main window's settings file (K_SETTINGS_MAINWINDOW): this page shows and
 // changes some of its defaults, the rest stays (Haiku's version read and wrote
 // it the same way)
-BString MainWindowSettingsPath() {
-  BString path = SettingsDirectory();
+BString main_window_settings_path() {
+  BString path = settings_directory();
   path << "/" << K_SETTINGS_MAINWINDOW;
   return path;
 }
 
-BMessage ReadMainWindowSettings() {
+BMessage read_main_window_settings() {
   BMessage msg;
-  BFile file(MainWindowSettingsPath().String(), B_READ_ONLY);
+  BFile file(main_window_settings_path().String(), B_READ_ONLY);
   off_t size = 0;
   if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK && size > 0 &&
       size < 1024L * 1024L) {
@@ -86,181 +86,182 @@ BMessage ReadMainWindowSettings() {
 }  // namespace
 
 PrefsViewInterface::PrefsViewInterface(gfx::Rect frame)
-    : PrefsView(frame, str(S_PREFS_TITLE_INTERFACE),
-                str(S_PREFS_DESC_INTERFACE)) {
-  SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_Interface", 20, 20));
-  Render();
+    : PrefsView(frame, str(s_prefs_title_interface),
+                str(s_prefs_desc_interface)) {
+  set_bitmap(BitmapPool::load_app_vector("Img:Prefs_Interface", 20, 20));
+  render();
 }
 
-void PrefsViewInterface::Render() {
+void PrefsViewInterface::render() {
   auto section = [this](float top, const char* text) {
     auto view = std::make_unique<BStringView>(
-        gfx::Rect{m_margin, top, m_margin + 1, top + 1}, "", text);
-    view->SetFont(m_sectionFont);
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+    view->SetFont(section_font_);
     view->ResizeToPreferred();
-    return Add(std::move(view));
+    return add(std::move(view));
   };
-  auto checkBox = [this](float left, float top, const char* name,
-                         const char* label) {
+  auto check_box = [this](float left, float top, const char* name,
+                          const char* label) {
     auto box = std::make_unique<BCheckBox>(
         gfx::Rect{left, top, left + 1, top + 1}, name, label, nullptr);
     box->ResizeToPreferred();
-    return Add(std::move(box));
+    return add(std::move(box));
   };
 
-  m_fullLengthBarsChk =
-      checkBox(m_margin, m_margin, "PrefsViewInterface:fullLenBars",
-               str(S_PREFS_INTERFACE_FULLBARS));
-  BStringView* colorStrView =
-      section(m_fullLengthBarsChk->Frame().y1 + m_margin + 2 * m_vGap,
-              str(S_PREFS_INTERFACE_COLORS));
+  full_length_bars_chk_ =
+      check_box(margin_, margin_, "PrefsViewInterface:fullLenBars",
+                str(s_prefs_interface_fullbars));
+  BStringView* color_str_view =
+      section(full_length_bars_chk_->Frame().y1 + margin_ + 2 * v_gap_,
+              str(s_prefs_interface_colors));
 
   // The color well: the chosen color in a frame
-  float top = colorStrView->Frame().y1 + m_margin;
-  auto outerView = std::make_unique<BevelView>(
-      gfx::Rect{3 * m_margin, top, 3 * m_margin + 31, top + 31},
-      "PrefsViewInterface:outerView", btDeep, kFollowLeftTop,
+  float top = color_str_view->Frame().y1 + margin_;
+  auto outer_view = std::make_unique<BevelView>(
+      gfx::Rect{3 * margin_, top, 3 * margin_ + 31, top + 31},
+      "PrefsViewInterface:outerView", bt_deep, kFollowLeftTop,
       BViewFlag::WillDraw);
-  float boundary = outerView->EdgeThickness();
-  gfx::Rect outerFrame = outerView->Frame();
-  auto colorWell = std::make_unique<BView>(
-      gfx::Rect{boundary, boundary, outerFrame.Width() - boundary,
-                outerFrame.Height() - boundary},
+  float boundary = outer_view->edge_thickness();
+  gfx::Rect outer_frame = outer_view->Frame();
+  auto color_well = std::make_unique<BView>(
+      gfx::Rect{boundary, boundary, outer_frame.Width() - boundary,
+                outer_frame.Height() - boundary},
       "PrefsViewInterface:colorWell", kFollowLeftTop, BViewFlag::WillDraw);
-  m_colorWell = colorWell.get();
-  m_colorWell->SetViewColor(K_BLACK_COLOR);
-  outerView->AddChild(std::move(colorWell));
-  Add(std::move(outerView));
+  color_well_ = color_well.get();
+  color_well_->SetViewColor(black_color);
+  outer_view->AddChild(std::move(color_well));
+  add(std::move(outer_view));
 
   // Which color the control sets
-  auto colorPopUp = std::make_unique<BPopUpMenu>("");
-  m_colorPopUp = colorPopUp.get();
-  m_colorPopUp->AddItem(
-      std::make_unique<BMenuItem>(str(S_PREFS_INTERFACE_ACTFORE),
+  auto color_pop_up = std::make_unique<BPopUpMenu>("");
+  color_pop_up_ = color_pop_up.get();
+  color_pop_up_->AddItem(
+      std::make_unique<BMenuItem>(str(s_prefs_interface_actfore),
                                   std::make_unique<BMessage>(M_ITEM_CHANGE)));
-  m_colorPopUp->AddItem(
-      std::make_unique<BMenuItem>(str(S_PREFS_INTERFACE_ACTBACK),
+  color_pop_up_->AddItem(
+      std::make_unique<BMenuItem>(str(s_prefs_interface_actback),
                                   std::make_unique<BMessage>(M_ITEM_CHANGE)));
-  m_colorPopUp->SetLabelFromMarked(true);
-  m_colorField = Add(std::make_unique<BMenuField>(
-      gfx::Rect{outerFrame.x1 + 3 * m_margin, outerFrame.y0 + 2,
-                Bounds().x1 - m_margin, outerFrame.y0 + 3},
-      "PrefsViewInterface:colorField", "", std::move(colorPopUp)));
-  m_colorField->SetDivider(0);
-  m_colorField->ResizeToPreferred();
+  color_pop_up_->SetLabelFromMarked(true);
+  color_field_ = add(std::make_unique<BMenuField>(
+      gfx::Rect{outer_frame.x1 + 3 * margin_, outer_frame.y0 + 2,
+                Bounds().x1 - margin_, outer_frame.y0 + 3},
+      "PrefsViewInterface:colorField", "", std::move(color_pop_up)));
+  color_field_->SetDivider(0);
+  color_field_->ResizeToPreferred();
 
-  auto colorControl = std::make_unique<BColorControl>(
+  auto color_control = std::make_unique<BColorControl>(
       gfx::Point{
-          3 * m_margin,
-          std::max(m_colorField->Frame().y1, outerFrame.y1) + m_margin + 2},
+          3 * margin_,
+          std::max(color_field_->Frame().y1, outer_frame.y1) + margin_ + 2},
       BColorControlLayout::Cells32x8, 8, "PrefsViewInterface:colorControl",
       std::make_unique<BMessage>(M_COLOR_CHANGE));
-  m_colorControl = Add(std::move(colorControl));
+  color_control_ = add(std::move(color_control));
 
   // The main window's defaults
-  BStringView* defStrView =
-      section(m_colorControl->Frame().y1 + 2 * m_margin + 2 * m_vGap,
-              str(S_PREFS_INTERFACE_DEFAULTS));
-  m_toolbarChk =
-      checkBox(3 * m_margin, defStrView->Frame().y1 + m_vGap,
-               "PrefsViewInterface:toolbarChk", str(S_PREFS_INTERFACE_TOOLBAR));
-  m_infobarChk =
-      checkBox(3 * m_margin, m_toolbarChk->Frame().y1 + m_vGap,
-               "PrefsViewInterface:infoBarChk", str(S_PREFS_INTERFACE_INFOBAR));
-  m_actionLogChk = checkBox(3 * m_margin, m_infobarChk->Frame().y1 + m_vGap,
-                            "PrefsViewInterface:actionLogChk",
-                            str(S_PREFS_INTERFACE_ACTION_LOG));
+  BStringView* def_str_view =
+      section(color_control_->Frame().y1 + 2 * margin_ + 2 * v_gap_,
+              str(s_prefs_interface_defaults));
+  toolbar_chk_ = check_box(3 * margin_, def_str_view->Frame().y1 + v_gap_,
+                           "PrefsViewInterface:toolbarChk",
+                           str(s_prefs_interface_toolbar));
+  infobar_chk_ = check_box(3 * margin_, toolbar_chk_->Frame().y1 + v_gap_,
+                           "PrefsViewInterface:infoBarChk",
+                           str(s_prefs_interface_infobar));
+  action_log_chk_ = check_box(3 * margin_, infobar_chk_->Frame().y1 + v_gap_,
+                              "PrefsViewInterface:actionLogChk",
+                              str(s_prefs_interface_action_log));
 
-  auto foldingPopUp = std::make_unique<BPopUpMenu>("");
-  m_foldingPopUp = foldingPopUp.get();
+  auto folding_pop_up = std::make_unique<BPopUpMenu>("");
+  folding_pop_up_ = folding_pop_up.get();
   for (const char* label :
-       {str(S_SETTINGS_FOLDING_NONE), str(S_SETTINGS_FOLDING_ONE),
-        str(S_SETTINGS_FOLDING_TWO), str(S_SETTINGS_FOLDING_ALL)}) {
-    m_foldingPopUp->AddItem(std::make_unique<BMenuItem>(label, nullptr));
+       {str(s_settings_folding_none), str(s_settings_folding_one),
+        str(s_settings_folding_two), str(s_settings_folding_all)}) {
+    folding_pop_up_->AddItem(std::make_unique<BMenuItem>(label, nullptr));
   }
-  m_foldingPopUp->ItemAt(3)->SetMarked(true);
-  float maxW = std::max({StringWidth(str(S_PREFS_INTERFACE_INFOBAR)),
-                         StringWidth(str(S_PREFS_INTERFACE_TOOLBAR)),
-                         StringWidth(str(S_PREFS_INTERFACE_ACTION_LOG))});
-  maxW += 5 * m_margin + 30;
-  gfx::Rect toolbarFrame = m_toolbarChk->Frame();
-  m_foldingField = Add(std::make_unique<BMenuField>(
-      gfx::Rect{toolbarFrame.x0 + maxW, toolbarFrame.y0, Bounds().x1 - m_margin,
-                toolbarFrame.y0 + 1},
-      "PrefsViewInterface:foldingField", str(S_PREFS_INTERFACE_FOLDING),
-      std::move(foldingPopUp)));
-  m_foldingField->SetDivider(StringWidth(str(S_PREFS_INTERFACE_FOLDING)) + 10);
-  m_foldingField->ResizeToPreferred();
-  AddRevertButton();
+  folding_pop_up_->ItemAt(3)->SetMarked(true);
+  float max_w = std::max({StringWidth(str(s_prefs_interface_infobar)),
+                          StringWidth(str(s_prefs_interface_toolbar)),
+                          StringWidth(str(s_prefs_interface_action_log))});
+  max_w += 5 * margin_ + 30;
+  gfx::Rect toolbar_frame = toolbar_chk_->Frame();
+  folding_field_ = add(std::make_unique<BMenuField>(
+      gfx::Rect{toolbar_frame.x0 + max_w, toolbar_frame.y0,
+                Bounds().x1 - margin_, toolbar_frame.y0 + 1},
+      "PrefsViewInterface:foldingField", str(s_prefs_interface_folding),
+      std::move(folding_pop_up)));
+  folding_field_->SetDivider(StringWidth(str(s_prefs_interface_folding)) + 10);
+  folding_field_->ResizeToPreferred();
+  add_revert_button();
 }
 
-void PrefsViewInterface::Save() {
-  (void)_prefs_interface.SetBool(kPfFullLengthBars,
-                                 IsChecked(m_fullLengthBarsChk));
-  _prefs_interface.SetColor(kPfActFore, m_actFore);
-  _prefs_interface.SetColor(kPfActBack, m_actBack);
-  (void)_prefs_interface.SetInt16(kPfColorIndex,
-                                  (int16)m_colorPopUp->FindMarkedIndex());
-  _prefs_interface.WritePrefs();
+void PrefsViewInterface::save() {
+  (void)prefs_interface.SetBool(pf_full_length_bars,
+                                is_checked(full_length_bars_chk_));
+  prefs_interface.SetColor(pf_act_fore, act_fore_);
+  prefs_interface.SetColor(pf_act_back, act_back_);
+  (void)prefs_interface.SetInt16(pf_color_index,
+                                 (int16)color_pop_up_->FindMarkedIndex());
+  prefs_interface.write_prefs();
 
   // A sort of hack: the main window's settings file gets the defaults of this
   // page, its other fields (such as Window size and position, columns etc.)
   // remain unchanged
-  BMessage msg = ReadMainWindowSettings();
-  (void)msg.SetBool(kToolBar, IsChecked(m_toolbarChk));
-  (void)msg.SetBool(kInfoBar, IsChecked(m_infobarChk));
-  (void)msg.SetBool(kSplitter, IsChecked(m_actionLogChk));
-  (void)msg.SetInt8(kFolding, (int8)m_foldingPopUp->FindMarkedIndex());
+  BMessage msg = read_main_window_settings();
+  (void)msg.SetBool(tool_bar_field, is_checked(toolbar_chk_));
+  (void)msg.SetBool(info_bar_field, is_checked(infobar_chk_));
+  (void)msg.SetBool(splitter_field, is_checked(action_log_chk_));
+  (void)msg.SetInt8(folding_field, (int8)folding_pop_up_->FindMarkedIndex());
   if (auto flattened = msg.Flatten()) {
-    BFile writeFile(MainWindowSettingsPath().String(),
-                    B_ERASE_FILE | B_CREATE_FILE | B_READ_WRITE);
-    (void)writeFile.Write(flattened->data(), flattened->size());
+    BFile write_file(main_window_settings_path().String(),
+                     B_ERASE_FILE | B_CREATE_FILE | B_READ_WRITE);
+    (void)write_file.Write(flattened->data(), flattened->size());
   }
 }
 
-void PrefsViewInterface::Load() {
-  m_fullLengthBarsChk->SetValue(
-      _prefs_interface.FindBoolDef(kPfFullLengthBars, false));
-  if (BMenuItem* item = m_colorPopUp->ItemAt(
-          _prefs_interface.FindInt16Def(kPfColorIndex, 0))) {
+void PrefsViewInterface::load() {
+  full_length_bars_chk_->SetValue(
+      prefs_interface.find_bool_def(pf_full_length_bars, false));
+  if (BMenuItem* item = color_pop_up_->ItemAt(
+          prefs_interface.find_int16_def(pf_color_index, 0))) {
     item->SetMarked(true);
   }
-  m_actFore = _prefs_interface.FindColorDef(kPfActFore, K_ACTIVE_FORE_COLOR);
-  m_actBack = _prefs_interface.FindColorDef(kPfActBack, K_ACTIVE_SELECT_COLOR);
-  if (BMenuItem* item = m_colorPopUp->FindMarked()) {
-    UpdateColorControl(item);
+  act_fore_ = prefs_interface.find_color_def(pf_act_fore, active_fore_color);
+  act_back_ = prefs_interface.find_color_def(pf_act_back, active_select_color);
+  if (BMenuItem* item = color_pop_up_->FindMarked()) {
+    update_color_control(item);
   }
 
   // The main window's defaults from its settings file
-  BMessage msg = ReadMainWindowSettings();
-  m_toolbarChk->SetValue(msg.GetBool(kToolBar, true));
-  m_infobarChk->SetValue(msg.GetBool(kInfoBar, true));
-  m_actionLogChk->SetValue(msg.GetBool(kSplitter, true));
-  if (BMenuItem* item = m_foldingPopUp->ItemAt(msg.GetInt8(kFolding, 3))) {
+  BMessage msg = read_main_window_settings();
+  toolbar_chk_->SetValue(msg.GetBool(tool_bar_field, true));
+  infobar_chk_->SetValue(msg.GetBool(info_bar_field, true));
+  action_log_chk_->SetValue(msg.GetBool(splitter_field, true));
+  if (BMenuItem* item =
+          folding_pop_up_->ItemAt(msg.GetInt8(folding_field, 3))) {
     item->SetMarked(true);
   }
 }
 
 void PrefsViewInterface::AttachedToWindow() {
-  m_colorControl->SetTarget(BMessenger(this));
-  m_colorPopUp->SetTargetForItems(BMessenger(this));
+  color_control_->SetTarget(BMessenger(this));
+  color_pop_up_->SetTargetForItems(BMessenger(this));
   PrefsView::AttachedToWindow();
 }
 
 void PrefsViewInterface::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_COLOR_CHANGE: {
-      BMenuItem* item = m_colorPopUp->FindMarked();
+      BMenuItem* item = color_pop_up_->FindMarked();
       if (!item) {
         break;
       }
 
-      if (item->Label() == str(S_PREFS_INTERFACE_ACTFORE)) {
-        m_actFore = m_colorControl->ValueAsColor();
-      } else if (item->Label() == str(S_PREFS_INTERFACE_ACTBACK)) {
-        m_actBack = m_colorControl->ValueAsColor();
+      if (item->Label() == str(s_prefs_interface_actfore)) {
+        act_fore_ = color_control_->ValueAsColor();
+      } else if (item->Label() == str(s_prefs_interface_actback)) {
+        act_back_ = color_control_->ValueAsColor();
       }
-      UpdateColorWell();
+      update_color_well();
       break;
     }
 
@@ -269,7 +270,7 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
       BMenuItem* item = static_cast<BMenuItem*>(
           const_cast<void*>(message->GetPointer("source", NULL)));
       if (item) {
-        UpdateColorControl(item);
+        update_color_control(item);
       }
       break;
     }
@@ -280,16 +281,16 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
   }
 }
 
-void PrefsViewInterface::UpdateColorWell() {
-  m_colorWell->SetViewColor(m_colorControl->ValueAsColor());
-  m_colorWell->Invalidate();
+void PrefsViewInterface::update_color_well() {
+  color_well_->SetViewColor(color_control_->ValueAsColor());
+  color_well_->Invalidate();
 }
 
-void PrefsViewInterface::UpdateColorControl(BMenuItem* item) {
-  if (item->Label() == str(S_PREFS_INTERFACE_ACTFORE)) {
-    m_colorControl->SetValue(m_actFore);
-  } else if (item->Label() == str(S_PREFS_INTERFACE_ACTBACK)) {
-    m_colorControl->SetValue(m_actBack);
+void PrefsViewInterface::update_color_control(BMenuItem* item) {
+  if (item->Label() == str(s_prefs_interface_actfore)) {
+    color_control_->SetValue(act_fore_);
+  } else if (item->Label() == str(s_prefs_interface_actback)) {
+    color_control_->SetValue(act_back_);
   }
-  UpdateColorWell();
+  update_color_well();
 }

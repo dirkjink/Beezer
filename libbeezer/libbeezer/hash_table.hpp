@@ -39,7 +39,7 @@ class BList;
 class ListEntry;
 
 //! The sizes of a HashTable: prime numbers, ending with 0.
-const int32 kTableSizes[] = {
+const int32 table_sizes[] = {
     1021,      1597,      2039,      4093,     8191,     16381,
     32749,     65521,     131071,    262139,   524287,   1048573,
     2097143,   4194301,   8388593,   16777213, 33554393, 67108859,
@@ -55,10 +55,9 @@ class LIBBEEZER_EXPORT HashEntry {
   //! Deletes the path (new[]), not the row: the window owns it.
   ~HashEntry();
 
-  const char* m_pathStr;  //!< The path in the archive, owned (new[]).
-  ListEntry*
-      m_clvItem;      //!< The row that shows the path; NULL until it has one.
-  HashEntry* m_next;  //!< The next entry of the same bucket.
+  const char* path_str;  //!< The path in the archive, owned (new[]).
+  ListEntry* clv_item;  //!< The row that shows the path; NULL until it has one.
+  HashEntry* m_next;    //!< The next entry of the same bucket.
 };
 
 /*!
@@ -73,63 +72,63 @@ class LIBBEEZER_EXPORT HashEntry {
 */
 class LIBBEEZER_EXPORT HashTable {
  public:
-  //! A table of \a sizeOfTable buckets, see OptimalSize().
-  HashTable(int32 sizeOfTable);
+  //! A table of \a sizeOfTable buckets, see optimal_size().
+  HashTable(int32 size_of_table);
   ~HashTable();
 
   //! Deletes every entry and the buckets; the table is unusable afterwards.
-  void DeleteTable();
+  void delete_table();
   //! Whether \a str is in the table.
-  bool IsFound(const char* str);
+  bool is_found(const char* str);
   //! Removes and deletes the entry; whether it was in the table.
-  bool Delete(HashEntry* entry);
+  bool remove(HashEntry* entry);
   //! Removes and deletes the entry of \a str; whether there was one.
-  bool Delete(char* str);
+  bool remove(char* str);
   //! The number of entries.
-  int32 CountItems() const;
+  int32 count_items() const;
   //! The number of buckets.
-  int32 TableSize() const;
+  int32 table_size() const;
   //! The entry of \a str, added if there was none. \a wasFound tells which;
   //! with
   //! \a copyInput false the table takes \a str (new[]) instead of copying it,
   //! if it adds it.
-  HashEntry* Insert(char* str, bool* wasFound = NULL, bool copyInput = true);
+  HashEntry* insert(char* str, bool* was_found = NULL, bool copy_input = true);
   //! The entry of \a str, or NULL.
-  HashEntry* Find(const char* str);
-  //! The first entry of bucket \a bucket (0 to TableSize() - 1), or NULL; the
+  HashEntry* find(const char* str);
+  //! The first entry of bucket \a bucket (0 to table_size() - 1), or NULL; the
   //! others follow through HashEntry::m_next.
-  HashEntry* ItemAt(int32 bucket) const;
-  //! The entry Insert() or ForceInsert() added last, or NULL if it was deleted
+  HashEntry* item_at(int32 bucket) const;
+  //! The entry Insert() or force_insert() added last, or NULL if it was deleted
   //! since.
-  HashEntry* LastAddedEntry() const;
+  HashEntry* last_added_entry() const;
   //! Adds an entry for \a str whether the table has one or not (for archives
   //! that hold a path more than once); \a copyInput as for Insert().
-  HashEntry* ForceInsert(const char* str, bool copyInput = true);
+  HashEntry* force_insert(const char* str, bool copy_input = true);
   //! Adds \a directoryPath to the field \a fieldName of \a message, and the
   //! rows of every entry whose path contains it to \a folderList (folders) or
   //! \a fileList (files). Returns the number of strings added to the message.
-  int32 FindUnder(BMessage* message, const char* fieldName,
-                  const char* directoryPath, BList* fileList,
-                  BList* folderList);
+  int32 find_under(BMessage* message, const char* field_name,
+                   const char* directory_path, BList* file_list,
+                   BList* folder_list);
   //! The smallest size of kTableSizes that is at least \a minSize, or 0 for
   //! more.
-  static int32 OptimalSize(int32 minSize);
+  static int32 optimal_size(int32 min_size);
 
  protected:
   //! The entry of \a str; added if \a insert, see Insert().
-  HashEntry* LookUp(const char* str, bool insert, bool* wasFound = NULL,
-                    bool copyInput = true);
+  HashEntry* look_up(const char* str, bool insert, bool* was_found = NULL,
+                     bool copy_input = true);
   //! The bucket of \a str.
-  int32 Hash(const char* str) const;
+  int32 hash(const char* str) const;
   //! Empties the buckets.
-  void InitializeTable();
+  void initialize_table();
   //! Forgets \a element as the last added or found entry, before it is deleted.
-  void ResetCache(HashEntry* element);
+  void reset_cache(HashEntry* element);
 
-  int32 m_tableSize,  //!< The number of buckets.
-      m_itemCount;    //!< The number of entries.
+  int32 table_size_,  //!< The number of buckets.
+      item_count_;    //!< The number of entries.
 
-  HashEntry **m_table,    //!< The buckets.
-      *m_lastAddedEntry,  //!< See LastAddedEntry().
-      *m_lastFoundEntry;  //!< The last entry Find() found.
+  HashEntry **table_,      //!< The buckets.
+      *last_added_entry_,  //!< See last_added_entry().
+      *last_found_entry_;  //!< The last entry Find() found.
 };

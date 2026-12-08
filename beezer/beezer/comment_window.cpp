@@ -48,74 +48,74 @@
 #include <libngui/StringView.hpp>
 #include <libngui/TextView.hpp>
 
-CommentWindow::CommentWindow(const BMessenger& callerWindow,
-                             const char* archiveName, const char* commentText,
-                             const BFont* displayFont)
-    : BWindow(gfx::Rect{0, 0, 591, 291}, str(S_COMMENT_WINDOW_TITLE),
+CommentWindow::CommentWindow(const BMessenger& caller_window,
+                             const char* archive_name, const char* comment_text,
+                             const BFont* display_font)
+    : BWindow(gfx::Rect{0, 0, 591, 291}, str(s_comment_window_title),
               BWindowLook::Floating,
-              callerWindow.IsValid() ? BWindowFeel::ModalSubset
-                                     : BWindowFeel::Normal,
+              caller_window.IsValid() ? BWindowFeel::ModalSubset
+                                      : BWindowFeel::Normal,
               BWindowFlag::AutoUpdateSizeLimits),
-      m_callerWindow(callerWindow) {
-  if (m_callerWindow.IsValid()) {
-    (void)AddToSubset(m_callerWindow);
+      caller_window_(caller_window) {
+  if (caller_window_.IsValid()) {
+    (void)AddToSubset(caller_window_);
   }
 
   // Get comment icon, construct comment holding view etc.
-  SharedBitmap commentBmp = BitmapPool::LoadAppVector("Img:Comment", 32, 32);
-  auto commentBmpView = std::make_unique<StaticBitmapView>(
-      gfx::Rect{0, 0, 32, 32}, "CommentWindow:commentBmpView", commentBmp);
+  SharedBitmap comment_bmp = BitmapPool::load_app_vector("Img:Comment", 32, 32);
+  auto comment_bmp_view = std::make_unique<StaticBitmapView>(
+      gfx::Rect{0, 0, 32, 32}, "CommentWindow:commentBmpView", comment_bmp);
 
   // Add the file name string view (align it vertically with the icon view)
-  auto fileNameStr =
-      std::make_unique<BStringView>("CommentWindow:FileNameView", archiveName);
-  fileNameStr->SetFont(BFont::Bold());
+  auto file_name_str =
+      std::make_unique<BStringView>("CommentWindow:FileNameView", archive_name);
+  file_name_str->SetFont(BFont::Bold());
 
-  auto textView = std::make_unique<BTextView>(
-      "CommentWindow:TextView", displayFont, nullptr, BViewFlag::WillDraw);
-  m_textView = textView.get();
-  m_textView->SetWordWrap(false);
-  m_textView->SetText(commentText != NULL ? commentText : "");
+  auto text_view = std::make_unique<BTextView>(
+      "CommentWindow:TextView", display_font, nullptr, BViewFlag::WillDraw);
+  text_view_ = text_view.get();
+  text_view_->SetWordWrap(false);
+  text_view_->SetText(comment_text != NULL ? comment_text : "");
   for (char key : {keys::kInsert, keys::kEscape, keys::kDelete, keys::kTab,
                    keys::kFunctionKey, keys::kPageUp, keys::kPageDown,
                    keys::kHome, keys::kEnd}) {
-    m_textView->DisallowChar(static_cast<unsigned char>(key));
+    text_view_->DisallowChar(static_cast<unsigned char>(key));
   }
-  m_textView->SetMaxBytes(32768L);
-  auto scrollView = std::make_unique<BScrollView>(
-      "CommentWindow:ScrollView", std::move(textView), BViewFlag::WillDraw,
+  text_view_->SetMaxBytes(32768L);
+  auto scroll_view = std::make_unique<BScrollView>(
+      "CommentWindow:ScrollView", std::move(text_view), BViewFlag::WillDraw,
       true, true, BBorderStyle::Plain);
 
-  auto saveButton = std::make_unique<BButton>(
-      "CommentWindow:SaveButton", str(S_COMMENT_WINDOW_SAVE),
-      std::make_unique<BMessage>(M_SAVE_COMMENT));
-  auto closeButton = std::make_unique<BButton>(
-      "CommentWindow:CloseButton", str(S_COMMENT_WINDOW_CLOSE),
+  auto save_button = std::make_unique<BButton>(
+      "CommentWindow:SaveButton", str(s_comment_window_save),
+      std::make_unique<BMessage>(msg_save_comment));
+  auto close_button = std::make_unique<BButton>(
+      "CommentWindow:CloseButton", str(s_comment_window_close),
       std::make_unique<BMessage>(kQuitRequested));
 
   BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
       .AddGroup(BOrientation::Horizontal)
       .AddStrut(30)
-      .Add(std::move(commentBmpView), 0.0f)
-      .Add(std::move(fileNameStr), 1.0f)
+      .Add(std::move(comment_bmp_view), 0.0f)
+      .Add(std::move(file_name_str), 1.0f)
       .AddGlue()
-      .SetInsets(K_MARGIN, K_MARGIN, K_MARGIN, K_MARGIN)
+      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
       .End()
-      .Add(std::move(scrollView))
+      .Add(std::move(scroll_view))
       .AddGroup(BOrientation::Horizontal)
       .AddGlue()
-      .Add(std::move(closeButton), 0.0f)
-      .Add(std::move(saveButton), 0.0f)
-      .SetInsets(K_MARGIN, K_MARGIN, K_MARGIN, K_MARGIN)
+      .Add(std::move(close_button), 0.0f)
+      .Add(std::move(save_button), 0.0f)
+      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
       .End();
 
   // Center our window on screen
   CenterOnScreen();
-  m_textView->MakeFocus(true);
+  text_view_->MakeFocus(true);
 
   // Load from prefs the window dimensions
-  if (_prefs_windows.FindBoolDef(kPfCommentWnd, true)) {
-    if (auto frame = _prefs_windows.FindRect(kPfCommentWndFrame)) {
+  if (prefs_windows.find_bool_def(pf_comment_wnd, true)) {
+    if (auto frame = prefs_windows.FindRect(pf_comment_wnd_frame)) {
       MoveTo({frame->x0, frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
@@ -123,8 +123,8 @@ CommentWindow::CommentWindow(const BMessenger& callerWindow,
 }
 
 bool CommentWindow::QuitRequested() {
-  if (_prefs_windows.FindBoolDef(kPfCommentWnd, true)) {
-    (void)_prefs_windows.SetRect(kPfCommentWndFrame, Frame());
+  if (prefs_windows.find_bool_def(pf_comment_wnd, true)) {
+    (void)prefs_windows.SetRect(pf_comment_wnd_frame, Frame());
   }
 
   return BWindow::QuitRequested();
@@ -132,16 +132,16 @@ bool CommentWindow::QuitRequested() {
 
 void CommentWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_SAVE_COMMENT: {
+    case msg_save_comment: {
       // Let the main window handle talking with the archiver to write the
       // comments We will just pass it the comment (if any) as a field in a
       // BMessage
-      BMessage saveMessage(M_SAVE_COMMENT);
-      std::string_view commentStr = m_textView->Text();
-      if (commentStr.empty() == false) {
-        (void)saveMessage.AddString(kCommentContent, commentStr);
+      BMessage save_message(msg_save_comment);
+      std::string_view comment_str = text_view_->Text();
+      if (comment_str.empty() == false) {
+        (void)save_message.AddString(comment_content_field, comment_str);
       }
-      (void)m_callerWindow.SendMessage(saveMessage);
+      (void)caller_window_.SendMessage(save_message);
       (void)PostMessage(kQuitRequested);
       break;
     }

@@ -56,99 +56,100 @@ RarArchiver::RarArchiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
   // files using this add-on
-  m_passwordRequired = false;
-  m_mimeList.AddItem(strdup("application/x-rar"));
-  m_mimeList.AddItem(strdup("application/x-rar-compressed"));
-  m_mimeList.AddItem(strdup("application/rar"));
-  SetArchiveType("rar");
-  SetArchiveExtension(".rar");
+  password_required_ = false;
+  mime_list_.AddItem(strdup("application/x-rar"));
+  mime_list_.AddItem(strdup("application/x-rar-compressed"));
+  mime_list_.AddItem(strdup("application/rar"));
+  set_archive_type("rar");
+  set_archive_extension(".rar");
 
-  m_error = BZR_DONE;
+  error_ = BZR_DONE;
 
   // Detect rar binary
-  if (IsBinaryFound(m_unrarPath, BZR_UNARK) == false) {
-    m_error = BZR_BINARY_MISSING;
+  if (is_binary_found(unrar_path_, BZR_UNARK) == false) {
+    error_ = BZR_BINARY_MISSING;
     return;
   }
 }
 
-status_t RarArchiver::ReadOpen(FILE* fp) {
+status_t RarArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
-  char lineString[len], sizeStr[len], packedStr[len], ratioStr[len],
-      dayStr[len], permStr[len], monthStr[len], yearStr[len], hourStr[len],
-      minuteStr[len], dateStr[90], crcStr[len], pathStr[len];
+  char line_string[len], size_str[len], packed_str[len], ratio_str[len],
+      day_str[len], perm_str[len], month_str[len], year_str[len], hour_str[len],
+      minute_str[len], date_str[90], crc_str[len], path_str[len];
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it
 
-  bool parseLine = false;
+  bool parse_line = false;
   // NewGUI port: ends when fgets() reads nothing (Haiku's version parsed the
   // last line again)
-  while (fgets(lineString, len, fp) != NULL) {
-    if (strstr(lineString, "--------")) {
-      parseLine = !parseLine;
-    } else if (parseLine) {
-      StripNewline(lineString);
-      ClearFields({sizeStr, packedStr, ratioStr, dayStr, permStr, monthStr,
-                   yearStr, hourStr, minuteStr, crcStr, pathStr});
-      sscanf(lineString,
+  while (fgets(line_string, len, fp) != NULL) {
+    if (strstr(line_string, "--------")) {
+      parse_line = !parse_line;
+    } else if (parse_line) {
+      strip_newline(line_string);
+      clear_fields({size_str, packed_str, ratio_str, day_str, perm_str,
+                    month_str, year_str, hour_str, minute_str, crc_str,
+                    path_str});
+      sscanf(line_string,
              " %[^ ] %[0-9] %[0-9] %[^ ] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9] "
              "%[^ ] %[^\n]",
-             permStr, sizeStr, packedStr, ratioStr, dayStr, monthStr, yearStr,
-             hourStr, minuteStr, crcStr, pathStr);
+             perm_str, size_str, packed_str, ratio_str, day_str, month_str,
+             year_str, hour_str, minute_str, crc_str, path_str);
 
-      struct tm timeStruct;
-      time_t timeValue;
-      MakeTime(&timeStruct, &timeValue, dayStr, monthStr, yearStr, hourStr,
-               minuteStr, "00");
-      FormatDate(dateStr, 90, &timeStruct);
+      struct tm time_struct;
+      time_t time_value;
+      make_time(&time_struct, &time_value, day_str, month_str, year_str,
+                hour_str, minute_str, "00");
+      format_date(date_str, 90, &time_struct);
 
-      if (permStr[0] == '*') {
-        m_passwordRequired = true;
+      if (perm_str[0] == '*') {
+        password_required_ = true;
       }
 
       // Check to see if pathStr is as folder, else add it as a file
-      bool isDir = false;
-      BString pathString = pathStr;
+      bool is_dir = false;
+      BString path_string = path_str;
       // workaround odd spacing in the output of unrar
       // hopefully it doesn't actually begin/end in a space
-      pathString.Trim();
+      path_string.Trim();
 
-      if (strstr(permStr, "D") != NULL || permStr[0] == 'd') {
+      if (strstr(perm_str, "D") != NULL || perm_str[0] == 'd') {
         // Critical we add '/' for empty folders as rar doesn't report folder
         // names with '/'
-        pathString << '/';
-        isDir = true;
+        path_string << '/';
+        is_dir = true;
       }
 
       // Filter duplicates from multipart volume listings
-      bool isDup = false;
-      for (int i = 0; i < m_entriesList.CountItems(); i++) {
+      bool is_dup = false;
+      for (int i = 0; i < entries_list_.CountItems(); i++) {
         ArchiveEntry* entry =
-            reinterpret_cast<ArchiveEntry*>(m_entriesList.ItemAt(i));
-        if (pathString.Compare(entry->m_pathStr) == 0) {
-          isDup = true;
+            reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAt(i));
+        if (path_string.Compare(entry->path_str) == 0) {
+          is_dup = true;
           // Files that span multiple volumes show a ratio of -->, <->, or <--
           // Recalculate the packed size and ratio
-          if (ratioStr[1] == '-') {
+          if (ratio_str[1] == '-') {
             // NewGUI port: the sum in a string of its own (Haiku's version
             // wrote it over the old one, which a longer sum overran), unsigned
             // so that it cannot overflow
             char sum[32];
             snprintf(sum, sizeof(sum), "%llu",
-                     strtoull(entry->m_packedStr, NULL, 10) +
-                         strtoull(packedStr, NULL, 10));
-            free(entry->m_packedStr);
-            entry->m_packedStr = strdup(sum);
-            entry->RecalculateRatio();
+                     strtoull(entry->packed_str, NULL, 10) +
+                         strtoull(packed_str, NULL, 10));
+            free(entry->packed_str);
+            entry->packed_str = strdup(sum);
+            entry->recalculate_ratio();
           }
         }
       }
 
-      if (!isDup) {
-        m_entriesList.AddItem(new ArchiveEntry(isDir, pathString.String(),
-                                               sizeStr, packedStr, dateStr,
-                                               timeValue, "-", crcStr));
+      if (!is_dup) {
+        entries_list_.AddItem(new ArchiveEntry(is_dir, path_string.String(),
+                                               size_str, packed_str, date_str,
+                                               time_value, "-", crc_str));
       }
     }
   }
@@ -156,119 +157,119 @@ status_t RarArchiver::ReadOpen(FILE* fp) {
   return BZR_DONE;
 }
 
-status_t RarArchiver::Open(entry_ref* ref, BMessage* /*fileList*/) {
-  m_archiveRef = *ref;
-  m_archivePath.SetTo(ref);
+status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
+  archive_ref_ = *ref;
+  archive_path_.SetTo(ref);
 
-  m_pipeMgr.FlushArgs();
-  m_pipeMgr << m_unrarPath << "v" << "-c-" << "-v" << m_archivePath.Path();
+  pipe_mgr_.flush_args();
+  pipe_mgr_ << unrar_path_ << "v" << "-c-" << "-v" << archive_path_.Path();
 
   FILE *out, *err;
   int outdes[2], errdes[2];
-  thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle rar unloadable error here
   }
 
-  status_t exitCode;
+  status_t exit_code;
   resume_thread(tid);
 
   close(errdes[1]);
   close(outdes[1]);
 
   out = fdopen(outdes[0], "r");
-  exitCode = ReadOpen(out);
+  exit_code = read_open(out);
 
   fclose(out);
 
   err = fdopen(errdes[0], "r");
-  exitCode = Archiver::ReadErrStream(err, "- the file header is corrupt");
+  exit_code = Archiver::read_err_stream(err, "- the file header is corrupt");
   fclose(err);
 
-  return exitCode;
+  return exit_code;
 }
 
-status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message,
+status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
                               BMessenger* progress, volatile bool* cancel) {
-  BEntry dirEntry;
-  entry_ref dirRef;
+  BEntry dir_entry;
+  entry_ref dir_ref;
 
-  dirEntry.SetTo(refToDir);
-  status_t exitCode = BZR_DONE;
+  dir_entry.SetTo(ref_to_dir);
+  status_t exit_code = BZR_DONE;
   if (progress)  // Perform output directory checking only when a messenger is
                  // passed
   {
-    if (dirEntry.Exists() == false || dirEntry.IsDirectory() == false) {
+    if (dir_entry.Exists() == false || dir_entry.IsDirectory() == false) {
       return BZR_EXTRACT_DIR_INIT_ERROR;
     }
   }
 
-  BPath dirPath(refToDir);
-  BEntry archiveEntry(&m_archiveRef, true);
-  if (archiveEntry.Exists() == false) {
+  BPath dir_path(ref_to_dir);
+  BEntry archive_entry(&archive_ref_, true);
+  if (archive_entry.Exists() == false) {
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
   if (message) {
-    count = CountPaths(message);
+    count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
     }
   }
 
   // Setup argv, fill with selection names if needed
-  m_pipeMgr.FlushArgs();
-  m_pipeMgr << m_unrarPath << "x" << "-idp" << "-c-";
+  pipe_mgr_.flush_args();
+  pipe_mgr_ << unrar_path_ << "x" << "-idp" << "-c-";
 
   if (progress)  // Only enable extract options when user is NOT viewing
   {
-    if (IsMarked(kNoOverwrite)) {
-      m_pipeMgr << "-o-";
-    } else if (IsMarked(kUpdate)) {
-      m_pipeMgr << "-u";
-    } else if (IsMarked(kFreshen)) {
-      m_pipeMgr << "-f";
+    if (is_marked(no_overwrite_label)) {
+      pipe_mgr_ << "-o-";
+    } else if (is_marked(update_label)) {
+      pipe_mgr_ << "-u";
+    } else if (is_marked(freshen_label)) {
+      pipe_mgr_ << "-f";
     } else {
-      m_pipeMgr << "-o+";
+      pipe_mgr_ << "-o+";
     }
   } else {
-    m_pipeMgr << "-o+";
+    pipe_mgr_ << "-o+";
   }
 
-  if (IsMarked(kKeepBroken)) {
-    m_pipeMgr << "-kb";
+  if (is_marked(keep_broken_label)) {
+    pipe_mgr_ << "-kb";
   }
 
-  if (!IsMarked(kProcessAttributes)) {
-    m_pipeMgr << "-ee";
+  if (!is_marked(process_attributes_label)) {
+    pipe_mgr_ << "-ee";
   }
 
-  if (Password().Length() > 0) {
-    m_pipeMgr << ((BString) "-p" << Password());
+  if (password().Length() > 0) {
+    pipe_mgr_ << ((BString) "-p" << password());
   } else {
-    m_pipeMgr << "-p-";
+    pipe_mgr_ << "-p-";
   }
 
-  m_pipeMgr << m_archivePath.Path();
+  pipe_mgr_ << archive_path_.Path();
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* pathString = NULL;
-    pathString = PathAt(message, i);
-    if (pathString != NULL) {
-      m_pipeMgr << SupressWildcards(pathString);
+    const char* path_string = NULL;
+    path_string = path_at(message, i);
+    if (path_string != NULL) {
+      pipe_mgr_ << supress_wildcards(path_string);
     }
   }
 
-  BString dirStr = dirPath.Path();
-  dirStr << '/';
-  m_pipeMgr << dirStr.String();
+  BString dir_str = dir_path.Path();
+  dir_str << '/';
+  pipe_mgr_ << dir_str.String();
 
   FILE *out, *err;
   int outdes[2], errdes[2];
-  thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle rar unloadable error here
@@ -277,7 +278,7 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message,
   if (progress) {
     resume_thread(tid);
   } else {
-    WaitReadingAway(tid, outdes);
+    wait_reading_away(tid, outdes);
   }
 
   close(errdes[1]);
@@ -285,50 +286,50 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message,
 
   if (progress) {
     out = fdopen(outdes[0], "r");
-    exitCode = ReadExtract(out, progress, cancel);
+    exit_code = read_extract(out, progress, cancel);
     fclose(out);
   } else {
     close(outdes[0]);
   }
 
   err = fdopen(errdes[0], "r");
-  BString errStreamOutput;
-  Archiver::ReadStream(err, errStreamOutput);
-  if (errStreamOutput.FindFirst("Encrypted file:  CRC failed in ") > 0) {
-    exitCode = BZR_PASSWORD_ERROR;
+  BString err_stream_output;
+  Archiver::read_stream(err, err_stream_output);
+  if (err_stream_output.FindFirst("Encrypted file:  CRC failed in ") > 0) {
+    exit_code = BZR_PASSWORD_ERROR;
   }
 
   fclose(err);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exitCode == BZR_CANCEL_ARCHIVER) {
-    TerminateThread(tid);
+  if (exit_code == BZR_CANCEL_ARCHIVER) {
+    terminate_thread(tid);
   }
 
-  m_pipeMgr.FlushArgs();
-  return exitCode;
+  pipe_mgr_.flush_args();
+  return exit_code;
 }
 
-status_t RarArchiver::ReadExtract(FILE* fp, BMessenger* progress,
-                                  volatile bool* cancel) {
+status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
+                                   volatile bool* cancel) {
   // Reads output of rar while extracting files and updates progress window
   // (thru messenger)
-  char lineString[728];
+  char line_string[728];
 
-  while (fgets(lineString, 727, fp)) {
+  while (fgets(line_string, 727, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    StripNewline(lineString);
-    if (strncmp(lineString, "Extracting  ", 12) == 0) {
-      BString lineStr = lineString;
-      int32 found = lineStr.FindLast("OK");
-      lineStr.Remove(found, lineStr.Length() - found);
+    strip_newline(line_string);
+    if (strncmp(line_string, "Extracting  ", 12) == 0) {
+      BString line_str = line_string;
+      int32 found = line_str.FindLast("OK");
+      line_str.Remove(found, line_str.Length() - found);
 
-      const char* fileName = LeafFromPath(lineStr.String());
-      if (fileName && strlen(fileName) > 0) {
-        SendProgress(progress, fileName);
+      const char* file_name = leaf_from_path(line_str.String());
+      if (file_name && strlen(file_name) > 0) {
+        send_progress(progress, file_name);
       }
     }
   }
@@ -336,33 +337,33 @@ status_t RarArchiver::ReadExtract(FILE* fp, BMessenger* progress,
   return BZR_DONE;
 }
 
-status_t RarArchiver::Test(char*& outputStr, BMessenger* progress,
+status_t RarArchiver::test(char*& output_str, BMessenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
-  BEntry archiveEntry(&m_archiveRef, true);
-  if (archiveEntry.Exists() == false) {
-    outputStr = NULL;
+  BEntry archive_entry(&archive_ref_, true);
+  if (archive_entry.Exists() == false) {
+    output_str = NULL;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
-  m_pipeMgr.FlushArgs();
-  m_pipeMgr << m_unrarPath << "t";
+  pipe_mgr_.flush_args();
+  pipe_mgr_ << unrar_path_ << "t";
   ;
 
-  if (Password().Length() > 0) {
-    m_pipeMgr << ((BString) "-p" << Password());
+  if (password().Length() > 0) {
+    pipe_mgr_ << ((BString) "-p" << password());
   } else {
-    m_pipeMgr << "-p-";
+    pipe_mgr_ << "-p-";
   }
 
-  m_pipeMgr << "-idp" << m_archivePath.Path();
+  pipe_mgr_ << "-idp" << archive_path_.Path();
 
   FILE *out, *err;
   int outdes[2], errdes[2];
-  thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    outputStr = NULL;  // Handle lha unloadable error here
+    output_str = NULL;  // Handle lha unloadable error here
     return B_ERROR;
   }
 
@@ -370,193 +371,194 @@ status_t RarArchiver::Test(char*& outputStr, BMessenger* progress,
 
   close(outdes[1]);
   out = fdopen(outdes[0], "r");
-  status_t exitCode = ReadTest(out, outputStr, progress, cancel);
+  status_t exit_code = read_test(out, output_str, progress, cancel);
   close(errdes[1]);
-  if (exitCode != BZR_CANCEL_ARCHIVER) {
+  if (exit_code != BZR_CANCEL_ARCHIVER) {
     err = fdopen(errdes[0], "r");
-    BString errStreamContent;
-    Archiver::ReadStream(err, errStreamContent);
-    if (errStreamContent.Length() > 0) {
-      exitCode = BZR_ERRSTREAM_FOUND;
+    BString err_stream_content;
+    Archiver::read_stream(err, err_stream_content);
+    if (err_stream_content.Length() > 0) {
+      exit_code = BZR_ERRSTREAM_FOUND;
     }
 
     fclose(out);
     fclose(err);
 
-    if (exitCode == BZR_ERRSTREAM_FOUND) {
-      BString outStr = outputStr;
-      delete[] outputStr;
-      outStr << "\n" << errStreamContent << "\n";
-      outputStr = new char[strlen(outStr.String()) + 1];
-      strcpy(outputStr, outStr.String());
+    if (exit_code == BZR_ERRSTREAM_FOUND) {
+      BString out_str = output_str;
+      delete[] output_str;
+      out_str << "\n" << err_stream_content << "\n";
+      output_str = new char[strlen(out_str.String()) + 1];
+      strcpy(output_str, out_str.String());
     }
   }
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exitCode == BZR_CANCEL_ARCHIVER) {
-    TerminateThread(tid);
+  if (exit_code == BZR_CANCEL_ARCHIVER) {
+    terminate_thread(tid);
   }
 
-  return exitCode;
+  return exit_code;
 }
 
-status_t RarArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
-                               volatile bool* cancel) {
+status_t RarArchiver::read_test(FILE* fp, char*& output_str,
+                                BMessenger* progress, volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // arj -t
-  status_t exitCode = BZR_DONE;
-  char lineString[999];
-  int32 lineCount = -1;
-  BString fullOutputStr;
+  status_t exit_code = BZR_DONE;
+  char line_string[999];
+  int32 line_count = -1;
+  BString full_output_str;
 
-  while (fgets(lineString, 998, fp)) {
+  while (fgets(line_string, 998, fp)) {
     if (cancel && *cancel == true) {
-      exitCode = BZR_CANCEL_ARCHIVER;
+      exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
-    StripNewline(lineString);
-    fullOutputStr << lineString << "\n";
-    lineCount++;
+    strip_newline(line_string);
+    full_output_str << line_string << "\n";
+    line_count++;
 
     // Skip first 4 line which contains Archive: <path of archive> | We don't
     // need this here
-    if (lineCount > 3) {
-      char* testingStr = lineString;
-      testingStr += CountCharsInFront(testingStr, ' ');
+    if (line_count > 3) {
+      char* testing_str = line_string;
+      testing_str += count_chars_in_front(testing_str, ' ');
 
-      if (strncmp(testingStr, "Testing     ", 12) == 0) {
+      if (strncmp(testing_str, "Testing     ", 12) == 0) {
         // The format of testingStr is now "Testing   path-here    OK"
         // Number of spaces between path and OK is not constant
-        BString pathStr = testingStr;
-        if (pathStr.FindLast("OK") < 0) {
-          exitCode = BZR_ERRSTREAM_FOUND;
+        BString path_str = testing_str;
+        if (path_str.FindLast("OK") < 0) {
+          exit_code = BZR_ERRSTREAM_FOUND;
         }
 
-        pathStr.RemoveLast("OK");
-        while (pathStr.Length() > 0 &&
-               pathStr[pathStr.Length() - 1] ==
+        path_str.RemoveLast("OK");
+        while (path_str.Length() > 0 &&
+               path_str[path_str.Length() - 1] ==
                    ' ') {  // Trim right hand side spaces
-          pathStr.RemoveLast(" ");
+          path_str.RemoveLast(" ");
         }
 
-        if (pathStr.ByteAt(pathStr.Length() - 1) != '/') {
-          SendProgress(progress,
-                       FinalPathComponent(TextAfter(pathStr.String(), 12)));
+        if (path_str.ByteAt(path_str.Length() - 1) != '/') {
+          send_progress(progress, final_path_component(
+                                      text_after(path_str.String(), 12)));
         }
       }
     }
   }
 
-  outputStr = new char[fullOutputStr.Length() + 1];
-  strcpy(outputStr, fullOutputStr.String());
+  output_str = new char[full_output_str.Length() + 1];
+  strcpy(output_str, full_output_str.String());
 
-  return exitCode;
+  return exit_code;
 }
 
-bool RarArchiver::SupportsComment() const {
+bool RarArchiver::supports_comment() const {
   // TODO Rar does support comments but it's going to take some work to parse it
   // out of the unrar listing
   return false;
 }
 
-bool RarArchiver::CanPartiallyOpen() const {
+bool RarArchiver::can_partially_open() const {
   // This is because we cannot determine the EXACT added-path because rar
   // reports it with trailing spaces and we have no way of finding what spaces
   // are added by rar and what belong to the end of a filename
   return false;
 }
 
-status_t RarArchiver::Add(bool /*createMode*/, const char* /*relativePath*/,
+status_t RarArchiver::add(bool /*createMode*/, const char* /*relativePath*/,
                           BMessage* /*message*/, BMessage* /*addedPaths*/,
                           BMessenger* /*progress*/, volatile bool* /*cancel*/) {
   return BZR_NOT_SUPPORTED;
 }
 
-status_t RarArchiver::Delete(char*& /*outputStr*/, BMessage* /*message*/,
-                             BMessenger* /*progress*/,
-                             volatile bool* /*cancel*/) {
+status_t RarArchiver::delete_files(char*& /*outputStr*/, BMessage* /*message*/,
+                                   BMessenger* /*progress*/,
+                                   volatile bool* /*cancel*/) {
   return BZR_NOT_SUPPORTED;
 }
 
-status_t RarArchiver::Create(BPath* /*archivePath*/, const char* /*relPath*/,
+status_t RarArchiver::create(BPath* /*archivePath*/, const char* /*relPath*/,
                              BMessage* /*fileList*/, BMessage* /*addedPaths*/,
                              BMessenger* /*progress*/,
                              volatile bool* /*cancel*/) {
   return BZR_NOT_SUPPORTED;
 }
 
-void RarArchiver::BuildDefaultMenu() {
+void RarArchiver::build_default_menu() {
   std::unique_ptr<BMenuItem> item;
 
-  SetSettingsMenu(std::make_unique<BMenu>(m_typeStr));
+  set_settings_menu(std::make_unique<BMenu>(type_str_));
 
   // Build the "While Extracting" sub-menu
-  auto extractMenu = std::make_unique<BMenu>(kExtracting);
-  extractMenu->SetRadioMode(true);
+  auto extract_menu = std::make_unique<BMenu>(extracting_label);
+  extract_menu->SetRadioMode(true);
 
-  item = std::make_unique<BMenuItem>(kAlwaysOverwrite, nullptr);
+  item = std::make_unique<BMenuItem>(always_overwrite_label, nullptr);
   item->SetMarked(true);
-  extractMenu->AddItem(std::move(item));
+  extract_menu->AddItem(std::move(item));
 
-  item = std::make_unique<BMenuItem>(kNoOverwrite, nullptr);
+  item = std::make_unique<BMenuItem>(no_overwrite_label, nullptr);
   item->SetMarked(false);
-  extractMenu->AddItem(std::move(item));
+  extract_menu->AddItem(std::move(item));
 
-  item = std::make_unique<BMenuItem>(kUpdate, nullptr);
+  item = std::make_unique<BMenuItem>(update_label, nullptr);
   item->SetMarked(false);
-  extractMenu->AddItem(std::move(item));
+  extract_menu->AddItem(std::move(item));
 
-  item = std::make_unique<BMenuItem>(kFreshen, nullptr);
+  item = std::make_unique<BMenuItem>(freshen_label, nullptr);
   item->SetMarked(false);
-  extractMenu->AddItem(std::move(item));
+  extract_menu->AddItem(std::move(item));
 
   // Build the "Other Options" sub-menu
-  auto othersMenu = std::make_unique<BMenu>(kOtherOptions);
-  othersMenu->SetRadioMode(false);
+  auto others_menu = std::make_unique<BMenu>(other_options_label);
+  others_menu->SetRadioMode(false);
 
   item = std::make_unique<BMenuItem>(
-      kProcessAttributes, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      process_attributes_label,
+      std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
   item->SetMarked(true);
-  othersMenu->AddItem(std::move(item));
+  others_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      kKeepBroken, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      keep_broken_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
   item->SetMarked(false);
-  othersMenu->AddItem(std::move(item));
+  others_menu->AddItem(std::move(item));
 
   // Add sub-menus to settings menu
-  m_settingsMenu->AddItem(std::move(extractMenu));
-  m_settingsMenu->AddItem(std::move(othersMenu));
+  settings_menu_->AddItem(std::move(extract_menu));
+  settings_menu_->AddItem(std::move(others_menu));
 }
 
-void RarArchiver::SetMimeType() {
+void RarArchiver::set_mime_type() {
   // It seems the lha binary resets the mime-type of archives to
   // "application/octet-stream", after operations such as delete, add, create -
   // this function sets it back to the correct type
-  BNode node(m_archivePath.Path());
+  BNode node(archive_path_.Path());
   if (node.InitCheck() == B_OK) {
-    BNodeInfo nodeInfo(&node);
-    nodeInfo.SetType((const char*)m_mimeList.ItemAtFast(0L));
+    BNodeInfo node_info(&node);
+    node_info.SetType((const char*)mime_list_.ItemAtFast(0L));
   }
 }
 
-bool RarArchiver::NeedsTempDirectory() const {
+bool RarArchiver::needs_temp_directory() const {
   // The comments need temp directory
   return true;
 }
 
-bool RarArchiver::SupportsPassword() const { return true; }
+bool RarArchiver::supports_password() const { return true; }
 
-bool RarArchiver::CanDeleteFiles() const { return false; }
+bool RarArchiver::can_delete_files() const { return false; }
 
-bool RarArchiver::CanCreateArchives() const {
+bool RarArchiver::can_create_archives() const {
   // unrar extracts only
   return false;
 }
 
-bool RarArchiver::CanAddFiles() const { return false; }
+bool RarArchiver::can_add_files() const { return false; }
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
-Archiver* NewRarArchiver() { return new RarArchiver(); }
+Archiver* new_rar_archiver() { return new RarArchiver(); }

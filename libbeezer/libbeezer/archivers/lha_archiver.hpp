@@ -40,48 +40,49 @@ class LhaArchiver : public Archiver {
   LhaArchiver();
 
   // Overridables
-  void BuildDefaultMenu();
+  void build_default_menu() override;
 
   // Abstract Implementations & overridables
-  status_t Open(entry_ref* ref, BMessage* fileList);
-  status_t ReadOpen(FILE* fp);
+  status_t open(entry_ref* ref, BMessage* file_list) override;
+  status_t read_open(FILE* fp);
 
-  status_t ReadExtract(FILE* fp, BMessenger* progress, volatile bool* cancel);
-  status_t Extract(entry_ref* dir, BMessage* list, BMessenger* progress,
-                   volatile bool* cancel);
+  status_t read_extract(FILE* fp, BMessenger* progress, volatile bool* cancel);
+  status_t extract(entry_ref* dir, BMessage* list, BMessenger* progress,
+                   volatile bool* cancel) override;
 
-  status_t Test(char*& outputStr, BMessenger* progress, volatile bool* cancel);
-  status_t ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
+  status_t test(char*& output_str, BMessenger* progress,
+                volatile bool* cancel) override;
+  status_t read_test(FILE* fp, char*& output_str, BMessenger* progress,
+                     volatile bool* cancel);
+
+  status_t read_add(FILE* fp, BMessage* added_paths, BMessenger* progress,
                     volatile bool* cancel);
+  status_t add(bool create_mode, const char* rel_path, BMessage* list,
+               BMessage* added_paths, BMessenger* progress,
+               volatile bool* cancel) override;
 
-  status_t ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progress,
-                   volatile bool* cancel);
-  status_t Add(bool createMode, const char* relPath, BMessage* list,
-               BMessage* addedPaths, BMessenger* progress,
-               volatile bool* cancel);
+  status_t create(BPath* archive_path, const char* rel_path,
+                  BMessage* file_list, BMessage* added_paths,
+                  BMessenger* progress, volatile bool* cancel) override;
 
-  status_t Create(BPath* archivePath, const char* relPath, BMessage* fileList,
-                  BMessage* addedPaths, BMessenger* progress,
-                  volatile bool* cancel);
+  status_t delete_files(char*& output_str, BMessage* list, BMessenger* progress,
+                        volatile bool* cancel) override;
+  status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
+                       volatile bool* cancel);
 
-  status_t Delete(char*& outputStr, BMessage* list, BMessenger* progress,
-                  volatile bool* cancel);
-  status_t ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress,
-                      volatile bool* cancel);
-
-  bool SupportsFolderEntity() const;
-  bool CanPartiallyOpen() const;
-  bool CanCreateArchives() const;
-  bool CanAddFiles() const;
-  bool CanDeleteFiles() const;
+  bool supports_folder_entity() const override;
+  bool can_partially_open() const override;
+  bool can_create_archives() const override;
+  bool can_add_files() const override;
+  bool can_delete_files() const override;
 
  private:
   // Private hooks
-  int8 MonthStrToNum(const char* month) const;
-  void SetMimeType();
+  int8 month_str_to_num(const char* month) const;
+  void set_mime_type();
 
-  char m_lhaPath[B_PATH_NAME_LENGTH];
+  char lha_path_[B_PATH_NAME_LENGTH];
   // NewGUI port: the lha is lhasa, which lists, tests and extracts only (Linux
   // distributions ship it as lha; LHa for UNIX is non-free)
-  bool m_extractOnly;
+  bool extract_only_;
 };

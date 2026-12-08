@@ -29,7 +29,7 @@
 
 #pragma once
 
-const char* kDefaultRules =
+const char* default_rules =
     "\
 # Mime correction rules for Beezer\n\
 # \n\

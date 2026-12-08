@@ -53,18 +53,18 @@ class WindowMgr {
   ~WindowMgr();
 
   // Public hooks
-  bool AddWindow(const BMessenger& window, const std::string& title);
-  bool RemoveWindow(const BMessenger& window);
-  void SetTitle(const BMessenger& window, const std::string& title);
-  void UpdateFrom(const BMessenger& sourceWnd, bool updateBeApp);
-  void UpdateFrom(const BMessenger& sourceWnd, const BMessage& message,
-                  bool updateBeApp);
-  int32 CountWindows() const;
-  std::vector<Window> Windows() const;
+  bool add_window(const BMessenger& window, const std::string& title);
+  bool remove_window(const BMessenger& window);
+  void set_title(const BMessenger& window, const std::string& title);
+  void update_from(const BMessenger& source_wnd, bool update_be_app);
+  void update_from(const BMessenger& source_wnd, const BMessage& message,
+                   bool update_be_app);
+  int32 count_windows() const;
+  std::vector<Window> windows() const;
 
  private:
   // Private members
-  mutable std::mutex m_lock;
-  std::vector<Window> m_windows;
-  static int32 m_runCount;
+  mutable std::mutex lock_;
+  std::vector<Window> windows_;
+  static int32 m_run_count;
 };

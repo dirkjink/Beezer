@@ -51,107 +51,107 @@
 #define M_WARN 'warn'
 
 PrefsViewAdd::PrefsViewAdd(gfx::Rect frame)
-    : PrefsView(frame, str(S_PREFS_TITLE_ADD), str(S_PREFS_DESC_ADD)) {
-  SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_Add", 20, 20));
-  Render();
+    : PrefsView(frame, str(s_prefs_title_add), str(s_prefs_desc_add)) {
+  set_bitmap(BitmapPool::load_app_vector("Img:Prefs_Add", 20, 20));
+  render();
 }
 
-void PrefsViewAdd::Render() {
-  auto replaceMenu = std::make_unique<BPopUpMenu>("");
-  m_replaceMenu = replaceMenu.get();
-  for (const char* label : {str(S_PREFS_ADD_NEVER), str(S_PREFS_ADD_ASKUSER),
-                            str(S_PREFS_ADD_ALWAYS), str(S_PREFS_ADD_BYDATE)}) {
-    m_replaceMenu->AddItem(std::make_unique<BMenuItem>(label, nullptr));
+void PrefsViewAdd::render() {
+  auto replace_menu = std::make_unique<BPopUpMenu>("");
+  replace_menu_ = replace_menu.get();
+  for (const char* label : {str(s_prefs_add_never), str(s_prefs_add_askuser),
+                            str(s_prefs_add_always), str(s_prefs_add_bydate)}) {
+    replace_menu_->AddItem(std::make_unique<BMenuItem>(label, nullptr));
   }
-  m_replaceField = Add(std::make_unique<BMenuField>(
-      gfx::Rect{m_margin, m_margin, Bounds().x1 - m_margin, m_margin + 1},
-      "PrefsViewAdd:replaceField", str(S_PREFS_ADD_REPLACE),
-      std::move(replaceMenu)));
-  m_replaceField->SetDivider(StringWidth(str(S_PREFS_ADD_REPLACE)) +
+  replace_field_ = add(std::make_unique<BMenuField>(
+      gfx::Rect{margin_, margin_, Bounds().x1 - margin_, margin_ + 1},
+      "PrefsViewAdd:replaceField", str(s_prefs_add_replace),
+      std::move(replace_menu)));
+  replace_field_->SetDivider(StringWidth(str(s_prefs_add_replace)) +
                              StringWidth("W"));
   // as high as it needs, as wide as the page (Haiku's version did not shrink it
   // either)
-  m_replaceField->ResizeToPreferred();
-  m_replaceField->ResizeTo(Bounds().x1 - 2 * m_margin,
-                           m_replaceField->Frame().Height());
+  replace_field_->ResizeToPreferred();
+  replace_field_->ResizeTo(Bounds().x1 - 2 * margin_,
+                           replace_field_->Frame().Height());
 
-  float top = m_replaceField->Frame().y1 + 2 * m_margin;
-  auto warnMBChk = std::make_unique<BCheckBox>(
-      gfx::Rect{m_margin, top, m_margin + 1, top + 1}, "PrefsViewAdd:warnMBChk",
-      str(S_PREFS_ADD_WARNMB), std::make_unique<BMessage>(M_WARN));
-  warnMBChk->ResizeToPreferred();
-  m_warnMBChk = Add(std::move(warnMBChk));
+  float top = replace_field_->Frame().y1 + 2 * margin_;
+  auto warn_mb_chk = std::make_unique<BCheckBox>(
+      gfx::Rect{margin_, top, margin_ + 1, top + 1}, "PrefsViewAdd:warnMBChk",
+      str(s_prefs_add_warnmb), std::make_unique<BMessage>(M_WARN));
+  warn_mb_chk->ResizeToPreferred();
+  warn_mb_chk_ = add(std::move(warn_mb_chk));
 
-  gfx::Rect warnFrame = m_warnMBChk->Frame();
-  m_mbView = Add(std::make_unique<BTextControl>(
-      gfx::Rect{warnFrame.x1, warnFrame.y0 - 2,
-                warnFrame.x1 + StringWidth("88888") + 8, warnFrame.y0},
+  gfx::Rect warn_frame = warn_mb_chk_->Frame();
+  mb_view_ = add(std::make_unique<BTextControl>(
+      gfx::Rect{warn_frame.x1, warn_frame.y0 - 2,
+                warn_frame.x1 + StringWidth("88888") + 8, warn_frame.y0},
       "PrefsViewAdd:mbView", "", "", nullptr));
-  m_mbView->TextView()->DisallowChar(keys::kInsert);
-  m_mbView->TextView()->SetMaxBytes(4);
-  m_mbView->SetDivider(0);
+  mb_view_->TextView()->DisallowChar(keys::kInsert);
+  mb_view_->TextView()->SetMaxBytes(4);
+  mb_view_->SetDivider(0);
 
-  auto mbStrView = std::make_unique<BStringView>(
-      gfx::Rect{m_mbView->Frame().x1 + 4, warnFrame.y0 + 1,
-                m_mbView->Frame().x1 + 5, warnFrame.y0 + 2},
-      "PrefsViewAdd:mbStrView", str(S_PREFS_ADD_MB));
-  mbStrView->ResizeToPreferred();
-  Add(std::move(mbStrView));
+  auto mb_str_view = std::make_unique<BStringView>(
+      gfx::Rect{mb_view_->Frame().x1 + 4, warn_frame.y0 + 1,
+                mb_view_->Frame().x1 + 5, warn_frame.y0 + 2},
+      "PrefsViewAdd:mbStrView", str(s_prefs_add_mb));
+  mb_str_view->ResizeToPreferred();
+  add(std::move(mb_str_view));
 
-  top = std::max(warnFrame.y1, m_mbView->Frame().y1) + m_vGap;
-  auto dropChk = std::make_unique<BCheckBox>(
-      gfx::Rect{m_margin, top, m_margin + 1, top + 1}, "PrefsViewAdd:dropChk",
-      str(S_PREFS_CONFIRM_DROP), nullptr);
-  dropChk->ResizeToPreferred();
-  m_dropChk = Add(std::move(dropChk));
+  top = std::max(warn_frame.y1, mb_view_->Frame().y1) + v_gap_;
+  auto drop_chk = std::make_unique<BCheckBox>(
+      gfx::Rect{margin_, top, margin_ + 1, top + 1}, "PrefsViewAdd:dropChk",
+      str(s_prefs_confirm_drop), nullptr);
+  drop_chk->ResizeToPreferred();
+  drop_chk_ = add(std::move(drop_chk));
 
-  top = m_dropChk->Frame().y1 + m_vGap;
-  auto sortChk = std::make_unique<BCheckBox>(
-      gfx::Rect{m_margin, top, m_margin + 1, top + 1}, "PrefsViewAdd:sortChk",
-      str(S_PREFS_ADD_SORT), nullptr);
-  sortChk->ResizeToPreferred();
-  m_sortChk = Add(std::move(sortChk));
-  AddRevertButton();
+  top = drop_chk_->Frame().y1 + v_gap_;
+  auto sort_chk = std::make_unique<BCheckBox>(
+      gfx::Rect{margin_, top, margin_ + 1, top + 1}, "PrefsViewAdd:sortChk",
+      str(s_prefs_add_sort), nullptr);
+  sort_chk->ResizeToPreferred();
+  sort_chk_ = add(std::move(sort_chk));
+  add_revert_button();
 }
 
 void PrefsViewAdd::AttachedToWindow() {
-  m_warnMBChk->SetTarget(BMessenger(this));
+  warn_mb_chk_->SetTarget(BMessenger(this));
   PrefsView::AttachedToWindow();
 }
 
-void PrefsViewAdd::Save() {
-  (void)_prefs_add.SetInt8(kPfReplaceFiles,
-                           (int8)m_replaceMenu->FindMarkedIndex());
-  (void)_prefs_add.SetBool(kPfWarnBeforeAdd, IsChecked(m_warnMBChk));
-  (void)_prefs_add.SetInt16(
-      kPfWarnAmount, (int16)abs(atoi(std::string(m_mbView->Text()).c_str())));
-  (void)_prefs_add.SetBool(kPfSortAfterAdd, IsChecked(m_sortChk));
-  (void)_prefs_add.SetBool(kPfConfirmDropAdd, IsChecked(m_dropChk));
+void PrefsViewAdd::save() {
+  (void)prefs_add.SetInt8(pf_replace_files,
+                          (int8)replace_menu_->FindMarkedIndex());
+  (void)prefs_add.SetBool(pf_warn_before_add, is_checked(warn_mb_chk_));
+  (void)prefs_add.SetInt16(
+      pf_warn_amount, (int16)abs(atoi(std::string(mb_view_->Text()).c_str())));
+  (void)prefs_add.SetBool(pf_sort_after_add, is_checked(sort_chk_));
+  (void)prefs_add.SetBool(pf_confirm_drop_add, is_checked(drop_chk_));
   // NewGUI port: the add settings (Haiku's version wrote the state settings
   // here)
-  _prefs_add.WritePrefs();
+  prefs_add.write_prefs();
 }
 
-void PrefsViewAdd::Load() {
+void PrefsViewAdd::load() {
   if (BMenuItem* item =
-          m_replaceMenu->ItemAt(_prefs_add.FindInt8Def(kPfReplaceFiles, 1))) {
+          replace_menu_->ItemAt(prefs_add.find_int8_def(pf_replace_files, 1))) {
     item->SetMarked(true);
   }
-  bool warn = _prefs_add.FindBoolDef(kPfWarnBeforeAdd, true);
-  m_warnMBChk->SetValue(warn);
-  ToggleMBView(warn);
+  bool warn = prefs_add.find_bool_def(pf_warn_before_add, true);
+  warn_mb_chk_->SetValue(warn);
+  toggle_mb_view(warn);
 
   BString buf;
-  buf << _prefs_add.FindInt16Def(kPfWarnAmount, 100);
-  m_mbView->SetText(buf.String());
-  m_sortChk->SetValue(_prefs_add.FindBoolDef(kPfSortAfterAdd, true));
-  m_dropChk->SetValue(_prefs_add.FindBoolDef(kPfConfirmDropAdd, true));
+  buf << prefs_add.find_int16_def(pf_warn_amount, 100);
+  mb_view_->SetText(buf.String());
+  sort_chk_->SetValue(prefs_add.find_bool_def(pf_sort_after_add, true));
+  drop_chk_->SetValue(prefs_add.find_bool_def(pf_confirm_drop_add, true));
 }
 
 void PrefsViewAdd::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_WARN: {
-      ToggleMBView(m_warnMBChk->Value() == kControlOn);
+      toggle_mb_view(warn_mb_chk_->Value() == kControlOn);
       break;
     }
 
@@ -161,4 +161,4 @@ void PrefsViewAdd::MessageReceived(BMessage* message) {
   }
 }
 
-void PrefsViewAdd::ToggleMBView(bool enable) { m_mbView->SetEnabled(enable); }
+void PrefsViewAdd::toggle_mb_view(bool enable) { mb_view_->SetEnabled(enable); }

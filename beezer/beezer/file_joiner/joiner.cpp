@@ -46,173 +46,173 @@
 #include <stdlib.h>
 #include <string.h>
 
-std::vector<std::string> ChunkPaths(const char* firstChunkPathStr,
-                                    const char* separator,
-                                    BString* baseNameOut) {
+std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
+                                     const char* separator,
+                                     BString* base_name_out) {
   // The first piece's name is "<base><separator><number>"; the next ones count
   // up with as many digits, as long as they are there
   std::vector<std::string> paths;
-  BString firstChunkPath = firstChunkPathStr;
-  int32 index = firstChunkPath.FindLast('/');
-  int32 index2 = firstChunkPath.FindLast(separator);
+  BString first_chunk_path = first_chunk_path_str;
+  int32 index = first_chunk_path.FindLast('/');
+  int32 index2 = first_chunk_path.FindLast(separator);
   if (separator[0] == '\0' || index2 <= 0 || index2 < index) {
     return paths;
   }
 
-  BString dirString;
-  firstChunkPath.CopyInto(dirString, 0, index);
-  BString baseName;
-  firstChunkPath.CopyInto(baseName, index + 1, index2 - 1 - index);
-  BString numberString;
-  firstChunkPath.CopyInto(numberString,
-                          index2 + static_cast<int32>(strlen(separator)),
-                          firstChunkPath.Length() - index2);
-  if (baseNameOut != NULL) {
-    *baseNameOut = baseName;
+  BString dir_string;
+  first_chunk_path.CopyInto(dir_string, 0, index);
+  BString base_name;
+  first_chunk_path.CopyInto(base_name, index + 1, index2 - 1 - index);
+  BString number_string;
+  first_chunk_path.CopyInto(number_string,
+                            index2 + static_cast<int32>(strlen(separator)),
+                            first_chunk_path.Length() - index2);
+  if (base_name_out != NULL) {
+    *base_name_out = base_name;
   }
 
-  int width = numberString.Length();
+  int width = number_string.Length();
   int start = atoi(
-      numberString.String());  // start from the number they choose eg 2 or 3
-  BDirectory dir(dirString.String());
+      number_string.String());  // start from the number they choose eg 2 or 3
+  BDirectory dir(dir_string.String());
   for (int number = start;; number++) {
-    BString curFileName;
-    curFileName.SetToFormat("%s%s%0*d", baseName.String(), separator, width,
-                            number);
-    BEntry chunkEntry;
-    if (dir.FindEntry(curFileName.String(), &chunkEntry, false) != B_OK) {
+    BString cur_file_name;
+    cur_file_name.SetToFormat("%s%s%0*d", base_name.String(), separator, width,
+                              number);
+    BEntry chunk_entry;
+    if (dir.FindEntry(cur_file_name.String(), &chunk_entry, false) != B_OK) {
       break;
     }
-    BString path = dirString;
-    path << "/" << curFileName;
+    BString path = dir_string;
+    path << "/" << cur_file_name;
     paths.push_back(path.String());
   }
   return paths;
 }
 
-status_t JoinFile(const char* firstChunkPathStr, const char* outputDir,
-                  const char* separator, BMessenger* progress,
-                  volatile bool* cancel) {
-  BString baseName;
+status_t join_file(const char* first_chunk_path_str, const char* output_dir,
+                   const char* separator, BMessenger* progress,
+                   volatile bool* cancel) {
+  BString base_name;
   std::vector<std::string> chunks =
-      ChunkPaths(firstChunkPathStr, separator, &baseName);
+      chunk_paths(first_chunk_path_str, separator, &base_name);
   if (chunks.empty()) {
     return BZR_ERROR;
   }
 
   // Initialize output file
-  BString outputFilePath = outputDir;
-  outputFilePath << "/" << baseName;
-  BFile destFile;
-  if (destFile.SetTo(outputFilePath.String(),
-                     B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE) != B_OK) {
+  BString output_file_path = output_dir;
+  output_file_path << "/" << base_name;
+  BFile dest_file;
+  if (dest_file.SetTo(output_file_path.String(),
+                      B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE) != B_OK) {
     return BZR_ERROR;
   }
 
   // Determine buffer size used for copying file -- this is not inside the loop
   // because all files being joined are of the same size
-  struct stat srcStat;
-  BFile firstChunk(firstChunkPathStr, B_READ_ONLY);
-  firstChunk.GetStat(&srcStat);
-  const size_t kMinBufferSize = 1024UL * 128UL;
-  const size_t kMaxBufferSize = 1024UL * 1024UL;
-  size_t bufSize = kMinBufferSize;
-  if ((off_t)bufSize < srcStat.st_size) {
+  struct stat src_stat;
+  BFile first_chunk(first_chunk_path_str, B_READ_ONLY);
+  first_chunk.GetStat(&src_stat);
+  const size_t min_buffer_size = 1024UL * 128UL;
+  const size_t max_buffer_size = 1024UL * 1024UL;
+  size_t buf_size = min_buffer_size;
+  if ((off_t)buf_size < src_stat.st_size) {
     // File is bigger than buffer size; find an optimal buffer size for copying
-    system_info sysInfo;
-    get_system_info(&sysInfo);
-    size_t freeSize = static_cast<size_t>(
-        (sysInfo.max_pages - sysInfo.used_pages) * B_PAGE_SIZE);
-    bufSize = freeSize / 4;                // take 1/4 of RAM max
-    bufSize -= bufSize % (16UL * 1024UL);  // Round to 16 KB boundaries
-    bufSize = std::clamp(bufSize, kMinBufferSize, kMaxBufferSize);
+    system_info sys_info;
+    get_system_info(&sys_info);
+    size_t free_size = static_cast<size_t>(
+        (sys_info.max_pages - sys_info.used_pages) * B_PAGE_SIZE);
+    buf_size = free_size / 4;                // take 1/4 of RAM max
+    buf_size -= buf_size % (16UL * 1024UL);  // Round to 16 KB boundaries
+    buf_size = std::clamp(buf_size, min_buffer_size, max_buffer_size);
   }
 
   // NewGUI port: the pieces are read from their own folder (Haiku's version
   // looked for all but the first in the output folder), the buffer is freed on
   // every way out
-  std::unique_ptr<char[]> buffer(new char[bufSize]);
-  off_t writePosition = 0;
-  for (const std::string& chunkPath : chunks) {
-    BFile srcFile(chunkPath.c_str(), B_READ_ONLY);
-    if (srcFile.InitCheck() != B_OK) {
+  std::unique_ptr<char[]> buffer(new char[buf_size]);
+  off_t write_position = 0;
+  for (const std::string& chunk_path : chunks) {
+    BFile src_file(chunk_path.c_str(), B_READ_ONLY);
+    if (src_file.InitCheck() != B_OK) {
       return BZR_ERROR;
     }
 
-    BString chunkName = chunkPath.substr(chunkPath.rfind('/') + 1).c_str();
+    BString chunk_name = chunk_path.substr(chunk_path.rfind('/') + 1).c_str();
     for (;;) {
       if (cancel && *cancel == true) {
-        destFile.Unset();
-        BEntry(outputFilePath.String()).Remove();
+        dest_file.Unset();
+        BEntry(output_file_path.String()).Remove();
         return BZR_CANCEL;
       }
 
-      ssize_t bytes = srcFile.Read(buffer.get(), bufSize);
+      ssize_t bytes = src_file.Read(buffer.get(), buf_size);
       if (bytes <= 0) {
         break;
       }
 
       ssize_t result =
-          destFile.WriteAt(writePosition, buffer.get(), (size_t)bytes);
+          dest_file.WriteAt(write_position, buffer.get(), (size_t)bytes);
       if (progress) {
-        BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-        (void)updateMessage.AddString("text", chunkName.String());
-        (void)updateMessage.AddFloat("delta", (float)result);
-        (void)progress->SendMessage(updateMessage, &reply);
+        BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+        (void)update_message.AddString("text", chunk_name.String());
+        (void)update_message.AddFloat("delta", (float)result);
+        (void)progress->SendMessage(update_message, &reply);
       }
 
       if (result != bytes) {
         return BZR_ERROR;
       }
-      writePosition += bytes;
+      write_position += bytes;
     }
   }
 
   // Copy attributes from first chunk to joint file
-  JoinCopyAttributes(&firstChunk, &destFile, buffer.get(), bufSize);
-  destFile.Unset();
+  join_copy_attributes(&first_chunk, &dest_file, buffer.get(), buf_size);
+  dest_file.Unset();
   return BZR_DONE;
 }
 
-void JoinCopyAttributes(BNode* srcNode, BNode* destNode, void* buffer,
-                        size_t bufSize) {
-  srcNode->RewindAttrs();
+void join_copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
+                          size_t buf_size) {
+  src_node->RewindAttrs();
   char name[256];
-  while (srcNode->GetNextAttrName(name) == B_OK) {
+  while (src_node->GetNextAttrName(name) == B_OK) {
     attr_info info;
-    if (srcNode->GetAttrInfo(name, &info) != B_OK) {
+    if (src_node->GetAttrInfo(name, &info) != B_OK) {
       continue;
     }
 
     ssize_t bytes;
-    ssize_t numToRead = (ssize_t)info.size;
-    for (off_t offset = 0; numToRead > 0; offset += bytes) {
-      size_t chunkSize = (size_t)numToRead;
-      if (chunkSize > bufSize) {
-        chunkSize = bufSize;
+    ssize_t num_to_read = (ssize_t)info.size;
+    for (off_t offset = 0; num_to_read > 0; offset += bytes) {
+      size_t chunk_size = (size_t)num_to_read;
+      if (chunk_size > buf_size) {
+        chunk_size = buf_size;
       }
 
-      bytes = srcNode->ReadAttr(name, info.type, offset, buffer, chunkSize);
+      bytes = src_node->ReadAttr(name, info.type, offset, buffer, chunk_size);
       if (bytes <= 0) {
         break;
       }
 
-      destNode->WriteAttr(name, info.type, offset, buffer, (size_t)bytes);
-      numToRead -= bytes;
+      dest_node->WriteAttr(name, info.type, offset, buffer, (size_t)bytes);
+      num_to_read -= bytes;
     }
   }
 }
 
-void FindChunks(const char* firstChunkPathStr, const char* separator,
-                int32& fileCount, off_t& totalSize, volatile bool* cancel) {
-  for (const std::string& path : ChunkPaths(firstChunkPathStr, separator)) {
+void find_chunks(const char* first_chunk_path_str, const char* separator,
+                 int32& file_count, off_t& total_size, volatile bool* cancel) {
+  for (const std::string& path : chunk_paths(first_chunk_path_str, separator)) {
     if (cancel && *cancel == true) {
       break;
     }
 
     off_t size = 0;
     BEntry(path.c_str()).GetSize(&size);
-    fileCount++;
-    totalSize += size;
+    file_count++;
+    total_size += size;
   }
 }

@@ -39,16 +39,16 @@ class PrefsViewAdd : public PrefsView {
   // Inherited hooks
   void MessageReceived(BMessage* message) override;
   void AttachedToWindow() override;
-  void Render() override;
-  void Save() override;
-  void Load() override;
+  void render() override;
+  void save() override;
+  void load() override;
 
  private:
-  void ToggleMBView(bool enable);
+  void toggle_mb_view(bool enable);
 
   // Private members
-  BPopUpMenu* m_replaceMenu;
-  BMenuField* m_replaceField;
-  BCheckBox *m_warnMBChk, *m_dropChk, *m_sortChk;
-  BTextControl* m_mbView;
+  BPopUpMenu* replace_menu_;
+  BMenuField* replace_field_;
+  BCheckBox *warn_mb_chk_, *drop_chk_, *sort_chk_;
+  BTextControl* mb_view_;
 };

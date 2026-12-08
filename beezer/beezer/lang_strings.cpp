@@ -34,13 +34,13 @@
 
 #include <OS.h>
 
-static int _language = LANG_ENGLISH;
+static int current_language = lang_english;
 
-const char* strR5(int whichLang, int language);
+const char* str_r5(int which_lang, int language);
 
 // The long texts are split over lines on purpose; the array has one entry per
 // string NOLINTBEGIN(bugprone-suspicious-missing-comma)
-static const char* _englishStrings[NUM_STRINGS] = {
+static const char* english_strings[num_strings] = {
     "English",
     "Untitled",
     "Developer info…",
@@ -650,18 +650,18 @@ static const char* _englishStrings[NUM_STRINGS] = {
 };
 // NOLINTEND(bugprone-suspicious-missing-comma)
 
-int GetLanguage() { return _language; }
+int get_language() { return current_language; }
 
-void SetLanguage(int whichLang) {
-  if ((whichLang >= 0) && (whichLang < NUM_LANGUAGES)) {
-    _language = whichLang;
+void set_language(int which_lang) {
+  if ((which_lang >= 0) && (which_lang < num_languages)) {
+    current_language = which_lang;
   }
 }
 
-const char* GetLanguageName(int whichLang, bool native) {
-  switch (whichLang) {
-    case LANG_ENGLISH:
-      return strR5(S_ENGLISH, native ? LANG_ENGLISH : _language);
+const char* get_language_name(int which_lang, bool native) {
+  switch (which_lang) {
+    case lang_english:
+      return str_r5(s_english, native ? lang_english : current_language);
 
     default:
       debugger("bad language index!");
@@ -669,17 +669,17 @@ const char* GetLanguageName(int whichLang, bool native) {
   }
 }
 
-const char* strR5(int whichLang, int language) {
+const char* str_r5(int which_lang, int language) {
   const char** base = NULL;
-  switch ((language < 0) ? _language : language) {
-    case LANG_ENGLISH:
-      base = _englishStrings;
+  switch ((language < 0) ? current_language : language) {
+    case lang_english:
+      base = english_strings;
       break;
     default:
       break;
   }
 
-  return ((base) && (whichLang >= 0) && (whichLang < NUM_STRINGS))
-             ? base[whichLang]
+  return ((base) && (which_lang >= 0) && (which_lang < num_strings))
+             ? base[which_lang]
              : NULL;
 }

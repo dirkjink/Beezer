@@ -41,17 +41,17 @@
 // the list's font.
 class PrefsListItem : public BStringItem {
  public:
-  PrefsListItem(const char* text, SharedBitmap bmp, bool makeBold = true);
-  virtual ~PrefsListItem();
+  PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold = true);
+  ~PrefsListItem() override;
 
   // Inherited hooks
   void DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
-                const gfx::Color& textColor, bool complete = false) override;
+                const gfx::Color& text_color, bool complete = false) override;
   void Update(BView* owner, const TextSystem& text, const BFont* font) override;
 
  private:
   // Private members
-  bool m_makeBold;
-  SharedBitmap m_bitmap;
-  gfx::Color m_selBackColor, m_selTextColor;
+  bool make_bold_;
+  SharedBitmap bitmap_;
+  gfx::Color sel_back_color_, sel_text_color_;
 };

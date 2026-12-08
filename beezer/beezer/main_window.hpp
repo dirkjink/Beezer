@@ -82,8 +82,8 @@ class WindowMgr;
 // (the system's dialog takes none).
 class MainWindow : public BWindow {
  public:
-  MainWindow(gfx::Rect frame, WindowMgr* windowMgr, RecentMgr* recentMgr,
-             RecentMgr* extractMgr, RuleMgr* ruleMgr);
+  MainWindow(gfx::Rect frame, WindowMgr* window_mgr, RecentMgr* recent_mgr,
+             RecentMgr* extract_mgr, RuleMgr* rule_mgr);
   ~MainWindow() override;
 
   // Inherited hooks
@@ -91,162 +91,163 @@ class MainWindow : public BWindow {
   void MessageReceived(BMessage* message) override;
 
   // Public hooks
-  void LoadSettingsFromArchive(const char* path);
-  void LoadDefaultSettings();
-  const char* ArchivePath() const;
+  void load_settings_from_archive(const char* path);
+  void load_default_settings();
+  const char* archive_path() const;
 
   // For the tests
-  BeezerListView* ListView() const;
-  LogTextView* LogView() const;
-  bool IsBusy() const;
+  BeezerListView* list_view() const;
+  LogTextView* log_view() const;
+  bool is_busy() const;
 
  private:
   // Thread functions
-  static int32 _extractor(void* arg);
-  static int32 _tester(void* arg);
-  static int32 _deletor(void* arg);
-  static int32 _adder(void* arg);
-  static int32 _copier(void* arg);
-  static int32 _counter(void* arg);
-  static int32 _viewer(void* arg);
-  static int32 _opener(void* arg);
+  static int32 extractor(void* arg);
+  static int32 tester(void* arg);
+  static int32 deletor(void* arg);
+  static int32 adder(void* arg);
+  static int32 copier(void* arg);
+  static int32 counter(void* arg);
+  static int32 viewer(void* arg);
+  static int32 opener(void* arg);
 
   // Private hooks
-  void StartThread(thread_func function, const char* name, BMessage* data);
-  bool ThreadFinished();
-  void Ask(std::unique_ptr<BAlert> alert, uint32 answerCommand,
+  void start_thread(thread_func function, const char* name, BMessage* data);
+  bool thread_finished();
+  void ask(std::unique_ptr<BAlert> alert, uint32 answer_command,
            const BMessage* context = NULL);
-  void Tell(std::unique_ptr<BAlert> alert) const;
-  void Log(const char* text, bool newLine = true, bool capitalize = false,
+  void tell(std::unique_ptr<BAlert> alert) const;
+  void log(const char* text, bool new_line = true, bool capitalize = false,
            bool trim = true) const;
 
-  void SaveSettingsAsDefaults() const;
-  void SaveSettingsToArchive(const BMessage* message);
-  void SaveArchiverToArchive(const BMessage* message);
-  bool LoadArchiverFromArchive(BMessage& state);
-  void SetState(const BMessage& msg);
-  void GetState(BMessage& msg) const;
-  void CacheState(std::unique_ptr<BMessage>& cache, const BMessage& msg);
-  void UpdateWindowManager(bool isClosing = false);
-  void UpdateWindowsMenu();
-  void UpdateRecentMenu();
-  void UpdateExtractMenu();
-  void UpdateNewWindow();
-  void AddDynamicExtractPaths(BMenu* menu, bool allFiles) const;
-  void AddFavouriteExtractPaths(BMenu* menu, bool allFiles) const;
-  BString StrippedArchiveName() const;
-  void ToggleColumn(int32 field);
-  void ToggleToolBar();
-  void ToggleInfoBar();
-  void ToggleActionLog();
-  void BarToggled(BMessage* message);
-  void AddToolBar();
-  void AddInfoBar();
-  void AddListView();
-  void AddLogTextView();
-  void UpdateListView();
-  void UpdateUIAsPerSelection();
-  void UpdateFileSelectNeeders(bool enable);
-  void UpdateValidArchiveNeeders(bool enable);
-  void UpdateListItemNeeders(bool enable);
-  void UpdateSelectNeeders(bool enable);
-  void UpdateFocusNeeders(bool enable);
-  void UpdateFolderSelectNeeders(bool enable);
-  void ActivateUIForValidArchive();
-  void UpdateInfoBar(int32 count, int64 bytes) const;
-  bool SetupArchiver(const char* mimeString);
-  void AddArchiverMenu();
-  void InitArchiver();
-  void AdjustColumns();
-  std::vector<std::pair<int32, std::string>> SearchableColumns() const;
-  void Search(BMessage* message);
-  void OpenArchive();
-  void OpenArchivePartTwo(status_t result);
-  void ViewFiles(uint32 what, const BMessage& files);
-  void ExtractArchive(const char* dirPath, bool fullArchive);
-  bool IsExtractPathValid(const char* path, bool throwAlertErrorIfAny) const;
-  void ShowExtractPanel(uint32 what);
-  void ShowAddPanel();
-  void DeleteFilesFromArchive();
-  void StartDelete();
-  void CancelDelete();
-  void DeleteDone(BMessage* message);
-  void DeleteUpdate();
-  void RemoveEntry(ListEntry* entry, size_t& bytesRemoved);
-  void ExtractDone(BMessage* message);
-  void TestArchive();
-  void TestDone(BMessage* message);
-  void ClearDeleteLists();
-  void SetBusyState(bool on) const;
-  void EditComment(bool failIfNoComment);
-  void AddNewFolder();
-  void CreateFolder(BMessage* message);
-  void EmptyListViewIfNeeded();
-  void ShowOpNotSupported() const;
-  void ShowReadOnlyError() const;
-  void ShowArkPathError() const;
-  bool CanWriteArchive() const;
-  bool CanAddFiles() const;
-  const char* MakeTempDirectory();
-  void AddListEntry(ListEntry* entry);
-  int32 AddItemsFromList(int32 start, int32* totalItems);
-  int32 AddFoldersFromList(int32 start, int32* totalItems);
-  int32 AddItemsFromList(BList* list, int32 start);
-  int32 AddFoldersFromList(BList* list, int32 start);
-  int32 AddFolderToMessage(ListEntry* item, BMessage* message,
-                           bool countOnlyFiles, BList* fileList = NULL,
-                           BList* dirList = NULL, bool skipFiles = false);
-  bool DragSelection(gfx::Point where);
-  void CountComplete(BMessage* message);
-  void CheckAddSize();
-  void PrepareAdd();
-  void ConfirmNextAdd();
-  void ConfirmAddAnswer(int32 which);
-  void StartAdd();
+  void save_settings_as_defaults() const;
+  void save_settings_to_archive(const BMessage* message);
+  void save_archiver_to_archive(const BMessage* message);
+  bool load_archiver_from_archive(BMessage& state);
+  void set_state(const BMessage& msg);
+  void get_state(BMessage& msg) const;
+  void cache_state(std::unique_ptr<BMessage>& cache, const BMessage& msg);
+  void update_window_manager(bool is_closing = false);
+  void update_windows_menu();
+  void update_recent_menu();
+  void update_extract_menu();
+  void update_new_window();
+  void add_dynamic_extract_paths(BMenu* menu, bool all_files) const;
+  void add_favorite_extract_paths(BMenu* menu, bool all_files) const;
+  BString stripped_archive_name() const;
+  void toggle_column(int32 field);
+  void toggle_tool_bar();
+  void toggle_info_bar();
+  void toggle_action_log();
+  void bar_toggled(BMessage* message);
+  void add_tool_bar();
+  void add_info_bar();
+  void add_list_view();
+  void add_log_text_view();
+  void update_list_view();
+  void update_ui_as_per_selection();
+  void update_file_select_needers(bool enable);
+  void update_valid_archive_needers(bool enable);
+  void update_list_item_needers(bool enable);
+  void update_select_needers(bool enable);
+  void update_focus_needers(bool enable);
+  void update_folder_select_needers(bool enable);
+  void activate_ui_for_valid_archive();
+  void update_info_bar(int32 count, int64 bytes) const;
+  bool setup_archiver(const char* mime_string);
+  void add_archiver_menu();
+  void init_archiver();
+  void adjust_columns();
+  std::vector<std::pair<int32, std::string>> searchable_columns() const;
+  void search(BMessage* message);
+  void open_archive();
+  void open_archive_part_two(status_t result);
+  void view_files(uint32 what, const BMessage& files);
+  void extract_archive(const char* dir_path, bool full_archive);
+  bool is_extract_path_valid(const char* path,
+                             bool throw_alert_error_if_any) const;
+  void show_extract_panel(uint32 what);
+  void show_add_panel();
+  void delete_files_from_archive();
+  void start_delete();
+  void cancel_delete();
+  void delete_done(BMessage* message);
+  void delete_update();
+  void remove_entry(ListEntry* entry, size_t& bytes_removed);
+  void extract_done(BMessage* message);
+  void test_archive();
+  void test_done(BMessage* message);
+  void clear_delete_lists();
+  void set_busy_state(bool on) const;
+  void edit_comment(bool fail_if_no_comment);
+  void add_new_folder();
+  void create_folder(BMessage* message);
+  void empty_list_view_if_needed();
+  void show_op_not_supported() const;
+  void show_read_only_error() const;
+  void show_ark_path_error() const;
+  bool can_write_archive() const;
+  bool can_add_files() const;
+  const char* make_temp_directory();
+  void add_list_entry(ListEntry* entry);
+  int32 add_items_from_list(int32 start, int32* total_items);
+  int32 add_folders_from_list(int32 start, int32* total_items);
+  int32 add_items_from_list(BList* list, int32 start);
+  int32 add_folders_from_list(BList* list, int32 start);
+  int32 add_folder_to_message(ListEntry* item, BMessage* message,
+                              bool count_only_files, BList* file_list = NULL,
+                              BList* dir_list = NULL, bool skip_files = false);
+  bool drag_selection(gfx::Point where);
+  void count_complete(BMessage* message);
+  void check_add_size();
+  void prepare_add();
+  void confirm_next_add();
+  void confirm_add_answer(int32 which);
+  void start_add();
 
   // Private members
-  MainMenu* m_mainMenu;
-  ToolBar* m_toolBar;
-  InfoBar* m_infoBar;
-  BSplitView* m_splitView;
-  BevelView* m_outputBackView;
-  LogTextView* m_logTextView;
-  ImageButton *m_newButton, *m_openButton, *m_searchButton, *m_viewButton,
-      *m_addButton, *m_deleteButton, *m_extractButton;
-  BeezerListView* m_listView;
-  std::unique_ptr<SelectDirPanel> m_extractToPanel;
-  std::unique_ptr<BFilePanel> m_addPanel;
-  Archiver* m_archiver;
-  BPath m_archivePath;
-  BEntry m_archiveEntry;
-  entry_ref m_archiveRef;
-  bool m_logHidden, m_badArchive, m_createMode, m_addStarted, m_opening,
-      m_quitWhenDone;
-  BDirectory* m_tempDir;
-  BString m_tempDirPath;
-  BList *m_fileList, *m_dirList, m_addedFileList, m_addedDirList;
-  std::vector<ListEntry*> m_deleteFileList, m_deleteDirList;
-  std::unique_ptr<BMessage> m_pendingDelete;
-  WindowMgr* m_windowMgr;
-  RecentMgr *m_recentMgr, *m_extractMgr;
-  RuleMgr* m_ruleMgr;
-  std::unique_ptr<BMessage> m_cachedUIState, m_cachedArkState,
-      m_searchSettingsMsg;
-  BMessenger m_searchWnd;
-  off_t m_archiveSize;
-  float m_toolBarHeight, m_infoBarHeight;
-  BMessenger m_progressWnd, m_statusWnd;
-  std::unique_ptr<StatusWindow> m_openStatusWnd;
-  std::unique_ptr<BMessageRunner> m_openTimer;
-  int32 m_runningThreads;
-  volatile bool m_publicThreadCancel;
+  MainMenu* main_menu_;
+  ToolBar* tool_bar_;
+  InfoBar* info_bar_;
+  BSplitView* split_view_;
+  BevelView* output_back_view_;
+  LogTextView* log_text_view_;
+  ImageButton *new_button_, *open_button_, *search_button_, *view_button_,
+      *add_button_, *delete_button_, *extract_button_;
+  BeezerListView* list_view_;
+  std::unique_ptr<SelectDirPanel> extract_to_panel_;
+  std::unique_ptr<BFilePanel> add_panel_;
+  Archiver* archiver_;
+  BPath archive_path_;
+  BEntry archive_entry_;
+  entry_ref archive_ref_;
+  bool log_hidden_, bad_archive_, create_mode_, add_started_, opening_,
+      quit_when_done_;
+  BDirectory* temp_dir_;
+  BString temp_dir_path_;
+  BList *file_list_, *dir_list_, added_file_list_, added_dir_list_;
+  std::vector<ListEntry*> delete_file_list_, delete_dir_list_;
+  std::unique_ptr<BMessage> pending_delete_;
+  WindowMgr* window_mgr_;
+  RecentMgr *recent_mgr_, *extract_mgr_;
+  RuleMgr* rule_mgr_;
+  std::unique_ptr<BMessage> cached_ui_state_, cached_ark_state_,
+      search_settings_msg_;
+  BMessenger search_wnd_;
+  off_t archive_size_;
+  float tool_bar_height_, info_bar_height_;
+  BMessenger progress_wnd_, status_wnd_;
+  std::unique_ptr<StatusWindow> open_status_wnd_;
+  std::unique_ptr<BMessageRunner> open_timer_;
+  int32 running_threads_;
+  volatile bool public_thread_cancel_;
 
   // The add operation while it asks its questions
-  std::unique_ptr<BMessage> m_addMessage;
-  std::vector<std::string> m_addPaths;
-  size_t m_addIndex;
-  int32 m_addSkipped;
-  BString m_addParentPath;
-  bool m_addIntoFolder;
-  int32 m_dragCount;
+  std::unique_ptr<BMessage> add_message_;
+  std::vector<std::string> add_paths_;
+  size_t add_index_;
+  int32 add_skipped_;
+  BString add_parent_path_;
+  bool add_into_folder_;
+  int32 drag_count_;
 };

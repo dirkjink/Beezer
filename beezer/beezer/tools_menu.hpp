@@ -12,5 +12,5 @@
 // application that windows copied with Beezer::BuildToolsMenu() (by archiving
 // it); windows build it themselves now (NewGUI has neither a be_app to ask nor
 // menu archiving). Its items send to the application.
-std::unique_ptr<BMenu> BuildToolsMenu();
-std::unique_ptr<BPopUpMenu> BuildToolsPopUpMenu();
+std::unique_ptr<BMenu> build_tools_menu();
+std::unique_ptr<BPopUpMenu> build_tools_pop_up_menu();

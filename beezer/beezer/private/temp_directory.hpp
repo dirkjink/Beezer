@@ -17,25 +17,25 @@ class TempDirectory {
         (std::filesystem::temp_directory_path() / "beezer-test-XXXXXX")
             .string();
     if (mkdtemp(pattern.data()) != nullptr) {
-      fPath = pattern;
+      path_ = pattern;
     }
   }
 
   ~TempDirectory() {
-    if (!fPath.empty()) {
+    if (!path_.empty()) {
       std::error_code ignored;
-      std::filesystem::remove_all(fPath, ignored);
+      std::filesystem::remove_all(path_, ignored);
     }
   }
 
   TempDirectory(const TempDirectory&) = delete;
   TempDirectory& operator=(const TempDirectory&) = delete;
 
-  const std::string& Path() const { return fPath; }
-  std::string Child(const std::string& name) const {
-    return fPath + "/" + name;
+  const std::string& path() const { return path_; }
+  std::string child(const std::string& name) const {
+    return path_ + "/" + name;
   }
 
  private:
-  std::string fPath;
+  std::string path_;
 };

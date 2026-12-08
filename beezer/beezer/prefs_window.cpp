@@ -58,49 +58,50 @@
 #include <algorithm>
 
 PrefsWindow::PrefsWindow()
-    : BWindow(gfx::Rect{0, 0, 621, 421}, str(S_PREFERENCES_TITLE),
+    : BWindow(gfx::Rect{0, 0, 621, 421}, str(s_preferences_title),
               BWindowLook::Titled, BWindowFeel::ModalApp,
               BWindowFlag::NotZoomable | BWindowFlag::NotResizable),
-      m_currentPanel(NULL) {
-  AddControls();
+      current_panel_(NULL) {
+  add_controls();
 
   std::vector<std::unique_ptr<PrefsView>> panels;
-  panels.push_back(std::make_unique<PrefsViewExtract>(m_panelFrame));
-  panels.push_back(std::make_unique<PrefsViewAdd>(m_panelFrame));
-  panels.push_back(std::make_unique<PrefsViewState>(m_panelFrame));
-  panels.push_back(std::make_unique<PrefsViewWindows>(m_panelFrame));
-  panels.push_back(std::make_unique<PrefsViewPaths>(m_panelFrame));
-  panels.push_back(std::make_unique<PrefsViewRecent>(m_panelFrame));
-  panels.push_back(std::make_unique<PrefsViewInterface>(m_panelFrame));
-  panels.push_back(std::make_unique<PrefsViewMisc>(m_panelFrame));
+  panels.push_back(std::make_unique<PrefsViewExtract>(panel_frame_));
+  panels.push_back(std::make_unique<PrefsViewAdd>(panel_frame_));
+  panels.push_back(std::make_unique<PrefsViewState>(panel_frame_));
+  panels.push_back(std::make_unique<PrefsViewWindows>(panel_frame_));
+  panels.push_back(std::make_unique<PrefsViewPaths>(panel_frame_));
+  panels.push_back(std::make_unique<PrefsViewRecent>(panel_frame_));
+  panels.push_back(std::make_unique<PrefsViewInterface>(panel_frame_));
+  panels.push_back(std::make_unique<PrefsViewMisc>(panel_frame_));
 
   for (std::unique_ptr<PrefsView>& panel : panels) {
-    PrefsView* prefPanel = panel.get();
-    prefPanel->Load();
-    m_backView->AddChild(std::move(panel));
-    prefPanel->Hide();
-    m_listView->AddItem(std::make_unique<PrefsListItem>(prefPanel->Title(),
-                                                        prefPanel->Bitmap()));
-    m_panelList.push_back(prefPanel);
+    PrefsView* pref_panel = panel.get();
+    pref_panel->load();
+    back_view_->AddChild(std::move(panel));
+    pref_panel->Hide();
+    list_view_->AddItem(std::make_unique<PrefsListItem>(pref_panel->title(),
+                                                        pref_panel->bitmap()));
+    panel_list_.push_back(pref_panel);
   }
 
   // Critical order
-  m_listView->SetSelectionMessage(
+  list_view_->SetSelectionMessage(
       std::make_unique<BMessage>(M_PREFS_PANEL_SELECTED));
-  m_currentPanel = m_panelList.front();
-  m_currentPanel->Show();
-  SetActivePanel(m_currentPanel);
-  int32 index = std::clamp<int32>(_prefs_misc.FindInt8Def(kPfPrefPanelIndex, 0),
-                                  0, (int32)m_panelList.size() - 1);
-  m_listView->Select(index, false);
-  m_listView->ScrollToSelection();
+  current_panel_ = panel_list_.front();
+  current_panel_->Show();
+  set_active_panel(current_panel_);
+  int32 index =
+      std::clamp<int32>(prefs_misc.find_int8_def(pf_pref_panel_index, 0), 0,
+                        (int32)panel_list_.size() - 1);
+  list_view_->Select(index, false);
+  list_view_->ScrollToSelection();
 
   // Center window on-screen
   CenterOnScreen();
 
   // Restore from prefs
-  if (_prefs_windows.FindBoolDef(kPfPrefsWnd, true)) {
-    if (auto frame = _prefs_windows.FindRect(kPfPrefsWndFrame)) {
+  if (prefs_windows.find_bool_def(pf_prefs_wnd, true)) {
+    if (auto frame = prefs_windows.FindRect(pf_prefs_wnd_frame)) {
       MoveTo({frame->x0, frame->y0});
     }
   }
@@ -112,56 +113,56 @@ PrefsWindow::~PrefsWindow() {
 }
 
 bool PrefsWindow::QuitRequested() {
-  (void)_prefs_misc.SetInt8(
-      kPfPrefPanelIndex,
-      (int8)std::max<int32>(m_listView->CurrentSelection(0), 0));
-  if (_prefs_windows.FindBoolDef(kPfPrefsWnd, true)) {
-    (void)_prefs_windows.SetRect(kPfPrefsWndFrame, Frame());
+  (void)prefs_misc.SetInt8(
+      pf_pref_panel_index,
+      (int8)std::max<int32>(list_view_->CurrentSelection(0), 0));
+  if (prefs_windows.find_bool_def(pf_prefs_wnd, true)) {
+    (void)prefs_windows.SetRect(pf_prefs_wnd_frame, Frame());
   }
-  _prefs_misc.WritePrefs();
-  _prefs_windows.WritePrefs();
+  prefs_misc.write_prefs();
+  prefs_windows.write_prefs();
   return BWindow::QuitRequested();
 }
 
 void PrefsWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_PREFS_PANEL_SELECTED: {
-      int32 selectedItem = m_listView->CurrentSelection();
-      if (selectedItem >= 0L && selectedItem < (int32)m_panelList.size()) {
-        PrefsView* selectedPanel = m_panelList[selectedItem];
-        if (m_currentPanel != selectedPanel) {
-          SetActivePanel(selectedPanel);
+      int32 selected_item = list_view_->CurrentSelection();
+      if (selected_item >= 0L && selected_item < (int32)panel_list_.size()) {
+        PrefsView* selected_panel = panel_list_[selected_item];
+        if (current_panel_ != selected_panel) {
+          set_active_panel(selected_panel);
         }
-      } else if (m_currentPanel != NULL) {
+      } else if (current_panel_ != NULL) {
         // Restore selection as user has deselected
         auto found =
-            std::find(m_panelList.begin(), m_panelList.end(), m_currentPanel);
-        m_listView->Select((int32)(found - m_panelList.begin()));
-        m_listView->ScrollToSelection();
+            std::find(panel_list_.begin(), panel_list_.end(), current_panel_);
+        list_view_->Select((int32)(found - panel_list_.begin()));
+        list_view_->ScrollToSelection();
       }
       break;
     }
 
     case M_SAVE_PREFS: {
-      for (PrefsView* panel : m_panelList) {
-        panel->Save();
+      for (PrefsView* panel : panel_list_) {
+        panel->save();
       }
 
       (void)PostMessage(kQuitRequested);
       break;
     }
 
-    case M_PREFS_HELP: {
+    case msg_prefs_help: {
       (void)AppMessenger().SendMessage(*message);
       break;
     }
 
     case M_REVERT: {
-      m_currentPanel->Load();
+      current_panel_->load();
       break;
     }
 
-    case M_SWITCH_WINDOW: {
+    case msg_switch_window: {
       // NewGUI port: the application asks it to come to the front
       Activate(true);
       break;
@@ -173,99 +174,99 @@ void PrefsWindow::MessageReceived(BMessage* message) {
   }
 }
 
-void PrefsWindow::SetActivePanel(PrefsView* activePanel) {
-  m_currentPanel->Hide();
-  m_currentPanel = activePanel;
+void PrefsWindow::set_active_panel(PrefsView* active_panel) {
+  current_panel_->Hide();
+  current_panel_ = active_panel;
 
-  BString descText = m_currentPanel->Title();
-  descText << '\n' << m_currentPanel->Description();
-  if (m_descTextView->Text() != descText.String()) {
-    int32 tlen = (int32)strlen(m_currentPanel->Title());
-    m_descTextView->SetText(descText.String());
+  BString desc_text = current_panel_->title();
+  desc_text << '\n' << current_panel_->description();
+  if (desc_text_view_->Text() != desc_text.String()) {
+    int32 tlen = (int32)strlen(current_panel_->title());
+    desc_text_view_->SetText(desc_text.String());
     BFont bold = BFont::Bold();
     BFont plain = BFont::Plain();
-    m_descTextView->SetFontAndColor(0, tlen, &bold, kFontAll,
-                                    &K_DEEP_RED_COLOR);
-    m_descTextView->SetFontAndColor(tlen, descText.Length(), &plain, kFontAll,
-                                    &K_BLACK_COLOR);
+    desc_text_view_->SetFontAndColor(0, tlen, &bold, kFontAll, &deep_red_color);
+    desc_text_view_->SetFontAndColor(tlen, desc_text.Length(), &plain, kFontAll,
+                                     &black_color);
   }
 
-  m_currentPanel->Show();
+  current_panel_->Show();
 }
 
-void PrefsWindow::AddControls() {
-  auto backView =
-      std::make_unique<BevelView>(Bounds(), "PrefsWindow:backView", btOutset,
+void PrefsWindow::add_controls() {
+  auto back_view =
+      std::make_unique<BevelView>(Bounds(), "PrefsWindow:backView", bt_outset,
                                   kFollowAll, BViewFlag::WillDraw);
-  m_backView = backView.get();
-  m_backView->SetViewColor(K_BACKGROUND_COLOR);
-  AddChild(std::move(backView));
+  back_view_ = back_view.get();
+  back_view_->SetViewColor(background_color);
+  AddChild(std::move(back_view));
 
-  float margin = K_MARGIN + 2;
-  float maxWidth = 140;
+  float margin = ui_margin + 2;
+  float max_width = 140;
   gfx::Rect bounds = Bounds();
-  FontHeight fntHt, boldFntHt;
-  BFont::Plain().GetHeight(&fntHt);
-  BFont::Bold().GetHeight(&boldFntHt);
-  float totalHeight = fntHt.ascent + fntHt.descent + fntHt.leading +
-                      boldFntHt.ascent + boldFntHt.descent + boldFntHt.leading +
-                      8;
+  FontHeight fnt_ht, bold_fnt_ht;
+  BFont::Plain().GetHeight(&fnt_ht);
+  BFont::Bold().GetHeight(&bold_fnt_ht);
+  float total_height = fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading +
+                       bold_fnt_ht.ascent + bold_fnt_ht.descent +
+                       bold_fnt_ht.leading + 8;
 
   // The list of pages
-  auto listView = std::make_unique<BListView>(
-      gfx::Rect{margin, margin, maxWidth, bounds.y1 - margin},
+  auto list_view = std::make_unique<BListView>(
+      gfx::Rect{margin, margin, max_width, bounds.y1 - margin},
       "PrefsWindow:listView", BListViewType::SingleSelection, kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::Navigable);
-  m_listView = listView.get();
-  auto scrollView = std::make_unique<BScrollView>(
-      "PrefsWindow:scrollView", std::move(listView), kFollowLeftTop,
+  list_view_ = list_view.get();
+  auto scroll_view = std::make_unique<BScrollView>(
+      "PrefsWindow:scrollView", std::move(list_view), kFollowLeftTop,
       BViewFlag::WillDraw, false, true, BBorderStyle::Fancy);
-  gfx::Rect scrollFrame = scrollView->Frame();
-  m_backView->AddChild(std::move(scrollView));
+  gfx::Rect scroll_frame = scroll_view->Frame();
+  back_view_->AddChild(std::move(scroll_view));
 
   // The page's title and description
-  auto descViewDecor = std::make_unique<BevelView>(
-      gfx::Rect{scrollFrame.x1 + margin, margin, bounds.x1 - margin,
-                margin + totalHeight + (float)btDeepThickness},
-      "PrefsWindow:descViewDecor", btDeep, kFollowLeftTop, BViewFlag::WillDraw);
-  float border = descViewDecor->EdgeThickness();
-  gfx::Rect decorFrame = descViewDecor->Frame();
-  auto descTextView = std::make_unique<BTextView>(
-      gfx::Rect{border, border, decorFrame.Width() - border,
-                decorFrame.Height() - border},
-      "PrefsWindow:descTextView",
-      gfx::Rect{2, 2, decorFrame.Width() - 2 * border - 4, 0}, kFollowLeftTop,
+  auto desc_view_decor = std::make_unique<BevelView>(
+      gfx::Rect{scroll_frame.x1 + margin, margin, bounds.x1 - margin,
+                margin + total_height + (float)bt_deep_thickness},
+      "PrefsWindow:descViewDecor", bt_deep, kFollowLeftTop,
       BViewFlag::WillDraw);
-  m_descTextView = descTextView.get();
-  m_descTextView->SetViewColor(gfx::Color::FromRgba8(255, 252, 232, 255));
-  m_descTextView->SetStylable(true);
-  m_descTextView->MakeEditable(false);
-  m_descTextView->MakeSelectable(false);
-  descViewDecor->AddChild(std::move(descTextView));
-  m_backView->AddChild(std::move(descViewDecor));
+  float border = desc_view_decor->edge_thickness();
+  gfx::Rect decor_frame = desc_view_decor->Frame();
+  auto desc_text_view = std::make_unique<BTextView>(
+      gfx::Rect{border, border, decor_frame.Width() - border,
+                decor_frame.Height() - border},
+      "PrefsWindow:descTextView",
+      gfx::Rect{2, 2, decor_frame.Width() - 2 * border - 4, 0}, kFollowLeftTop,
+      BViewFlag::WillDraw);
+  desc_text_view_ = desc_text_view.get();
+  desc_text_view_->SetViewColor(gfx::Color::FromRgba8(255, 252, 232, 255));
+  desc_text_view_->SetStylable(true);
+  desc_text_view_->MakeEditable(false);
+  desc_text_view_->MakeSelectable(false);
+  desc_view_decor->AddChild(std::move(desc_text_view));
+  back_view_->AddChild(std::move(desc_view_decor));
 
-  m_panelFrame =
-      gfx::Rect{scrollFrame.x1 + margin, decorFrame.y1 + margin,
-                bounds.x1 - margin, scrollFrame.y1 - K_BUTTON_HEIGHT - margin};
+  panel_frame_ =
+      gfx::Rect{scroll_frame.x1 + margin, decor_frame.y1 + margin,
+                bounds.x1 - margin, scroll_frame.y1 - button_height - margin};
 
   // The buttons
-  float buttonTop = bounds.y1 - K_BUTTON_HEIGHT - margin;
-  float left = scrollFrame.x1 + margin;
-  auto discardBtn = std::make_unique<BButton>(
-      gfx::Rect{left, buttonTop, left + K_BUTTON_WIDTH, bounds.y1 - margin},
-      "PrefsWindow:discardBtn", str(S_PREFS_DISCARD),
+  float button_top = bounds.y1 - button_height - margin;
+  float left = scroll_frame.x1 + margin;
+  auto discard_btn = std::make_unique<BButton>(
+      gfx::Rect{left, button_top, left + button_width, bounds.y1 - margin},
+      "PrefsWindow:discardBtn", str(s_prefs_discard),
       std::make_unique<BMessage>(kQuitRequested));
-  left += K_BUTTON_WIDTH + margin;
-  auto saveBtn = std::make_unique<BButton>(
-      gfx::Rect{left, buttonTop, left + K_BUTTON_WIDTH, bounds.y1 - margin},
-      "PrefsWindow:saveBtn", str(S_PREFS_SAVE),
+  left += button_width + margin;
+  auto save_btn = std::make_unique<BButton>(
+      gfx::Rect{left, button_top, left + button_width, bounds.y1 - margin},
+      "PrefsWindow:saveBtn", str(s_prefs_save),
       std::make_unique<BMessage>(M_SAVE_PREFS));
-  auto helpBtn = std::make_unique<BButton>(
-      gfx::Rect{bounds.x1 - margin - K_BUTTON_WIDTH, buttonTop,
+  auto help_btn = std::make_unique<BButton>(
+      gfx::Rect{bounds.x1 - margin - button_width, button_top,
                 bounds.x1 - margin, bounds.y1 - margin},
-      "PrefsWindow:helpBtn", str(S_HELP),
-      std::make_unique<BMessage>(M_PREFS_HELP));
-  m_backView->AddChild(std::move(saveBtn));
-  m_backView->AddChild(std::move(discardBtn));
-  m_backView->AddChild(std::move(helpBtn));
+      "PrefsWindow:helpBtn", str(s_help),
+      std::make_unique<BMessage>(msg_prefs_help));
+  back_view_->AddChild(std::move(save_btn));
+  back_view_->AddChild(std::move(discard_btn));
+  back_view_->AddChild(std::move(help_btn));
 }

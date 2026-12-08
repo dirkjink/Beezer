@@ -49,11 +49,11 @@ using namespace std::chrono_literals;
 struct ArchiverCase {
   const char* type;
   const char* extension;
-  bool canTest;
-  bool canDelete;
+  bool can_test;
+  bool can_delete;
   // how exactly the listing shows a date: lha shows the day only for files
   // older than half a year (as ls does)
-  double datePrecision = 60;
+  double date_precision = 60;
 };
 
 std::ostream& operator<<(std::ostream& out, const ArchiverCase& archiver) {
@@ -61,18 +61,18 @@ std::ostream& operator<<(std::ostream& out, const ArchiverCase& archiver) {
 }
 
 // The files every archive starts with, by their paths in the archive
-const std::map<std::string, std::string> kFiles = {
+const std::map<std::string, std::string> test_files = {
     {"a.txt", "alpha\n"},
     {"dir/b.c", "int b;\n"},
     {"dir/sub/c.png", std::string("\x89PNG\r\n\x1a\n\0binary\0", 16)},
 };
 
-void WriteFile(const std::string& path, const std::string& content) {
+void write_file(const std::string& path, const std::string& content) {
   std::ofstream out(path, std::ios::binary);
   out << content;
 }
 
-std::string ReadFile(const std::string& path) {
+std::string read_file(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
   std::stringstream content;
   content << in.rdbuf();
@@ -83,13 +83,13 @@ std::string ReadFile(const std::string& path) {
 class ProgressLooper : public BLooper {
  public:
   explicit ProgressLooper(std::shared_ptr<std::vector<std::string>> texts)
-      : BLooper("progress"), fTexts(std::move(texts)) {}
+      : BLooper("progress"), texts_(std::move(texts)) {}
 
   void MessageReceived(BMessage* message) override {
     if (message->what == BZR_UPDATE_PROGRESS) {
       static std::mutex lock;
       std::lock_guard<std::mutex> locker(lock);
-      fTexts->emplace_back(message->GetString("text", ""));
+      texts_->emplace_back(message->GetString("text", ""));
       (void)message->SendReply(BMessage('DUMB'));
       return;
     }
@@ -97,7 +97,7 @@ class ProgressLooper : public BLooper {
   }
 
  private:
-  std::shared_ptr<std::vector<std::string>> fTexts;
+  std::shared_ptr<std::vector<std::string>> texts_;
 };
 
 class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
@@ -106,26 +106,26 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     // A time zone with daylight saving time, so that the dates in summer test
     // the conversion of each program's listing (7-Zip 23 converts with today's
     // offset), also where the tests run in UTC
-    if (const char* timeZone = getenv("TZ")) {
-      fTimeZone = timeZone;
+    if (const char* time_zone = getenv("TZ")) {
+      time_zone_ = time_zone;
     }
     setenv("TZ", "Europe/Berlin", 1);
     tzset();
 
-    fArchiver.reset(ArchiverForType(GetParam().type));
-    ASSERT_NE(fArchiver, nullptr);
-    if (fArchiver->InitCheck() == BZR_BINARY_MISSING) {
+    archiver_.reset(archiver_for_type(GetParam().type));
+    ASSERT_NE(archiver_, nullptr);
+    if (archiver_->init_check() == BZR_BINARY_MISSING) {
       GTEST_SKIP() << "the programs for " << GetParam().type << " are missing";
     }
 
-    fArchiver->SetSettingsDirectoryPath(fTemp.Child("settings").c_str());
-    fArchiver->LoadSettingsMenu();
-    fArchiver->SetTempDirectoryPath(fTemp.Path().c_str());
+    archiver_->set_settings_directory_path(temp_.child("settings").c_str());
+    archiver_->load_settings_menu();
+    archiver_->set_temp_directory_path(temp_.path().c_str());
 
-    ASSERT_EQ(create_directory(fTemp.Child("source/dir/sub").c_str(), 0755),
+    ASSERT_EQ(create_directory(temp_.child("source/dir/sub").c_str(), 0755),
               B_OK);
-    for (const auto& [path, content] : kFiles) {
-      WriteFile(fTemp.Child("source/" + path), content);
+    for (const auto& [path, content] : test_files) {
+      write_file(temp_.child("source/" + path), content);
     }
     // a known date for the listings, in local time as the programs list it; in
     // summer, so that daylight saving time counts where there is one
@@ -136,81 +136,81 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     date.tm_hour = 8;
     date.tm_min = 32;
     date.tm_isdst = -1;
-    fDate = mktime(&date);
-    for (const auto& [path, content] : kFiles) {
-      const struct timeval times[2] = {{fDate, 0}, {fDate, 0}};
-      ASSERT_EQ(utimes(fTemp.Child("source/" + path).c_str(), times), 0);
+    date_ = mktime(&date);
+    for (const auto& [path, content] : test_files) {
+      const struct timeval times[2] = {{date_, 0}, {date_, 0}};
+      ASSERT_EQ(utimes(temp_.child("source/" + path).c_str(), times), 0);
     }
-    fArchivePath = fTemp.Child(std::string("archive") + GetParam().extension);
+    archive_path_ = temp_.child(std::string("archive") + GetParam().extension);
   }
 
   // Creates the archive of the source directory's "a.txt" and "dir". An
   // archiver that cannot make archives (lha with lhasa) gets the ready-made one
   // of libbeezer/tests/data, with the same files and dates, and the test is
   // skipped without one.
-  void Create(BMessenger* progress = nullptr) {
-    if (fArchiver->CanCreateArchives() == false) {
+  void create(BMessenger* progress = nullptr) {
+    if (archiver_->can_create_archives() == false) {
       const std::string ready =
           std::string(BEEZER_TEST_DATA_DIR) + "/archive" + GetParam().extension;
       if (!BEntry(ready.c_str()).Exists()) {
         GTEST_SKIP() << GetParam().type << " cannot make archives here";
       }
-      std::ofstream(fArchivePath, std::ios::binary) << ReadFile(ready);
+      std::ofstream(archive_path_, std::ios::binary) << read_file(ready);
       return;
     }
 
     BMessage files;
-    (void)files.AddString(kPath, "a.txt");
-    (void)files.AddString(kPath, "dir");
+    (void)files.AddString(path_field, "a.txt");
+    (void)files.AddString(path_field, "dir");
     BMessage added;
-    BPath archivePath(fArchivePath.c_str());
-    ASSERT_EQ(fArchiver->Create(&archivePath, fTemp.Child("source").c_str(),
+    BPath archive_path(archive_path_.c_str());
+    ASSERT_EQ(archiver_->create(&archive_path, temp_.child("source").c_str(),
                                 &files, &added, progress, nullptr),
               BZR_DONE);
-    EXPECT_TRUE(BEntry(fArchivePath.c_str()).Exists());
-    EXPECT_GE(added.GetInfo(kPath).value_or(BFieldInfo{}).count, 3)
+    EXPECT_TRUE(BEntry(archive_path_.c_str()).Exists());
+    EXPECT_GE(added.GetInfo(path_field).value_or(BFieldInfo{}).count, 3)
         << "the paths the program reported as added";
   }
 
   // Opens the archive and returns the paths of its files, and of its
   // folders in \a folders.
-  std::set<std::string> List(std::set<std::string>* folders = nullptr,
+  std::set<std::string> list(std::set<std::string>* folders = nullptr,
                              std::map<std::string, time_t>* dates = nullptr) {
-    std::unique_ptr<Archiver> archiver(ArchiverForType(GetParam().type));
-    archiver->LoadSettingsMenu();
-    archiver->SetTempDirectoryPath(fTemp.Child("list").c_str());
-    (void)create_directory(fTemp.Child("list").c_str(), 0755);
+    std::unique_ptr<Archiver> archiver(archiver_for_type(GetParam().type));
+    archiver->load_settings_menu();
+    archiver->set_temp_directory_path(temp_.child("list").c_str());
+    (void)create_directory(temp_.child("list").c_str(), 0755);
     entry_ref ref;
-    EXPECT_EQ(get_ref_for_path(fArchivePath.c_str(), &ref), B_OK);
-    EXPECT_EQ(archiver->Open(&ref), BZR_DONE);
-    BList fileList, folderList;
-    archiver->FillLists(&fileList, &folderList);
+    EXPECT_EQ(get_ref_for_path(archive_path_.c_str(), &ref), B_OK);
+    EXPECT_EQ(archiver->open(&ref), BZR_DONE);
+    BList file_list, folder_list;
+    archiver->fill_lists(&file_list, &folder_list);
 
     std::set<std::string> files;
-    BList* allFiles;
-    BList* allFolders;
-    archiver->GetLists(allFiles, allFolders);
-    for (int32 i = 0; i < allFiles->CountItems(); i++) {
-      auto* entry = static_cast<HashEntry*>(allFiles->ItemAt(i));
-      ListEntry* row = HashEntryRow(entry);
+    BList* all_files;
+    BList* all_folders;
+    archiver->get_lists(all_files, all_folders);
+    for (int32 i = 0; i < all_files->CountItems(); i++) {
+      auto* entry = static_cast<HashEntry*>(all_files->ItemAt(i));
+      ListEntry* row = hash_entry_row(entry);
       EXPECT_NE(row, nullptr);
       if (row != nullptr) {
-        files.insert(row->m_fullPath.String());
+        files.insert(row->full_path.String());
         if (dates != nullptr) {
-          (*dates)[row->m_fullPath.String()] = row->m_timeValue;
+          (*dates)[row->full_path.String()] = row->time_value;
         }
-        EXPECT_FALSE(row->IsSuperItem());
+        EXPECT_FALSE(row->is_super_item());
         delete row;
       }
     }
-    for (int32 i = 0; i < allFolders->CountItems(); i++) {
-      auto* entry = static_cast<HashEntry*>(allFolders->ItemAt(i));
-      ListEntry* row = HashEntryRow(entry);
+    for (int32 i = 0; i < all_folders->CountItems(); i++) {
+      auto* entry = static_cast<HashEntry*>(all_folders->ItemAt(i));
+      ListEntry* row = hash_entry_row(entry);
       if (row != nullptr) {
         if (folders != nullptr) {
-          folders->insert(row->m_fullPath.String());
+          folders->insert(row->full_path.String());
         }
-        EXPECT_TRUE(row->IsSuperItem());
+        EXPECT_TRUE(row->is_super_item());
         delete row;
       }
     }
@@ -218,27 +218,27 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
   }
 
   void TearDown() override {
-    if (fTimeZone.has_value()) {
-      setenv("TZ", fTimeZone->c_str(), 1);
+    if (time_zone_.has_value()) {
+      setenv("TZ", time_zone_->c_str(), 1);
     } else {
       unsetenv("TZ");
     }
     tzset();
   }
 
-  static ListEntry* HashEntryRow(HashEntry* entry);
+  static ListEntry* hash_entry_row(HashEntry* entry);
 
-  TempDirectory fTemp;
-  std::unique_ptr<Archiver> fArchiver;
-  std::string fArchivePath;
-  time_t fDate = 0;
-  std::optional<std::string> fTimeZone;
+  TempDirectory temp_;
+  std::unique_ptr<Archiver> archiver_;
+  std::string archive_path_;
+  time_t date_ = 0;
+  std::optional<std::string> time_zone_;
 };
 
 }  // namespace
 
-ListEntry* ArchiverTest::HashEntryRow(HashEntry* entry) {
-  return entry->m_clvItem;
+ListEntry* ArchiverTest::hash_entry_row(HashEntry* entry) {
+  return entry->clv_item;
 }
 
 namespace {
@@ -246,10 +246,10 @@ namespace {
 TEST_P(ArchiverTest, CreatesListsAndExtracts) {
   // What is tested: Each archiver (zip, tar, gzip, bzip2, xz, 7zip, lha) with
   // the system's
-  //   archive programs, skipped where they are missing: Create() of an archive
+  //   archive programs, skipped where they are missing: create() of an archive
   //   of three files (one binary) in two folders (lha with lhasa, which cannot
   //   create, reads the ready-made libbeezer/tests/data/archive.lzh), listing
-  //   it with Open() and FillLists(), and Extract() of all of it, in a time
+  //   it with open() and fill_lists(), and extract() of all of it, in a time
   //   zone with daylight saving time.
   // Success criteria: Creating reports BZR_DONE and at least three added paths;
   // the listing holds
@@ -261,34 +261,34 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts) {
   // of the Linux
   //   programs, which differ from Haiku's; a changed output format would show a
   //   wrong or empty list or lose data while extracting.
-  Create();
+  create();
   if (IsSkipped()) {
     return;
   }
 
   std::set<std::string> folders;
   std::map<std::string, time_t> dates;
-  EXPECT_EQ(List(&folders, &dates),
+  EXPECT_EQ(list(&folders, &dates),
             (std::set<std::string>{"a.txt", "dir/b.c", "dir/sub/c.png"}));
   EXPECT_EQ(folders, (std::set<std::string>{"dir", "dir/sub"}));
   // the files' dates as the program lists them (to the minute at least)
   for (const auto& [path, date] : dates) {
-    EXPECT_NEAR((double)date, (double)fDate, GetParam().datePrecision) << path;
+    EXPECT_NEAR((double)date, (double)date_, GetParam().date_precision) << path;
   }
 
-  ASSERT_EQ(create_directory(fTemp.Child("out").c_str(), 0755), B_OK);
-  entry_ref archiveRef, outRef;
-  ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
-  ASSERT_EQ(get_ref_for_path(fTemp.Child("out").c_str(), &outRef), B_OK);
-  ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
-  EXPECT_EQ(fArchiver->Extract(&outRef, nullptr, nullptr, nullptr), BZR_DONE);
-  for (const auto& [path, content] : kFiles) {
-    EXPECT_EQ(ReadFile(fTemp.Child("out/" + path)), content) << path;
+  ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
+  entry_ref archive_ref, out_ref;
+  ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
+  ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
+  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
+  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), BZR_DONE);
+  for (const auto& [path, content] : test_files) {
+    EXPECT_EQ(read_file(temp_.child("out/" + path)), content) << path;
   }
 }
 
 TEST_P(ArchiverTest, ExtractsWithEverySetting) {
-  // What is tested: Extract() after every item of the archiver's settings menu
+  // What is tested: extract() after every item of the archiver's settings menu
   // that is not in a
   //   radio menu has been flipped, submenus included.
   // Success criteria: Opening and extracting still report BZR_DONE and a.txt
@@ -296,11 +296,11 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting) {
   // programs; an option Haiku's
   //   program had and the Linux one has not (unzip, for one) would make every
   //   extraction with that setting fail.
-  BMenu* menu = fArchiver->SettingsMenu();
+  BMenu* menu = archiver_->settings_menu();
   if (menu == nullptr) {
     GTEST_SKIP() << GetParam().type << " has no settings";
   }
-  Create();
+  create();
   if (IsSkipped()) {
     return;
   }
@@ -321,17 +321,17 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting) {
     }
   }
 
-  ASSERT_EQ(create_directory(fTemp.Child("out").c_str(), 0755), B_OK);
-  entry_ref archiveRef, outRef;
-  ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
-  ASSERT_EQ(get_ref_for_path(fTemp.Child("out").c_str(), &outRef), B_OK);
-  ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
-  EXPECT_EQ(fArchiver->Extract(&outRef, nullptr, nullptr, nullptr), BZR_DONE);
-  EXPECT_EQ(ReadFile(fTemp.Child("out/a.txt")), "alpha\n");
+  ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
+  entry_ref archive_ref, out_ref;
+  ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
+  ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
+  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
+  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), BZR_DONE);
+  EXPECT_EQ(read_file(temp_.child("out/a.txt")), "alpha\n");
 }
 
 TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
-  // What is tested: Create() and Extract() of an archive of 1500 files with
+  // What is tested: create() and extract() of an archive of 1500 files with
   // long names, without a
   //   progress messenger, for the archivers that can make archives.
   // Success criteria: Both report BZR_DONE and the last file is extracted with
@@ -339,37 +339,37 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
   // a pipe holds; if Beezer did not
   //   read their output while nobody watches the progress, the program would
   //   block on the full pipe and the operation would hang.
-  if (fArchiver->CanCreateArchives() == false) {
+  if (archiver_->can_create_archives() == false) {
     GTEST_SKIP() << GetParam().type << " cannot make archives here";
   }
 
   // more output than a pipe holds: the programs print a line per file
-  ASSERT_EQ(create_directory(fTemp.Child("many/files").c_str(), 0755), B_OK);
+  ASSERT_EQ(create_directory(temp_.child("many/files").c_str(), 0755), B_OK);
   for (int i = 0; i < 1500; i++) {
-    WriteFile(fTemp.Child("many/files/a-file-with-a-rather-long-name-" +
-                          std::to_string(i)),
-              "x");
+    write_file(temp_.child("many/files/a-file-with-a-rather-long-name-" +
+                           std::to_string(i)),
+               "x");
   }
   BMessage files, added;
-  (void)files.AddString(kPath, "files");
-  BPath archivePath(fArchivePath.c_str());
-  ASSERT_EQ(fArchiver->Create(&archivePath, fTemp.Child("many").c_str(), &files,
-                              &added, nullptr, nullptr),
+  (void)files.AddString(path_field, "files");
+  BPath archive_path(archive_path_.c_str());
+  ASSERT_EQ(archiver_->create(&archive_path, temp_.child("many").c_str(),
+                              &files, &added, nullptr, nullptr),
             BZR_DONE);
 
-  ASSERT_EQ(create_directory(fTemp.Child("out").c_str(), 0755), B_OK);
-  entry_ref archiveRef, outRef;
-  ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
-  ASSERT_EQ(get_ref_for_path(fTemp.Child("out").c_str(), &outRef), B_OK);
-  ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
-  EXPECT_EQ(fArchiver->Extract(&outRef, nullptr, nullptr, nullptr), BZR_DONE);
+  ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
+  entry_ref archive_ref, out_ref;
+  ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
+  ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
+  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
+  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), BZR_DONE);
   EXPECT_EQ(
-      ReadFile(fTemp.Child("out/files/a-file-with-a-rather-long-name-1499")),
+      read_file(temp_.child("out/files/a-file-with-a-rather-long-name-1499")),
       "x");
 }
 
 TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
-  // What is tested: Extract() of a selection (dir/b.c) with a progress looper
+  // What is tested: extract() of a selection (dir/b.c) with a progress looper
   // that answers the
   //   progress messages as Beezer's progress window does.
   // Success criteria: The extraction reports BZR_DONE; the progress got exactly
@@ -379,7 +379,7 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
   // extracting more
   //   would overwrite files the user did not ask for, and the progress window
   //   counts on one message per file.
-  Create();
+  create();
   if (IsSkipped()) {
     return;
   }
@@ -387,28 +387,28 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
   auto texts = std::make_shared<std::vector<std::string>>();
   BMessenger progress = *BLooper::Run(std::make_unique<ProgressLooper>(texts));
 
-  ASSERT_EQ(create_directory(fTemp.Child("out").c_str(), 0755), B_OK);
-  entry_ref archiveRef, outRef;
-  ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
-  ASSERT_EQ(get_ref_for_path(fTemp.Child("out").c_str(), &outRef), B_OK);
-  ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
+  ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
+  entry_ref archive_ref, out_ref;
+  ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
+  ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
+  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
   BMessage selection;
-  (void)selection.AddString(kPath, "dir/b.c");
+  (void)selection.AddString(path_field, "dir/b.c");
   volatile bool cancel = false;
-  EXPECT_EQ(fArchiver->Extract(&outRef, &selection, &progress, &cancel),
+  EXPECT_EQ(archiver_->extract(&out_ref, &selection, &progress, &cancel),
             BZR_DONE);
 
   (void)progress.SendMessage(kQuitRequested);
   progress.WaitForLooperQuit();
 
   EXPECT_EQ(*texts, std::vector<std::string>{"b.c"});
-  EXPECT_EQ(ReadFile(fTemp.Child("out/dir/b.c")), "int b;\n");
-  EXPECT_FALSE(BEntry(fTemp.Child("out/a.txt").c_str()).Exists());
+  EXPECT_EQ(read_file(temp_.child("out/dir/b.c")), "int b;\n");
+  EXPECT_FALSE(BEntry(temp_.child("out/a.txt").c_str()).Exists());
 }
 
 TEST_P(ArchiverTest, DeletesAndAdds) {
-  // What is tested: Delete() of a.txt and Add() of a new file to an existing
-  // archive, for the
+  // What is tested: delete_files() of a.txt and Add() of a new file to an
+  // existing archive, for the
   //   archivers that can delete and add (lha cannot with lhasa).
   // Success criteria: Both report BZR_DONE; after deleting, the listing holds
   // only dir/b.c and
@@ -418,39 +418,40 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
   // other entries,
   //   and an add that is not reported would leave the window's list out of step
   //   with the archive.
-  if (!GetParam().canDelete || fArchiver->CanDeleteFiles() == false ||
-      fArchiver->CanAddFiles() == false) {
+  if (!GetParam().can_delete || archiver_->can_delete_files() == false ||
+      archiver_->can_add_files() == false) {
     GTEST_SKIP() << GetParam().type << " cannot delete or add here";
   }
-  Create();
+  create();
   if (IsSkipped()) {
     return;
   }
 
-  entry_ref archiveRef;
-  ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
-  ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
+  entry_ref archive_ref;
+  ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
+  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
   BMessage doomed;
-  (void)doomed.AddString(kPath, "a.txt");
+  (void)doomed.AddString(path_field, "a.txt");
   char* output = nullptr;
-  EXPECT_EQ(fArchiver->Delete(output, &doomed, nullptr, nullptr), BZR_DONE);
+  EXPECT_EQ(archiver_->delete_files(output, &doomed, nullptr, nullptr),
+            BZR_DONE);
   delete[] output;
-  EXPECT_EQ(List(), (std::set<std::string>{"dir/b.c", "dir/sub/c.png"}));
+  EXPECT_EQ(list(), (std::set<std::string>{"dir/b.c", "dir/sub/c.png"}));
 
-  WriteFile(fTemp.Child("source/new.txt"), "new\n");
+  write_file(temp_.child("source/new.txt"), "new\n");
   BMessage files;
-  (void)files.AddString(kPath, "new.txt");
+  (void)files.AddString(path_field, "new.txt");
   BMessage added;
-  EXPECT_EQ(fArchiver->Add(false, fTemp.Child("source").c_str(), &files, &added,
+  EXPECT_EQ(archiver_->add(false, temp_.child("source").c_str(), &files, &added,
                            nullptr, nullptr),
             BZR_DONE);
-  EXPECT_EQ(added.GetString(kPath, ""), "new.txt");
-  EXPECT_EQ(List(),
+  EXPECT_EQ(added.GetString(path_field, ""), "new.txt");
+  EXPECT_EQ(list(),
             (std::set<std::string>{"dir/b.c", "dir/sub/c.png", "new.txt"}));
 }
 
 TEST_P(ArchiverTest, Tests) {
-  // What is tested: Test(), the integrity check, of a newly created archive.
+  // What is tested: test(), the integrity check, of a newly created archive.
   // Success criteria: Archivers that can test report BZR_DONE (on failure the
   // program's output is
   //   shown); tar, which cannot, reports BZR_NOT_SUPPORTED.
@@ -458,17 +459,17 @@ TEST_P(ArchiverTest, Tests) {
   // failure alarms, a
   //   false success hides damage, and an unsupported test must be reported as
   //   such.
-  Create();
+  create();
   if (IsSkipped()) {
     return;
   }
-  entry_ref archiveRef;
-  ASSERT_EQ(get_ref_for_path(fArchivePath.c_str(), &archiveRef), B_OK);
-  ASSERT_EQ(fArchiver->Open(&archiveRef), BZR_DONE);
+  entry_ref archive_ref;
+  ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
+  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
 
   char* output = nullptr;
-  const status_t result = fArchiver->Test(output, nullptr, nullptr);
-  if (GetParam().canTest) {
+  const status_t result = archiver_->test(output, nullptr, nullptr);
+  if (GetParam().can_test) {
     EXPECT_EQ(result, BZR_DONE) << (output != nullptr ? output : "");
   } else {
     EXPECT_EQ(result, BZR_NOT_SUPPORTED);
@@ -477,7 +478,7 @@ TEST_P(ArchiverTest, Tests) {
 }
 
 TEST_P(ArchiverTest, KeepsItsSettings) {
-  // What is tested: SaveSettingsMenu() and LoadSettingsMenu() in a new
+  // What is tested: save_settings_menu() and load_settings_menu() in a new
   // archiver, after marking an
   //   unmarked item of a radio menu (the compression levels) and, if there is
   //   one, an unmarked check item.
@@ -488,7 +489,7 @@ TEST_P(ArchiverTest, KeepsItsSettings) {
   // level, options) must
   //   survive a restart; two marked levels would give the program contradicting
   //   options.
-  BMenu* menu = fArchiver->SettingsMenu();
+  BMenu* menu = archiver_->settings_menu();
   if (menu == nullptr) {
     GTEST_SKIP() << GetParam().type << " has no settings";
   }
@@ -522,20 +523,20 @@ TEST_P(ArchiverTest, KeepsItsSettings) {
       labels.push_back(item->Label());
     }
   }
-  ASSERT_EQ(create_directory(fTemp.Child("settings").c_str(), 0755), B_OK);
-  fArchiver->SaveSettingsMenu();
+  ASSERT_EQ(create_directory(temp_.child("settings").c_str(), 0755), B_OK);
+  archiver_->save_settings_menu();
 
-  std::unique_ptr<Archiver> again(ArchiverForType(GetParam().type));
-  again->SetSettingsDirectoryPath(fTemp.Child("settings").c_str());
-  again->LoadSettingsMenu();
-  ASSERT_NE(again->SettingsMenu(), nullptr);
+  std::unique_ptr<Archiver> again(archiver_for_type(GetParam().type));
+  again->set_settings_directory_path(temp_.child("settings").c_str());
+  again->load_settings_menu();
+  ASSERT_NE(again->settings_menu(), nullptr);
   for (const std::string& label : labels) {
-    ASSERT_NE(again->SettingsMenu()->FindItem(label), nullptr);
-    EXPECT_TRUE(again->SettingsMenu()->FindItem(label)->IsMarked()) << label;
+    ASSERT_NE(again->settings_menu()->FindItem(label), nullptr);
+    EXPECT_TRUE(again->settings_menu()->FindItem(label)->IsMarked()) << label;
   }
   if (chosen != nullptr) {
     // the radio menu has one mark
-    BMenu* radio = again->SettingsMenu()->FindItem(labels.front())->Menu();
+    BMenu* radio = again->settings_menu()->FindItem(labels.front())->Menu();
     int32 marked = 0;
     for (int32 i = 0; i < radio->CountItems(); i++) {
       marked += radio->ItemAt(i)->IsMarked() ? 1 : 0;
@@ -560,9 +561,9 @@ INSTANTIATE_TEST_SUITE_P(
     });
 
 TEST(Archivers, KnowsTheirTypes) {
-  // What is tested: ArchiversInstalled() (the types Beezer offers for
+  // What is tested: archivers_installed() (the types Beezer offers for
   // creating),
-  //   ArchiverForMime() and ArchiverForType().
+  //   archiver_for_mime() and archiver_for_type().
   // Success criteria: zip and tar are offered, rar is not, lha only where its
   // program can make
   //   archives; "application/zip" yields the zip archiver; an unknown MIME type
@@ -573,7 +574,7 @@ TEST(Archivers, KnowsTheirTypes) {
   //   the user chose it, and an unknown type must give no archiver rather than
   //   a wrong one.
   BList extensions;
-  BList types = ArchiversInstalled(&extensions);
+  BList types = archivers_installed(&extensions);
   std::set<std::string> names;
   for (int32 i = 0; i < types.CountItems(); i++) {
     names.insert(static_cast<const char*>(types.ItemAt(i)));
@@ -584,22 +585,22 @@ TEST(Archivers, KnowsTheirTypes) {
   EXPECT_TRUE(names.count("tar"));
   EXPECT_FALSE(names.count("rar"))
       << "offered for creating, which unrar cannot";
-  std::unique_ptr<Archiver> lha(ArchiverForType("lha"));
-  EXPECT_EQ(names.count("lha") == 1, lha->CanCreateArchives())
+  std::unique_ptr<Archiver> lha(archiver_for_type("lha"));
+  EXPECT_EQ(names.count("lha") == 1, lha->can_create_archives())
       << "lha only where it can make archives";
 
-  std::unique_ptr<Archiver> zip(ArchiverForMime("application/zip"));
+  std::unique_ptr<Archiver> zip(archiver_for_mime("application/zip"));
   ASSERT_NE(zip, nullptr);
-  EXPECT_STREQ(zip->ArchiveType(), "zip");
-  EXPECT_EQ(ArchiverForMime("application/x-unknown"), nullptr);
-  EXPECT_EQ(ArchiverForType("unknown"), nullptr);
+  EXPECT_STREQ(zip->archive_type(), "zip");
+  EXPECT_EQ(archiver_for_mime("application/x-unknown"), nullptr);
+  EXPECT_EQ(archiver_for_type("unknown"), nullptr);
 }
 
 TEST(Archivers, OpensACompressedFile) {
   // What is tested: The gzip, bzip2 and xz archivers opening a single
   // compressed file (a.txt.gz,
   //   a.txt.bz2, a.txt.xz), not a compressed tar archive.
-  // Success criteria: Open() succeeds and the listing has exactly one file,
+  // Success criteria: open() succeeds and the listing has exactly one file,
   // a.txt, without
   //   folders.
   // Why it matters: A compressed file is the common case for these formats;
@@ -607,44 +608,44 @@ TEST(Archivers, OpensACompressedFile) {
   //   is not gzip's, and its parser took one for the other and crashed on it.
   for (const char* type : {"gzip", "bzip2", "xz"}) {
     SCOPED_TRACE(type);
-    std::unique_ptr<Archiver> archiver(ArchiverForType(type));
+    std::unique_ptr<Archiver> archiver(archiver_for_type(type));
     ASSERT_NE(archiver, nullptr);
-    if (archiver->InitCheck() == BZR_BINARY_MISSING) {
+    if (archiver->init_check() == BZR_BINARY_MISSING) {
       continue;
     }
 
     TempDirectory temp;
-    WriteFile(temp.Child("a.txt"), "alpha\n");
+    write_file(temp.child("a.txt"), "alpha\n");
     const std::string program = std::string(type) == "bzip2" ? "bzip2" : type;
     ASSERT_EQ(
-        system(("cd '" + temp.Path() + "' && " + program + " a.txt").c_str()),
+        system(("cd '" + temp.path() + "' && " + program + " a.txt").c_str()),
         0);
     const std::string extension = std::string(type) == "gzip"    ? ".gz"
                                   : std::string(type) == "bzip2" ? ".bz2"
                                                                  : ".xz";
 
-    archiver->LoadSettingsMenu();
-    archiver->SetTempDirectoryPath(temp.Path().c_str());
+    archiver->load_settings_menu();
+    archiver->set_temp_directory_path(temp.path().c_str());
     entry_ref ref;
-    ASSERT_EQ(get_ref_for_path(temp.Child("a.txt" + extension).c_str(), &ref),
+    ASSERT_EQ(get_ref_for_path(temp.child("a.txt" + extension).c_str(), &ref),
               B_OK);
-    ASSERT_EQ(archiver->Open(&ref), BZR_DONE);
-    BList fileList, folderList;
-    archiver->FillLists(&fileList, &folderList);
+    ASSERT_EQ(archiver->open(&ref), BZR_DONE);
+    BList file_list, folder_list;
+    archiver->fill_lists(&file_list, &folder_list);
     BList* files;
     BList* folders;
-    archiver->GetLists(files, folders);
+    archiver->get_lists(files, folders);
     ASSERT_EQ(files->CountItems(), 1);
     EXPECT_EQ(folders->CountItems(), 0);
-    ListEntry* row = static_cast<HashEntry*>(files->ItemAt(0))->m_clvItem;
+    ListEntry* row = static_cast<HashEntry*>(files->ItemAt(0))->clv_item;
     ASSERT_NE(row, nullptr);
-    EXPECT_STREQ(row->m_fullPath.String(), "a.txt");
+    EXPECT_STREQ(row->full_path.String(), "a.txt");
     delete row;
   }
 }
 
 TEST(Archivers, ZipKeepsComments) {
-  // What is tested: The zip archiver's SetComment() and GetComment() on an
+  // What is tested: The zip archiver's set_comment() and get_comment() on an
   // archive whose name
   //   holds shell syntax (we"ird $(touch pwned).zip).
   // Success criteria: Creating succeeds, the archiver supports comments, the
@@ -654,32 +655,32 @@ TEST(Archivers, ZipKeepsComments) {
   // archive's name could
   //   run commands; the port must pass names as arguments, and the comment the
   //   comment window shows must round-trip.
-  std::unique_ptr<Archiver> zip(ArchiverForType("zip"));
-  if (zip->InitCheck() != BZR_DONE) {
+  std::unique_ptr<Archiver> zip(archiver_for_type("zip"));
+  if (zip->init_check() != BZR_DONE) {
     GTEST_SKIP() << "zip, unzip or zipnote missing";
   }
-  zip->LoadSettingsMenu();
+  zip->load_settings_menu();
 
   // a name a shell would have run as a command (Haiku's version used system())
   TempDirectory temp;
-  WriteFile(temp.Child("a.txt"), "alpha\n");
-  const std::string archive = temp.Child("we\"ird $(touch pwned).zip");
-  BPath archivePath(archive.c_str());
+  write_file(temp.child("a.txt"), "alpha\n");
+  const std::string archive = temp.child("we\"ird $(touch pwned).zip");
+  BPath archive_path(archive.c_str());
   BMessage files, added;
-  (void)files.AddString(kPath, "a.txt");
-  ASSERT_EQ(zip->Create(&archivePath, temp.Path().c_str(), &files, &added,
+  (void)files.AddString(path_field, "a.txt");
+  ASSERT_EQ(zip->create(&archive_path, temp.path().c_str(), &files, &added,
                         nullptr, nullptr),
             BZR_DONE);
 
-  ASSERT_TRUE(zip->SupportsComment());
+  ASSERT_TRUE(zip->supports_comment());
   char comment[] = "Made by Beezer";
-  EXPECT_EQ(zip->SetComment(comment, temp.Path().c_str()), BZR_DONE);
+  EXPECT_EQ(zip->set_comment(comment, temp.path().c_str()), BZR_DONE);
   char* read = nullptr;
-  ASSERT_EQ(zip->GetComment(read), BZR_DONE);
+  ASSERT_EQ(zip->get_comment(read), BZR_DONE);
   ASSERT_NE(read, nullptr);
   EXPECT_EQ(BString(read).Trim(), BString("Made by Beezer"));
   delete[] read;
-  EXPECT_FALSE(BEntry(temp.Child("pwned").c_str()).Exists());
+  EXPECT_FALSE(BEntry(temp.child("pwned").c_str()).Exists());
   EXPECT_FALSE(BEntry("pwned").Exists());
 }
 

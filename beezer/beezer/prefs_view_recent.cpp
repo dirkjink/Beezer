@@ -51,69 +51,70 @@
 #include <stdlib.h>
 
 PrefsViewRecent::PrefsViewRecent(gfx::Rect frame)
-    : PrefsView(frame, str(S_PREFS_TITLE_RECENT), str(S_PREFS_DESC_RECENT)) {
-  SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_Recent", 20, 20));
-  Render();
+    : PrefsView(frame, str(s_prefs_title_recent), str(s_prefs_desc_recent)) {
+  set_bitmap(BitmapPool::load_app_vector("Img:Prefs_Recent", 20, 20));
+  render();
 }
 
-void PrefsViewRecent::Render() {
+void PrefsViewRecent::render() {
   auto section = [this](float top, const char* text) {
     auto view = std::make_unique<BStringView>(
-        gfx::Rect{m_margin, top, m_margin + 1, top + 1}, "", text);
-    view->SetFont(m_sectionFont);
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+    view->SetFont(section_font_);
     view->ResizeToPreferred();
-    return Add(std::move(view));
+    return add(std::move(view));
   };
   auto number = [this](float top, const char* name, const char* label) {
-    float strW = StringWidth(label) + 6;
+    float str_w = StringWidth(label) + 6;
     auto control = std::make_unique<BTextControl>(
-        gfx::Rect{3 * m_margin, top,
-                  3 * m_margin + strW + StringWidth("WWW") + 8, top + 1},
+        gfx::Rect{3 * margin_, top,
+                  3 * margin_ + str_w + StringWidth("WWW") + 8, top + 1},
         name, label, "", nullptr);
     control->TextView()->SetMaxBytes(2);
     control->TextView()->DisallowChar(keys::kInsert);
-    control->SetDivider(strW);
-    return Add(std::move(control));
+    control->SetDivider(str_w);
+    return add(std::move(control));
   };
 
-  BStringView* arkStrView = section(m_margin, str(S_PREFS_RECENT_ARCHIVES));
-  m_recentArkView =
-      number(arkStrView->Frame().y1 + m_vGap + 2,
-             "PrefsViewRecent:recentArkView", str(S_PREFS_RECENT_NUMARK));
-  float top = m_recentArkView->Frame().y1 + m_vGap + 2;
-  auto showPathChk = std::make_unique<BCheckBox>(
-      gfx::Rect{3 * m_margin, top, 3 * m_margin + 1, top + 1},
-      "PrefsViewRecent:showPathChk", str(S_PREFS_RECENT_SHOWPATH), nullptr);
-  showPathChk->ResizeToPreferred();
-  m_showPathChk = Add(std::move(showPathChk));
-  BStringView* extStrView = section(m_showPathChk->Frame().y1 + m_vGap + 8,
-                                    str(S_PREFS_RECENT_EXTRACTS));
-  m_recentExtView =
-      number(extStrView->Frame().y1 + m_vGap + 2,
-             "PrefsViewRecent:recentExtView", str(S_PREFS_RECENT_NUMEXT));
-  AddRevertButton();
+  BStringView* ark_str_view = section(margin_, str(s_prefs_recent_archives));
+  recent_ark_view_ =
+      number(ark_str_view->Frame().y1 + v_gap_ + 2,
+             "PrefsViewRecent:recentArkView", str(s_prefs_recent_numark));
+  float top = recent_ark_view_->Frame().y1 + v_gap_ + 2;
+  auto show_path_chk = std::make_unique<BCheckBox>(
+      gfx::Rect{3 * margin_, top, 3 * margin_ + 1, top + 1},
+      "PrefsViewRecent:showPathChk", str(s_prefs_recent_showpath), nullptr);
+  show_path_chk->ResizeToPreferred();
+  show_path_chk_ = add(std::move(show_path_chk));
+  BStringView* ext_str_view = section(show_path_chk_->Frame().y1 + v_gap_ + 8,
+                                      str(s_prefs_recent_extracts));
+  recent_ext_view_ =
+      number(ext_str_view->Frame().y1 + v_gap_ + 2,
+             "PrefsViewRecent:recentExtView", str(s_prefs_recent_numext));
+  add_revert_button();
 }
 
-void PrefsViewRecent::Save() {
-  (void)_prefs_recent.SetBool(kPfShowPathInRecent, IsChecked(m_showPathChk));
-  (void)_prefs_recent.SetInt8(
-      kPfNumRecentArk,
-      (int8)abs(atoi(std::string(m_recentArkView->Text()).c_str())));
-  (void)_prefs_recent.SetInt8(
-      kPfNumRecentExt,
-      (int8)abs(atoi(std::string(m_recentExtView->Text()).c_str())));
+void PrefsViewRecent::save() {
+  (void)prefs_recent.SetBool(pf_show_path_in_recent,
+                             is_checked(show_path_chk_));
+  (void)prefs_recent.SetInt8(
+      pf_num_recent_ark,
+      (int8)abs(atoi(std::string(recent_ark_view_->Text()).c_str())));
+  (void)prefs_recent.SetInt8(
+      pf_num_recent_ext,
+      (int8)abs(atoi(std::string(recent_ext_view_->Text()).c_str())));
   // NewGUI port: the recent settings (Haiku's version wrote the state settings
   // here)
-  _prefs_recent.WritePrefs();
+  prefs_recent.write_prefs();
 }
 
-void PrefsViewRecent::Load() {
-  m_showPathChk->SetValue(
-      _prefs_recent.FindBoolDef(kPfShowPathInRecent, false));
+void PrefsViewRecent::load() {
+  show_path_chk_->SetValue(
+      prefs_recent.find_bool_def(pf_show_path_in_recent, false));
   BString buf;
-  buf << _prefs_recent.FindInt8Def(kPfNumRecentArk, 10);
-  m_recentArkView->SetText(buf.String());
+  buf << prefs_recent.find_int8_def(pf_num_recent_ark, 10);
+  recent_ark_view_->SetText(buf.String());
   buf = "";
-  buf << _prefs_recent.FindInt8Def(kPfNumRecentExt, 5);
-  m_recentExtView->SetText(buf.String());
+  buf << prefs_recent.find_int8_def(pf_num_recent_ext, 5);
+  recent_ext_view_->SetText(buf.String());
 }

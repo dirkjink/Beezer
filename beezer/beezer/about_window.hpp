@@ -51,8 +51,9 @@
 
 class MarqueeView : public BTextView {
  public:
-  MarqueeView(gfx::Rect frame, const char* name, gfx::Rect textRect,
-              BResizingMode resizeMask, BViewFlags flags = BViewFlag::WillDraw);
+  MarqueeView(gfx::Rect frame, const char* name, gfx::Rect text_rect,
+              BResizingMode resize_mask,
+              BViewFlags flags = BViewFlag::WillDraw);
 
   // Inherited hooks
   void Draw(DrawContext& context) override;
@@ -60,7 +61,7 @@ class MarqueeView : public BTextView {
 
 class AboutWindow : public BWindow {
  public:
-  AboutWindow(const std::string& compileTimeStr);
+  AboutWindow(const std::string& compile_time_str);
   // Tells the application it is gone (Haiku's version did in Quit())
   ~AboutWindow() override;
 
@@ -68,13 +69,13 @@ class AboutWindow : public BWindow {
   void DispatchMessage(BMessage* message, BHandler* handler) override;
   void MessageReceived(BMessage* message) override;
 
-  MarqueeView* CreditsView() const;
+  MarqueeView* credits_view() const;
 
  private:
   // Private members
-  BView* m_backView;
-  BString m_lineFeeds;
-  MarqueeView* m_textView;
-  float m_endY;
-  std::unique_ptr<BMessageRunner> m_scroller;
+  BView* back_view_;
+  BString line_feeds_;
+  MarqueeView* text_view_;
+  float end_y_;
+  std::unique_ptr<BMessageRunner> scroller_;
 };

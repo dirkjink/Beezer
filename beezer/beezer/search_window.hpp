@@ -51,8 +51,8 @@
 // M_SEARCH_CLOSED with the settings go to the caller's messenger.
 class SearchWindow : public BWindow {
  public:
-  SearchWindow(const BMessenger& caller, const BMessage* loadMessage,
-               const char* archiveName,
+  SearchWindow(const BMessenger& caller, const BMessage* load_message,
+               const char* archive_name,
                const std::vector<std::pair<int32, std::string>>& columns);
   ~SearchWindow() override;
 
@@ -60,18 +60,18 @@ class SearchWindow : public BWindow {
   void MessageReceived(BMessage* message) override;
 
   // Additional hooks
-  int32 ExpressionType() const;
-  int32 Field() const;
-  void SetToolTips();
-  void GetSettings(BMessage& msg, uint32 msgwhat) const;
+  int32 expression_type() const;
+  int32 field() const;
+  void set_tool_tips();
+  void get_settings(BMessage& msg, uint32 msgwhat) const;
 
  private:
   // Private members
-  std::vector<int32> m_fields;
-  BMessenger m_callerWindow;
-  BTextControl* m_searchTextControl;
-  BButton* m_searchBtn;
-  BMenuField *m_columnField, *m_matchField;
-  BRadioButton *m_allEntriesOpt, *m_visibleEntriesOpt, *m_selEntriesOpt;
-  BCheckBox *m_addToSelChk, *m_ignoreCaseChk, *m_invertChk, *m_persistentChk;
+  std::vector<int32> fields_;
+  BMessenger caller_window_;
+  BTextControl* search_text_control_;
+  BButton* search_btn_;
+  BMenuField *column_field_, *match_field_;
+  BRadioButton *all_entries_opt_, *visible_entries_opt_, *sel_entries_opt_;
+  BCheckBox *add_to_sel_chk_, *ignore_case_chk_, *invert_chk_, *persistent_chk_;
 };

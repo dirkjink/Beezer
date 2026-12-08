@@ -14,14 +14,14 @@
 
 // The factories, one in each archiver's source; the archivers' headers define
 // the names of their programs as macros, which differ from header to header
-Archiver* Newz7Archiver();
-Archiver* NewBZipArchiver();
-Archiver* NewGZipArchiver();
-Archiver* NewLhaArchiver();
-Archiver* NewRarArchiver();
-Archiver* NewTarArchiver();
-Archiver* NewXzArchiver();
-Archiver* NewZipArchiver();
+Archiver* newz7_archiver();
+Archiver* new_bzip_archiver();
+Archiver* new_gzip_archiver();
+Archiver* new_lha_archiver();
+Archiver* new_rar_archiver();
+Archiver* new_tar_archiver();
+Archiver* new_xz_archiver();
+Archiver* new_zip_archiver();
 
 namespace {
 
@@ -29,18 +29,18 @@ typedef Archiver* (*ArchiverFactory)();
 
 // The archivers Haiku's build installed as add-ons (arj stayed disabled there),
 // in the order of their names in the add-on directory
-const ArchiverFactory kArchivers[] = {
-    Newz7Archiver,  NewBZipArchiver, NewGZipArchiver, NewLhaArchiver,
-    NewRarArchiver, NewTarArchiver,  NewXzArchiver,   NewZipArchiver};
+const ArchiverFactory archiver_factories[] = {
+    newz7_archiver,   new_bzip_archiver, new_gzip_archiver, new_lha_archiver,
+    new_rar_archiver, new_tar_archiver,  new_xz_archiver,   new_zip_archiver};
 
 }  // namespace
 
-Archiver* ArchiverForMime(const char* mimeType) {
-  for (ArchiverFactory factory : kArchivers) {
+Archiver* archiver_for_mime(const char* mime_type) {
+  for (ArchiverFactory factory : archiver_factories) {
     std::unique_ptr<Archiver> ark(factory());
-    BList* mimeList = ark->MimeTypeList();
-    for (int32 i = 0; i < mimeList->CountItems(); i++) {
-      if (strcmp(static_cast<const char*>(mimeList->ItemAt(i)), mimeType) ==
+    BList* mime_list = ark->mime_type_list();
+    for (int32 i = 0; i < mime_list->CountItems(); i++) {
+      if (strcmp(static_cast<const char*>(mime_list->ItemAt(i)), mime_type) ==
           0) {
         return ark.release();
       }
@@ -50,10 +50,10 @@ Archiver* ArchiverForMime(const char* mimeType) {
   return NULL;
 }
 
-Archiver* ArchiverForType(const char* archiverType) {
-  for (ArchiverFactory factory : kArchivers) {
+Archiver* archiver_for_type(const char* archiver_type) {
+  for (ArchiverFactory factory : archiver_factories) {
     std::unique_ptr<Archiver> ark(factory());
-    if (strcmp(ark->ArchiveType(), archiverType) == 0) {
+    if (strcmp(ark->archive_type(), archiver_type) == 0) {
       return ark.release();
     }
   }
@@ -61,20 +61,20 @@ Archiver* ArchiverForType(const char* archiverType) {
   return NULL;
 }
 
-BList ArchiversInstalled(BList* extensionStrings) {
+BList archivers_installed(BList* extension_strings) {
   // NewGUI port: the archivers that can make archives, as the list is for
   // creating them (Haiku's version offered rar too, which unrar cannot make)
-  BList installedArkList;
-  for (ArchiverFactory factory : kArchivers) {
+  BList installed_ark_list;
+  for (ArchiverFactory factory : archiver_factories) {
     std::unique_ptr<Archiver> ark(factory());
-    if (ark->CanCreateArchives() == false) {
+    if (ark->can_create_archives() == false) {
       continue;
     }
-    installedArkList.AddItem((void*)strdup(ark->ArchiveType()));
-    if (extensionStrings) {
-      extensionStrings->AddItem((void*)strdup(ark->ArchiveExtension()));
+    installed_ark_list.AddItem((void*)strdup(ark->archive_type()));
+    if (extension_strings) {
+      extension_strings->AddItem((void*)strdup(ark->archive_extension()));
     }
   }
 
-  return installedArkList;
+  return installed_ark_list;
 }

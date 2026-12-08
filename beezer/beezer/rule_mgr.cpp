@@ -48,46 +48,46 @@ MimeRule::MimeRule(const char* mime, const char* extension) {
   m_extension = extension;
 }
 
-int32 RuleMgr::m_runCount = 0;
+int32 RuleMgr::m_run_count = 0;
 
-RuleMgr::RuleMgr(BDirectory* ruleDir, const char* ruleFile) {
+RuleMgr::RuleMgr(BDirectory* rule_dir, const char* rule_file) {
   // You only need one instance per application
-  if (atomic_add(&m_runCount, 1) != 0) {
+  if (atomic_add(&m_run_count, 1) != 0) {
     debugger("only one RuleMgr instance allowed/necessary");
   }
-  m_ruleList = new BList(10L);
+  rule_list_ = new BList(10L);
 
-  BEntry rulesEntry(ruleDir, ruleFile);
+  BEntry rules_entry(rule_dir, rule_file);
   // If we can't find our rules file then create a default one
-  if (!rulesEntry.Exists()) {
-    BFile defaultRulesFile(&rulesEntry, B_WRITE_ONLY | B_CREATE_FILE);
-    if (defaultRulesFile.InitCheck() != B_OK) {
+  if (!rules_entry.Exists()) {
+    BFile default_rules_file(&rules_entry, B_WRITE_ONLY | B_CREATE_FILE);
+    if (default_rules_file.InitCheck() != B_OK) {
       return;
     }
 
-    defaultRulesFile.Write(kDefaultRules, strlen(kDefaultRules));
-    defaultRulesFile.Unset();
+    default_rules_file.Write(default_rules, strlen(default_rules));
+    default_rules_file.Unset();
   }
 
-  ReadRules(&rulesEntry);
+  read_rules(&rules_entry);
 }
 
 RuleMgr::~RuleMgr() {
-  for (int32 i = 0; i < m_ruleList->CountItems(); i++) {
-    delete (MimeRule*)m_ruleList->ItemAtFast(i);
+  for (int32 i = 0; i < rule_list_->CountItems(); i++) {
+    delete (MimeRule*)rule_list_->ItemAtFast(i);
   }
-  delete m_ruleList;
-  atomic_add(&m_runCount, -1);
+  delete rule_list_;
+  atomic_add(&m_run_count, -1);
 }
 
-void RuleMgr::ReadRules(BEntry* rulesEntry) {
+void RuleMgr::read_rules(BEntry* rules_entry) {
   const int32 len =
       B_MIME_TYPE_LENGTH +
       30;  // we don't care for extensions more than 30 characters long ;-P
   char buffer[len];
-  BPath rulePath(rulesEntry);
+  BPath rule_path(rules_entry);
 
-  std::fstream f(rulePath.Path(), std::ios::in);
+  std::fstream f(rule_path.Path(), std::ios::in);
   if (!f) {
     return;
   }
@@ -100,25 +100,25 @@ void RuleMgr::ReadRules(BEntry* rulesEntry) {
       continue;
     }
 
-    BString tempBuf = buffer;
+    BString temp_buf = buffer;
     BString mime, extension;
-    int32 equalIndex = tempBuf.FindFirst('=');
-    int32 lineLen = tempBuf.Length();
+    int32 equal_index = temp_buf.FindFirst('=');
+    int32 line_len = temp_buf.Length();
 
-    if (equalIndex > 0 && equalIndex < lineLen) {
+    if (equal_index > 0 && equal_index < line_len) {
       // abcd=defg           assume "abcd" is mimetype and "defg" is extension
       // 012345678
       // Segregate mime type into mime and extension strings
-      tempBuf.CopyInto(mime, 0L, equalIndex);
-      tempBuf.CopyInto(extension, equalIndex + 1, lineLen - equalIndex);
-      m_ruleList->AddItem(new MimeRule(mime.String(), extension.String()));
+      temp_buf.CopyInto(mime, 0L, equal_index);
+      temp_buf.CopyInto(extension, equal_index + 1, line_len - equal_index);
+      rule_list_->AddItem(new MimeRule(mime.String(), extension.String()));
     }
   }
 
   f.close();
 }
 
-char* RuleMgr::ValidateFileType(BPath* filePath) const {
+char* RuleMgr::validate_file_type(BPath* file_path) const {
   // NewGUI port: Haiku's version compared the file's type attribute with the
   // rules, corrected a wrong one with update_mime_info() and returned NULL when
   // the attribute was right (the caller then read it). On Linux files rarely
@@ -128,17 +128,17 @@ char* RuleMgr::ValidateFileType(BPath* filePath) const {
   // a type one of the rules knows, the type NewGUI guesses from the name. The
   // type is always returned (new[]ed, the caller deletes it), NULL only if none
   // is found.
-  BString fileName = filePath->Leaf();
-  for (int32 i = 0; i < m_ruleList->CountItems(); i++) {
-    MimeRule* rule = (MimeRule*)m_ruleList->ItemAtFast(i);
-    int32 foundIndex = fileName.IFindLast(rule->m_extension.String());
+  BString file_name = file_path->Leaf();
+  for (int32 i = 0; i < rule_list_->CountItems(); i++) {
+    MimeRule* rule = (MimeRule*)rule_list_->ItemAtFast(i);
+    int32 found_index = file_name.IFindLast(rule->m_extension.String());
 
     // xyz.zip           .zip
     // 0123457           0123
     //    (len7)           (len4)
     // Check if extension matches
-    if (foundIndex > 0 &&
-        foundIndex == fileName.Length() - rule->m_extension.Length()) {
+    if (found_index > 0 &&
+        found_index == file_name.Length() - rule->m_extension.Length()) {
       char* mime = new char[rule->m_mime.Length() + 1];
       strcpy(mime, rule->m_mime.String());
       return mime;
@@ -147,11 +147,11 @@ char* RuleMgr::ValidateFileType(BPath* filePath) const {
 
   // Like say a .zip named "test" without any extension but with correct mime
   char type[B_MIME_TYPE_LENGTH + 1];
-  BNode node(filePath->Path());
-  BNodeInfo nodeInfo(&node);
-  if (nodeInfo.GetType(type) == B_OK) {
-    for (int32 i = 0; i < m_ruleList->CountItems(); i++) {
-      MimeRule* rule = (MimeRule*)m_ruleList->ItemAtFast(i);
+  BNode node(file_path->Path());
+  BNodeInfo node_info(&node);
+  if (node_info.GetType(type) == B_OK) {
+    for (int32 i = 0; i < rule_list_->CountItems(); i++) {
+      MimeRule* rule = (MimeRule*)rule_list_->ItemAtFast(i);
       if (strcmp(rule->m_mime.String(), type) == 0) {
         char* mime = new char[B_MIME_TYPE_LENGTH + 1];
         strcpy(mime, type);
@@ -160,11 +160,11 @@ char* RuleMgr::ValidateFileType(BPath* filePath) const {
     }
   }
 
-  const BMimeType guessed = BMimeType::GuessMimeType(fileName.String());
+  const BMimeType guessed = BMimeType::GuessMimeType(file_name.String());
   if (guessed.IsValid()) {
-    const std::string& guessedType = guessed.Type();
-    char* mime = new char[guessedType.size() + 1];
-    strcpy(mime, guessedType.c_str());
+    const std::string& guessed_type = guessed.Type();
+    char* mime = new char[guessed_type.size() + 1];
+    strcpy(mime, guessed_type.c_str());
     return mime;
   }
 
