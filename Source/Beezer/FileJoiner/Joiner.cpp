@@ -33,8 +33,8 @@
 #include <OS.h>
 #include <fs_attr.h>
 
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 #include <stdio.h>
 #include <stdlib.h>

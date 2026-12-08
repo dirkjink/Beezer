@@ -29,9 +29,9 @@
 
 #include <String.h>
 
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/Window.h>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/Window.hpp>
 
 #include <cmath>
 

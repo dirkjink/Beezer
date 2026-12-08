@@ -8,14 +8,14 @@
 
 #include <Directory.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/CheckBox.h>
-#include <ngui/ListView.h>
-#include <ngui/View.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/GTest.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/GTest.hpp>
 
 #include <gtest/gtest.h>
 

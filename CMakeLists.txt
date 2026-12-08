@@ -37,17 +37,18 @@ include(BeezerCompilerOptions)
 # NewGUI with what an application needs: Skia draws, SDL3 opens the windows,
 # the text system shapes the text, lunasvg draws the icons, AccessKit talks to
 # screen readers. Its tests and tools are its own.
-set(NGUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(NGUI_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
-set(NGUI_WITH_SKIA ON CACHE BOOL "" FORCE)
-set(NGUI_WITH_SDL3 ON CACHE BOOL "" FORCE)
-set(NGUI_WITH_TEXT ON CACHE BOOL "" FORCE)
-set(NGUI_WITH_SVG ON CACHE BOOL "" FORCE)
-set(NGUI_WITH_ACCESSKIT ON CACHE BOOL "" FORCE)
+set(LIBNGUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(LIBNGUI_WITH_SKIA ON CACHE BOOL "" FORCE)
+set(LIBNGUI_WITH_SDL3 ON CACHE BOOL "" FORCE)
+set(LIBNGUI_WITH_TEXT ON CACHE BOOL "" FORCE)
+set(LIBNGUI_WITH_SVG ON CACHE BOOL "" FORCE)
+set(LIBNGUI_WITH_ACCESSKIT ON CACHE BOOL "" FORCE)
 # NewGUI's test kit for the tests of Beezer's windows (headless platform,
 # Driver, snapshots)
-set(NGUI_BUILD_TESTKIT ${BEEZER_BUILD_TESTS} CACHE BOOL "" FORCE)
-add_subdirectory(external/NewGUI EXCLUDE_FROM_ALL)
+set(LIBNGUI_BUILD_TESTKIT ${BEEZER_BUILD_TESTS} CACHE BOOL "" FORCE)
+# The library package only: NewGUI's workspace (external/NewGUI) would add its
+# tools and switch its tests on.
+add_subdirectory(external/NewGUI/libngui EXCLUDE_FROM_ALL)
 
 add_subdirectory(Source/HaikuKits)
 include(Source/BeezerCore.cmake)

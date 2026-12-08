@@ -33,8 +33,8 @@
 #include <Entry.h>
 #include <List.h>
 
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
 #include "NewGUI.h"
 

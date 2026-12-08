@@ -30,15 +30,15 @@
 
 #include <Debug.h>
 #include <Entry.h>
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 #include <Path.h>
 #include <String.h>
 #include <File.h>
 #include <NodeInfo.h>
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 #include <Directory.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
 
 #include <stdlib.h>
 #include <unistd.h>

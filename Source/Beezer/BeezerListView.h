@@ -30,7 +30,7 @@
 #ifndef _BEEZER_LIST_VIEW_H
 #define _BEEZER_LIST_VIEW_H
 
-#include <ngui/ColumnListView.h>
+#include <libngui/ColumnListView.hpp>
 
 #include <functional>
 #include <string>

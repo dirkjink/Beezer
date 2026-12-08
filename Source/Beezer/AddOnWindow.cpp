@@ -32,20 +32,20 @@
 #include <OS.h>
 #include <Path.h>
 
-#include <ngui/Alert.h>
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Button.h>
-#include <ngui/Font.h>
-#include <ngui/Invoker.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
+#include <libngui/Alert.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/Invoker.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
 
 #include <algorithm>
 #include <filesystem>

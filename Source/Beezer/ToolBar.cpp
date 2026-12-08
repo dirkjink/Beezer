@@ -26,9 +26,9 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/Window.h>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/Window.hpp>
 
 #include "DrawUtils.h"
 #include "ImageButton.h"

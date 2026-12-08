@@ -27,15 +27,15 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/AppDefs.h>
-#include <ngui/Button.h>
-#include <ngui/Font.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/Message.h>
-#include <ngui/ScrollView.h>
-#include <ngui/StringView.h>
-#include <ngui/TextView.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextView.hpp>
 
 #include "BitmapPool.h"
 #include "CommentWindow.h"

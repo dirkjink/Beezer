@@ -29,12 +29,12 @@
 
 #include <String.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Font.h>
-#include <ngui/Message.h>
-#include <ngui/gfx/LinearGradient.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/gfx/LinearGradient.hpp>
 
 #include <chrono>
 #include <cmath>

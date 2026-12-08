@@ -15,9 +15,9 @@
 #include <String.h>
 #include <Volume.h>
 
-#include <ngui/Message.h>
-#include <ngui/MimeType.h>
-#include <ngui/SupportDefs.h>
+#include <libngui/Message.hpp>
+#include <libngui/MimeType.hpp>
+#include <libngui/SupportDefs.hpp>
 
 #include <gtest/gtest.h>
 

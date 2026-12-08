@@ -30,7 +30,7 @@
 #ifndef _STATIC_BITMAP_VIEW_H
 #define _STATIC_BITMAP_VIEW_H
 
-#include <ngui/View.h>
+#include <libngui/View.hpp>
 
 #include "BitmapPool.h"
 

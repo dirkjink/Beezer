@@ -30,11 +30,11 @@
 #include <OS.h>
 #include <String.h>
 
-#include <ngui/Button.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/Message.h>
-#include <ngui/StatusBar.h>
+#include <libngui/Button.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/StatusBar.hpp>
 
 #include <chrono>
 

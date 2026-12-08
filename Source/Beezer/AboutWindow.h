@@ -32,9 +32,9 @@
 
 #include <String.h>
 
-#include <ngui/MessageRunner.h>
-#include <ngui/TextView.h>
-#include <ngui/Window.h>
+#include <libngui/MessageRunner.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
 
 #include <memory>
 #include <string>

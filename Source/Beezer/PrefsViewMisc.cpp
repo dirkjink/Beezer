@@ -27,14 +27,14 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/CheckBox.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
+#include <libngui/CheckBox.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
 
 #include <stdlib.h>
 

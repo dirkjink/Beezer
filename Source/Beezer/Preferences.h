@@ -32,8 +32,8 @@
 
 #include <String.h>
 
-#include <ngui/Message.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/Message.hpp>
+#include <libngui/gfx/Color.hpp>
 
 #include "NewGUI.h"
 

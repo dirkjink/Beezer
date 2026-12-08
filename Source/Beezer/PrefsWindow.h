@@ -30,7 +30,7 @@
 #ifndef _PREFS_WINDOW_H
 #define _PREFS_WINDOW_H
 
-#include <ngui/Window.h>
+#include <libngui/Window.hpp>
 
 #include <vector>
 

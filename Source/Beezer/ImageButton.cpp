@@ -26,13 +26,13 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Bitmap.h>
-#include <ngui/Font.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Window.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Window.hpp>
 
 #include <cmath>
 

@@ -13,12 +13,12 @@
 #include <Path.h>
 #include <String.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 #include <gtest/gtest.h>
 

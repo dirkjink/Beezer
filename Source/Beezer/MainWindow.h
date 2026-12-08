@@ -36,8 +36,8 @@
 #include <Path.h>
 #include <String.h>
 
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
 #include <memory>
 #include <string>

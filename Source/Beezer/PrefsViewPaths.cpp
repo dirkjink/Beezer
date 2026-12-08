@@ -27,19 +27,19 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Alert.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/FilePanel.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/ListView.h>
-#include <ngui/Message.h>
-#include <ngui/RadioButton.h>
-#include <ngui/ScrollView.h>
-#include <ngui/StringItem.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
+#include <libngui/Alert.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/FilePanel.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/StringItem.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
 
 #include <algorithm>
 

@@ -28,7 +28,7 @@
 
 #include <stdlib.h>
 
-#include <ngui/ColumnTypes.h>
+#include <libngui/ColumnTypes.hpp>
 
 #include "ListEntry.h"
 

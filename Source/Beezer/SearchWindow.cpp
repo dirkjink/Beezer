@@ -27,22 +27,22 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/AppDefs.h>
-#include <ngui/Box.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/Font.h>
-#include <ngui/GroupView.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/RadioButton.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Box.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/GroupView.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/RadioButton.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
 
 #include "BitmapPool.h"
 #include "LangStrings.h"

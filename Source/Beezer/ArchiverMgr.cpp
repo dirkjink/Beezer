@@ -29,11 +29,11 @@
 
 #include <stdlib.h>
 
-#include <ngui/Alert.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
+#include <libngui/Alert.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
 
 #include "Archiver.h"
 #include "ArchiverMgr.h"

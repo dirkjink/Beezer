@@ -33,7 +33,7 @@
 #include <List.h>
 #include <SupportDefs.h>
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
 #include <memory>
 #include <string>

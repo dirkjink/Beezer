@@ -27,8 +27,8 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Bitmap.h>
-#include <ngui/Window.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Window.hpp>
 
 #include <chrono>
 

@@ -33,7 +33,7 @@ liest. Er braucht `numpy` und `shapely`, wie bei [Beezers übrigen Icons](../ico
 Das SVG wird nicht von Hand bearbeitet.
 
 ```sh
-python3 external/NewGUI/data/icons/haiku/tools/iom2svg.py data/desktop/Beezer.hvif \
+python3 external/NewGUI/libngui/data/icons/haiku/tools/iom2svg.py data/desktop/Beezer.hvif \
 	data/desktop/io.github.dirkjink.Beezer.svg
 ```
 

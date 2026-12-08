@@ -30,9 +30,9 @@
 #ifndef _BEEZER_STRING_VIEW_H
 #define _BEEZER_STRING_VIEW_H
 
-#include <ngui/Font.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/Font.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Color.hpp>
 
 #include <string>
 

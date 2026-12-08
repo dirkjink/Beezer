@@ -34,7 +34,7 @@
 #include <Path.h>
 #include <String.h>
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
 #include <stdio.h>
 #include <time.h>

@@ -33,7 +33,7 @@
 #include <String.h>
 #include <SupportDefs.h>
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
 #include "NewGUI.h"
 

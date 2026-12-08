@@ -5,12 +5,12 @@
 
 #include "UiTest.h"
 
-#include <ngui/IconUtils.h>
-#include <ngui/TextSystem.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/SkiaBackend.h>
-#include <ngui/svg/LunaSvgRenderer.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/IconUtils.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
 #include <chrono>
 #include <cstdlib>

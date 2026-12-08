@@ -6,10 +6,10 @@
 // The about window: Beezer's picture with the credits scrolling over it, closed by a click or a
 // key.
 
-#include <ngui/Window.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/GTest.h>
+#include <libngui/Window.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/GTest.hpp>
 
 #include <gtest/gtest.h>
 

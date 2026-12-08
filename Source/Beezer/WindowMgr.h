@@ -30,7 +30,7 @@
 #ifndef _WINDOW_MGR_H
 #define _WINDOW_MGR_H
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
 #include <mutex>
 #include <string>

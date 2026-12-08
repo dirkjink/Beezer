@@ -30,8 +30,8 @@
 #ifndef _COMMENT_WINDOW_H
 #define _COMMENT_WINDOW_H
 
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
 #include "NewGUI.h"
 

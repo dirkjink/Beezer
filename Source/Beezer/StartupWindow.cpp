@@ -29,15 +29,15 @@
 
 #include <String.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Font.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Message.h>
-#include <ngui/Palette.h>
-#include <ngui/PopUpMenu.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Palette.hpp>
+#include <libngui/PopUpMenu.hpp>
 
 #include <cmath>
 

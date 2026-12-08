@@ -12,8 +12,13 @@
 # installation works under any prefix and can be moved; the release's program archive is this
 # installation (.github/scripts/release-assets.sh).
 
-# share/doc/beezer as distributions name it (GNUInstallDirs' default is the project's name)
-set(CMAKE_INSTALL_DOCDIR "share/doc/beezer" CACHE PATH "Documentation (DATAROOTDIR/doc/beezer)")
+# share/doc/beezer as distributions name it (GNUInstallDirs' default is the project's name).
+# NewGUI's package includes GNUInstallDirs first and leaves the cache entry empty, so an empty
+# entry gets this default as well; one given on the command line stays.
+if(NOT CMAKE_INSTALL_DOCDIR)
+    set(CMAKE_INSTALL_DOCDIR "share/doc/beezer" CACHE PATH "Documentation (DATAROOTDIR/doc/beezer)"
+        FORCE)
+endif()
 include(GNUInstallDirs)
 
 set(beezerDataDir "${CMAKE_INSTALL_DATADIR}/beezer")
@@ -32,7 +37,7 @@ install(TARGETS beezer RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/data/icons/beezer/"
     DESTINATION "${beezerDataDir}/icons/beezer"
     FILES_MATCHING PATTERN "*.svg")
-install(DIRECTORY "${PROJECT_SOURCE_DIR}/external/NewGUI/data/icons/haiku/svg/"
+install(DIRECTORY "${PROJECT_SOURCE_DIR}/external/NewGUI/libngui/data/icons/haiku/svg/"
     DESTINATION "${beezerDataDir}/icons/haiku")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/data/images/" DESTINATION "${beezerDataDir}/images")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/Source/Beezer/docs/" DESTINATION "${beezerDataDir}/docs")
@@ -56,9 +61,9 @@ install(FILES "${PROJECT_SOURCE_DIR}/Source/License.txt"
     DESTINATION "${beezerLicenseDir}" RENAME Beezer.txt)
 install(FILES "${PROJECT_SOURCE_DIR}/external/NewGUI/LICENSE"
     DESTINATION "${beezerLicenseDir}" RENAME NewGUI.txt)
-install(FILES "${PROJECT_SOURCE_DIR}/external/NewGUI/data/fonts/OFL.txt"
+install(FILES "${PROJECT_SOURCE_DIR}/external/NewGUI/libngui/data/fonts/OFL.txt"
     DESTINATION "${beezerLicenseDir}" RENAME NewGUI-fonts-Noto.txt)
-install(FILES "${PROJECT_SOURCE_DIR}/external/NewGUI/data/fonts/LICENSE-Liberation.txt"
+install(FILES "${PROJECT_SOURCE_DIR}/external/NewGUI/libngui/data/fonts/LICENSE-Liberation.txt"
     DESTINATION "${beezerLicenseDir}" RENAME NewGUI-fonts-Liberation.txt)
 install(FILES "${PROJECT_SOURCE_DIR}/Source/HaikuKits/License.md"
     DESTINATION "${beezerLicenseDir}" RENAME Haiku.md)

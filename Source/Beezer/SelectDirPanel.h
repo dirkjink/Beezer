@@ -30,8 +30,8 @@
 #ifndef _SELECT_DIR_PANEL_H
 #define _SELECT_DIR_PANEL_H
 
-#include <ngui/FilePanel.h>
-#include <ngui/Messenger.h>
+#include <libngui/FilePanel.hpp>
+#include <libngui/Messenger.hpp>
 
 #include <memory>
 #include <string>

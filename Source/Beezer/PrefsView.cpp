@@ -27,9 +27,9 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/Message.h>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/Message.hpp>
 
 #include "LangStrings.h"
 #include "PrefsView.h"

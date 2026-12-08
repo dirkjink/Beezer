@@ -29,9 +29,9 @@
 
 #include <OS.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/IconUtils.h>
-#include <ngui/MimeType.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/IconUtils.hpp>
+#include <libngui/MimeType.hpp>
 
 #include <cmath>
 #include <fstream>

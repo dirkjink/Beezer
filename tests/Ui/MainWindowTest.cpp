@@ -11,18 +11,18 @@
 #include <Directory.h>
 #include <Entry.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuBar.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/TextControl.h>
-#include <ngui/Window.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/GTest.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/GTest.hpp>
 
 #include <gtest/gtest.h>
 

@@ -31,8 +31,8 @@
 
 #include <String.h>
 
-#include <ngui/ColumnListView.h>
-#include <ngui/ColumnTypes.h>
+#include <libngui/ColumnListView.hpp>
+#include <libngui/ColumnTypes.hpp>
 
 #include <ctime>
 #include <memory>

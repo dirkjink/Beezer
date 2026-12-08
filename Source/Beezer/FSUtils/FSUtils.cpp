@@ -28,14 +28,14 @@
 
 #include <Entry.h>
 #include <Node.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <File.h>
 #include <Directory.h>
 #include <FindDirectory.h>
 #include <SymLink.h>
-#include <ngui/Locker.h>
-#include <ngui/Autolock.h>
+#include <libngui/Locker.hpp>
+#include <libngui/Autolock.hpp>
 #include <String.h>
 #include <Path.h>
 #include <Debug.h>

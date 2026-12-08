@@ -30,8 +30,8 @@
 #ifndef _BEEZER_H
 #define _BEEZER_H
 
-#include <ngui/Application.h>
-#include <ngui/Messenger.h>
+#include <libngui/Application.hpp>
+#include <libngui/Messenger.hpp>
 
 #include <map>
 #include <memory>

@@ -30,7 +30,7 @@
 #ifndef _LOG_TEXT_VIEW_H
 #define _LOG_TEXT_VIEW_H
 
-#include <ngui/TextView.h>
+#include <libngui/TextView.hpp>
 
 #include "NewGUI.h"
 

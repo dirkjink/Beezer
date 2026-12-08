@@ -30,7 +30,7 @@
 #ifndef _STARTUP_WINDOW_H
 #define _STARTUP_WINDOW_H
 
-#include <ngui/Window.h>
+#include <libngui/Window.hpp>
 
 #include <string>
 

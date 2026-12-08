@@ -30,12 +30,12 @@
 #include <Path.h>
 #include <String.h>
 
-#include <ngui/Font.h>
-#include <ngui/GridLayout.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/StatusBar.h>
-#include <ngui/StringView.h>
+#include <libngui/Font.hpp>
+#include <libngui/GridLayout.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/StatusBar.hpp>
+#include <libngui/StringView.hpp>
 
 #include <stdio.h>
 #include <time.h>
