@@ -1,100 +1,98 @@
 # HaikuKits
 
-Haikus Storage Kit und die Teile des Support Kits, die Beezer braucht, für Linux. Die Bibliothek
-`haiku_kits` (`haiku_kits::haiku_kits`) ist kein Nachbau: Sie besteht aus Haikus eigenem Code, so wie
-Haiku ihn für seine Build-Werkzeuge unter Linux baut (`libroot_build`, `libbe_build`).
+Haiku's Storage Kit and the parts of the Support Kit that Beezer needs, for Linux. The library
+`haiku_kits` (`haiku_kits::haiku_kits`) is not a reimplementation: it consists of Haiku's own code,
+as Haiku builds it for its build tools on Linux (`libroot_build`, `libbe_build`).
 
-**Quelle:** [Haiku](https://github.com/haiku/haiku), Commit `b1d497bb69`, MIT-Lizenz ([License.md](License.md), Haikus Datei aus diesem Commit). Die
-Verzeichnisse hier haben dieselben Pfade wie in Haikus Baum, sodass sich jede Datei gegen das
-Original diffen lässt. Der erste Commit enthält die unveränderte Kopie.
+**Source:** [Haiku](https://github.com/haiku/haiku), commit `b1d497bb69`, MIT license ([License.md](License.md), Haiku's file from that commit). The
+directories here have the same paths as in Haiku's tree, so every file can be diffed against the
+original. The first commit contains the unchanged copy.
 
-| Hier | Aus Haiku | Inhalt |
+| Here | From Haiku | Contents |
 |---|---|---|
-| `src/build/libroot/` | `src/build/libroot/` | die Systemaufrufe (`_kern_*`) über POSIX, Attribute als xattr, Fehlercodes, Threads und Teams |
+| `src/build/libroot/` | `src/build/libroot/` | the system calls (`_kern_*`) on top of POSIX, attributes as xattr, error codes, threads and teams |
 | `src/build/libbe/storage/` | `src/build/libbe/storage/` | `BEntry`, `BDirectory`, `BFile`, `BNode`, `BNodeInfo`, `BStatable`, `BVolume` |
-| `src/kits/storage/` | `src/kits/storage/` | `BPath`, `BSymLink`, `BEntryList`, `find_directory()` für `BPath` |
+| `src/kits/storage/` | `src/kits/storage/` | `BPath`, `BSymLink`, `BEntryList`, `find_directory()` for `BPath` |
 | `src/kits/support/` | `src/kits/support/` | `BString`, `BStringList`, `BList`, `BDataIO`/`BPositionIO`, `BFlattenable` |
-| `headers/` | `headers/` | die Header, die diese Dateien brauchen (`build/` vor `os/` und `private/`) |
+| `headers/` | `headers/` | the headers these files need (`build/` before `os/` and `private/`) |
 
-## Umfang
+## Scope
 
-Nur, was Beezer braucht. Nicht enthalten sind Node-Monitoring, Queries, die MIME-Datenbank,
-`BAppFileInfo`, `BResources` und Disk-Devices. `BMessage`, `BBitmap`, `BMimeType`, `BLocker`,
-`BMessenger`, `BLooper` und `BHandler` kommen von NewGUI (Namensraum `ngui`). Die Header der Kits
-deklarieren deshalb keine dieser Klassen, auch nicht vorwärts: Beezers Code nutzt beide mit
-`using namespace ngui`, und eine zweite globale Deklaration würde jeden Namen mehrdeutig machen.
-Das prüft `libhaiku_kits/tests/CoexistenceTest.cpp`.
+Only what Beezer needs. Not included are node monitoring, queries, the MIME database,
+`BAppFileInfo`, `BResources` and disk devices. `BMessage`, `BBitmap`, `BMimeType`, `BLocker`,
+`BMessenger`, `BLooper` and `BHandler` come from NewGUI (namespace `ngui`). The kits' headers
+therefore declare none of these classes, not even forward: Beezer's code uses both with
+`using namespace ngui`, and a second global declaration would make every name ambiguous.
+`libhaiku_kits/tests/CoexistenceTest.cpp` checks this.
 
-## Benutzen
+## Usage
 
-`target_link_libraries(<ziel> PRIVATE haiku_kits::haiku_kits)` bringt alles mit, was Haikus Build für
-seinen Host-Code setzt: `BeOSBuildCompatibility.h` wird vor jede Quelldatei gesetzt, dazu die
-Plattform (`HAIKU_HOST_PLATFORM_LINUX`), Attribute als xattr (`HAIKU_HOST_USE_XATTR`) und
-`-Wno-multichar` für Haikus Typcodes (`'PNG '`).
+`target_link_libraries(<target> PRIVATE haiku_kits::haiku_kits)` brings everything Haiku's build
+sets for its host code: `BeOSBuildCompatibility.h` is put in front of every source file, plus the
+platform (`HAIKU_HOST_PLATFORM_LINUX`), attributes as xattr (`HAIKU_HOST_USE_XATTR`) and
+`-Wno-multichar` for Haiku's type codes (`'PNG '`).
 
-Wie in Haikus Host-Build sind `errno` und die `E*`-Konstanten Haikus Fehlercodes, sodass
-`errno == ENOENT` und `strerror(B_ENTRY_NOT_FOUND)` so funktionieren, wie Beezer es von Haiku
-kennt. Anders als dort leitet die Bibliothek bei ihren Nutzern `close()`, `dup2()` und die übrigen
-Funktionen für Dateideskriptoren nicht auf Haikus Deskriptoren um
-(`_HAIKU_BUILD_DONT_REMAP_FD_FUNCTIONS`): Diese Makros träfen auch Beezers Pipes zu den
-Archivprogrammen und jede Methode gleichen Namens, etwa `std::ofstream::close()`.
+As in Haiku's host build, `errno` and the `E*` constants are Haiku's error codes, so that
+`errno == ENOENT` and `strerror(B_ENTRY_NOT_FOUND)` work as Beezer knows them from Haiku. Unlike
+there, the library does not redirect `close()`, `dup2()` and the other functions for file
+descriptors to Haiku's descriptors for its users (`_HAIKU_BUILD_DONT_REMAP_FD_FUNCTIONS`): these
+macros would also hit Beezer's pipes to the archive programs and every method of the same name,
+such as `std::ofstream::close()`.
 
-## Abweichungen vom Original
+## Deviations from the original
 
-Jede Abweichung ist im Code mit `Beezer:` kommentiert.
+Every deviation is commented with `Beezer:` in the code.
 
-- **`find_directory()`** (`src/build/libroot/find_directory.cpp`): Haikus Host-Fassung legt alle
-  Verzeichnisse unter das Ausgabeverzeichnis seines Builds. Diese Fassung bildet sie auf die
-  XDG-Verzeichnisse ab: Einstellungen `$XDG_CONFIG_HOME` (sonst `~/.config`), Daten
-  `$XDG_DATA_HOME`, Cache `$XDG_CACHE_HOME`, Schreibtisch aus `user-dirs.dirs` (dort lokalisiert,
-  etwa `~/Schreibtisch`), Papierkorb `$XDG_DATA_HOME/Trash/files`, temporäre Dateien `$TMPDIR`
-  (sonst `/tmp`).
-- **Threads und Teams** (`src/build/libroot/thread.cpp`): Haikus Host-Fassung hat hier nur
-  Attrappen, Beezer startet aber Threads für seine Archivierer und die Archivprogramme als
-  Prozesse. `spawn_thread()` legt einen `std::thread` an, der wie bei Haiku angehalten startet:
-  Er läuft mit `resume_thread()` los oder mit `wait_for_thread()`, das auch sein Ergebnis
-  liefert. Ein laufender Thread lässt sich von außen weder anhalten noch beenden
-  (`suspend_thread()` und `kill_thread()` geben `B_NOT_ALLOWED`). Teams sind Prozesse, ihre ID
-  ist die Prozess-ID (Threads haben IDs ab 2^30, über jeder Linux-PID). Für sie gehen
-  `wait_for_thread()` (Exit-Status, `B_INTERRUPTED` nach einem Signal), `resume_thread()`/
-  `suspend_thread()` (`SIGCONT`/`SIGSTOP`), `kill_thread()`, `kill_team()` und `send_signal()`,
-  das `OS.h` nun deklariert (bei Haiku steht es in `<signal.h>`). `get_system_info()` liefert
-  Speicher und Prozessoren. Die Semaphoren (`sem.cpp`) bleiben Haikus Attrappen für ein
-  einziges Thread; Beezer braucht keine.
-- **Icons:** `BNodeInfo` hat kein `GetIcon()`, `SetIcon()` und `GetTrackerIcon()` mehr, `Mime.h`
-  kein `get_device_icon()` für ein `BBitmap`. Icons kommen von NewGUIs `BIconUtils`.
-- **Header ohne Interface/App Kit:** `Path.h` und `NodeInfo.h` binden `Message.h` nicht mehr ein,
-  sondern nur `TypeConstants.h`, das sie davon brauchten. `Mime.h` bindet `MimeType.h` nicht mehr
-  ein, `app_verb` steht nun dort. `NodeMonitor.h` deklariert `watch_node()` und die anderen
-  Funktionen mit `BMessenger` nicht mehr.
-- **`min_c`/`max_c`** (`SupportDefs.h`) sind so gesetzt wie in NewGUIs `SupportDefs.h`, damit
-  beide Header in beliebiger Reihenfolge ohne Warnung eingebunden werden können.
-- **`errno` pro Thread** (`errors.cpp`): Der Zwischenspeicher der Fehlerabbildung ist
-  `thread_local`. Haikus Build-Werkzeuge haben einen Thread, Beezers Archivierer laufen in eigenen.
-- **Geteilte Tabellen mit Sperre:** Aus demselben Grund sind die Tabelle der Deskriptoren
-  (`fs_descriptors.cpp`) und der Pfad-Cache der Verzeichnisse (`fs.cpp`) mit einem Mutex
-  geschützt, und die Fehlerabbildung (`errors.cpp`) wird mit `std::call_once` gefüllt. Zwei
-  Fenster, die zugleich Archive öffnen, haben die Deskriptor-Tabelle sonst beschädigt.
-- **Fehlerkorrekturen:** Die `*at()`-Funktionen in `fs.cpp` reichen für einen Deskriptor ohne
-  Pfad nicht mehr `NULL` an `fstatat()`, `fchmodat()`, `fchownat()` und `utimensat()` weiter
-  (unter glibc nicht erlaubt), sondern rufen `fstat()`, `fchmod()`, `fchown()` und `futimens()`.
-  `snooze()` (`misc.cpp`) prüfte das Ergebnis von `sleep()` auf `< 0`, das ist unsigned;
-  `BVolume::SetTo()` prüfte `dev_t` auf `>= 0`, das unter Linux unsigned ist.
-  Das Attributverzeichnis eines Pfads (`fs_attr_untyped.cpp`) öffnet die Datei in einem Schritt
-  mit `O_NOFOLLOW` (`ELOOP` heißt: ein Symlink, dessen Pfad es behält) statt erst mit `lstat()`
-  zu prüfen und dann mit `open()` zu öffnen: Dazwischen konnte die Datei durch einen Symlink
-  ersetzt werden, dem `open()` gefolgt wäre.
-- **Warnungen:** Die Bibliothek baut mit `-Wall -Wextra -Wpedantic` ohne Warnungen, mit GCC und mit Clang.
-  Dafür sind die Namen unbenutzter Parameter auskommentiert (`/*name*/`), der Kopierkonstruktor
-  von `BDirectory` initialisiert `BNode` ausdrücklich, der von `BList` auch `fResizeThreshold`,
-  das `operator=()` liest (GCC 14 warnt bei `-O3`), die für die Binärkompatibilität
-  reservierten Felder der Header (`_reserved`, `_reservedData`, `fSecretEntry`) sind
-  `[[maybe_unused]]`, und der Puffer in `BString::SetToFormatVarArgs()` hat eine konstante Größe
-  statt eines Arrays variabler Länge. `BString` kopiert Zeichenketten mit `copy_up_to()` statt
-  `strncpy()`, das dasselbe tut: GCC warnt im optimierten Build (`-Wstringop-truncation`), wenn
-  `strncpy()` genau die Länge der Zeichenkette kopiert und die Null nicht mitnimmt. Die setzt
-  `BString` selbst. `String.cpp` hat die beiden Symbole für alte Haiku-Programme
-  nicht mehr (`__ls__7BStringR7BString`, `_ZN7BStringixEi`): Sie gaben C++-Typen mit C-Linkage
-  zurück, und Beezers statische Bibliothek hat keine solchen Programme zu bedienen.
-  `BeOSBuildCompatibility.h` schreibt die variadischen Makros für `open()`, `openat()` und
-  `fcntl()` mit `__VA_ARGS__` statt mit GNUs benannten Parametern (`openMode...`).
+- **`find_directory()`** (`src/build/libroot/find_directory.cpp`): Haiku's host version puts all
+  directories under the output directory of its build. This version maps them to the XDG
+  directories: settings `$XDG_CONFIG_HOME` (otherwise `~/.config`), data `$XDG_DATA_HOME`, cache
+  `$XDG_CACHE_HOME`, desktop from `user-dirs.dirs` (localized there, such as `~/Schreibtisch`),
+  trash `$XDG_DATA_HOME/Trash/files`, temporary files `$TMPDIR` (otherwise `/tmp`).
+- **Threads and teams** (`src/build/libroot/thread.cpp`): Haiku's host version has only dummies
+  here, but Beezer starts threads for its archivers and the archive programs as processes.
+  `spawn_thread()` creates a `std::thread` that starts suspended, as on Haiku: it runs with
+  `resume_thread()` or with `wait_for_thread()`, which also returns its result. A running thread
+  can be neither suspended nor killed from outside (`suspend_thread()` and `kill_thread()` return
+  `B_NOT_ALLOWED`). Teams are processes, their ID is the process ID (threads have IDs from 2^30,
+  above every Linux PID). For them, `wait_for_thread()` (exit status, `B_INTERRUPTED` after a
+  signal), `resume_thread()`/`suspend_thread()` (`SIGCONT`/`SIGSTOP`), `kill_thread()`,
+  `kill_team()` and `send_signal()` work, which `OS.h` now declares (on Haiku it is in
+  `<signal.h>`). `get_system_info()` returns memory and processors. The semaphores (`sem.cpp`)
+  stay Haiku's dummies for a single thread; Beezer needs none.
+- **Icons:** `BNodeInfo` no longer has `GetIcon()`, `SetIcon()` and `GetTrackerIcon()`, `Mime.h`
+  no `get_device_icon()` for a `BBitmap`. Icons come from NewGUI's `BIconUtils`.
+- **Headers without the Interface/App Kit:** `Path.h` and `NodeInfo.h` no longer include
+  `Message.h`, only `TypeConstants.h`, which is what they needed from it. `Mime.h` no longer
+  includes `MimeType.h`; `app_verb` is now there. `NodeMonitor.h` no longer declares
+  `watch_node()` and the other functions with `BMessenger`.
+- **`min_c`/`max_c`** (`SupportDefs.h`) are defined as in NewGUI's `SupportDefs.h`, so that both
+  headers can be included in any order without a warning.
+- **`errno` per thread** (`errors.cpp`): the cache of the error mapping is `thread_local`. Haiku's
+  build tools have one thread, Beezer's archivers run in threads of their own.
+- **Shared tables with a lock:** for the same reason, the descriptor table (`fs_descriptors.cpp`)
+  and the path cache of the directories (`fs.cpp`) are protected by a mutex, and the error mapping
+  (`errors.cpp`) is filled with `std::call_once`. Otherwise, two windows opening archives at the
+  same time corrupted the descriptor table.
+- **Bug fixes:** for a descriptor without a path, the `*at()` functions in `fs.cpp` no longer pass
+  `NULL` to `fstatat()`, `fchmodat()`, `fchownat()` and `utimensat()` (not allowed with glibc),
+  but call `fstat()`, `fchmod()`, `fchown()` and `futimens()`. `snooze()` (`misc.cpp`) checked the
+  result of `sleep()` for `< 0`, which is unsigned; `BVolume::SetTo()` checked `dev_t` for `>= 0`,
+  which is unsigned on Linux.
+  The attribute directory of a path (`fs_attr_untyped.cpp`) opens the file in one step with
+  `O_NOFOLLOW` (`ELOOP` means a symlink, whose path it keeps) instead of first checking with
+  `lstat()` and then opening with `open()`: in between, the file could be replaced by a symlink
+  that `open()` would have followed.
+- **Warnings:** the library builds with `-Wall -Wextra -Wpedantic` without warnings, with GCC and
+  with Clang. For this, the names of unused parameters are commented out (`/*name*/`), the copy
+  constructor of `BDirectory` initializes `BNode` explicitly, that of `BList` also
+  `fResizeThreshold`, which `operator=()` reads (GCC 14 warns at `-O3`), the fields of the headers
+  reserved for binary compatibility (`_reserved`, `_reservedData`, `fSecretEntry`) are
+  `[[maybe_unused]]`, and the buffer in `BString::SetToFormatVarArgs()` has a constant size
+  instead of a variable-length array. `BString` copies strings with `copy_up_to()` instead of
+  `strncpy()`, which does the same: GCC warns in the optimized build (`-Wstringop-truncation`)
+  when `strncpy()` copies exactly the length of the string and leaves out the null, which
+  `BString` sets itself. `String.cpp` no longer has the two symbols for old Haiku programs
+  (`__ls__7BStringR7BString`, `_ZN7BStringixEi`): they returned C++ types with C linkage, and
+  Beezer's static library has no such programs to serve.
+  `BeOSBuildCompatibility.h` writes the variadic macros for `open()`, `openat()` and `fcntl()`
+  with `__VA_ARGS__` instead of GNU's named parameters (`openMode...`).

@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Sicherheitslücke
+  - name: Security vulnerability
     url: https://github.com/dirkjink/Beezer/security/advisories/new
-    about: Sicherheitsprobleme bitte vertraulich melden, nicht als öffentliches Issue.
-  - name: Fehler im Toolkit (NewGUI)
+    about: Please report security problems confidentially, not as a public issue.
+  - name: Bug in the toolkit (NewGUI)
     url: https://github.com/dirkjink/NewGUI/issues/new/choose
-    about: Fehler, die nicht an Beezer, sondern an NewGUI liegen, gehören dorthin.
+    about: Bugs that lie not in Beezer but in NewGUI belong there.

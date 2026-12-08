@@ -1,16 +1,16 @@
-# Beezers Icons als SVG
+# Beezer's icons as SVG
 
-Die 47 Icons aus [`beezer/data/icons/iom`](../iom) (Icon-O-Matic-Dateien von Beezer, BSD-3-Clause wie
-Beezer), konvertiert mit `iom2svg.py` aus der SVG-Umsetzung von Haikus Icons
-(`haiku-icons-svg/tools`, braucht `numpy` und `shapely`):
+The 47 icons from [`beezer/data/icons/iom`](../iom) (Beezer's Icon-O-Matic files, BSD-3-Clause like
+Beezer), converted with `iom2svg.py` from the SVG conversion of Haiku's icons
+(`haiku-icons-svg/tools`, needs `numpy` and `shapely`):
 
 ```sh
 python3 iom2svg.py beezer/data/icons/iom beezer/data/icons/beezer
 ```
 
-Der Konverter folgt Haikus Icon-Bibliothek (`src/libs/icon`), auch bei den Detailstufen (als
-CSS-Media-Queries im SVG, die NewGUI für die gezeichnete Größe auswertet) und beim Blenden in
-linearem Licht (`color-interpolation="linearRGB"`, wie NewGUIs Icon-Renderer es immer tut).
+The converter follows Haiku's icon library (`src/libs/icon`), also for the levels of detail (as
+CSS media queries in the SVG, which NewGUI evaluates for the drawn size) and for blending in
+linear light (`color-interpolation="linearRGB"`, as NewGUI's icon renderer always does).
 
-Wird ein Icon in `beezer/data/icons/iom` geändert, wird es hier neu erzeugt; die SVGs werden nicht von Hand
-bearbeitet.
+When an icon in `beezer/data/icons/iom` changes, it is regenerated here; the SVGs are not edited by
+hand.

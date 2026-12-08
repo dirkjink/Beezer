@@ -1,33 +1,31 @@
-# Beezers Tests
+# Beezer's tests
 
-GoogleTest, wie die Vorlage cmake-canonical es vorsieht (CONVENTION.md, Abschnitt 9): Ein
-Unit-Test liegt als `<Name>.test.cpp` neben dem Code, den er prüft, und wird ein eigenes
-Programm, benannt nach seinem Pfad (`libbeezer/libbeezer/Archiver.test.cpp` wird
-`libbeezer.Archiver.test`). Was die Tests mehrerer Dateien brauchen, liegt in
-`<Paket>/tests/`.
+GoogleTest, as the template cmake-canonical provides (CONVENTION.md, section 9): a unit test is a
+`<Name>.test.cpp` next to the code it checks and becomes a program of its own, named after its
+path (`libbeezer/libbeezer/Archiver.test.cpp` becomes `libbeezer.Archiver.test`). What the tests
+of several files need is in `<package>/tests/`.
 
-| Ort | Inhalt |
+| Location | Contents |
 |---|---|
-| `libhaiku_kits/tests/` | Haikus Storage und Support Kit unter Linux, und dass sie neben NewGUI bestehen (Haikus Stil, wie das Paket) |
-| `libbeezer/libbeezer/*.test.cpp` | die Archivierer mit den Archivprogrammen des Systems; fehlt ein Programm, wird sein Format übersprungen; ihre Daten in `libbeezer/tests/data/` |
-| `libbeezer/libbeezer/archivers/*.fuzz.cpp` | die Fuzz-Ziele, ihr Korpus in `libbeezer/fuzz/corpus/` (unten) |
-| `beezer/beezer/*.test.cpp` | die Fenster und die Anwendung |
-| `beezer/tests/installation/` | die Installation des Programms (`beezer-tests.installation`) |
-| `beezer/tests/snapshots/` | die Referenzbilder der Fenster |
+| `libhaiku_kits/tests/` | Haiku's Storage and Support Kits on Linux, and that they coexist with NewGUI (Haiku's style, like the package) |
+| `libbeezer/libbeezer/*.test.cpp` | the archivers with the system's archive programs; if a program is missing, its format is skipped; their data in `libbeezer/tests/data/` |
+| `libbeezer/libbeezer/archivers/*.fuzz.cpp` | the fuzz targets, their corpus in `libbeezer/fuzz/corpus/` (below) |
+| `beezer/beezer/*.test.cpp` | the windows and the application |
+| `beezer/tests/installation/` | the installation of the program (`beezer-tests.installation`) |
+| `beezer/tests/snapshots/` | the reference images of the windows |
 
-Die Fenster laufen headless mit NewGUIs Test-Kit (`ngui::testkit`): `Driver` bedient Anwendung
-und Fenster, `EXPECT_IMAGE_SNAPSHOT` vergleicht ein gerendertes Fenster mit seiner Referenz in
-`beezer/tests/snapshots/` (Look `be`, Backend Skia, Toleranz für Text). Neue oder geänderte
-Referenzen entstehen mit `--update-snapshots` beim Aufruf eines Testprogramms (oder
-`NGUI_UPDATE_SNAPSHOTS=1 ctest --preset <Preset>`); ein fehlgeschlagener Vergleich legt seinen
-Bericht in `build/<Preset>/snapshot-report/`, in der CI als Artefakt `snapshot-report-<Job>`.
+The windows run headless with NewGUI's test kit (`ngui::testkit`): `Driver` operates the
+application and its windows, `EXPECT_IMAGE_SNAPSHOT` compares a rendered window with its reference
+in `beezer/tests/snapshots/` (look `be`, backend Skia, tolerance for text). New or changed
+references are created with `--update-snapshots` when calling a test program (or
+`NGUI_UPDATE_SNAPSHOTS=1 ctest --preset <preset>`); a failed comparison puts its report in
+`build/<preset>/snapshot-report/`, in the CI as the artifact `snapshot-report-<job>`.
 
-## Begründungsblock
+## Rationale block
 
-Jeder Test beginnt, wie in NewGUI, mit drei Kommentaren in genau dieser Reihenfolge:
-`What is tested:`, `Success criteria:`, `Why it matters:`. Ein Label darf über mehrere Zeilen
-gehen, ein viertes gibt es nicht. Folgen Given/When/Then-Kommentare, steht davor eine Zeile, die
-nur `//` enthält.
+As in NewGUI, every test opens with three comments in exactly this order: `What is tested:`,
+`Success criteria:`, `Why it matters:`. A label may span several lines; there is no fourth one.
+If Given/When/Then comments follow, a line containing only `//` comes before them.
 
 ```cpp
 TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder)
@@ -41,32 +39,32 @@ TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder)
 }
 ```
 
-Aus den Blöcken und dem Testlauf erzeugt `.github/scripts/generate-test-catalog.py` die Seite
-**Test-Nachweis** der Doku-Site; der Build-Workflow prüft die Form der Blöcke bei jedem PR
-(`--check`). Die erzeugte Seite wird nicht eingecheckt.
+From the blocks and the test run, `.github/scripts/generate-test-catalog.py` generates the page
+**Test evidence** of the docs site; the build workflow checks the form of the blocks on every PR
+(`--check`). The generated page is not checked in.
 
 ## Fuzzing
 
-Code, der Daten von außen verarbeitet, bekommt ein Fuzz-Ziel `<Name>.fuzz.cpp` neben dem Code mit
-`BEEZER_FUZZ_TARGET(Name) { … }` aus `libbeezer/fuzz/FuzzTarget.hpp` (aus NewGUI übernommen),
-eingetragen mit `libbeezer_add_fuzz_target()` in `libbeezer/CMakeLists.txt`. Der Rumpf
-prüft seine Invarianten mit `BEEZER_FUZZ_CHECK` und trägt denselben Begründungsblock wie ein Test.
-Bei Beezer sind das die Leser der Archivierer: Die Ausgabe der Archivprogramme (`unzip -v`,
-`tar -tv`, `7za l`, `unrar v` …) trägt, was ein Archiv enthält, Namen, Größen, Daten, und ein
-Archiv kann von überall kommen. Ein Ziel läuft auf zwei Arten:
+Code that processes outside data gets a fuzz target `<Name>.fuzz.cpp` next to the code, with
+`BEEZER_FUZZ_TARGET(Name) { … }` from `libbeezer/fuzz/FuzzTarget.hpp` (taken from NewGUI),
+registered with `libbeezer_add_fuzz_target()` in `libbeezer/CMakeLists.txt`. The body checks its
+invariants with `BEEZER_FUZZ_CHECK` and carries the same rationale block as a test.
+In Beezer these are the archivers' readers: the output of the archive programs (`unzip -v`,
+`tar -tv`, `7za l`, `unrar v` …) carries what an archive contains, names, sizes, dates, and an
+archive can come from anywhere. A target runs in two ways:
 
-- **Regression, in jedem Testlauf** und mit jedem Compiler als Test mit dem Namen des Ziels
-  (`libbeezer.archivers.ZipArchiver.fuzz`): die leere Eingabe und alle Dateien in
-  `libbeezer/fuzz/corpus/<Ziel>/`. Andere Eingaben, etwa die Funde eines Laufs, nimmt das
-  Programm als Argumente (Dateien oder Verzeichnisse).
-- **Fuzzing, nachts** im Workflow `fuzz.yml`: libFuzzer mit AddressSanitizer und
-  UndefinedBehaviorSanitizer (Preset `fuzz`, nur Clang, `CC=clang CXX=clang++`), je Ziel ein
-  eigener Job; PRs, die die Ziele oder die Leser ändern, fuzzen eine Minute je Ziel. Lokal:
-  `cmake --preset fuzz && cmake --build --preset fuzz`, dann
-  `build/fuzz/libbeezer/<Ziel> <Arbeitsverzeichnis> libbeezer/fuzz/corpus/<Ziel>`.
+- **Regression, in every test run** and with every compiler, as a test with the target's name
+  (`libbeezer.archivers.ZipArchiver.fuzz`): the empty input and all files in
+  `libbeezer/fuzz/corpus/<target>/`. The program takes other inputs, such as the findings of a
+  run, as arguments (files or directories).
+- **Fuzzing, nightly** in the workflow `fuzz.yml`: libFuzzer with AddressSanitizer and
+  UndefinedBehaviorSanitizer (preset `fuzz`, Clang only, `CC=clang CXX=clang++`), one job per
+  target; PRs that change the targets or the readers fuzz one minute per target. Locally:
+  `cmake --preset fuzz && cmake --build --preset fuzz`, then
+  `build/fuzz/libbeezer/<target> <work directory> libbeezer/fuzz/corpus/<target>`.
 
-Ein Fund (Artefakt `fuzz-finding-<Ziel>`) kommt nach `libbeezer/fuzz/corpus/<Ziel>/` und ist damit
-dauerhaft eine Regressionseingabe. Danach wird der Code korrigiert. Das erste Byte einer Eingabe
-wählt den Leser (Auflisten, Entpacken, Testen, Hinzufügen, Löschen, Fehlerausgabe), der Rest ist
-die Ausgabe des Programms. Der Korpus beginnt mit echten Ausgaben der Programme, die hier
-installiert waren (zip, tar, gzip, xz), und den Eingaben zu jedem behobenen Fehler.
+A finding (artifact `fuzz-finding-<target>`) goes into `libbeezer/fuzz/corpus/<target>/` and so
+becomes a permanent regression input. Then the code is fixed. The first byte of an input chooses
+the reader (listing, extracting, testing, adding, deleting, error output), the rest is the
+program's output. The corpus starts with real output of the programs that were installed here
+(zip, tar, gzip, xz) and the inputs for every bug fixed.
