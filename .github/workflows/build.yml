@@ -74,6 +74,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.classify.outputs.code }}
+      rationale: ${{ steps.classify.outputs.rationale }}
     steps:
       - name: Check out
         if: github.event_name == 'pull_request'
@@ -90,6 +91,7 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           code=true
+          rationale=false
           if [ "$EVENT" = pull_request ]; then
             # A failing git diff ends the step (bash -e), and an empty list
             # keeps code=true: when in doubt, every job runs.
@@ -101,13 +103,28 @@ jobs:
                 case "$file" in
                   libhaiku_kits/License.md) code=true ;;
                   *.md | mkdocs.yml | .github/ISSUE_TEMPLATE/*) ;;
+                  # Used only by the docs site (docs.yml), the spelling check
+                  # (job "style", which always runs), Dependabot or another
+                  # workflow; nothing the build matrix builds or tests.
+                  docs/* | .codespellrc | .github/requirements.txt \
+                  | .github/docs-requirements.in | .github/docs-requirements.txt \
+                  | .github/dependabot.yml \
+                  | .github/scripts/mkdocs_links.py \
+                  | .github/scripts/generate-doc-pages.py \
+                  | .github/scripts/generate-coverage-badge.py \
+                  | .github/workflows/docs.yml | .github/workflows/codeql.yml \
+                  | .github/workflows/fuzz.yml | .github/workflows/scorecard.yml) ;;
+                  # Checks the rationale blocks: the job "Test rationale" runs
+                  # (and the docs site), not the build matrix.
+                  .github/scripts/generate-test-catalog.py) rationale=true ;;
                   *) code=true ;;
                 esac
               done <<<"$files"
             fi
           fi
-          echo "code: $code"
+          echo "code: $code, rationale: $rationale"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "rationale=$rationale" >> "$GITHUB_OUTPUT"
 
   linux:
     name: Linux (${{ matrix.compiler.name }})
@@ -503,7 +520,7 @@ jobs:
   test-rationale:
     name: Test rationale
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.code == 'true' || needs.changes.outputs.rationale == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
