@@ -1,22 +1,30 @@
-*.a
-*.make
-Makefile
-CMakeCache.txt
-cmake_install.cmake
-CMakeFiles*
-Source/build
-GPATH
-GRTAGS
-GTAGS
-ID
-
-# CMake/vcpkg build of the NewGUI port
+# Everything transient lives below build/: one directory per preset
+# (binaryDir) plus its install staging area (installDir).
 /build/
-/vcpkg_installed/
+
+# Local, per-developer presets (may include CMakePresets.json).
 /CMakeUserPresets.json
-compile_commands.json
-/docs/project/
-/docs/tests/
+
+# Created by a manual "vcpkg install" in the workspace root; the presets
+# install into build/<preset>/vcpkg_installed/ instead (docs/VCPKG.md).
+/vcpkg_installed/
+
+# Tool caches that insist on living in the source tree.
+/.cache/
+/.idea/
+/.vs/
+
+# Build trees of IDE default profiles: CLion may add a "Debug" profile next
+# to the presets, building into cmake-build-debug/ in the source tree.
+/cmake-build-*/
+
+# Docs site output of "zensical build" and "mkdocs build" (mkdocs.yml);
+# Zensical's cache goes to /.cache/ above.
 /site/
+# Pages generated for the site by .github/scripts/generate-*.py; never
+# checked in, so they cannot drift from their sources.
+/docs/tests/
+/docs/project/
+
+# Python's byte code of the scripts in .github/scripts.
 __pycache__/
-/snapshot-report/

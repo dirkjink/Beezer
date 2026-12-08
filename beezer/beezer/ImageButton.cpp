@@ -36,9 +36,9 @@
 
 #include <cmath>
 
-#include "DrawUtils.h"
-#include "ImageButton.h"
-#include "UIConstants.h"
+#include <beezer/DrawUtils.hpp>
+#include <beezer/ImageButton.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 namespace {

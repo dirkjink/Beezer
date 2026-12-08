@@ -3,7 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
-// Beezer installed (cmake --install, cmake/BeezerInstall.cmake): where the files go, that the
+// Beezer installed (cmake --install --component beezer, cmake/BeezerInstall.cmake): where the files go, that the
 // installed program finds what it loads, and the desktop files the desktop reads.
 
 #include <gtest/gtest.h>
@@ -17,8 +17,8 @@
 #include <string>
 #include <vector>
 
-#include "BitmapPool.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <beezer/BitmapPool.hpp>
+#include "support/TempDirectory.hpp"
 
 
 namespace {
@@ -68,7 +68,7 @@ protected:
 		fPrefix = fs::path(fTemp.Path()) / "prefix";
 		const std::string log = fTemp.Child("install.log");
 		ASSERT_EQ(RunCommand(Quoted(BEEZER_CMAKE_COMMAND) + " --install " + Quoted(BEEZER_BINARY_DIR)
-				+ " --prefix " + Quoted(fPrefix.string()), log), 0)
+				+ " --component beezer --prefix " + Quoted(fPrefix.string()), log), 0)
 			<< ReadFile(log);
 	}
 

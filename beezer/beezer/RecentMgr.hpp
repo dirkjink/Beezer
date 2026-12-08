@@ -37,7 +37,7 @@
 #include <memory>
 #include <mutex>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class Preferences;
 

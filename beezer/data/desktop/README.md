@@ -1,6 +1,6 @@
 # Beezer auf dem Desktop
 
-Was `cmake --install` für den Linux-Desktop ablegt ([cmake/BeezerInstall.cmake](../../cmake/BeezerInstall.cmake)).
+Was `cmake --install` für den Linux-Desktop ablegt ([beezer/cmake/BeezerInstall.cmake](../../cmake/BeezerInstall.cmake)).
 Die Dateien laufen alle unter der App-ID `io.github.dirkjink.Beezer` (in CMake `BEEZER_APP_ID`).
 Dieselbe ID gibt Beezer mit NewGUIs `BApplication::SetAppMetadata()` auch seinen Fenstern, als
 `app_id` unter Wayland und als `WM_CLASS` unter X11, und seinen Benachrichtigungen (`desktop-entry`).

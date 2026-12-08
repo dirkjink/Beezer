@@ -31,8 +31,8 @@
 
 #include <libngui/Message.hpp>
 
-#include "HashTable.h"
-#include "ListEntry.h"
+#include <libbeezer/HashTable.hpp>
+#include <libbeezer/ListEntry.hpp>
 
 
 

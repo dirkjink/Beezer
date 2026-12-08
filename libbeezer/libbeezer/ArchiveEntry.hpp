@@ -29,7 +29,9 @@
 #ifndef _ARCHIVE_ENTRY_H
 #define _ARCHIVE_ENTRY_H
 
-class ArchiveEntry
+#include <libbeezer/export.hpp>
+
+class LIBBEEZER_EXPORT ArchiveEntry
 {
     public:
         ArchiveEntry();

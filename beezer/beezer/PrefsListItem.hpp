@@ -33,8 +33,8 @@
 #include <libngui/StringItem.hpp>
 #include <libngui/gfx/Color.hpp>
 
-#include "BitmapPool.h"
-#include "NewGUI.h"
+#include <beezer/BitmapPool.hpp>
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: an item of the list of preference pages, with the page's icon. Haiku's version drew
 // the selected item's text bold; NewGUI's items draw with the list's font.

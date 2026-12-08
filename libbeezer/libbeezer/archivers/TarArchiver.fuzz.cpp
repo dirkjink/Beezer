@@ -7,9 +7,9 @@
 // makes the program print it. The first byte chooses the reader
 // (open, extract, add, delete, then the error stream), the rest is the output.
 
-#include "TarArchiver.h"
+#include <libbeezer/archivers/TarArchiver.hpp>
 
-#include "ArchiverOutput.h"
+#include "ArchiverOutput.hpp"
 
 
 BEEZER_FUZZ_TARGET(TarOutput)

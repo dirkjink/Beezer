@@ -49,16 +49,20 @@ Bereits umgesetzte Maßnahmen:
   einer in [OSV](https://osv.dev/) bekannten Schwachstelle betroffen ist, bei jeder Änderung und
   wöchentlich. Ausnahmen stehen begründet und befristet in `osv-scanner.toml`. Die SBOM liegt
   jedem Lauf als Artefakt bei. Dependabot schlägt Aktualisierungen der vcpkg-Baseline, des
-  NewGUI-Submoduls und der per SHA gepinnten Actions vor.
+  NewGUI-Submoduls, der per SHA gepinnten Actions und der per Hash gepinnten Python-Werkzeuge vor
+  (`docs/VCPKG.md`, „SBOM and vulnerability scan“).
 - **Die Leser der Archivierer werden gefuzzt.** Jedes Format hat ein libFuzzer-Ziel, das
   beliebige Bytes als Ausgabe des Archivprogramms in alle seine Leser gibt und den Baum des
-  Archivfensters daraus baut (`tests/fuzz`, `tests/README.md`). Der Workflow Fuzz untersucht sie
+  Archivfensters daraus baut (`libbeezer/libbeezer/archivers/*.fuzz.cpp`,
+  `CONVENTION.md`, Abschnitt 9). Der Workflow Fuzz untersucht sie
   jede Nacht mit AddressSanitizer und UndefinedBehaviorSanitizer, jeder Testlauf spielt die
   eingecheckten Funde erneut ab.
 - **Jede Änderung läuft durch AddressSanitizer und UndefinedBehaviorSanitizer.** Der
-  Build-Workflow führt alle Tests auch im Preset `asan` aus.
+  Build-Workflow führt alle Tests auch im Preset `asan` aus, und clang-tidy prüft den Code im
+  Preset `tidy`.
 - **Der Build ist reproduzierbar.** Gleicher Commit und gleicher Compiler ergeben ein
-  byte-identisches Programm. Der Build-Workflow prüft das bei jeder Änderung.
+  byte-identisches Programm, wo auch immer die Quellen liegen. Der Build-Workflow prüft das bei
+  jeder Änderung.
 - **Die Aufstellung des Repositorys wird öffentlich bewertet.** Das OpenSSF-Scorecard-Badge im
   README verweist auf die aktuelle Bewertung je Prüfung. Einige Prüfungen setzen mehrere
   Maintainer und Pflicht-Reviews voraus und fallen bei einem einzelnen Maintainer zwangsläufig
@@ -68,4 +72,4 @@ Bereits umgesetzte Maßnahmen:
   signierte SLSA-Provenance (`*.intoto.jsonl`), prüfbar mit
   [slsa-verifier](https://github.com/slsa-framework/slsa-verifier). Die Assets sind
   reproduzierbar, die Provenance gilt also für jede nachgebaute Kopie (README, Abschnitt
-  „Release“).
+  „Release“, und `docs/RELEASE.md`).

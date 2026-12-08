@@ -38,8 +38,8 @@
 #include <memory>
 #include <string>
 
-#include "BitmapPool.h"
-#include "NewGUI.h"
+#include <beezer/BitmapPool.hpp>
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: the button draws with NewGUI's canvas (Draw(DrawContext&)) and its look's labels;
 // it keeps Haiku's version's appearance (Be's raised edges when the mouse is over it, sunken and

@@ -1,8 +1,6 @@
-# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Copyright (c) 2026 dirkjink
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-#
-# Taken from NewGUI (.github/actions/save-vcpkg/action.yml).
 
 # Saves vcpkg's binary cache if the job added packages to it, under the key
 # setup-vcpkg chose for this run (see there). Use it right after the step

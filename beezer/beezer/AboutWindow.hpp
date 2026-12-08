@@ -39,7 +39,7 @@
 #include <memory>
 #include <string>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 #define K_SCROLL_DELAY        35000
 #define M_CLOSE_ABOUT        'clab'

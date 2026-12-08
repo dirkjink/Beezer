@@ -36,11 +36,11 @@
 #include <string>
 #include <vector>
 
-#include "Archiver.h"
-#include "Archivers.h"
-#include "ListEntry.h"
-#include "Shared.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <libbeezer/Archiver.hpp>
+#include <libbeezer/Archivers.hpp>
+#include <libbeezer/ListEntry.hpp>
+#include <libbeezer/Shared.hpp>
+#include "support/TempDirectory.hpp"
 
 
 namespace {
@@ -162,7 +162,7 @@ protected:
 	}
 
 	// Creates the archive of the source directory's "a.txt" and "dir". An archiver that cannot
-	// make archives (lha with lhasa) gets the ready-made one of tests/Core/data, with the same
+	// make archives (lha with lhasa) gets the ready-made one of libbeezer/tests/data, with the same
 	// files and dates, and the test is skipped without one.
 	void Create(BMessenger* progress = nullptr)
 	{
@@ -252,7 +252,7 @@ protected:
 } // namespace
 
 
-#include "HashTable.h"
+#include <libbeezer/HashTable.hpp>
 
 
 ListEntry*
@@ -270,7 +270,7 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts)
 	// What is tested: Each archiver (zip, tar, gzip, bzip2, xz, 7zip, lha) with the system's
 	//   archive programs, skipped where they are missing: Create() of an archive of three files
 	//   (one binary) in two folders (lha with lhasa, which cannot create, reads the ready-made
-	//   tests/Core/data/archive.lzh), listing it with Open() and FillLists(), and Extract() of all
+	//   libbeezer/tests/data/archive.lzh), listing it with Open() and FillLists(), and Extract() of all
 	//   of it, in a time zone with daylight saving time.
 	// Success criteria: Creating reports BZR_DONE and at least three added paths; the listing holds
 	//   exactly the three files and the folders "dir" and "dir/sub"; each file has the date that

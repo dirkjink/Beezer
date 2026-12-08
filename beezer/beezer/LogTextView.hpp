@@ -32,7 +32,7 @@
 
 #include <libngui/TextView.hpp>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 inline constexpr gfx::Rect kInternalTextRect{2, 2, 6000, 0};
 

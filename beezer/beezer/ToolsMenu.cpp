@@ -3,7 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "ToolsMenu.h"
+#include <beezer/ToolsMenu.hpp>
 
 #include <String.h>
 
@@ -13,8 +13,8 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
-#include "LangStrings.h"
-#include "MsgConstants.h"
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
 
 
 namespace {

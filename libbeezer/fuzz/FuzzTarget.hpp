@@ -44,7 +44,8 @@ void							FuzzCheckFailed(const char* expression,
 
 
 /*!	Defines the fuzz target \a Name; the function body follows the macro.
-	The target file is tests/fuzz/<Name>Fuzz.cpp (tests/README.md).
+	The target file is <Name>.fuzz.cpp next to the code it fuzzes (CONVENTION.md,
+	section 9; libbeezer/CMakeLists.txt, libbeezer_add_fuzz_target).
 */
 #define BEEZER_FUZZ_TARGET(Name) \
 	static void BeezerFuzz##Name(std::span<const std::uint8_t> data); \

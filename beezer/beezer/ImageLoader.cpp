@@ -3,7 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "ImageLoader.h"
+#include <beezer/ImageLoader.hpp>
 
 #include <libngui/Bitmap.hpp>
 
@@ -13,7 +13,7 @@
 #include <mutex>
 #include <vector>
 
-#include "BitmapPool.h"
+#include <beezer/BitmapPool.hpp>
 
 
 namespace {

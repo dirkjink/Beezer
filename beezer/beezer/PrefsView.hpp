@@ -36,9 +36,9 @@
 
 #include <memory>
 
-#include "BevelView.h"
-#include "BitmapPool.h"
-#include "NewGUI.h"
+#include <beezer/BevelView.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <libbeezer/NewGUI.hpp>
 
 #define M_REVERT           'pfrv'
 

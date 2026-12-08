@@ -28,9 +28,9 @@
 
 #include <libngui/Palette.hpp>
 
-#include "BevelView.h"
-#include "DrawUtils.h"
-#include "UIConstants.h"
+#include <beezer/BevelView.hpp>
+#include <beezer/DrawUtils.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 BevelView::BevelView(gfx::Rect frame, const char* name, BevelType bevelMode, BResizingMode resizeMask,

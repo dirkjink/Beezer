@@ -30,7 +30,7 @@
 #ifndef _PREFS_VIEW_RECENT_H
 #define _PREFS_VIEW_RECENT_H
 
-#include "PrefsView.h"
+#include <beezer/PrefsView.hpp>
 
 class PrefsViewRecent : public PrefsView
 {

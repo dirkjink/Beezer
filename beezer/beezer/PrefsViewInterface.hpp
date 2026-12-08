@@ -32,7 +32,7 @@
 
 #include <libngui/gfx/Color.hpp>
 
-#include "PrefsView.h"
+#include <beezer/PrefsView.hpp>
 
 class PrefsViewInterface : public PrefsView
 {

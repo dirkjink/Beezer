@@ -29,7 +29,7 @@
 
 #include <libngui/Message.hpp>
 
-#include "SelectDirPanel.h"
+#include <beezer/SelectDirPanel.hpp>
 
 
 

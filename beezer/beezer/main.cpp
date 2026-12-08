@@ -19,8 +19,8 @@
 
 #include <cstdio>
 
-#include "Beezer.h"
-#include "BitmapPool.h"
+#include <beezer/Beezer.hpp>
+#include <beezer/BitmapPool.hpp>
 
 
 int main(int argc, char** argv)

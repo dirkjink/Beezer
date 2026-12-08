@@ -40,8 +40,8 @@
 #include <utility>
 #include <vector>
 
-#include "Archivers.h"
-#include "NewGUI.h"
+#include <libbeezer/Archivers.hpp>
+#include <libbeezer/NewGUI.hpp>
 
 class Archiver;
 

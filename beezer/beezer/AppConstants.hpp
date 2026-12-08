@@ -74,7 +74,7 @@
 // window, the release tag and vcpkg.json cannot disagree; the architecture by today's compilers
 // (Haiku's version wrote "0.99" here and knew __INTEL__, taking anything else for PowerPC)
 #ifndef BEEZER_VERSION
-#error "BEEZER_VERSION comes from CMake (Source/BeezerApp.cmake)"
+#error "BEEZER_VERSION comes from CMake (beezer/CMakeLists.txt)"
 #endif
 #if defined(__x86_64__)
 #define K_APP_VERSION                BEEZER_VERSION " (x86_64)"

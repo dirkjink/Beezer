@@ -53,7 +53,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "RegExString.h"
+#include <beezer/RegExString/RegExString.hpp>
 
 
 

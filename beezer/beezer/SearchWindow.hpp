@@ -37,7 +37,7 @@
 #include <utility>
 #include <vector>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 #define M_ALL_ENTRIES            '_all'
 #define M_VISIBLE_ENTRIES        '_vsb'

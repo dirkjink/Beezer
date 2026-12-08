@@ -43,14 +43,14 @@
 
 #include <algorithm>
 
-#include "BitmapPool.h"
-#include "ImageButton.h"
-#include "LangStrings.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "PrefsViewPaths.h"
-#include "Shared.h"
-#include "UIConstants.h"
+#include <beezer/BitmapPool.hpp>
+#include <beezer/ImageButton.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/PrefsViewPaths.hpp>
+#include <libbeezer/Shared.hpp>
+#include <beezer/UIConstants.hpp>
 
 #define M_PATH_SELECTED               'pths'
 #define M_SELECT_OPEN_PATH           'sopp'

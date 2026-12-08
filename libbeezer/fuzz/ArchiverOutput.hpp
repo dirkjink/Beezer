@@ -19,11 +19,11 @@
 #include <memory>
 #include <span>
 
-#include "ArchiveEntry.h"
-#include "Archiver.h"
-#include "FuzzTarget.h"
-#include "HashTable.h"
-#include "ListEntry.h"
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/Archiver.hpp>
+#include "FuzzTarget.hpp"
+#include <libbeezer/HashTable.hpp>
+#include <libbeezer/ListEntry.hpp>
 
 
 namespace beezer_test {

@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <memory>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: Haiku's version took its pictures from the resources with BTranslationUtils, which
 // NewGUI has no counterpart of (it can draw bitmaps, not read image files). The PNGs are files now

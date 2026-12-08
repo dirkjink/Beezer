@@ -29,6 +29,8 @@
 #ifndef _ARCHIVER_H
 #define _ARCHIVER_H
 
+#include <libbeezer/export.hpp>
+
 #include <List.h>
 #include <Entry.h>
 #include <Path.h>
@@ -43,9 +45,9 @@
 #include <memory>
 #include <vector>
 
-#include "NewGUI.h"
-#include "PipeMgr.h"
-#include "Shared.h"
+#include <libbeezer/NewGUI.hpp>
+#include <libbeezer/PipeMgr.hpp>
+#include <libbeezer/Shared.hpp>
 
 class HashTable;
 class HashEntry;
@@ -54,7 +56,7 @@ class HashEntry;
 // of being add-ons with load_archiver(); messages, menus and bitmaps are
 // NewGUI's.
 
-class Archiver
+class LIBBEEZER_EXPORT Archiver
 {
     public:
         Archiver();

@@ -36,7 +36,7 @@
 #include <memory>
 #include <string>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: Haiku's version added a "select the current folder" button to Haiku's own file
 // panel. NewGUI shows the system's dialog, which picks folders itself when the panel's flavor is

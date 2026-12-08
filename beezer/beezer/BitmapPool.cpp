@@ -40,7 +40,7 @@
 #include <string_view>
 #include <unistd.h>
 
-#include "BitmapPool.h"
+#include <beezer/BitmapPool.hpp>
 
 
 

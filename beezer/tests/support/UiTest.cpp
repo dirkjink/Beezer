@@ -3,7 +3,7 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "UiTest.h"
+#include "support/UiTest.hpp"
 
 #include <libngui/IconUtils.hpp>
 #include <libngui/TextSystem.hpp>
@@ -17,8 +17,8 @@
 #include <thread>
 #include <memory>
 
-#include "BitmapPool.h"
-#include "ImageLoader.h"
+#include <beezer/BitmapPool.hpp>
+#include <beezer/ImageLoader.hpp>
 
 
 namespace beezer_test {

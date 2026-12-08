@@ -34,8 +34,8 @@
 
 #include <algorithm>
 
-#include "MsgConstants.h"
-#include "WindowMgr.h"
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/WindowMgr.hpp>
 
 
 

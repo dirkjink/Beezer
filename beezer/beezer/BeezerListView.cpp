@@ -45,11 +45,11 @@
 #include <span>
 #include <strings.h>
 
-#include "BeezerListView.h"
-#include "LangStrings.h"
-#include "ListEntry.h"
-#include "MsgConstants.h"
-#include "RegExString.h"
+#include <beezer/BeezerListView.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/ListEntry.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/RegExString/RegExString.hpp>
 
 
 

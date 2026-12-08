@@ -41,23 +41,23 @@
 #include <string>
 #include <thread>
 
-#include "AppConstants.h"
-#include "BeezerListView.h"
-#include "ImageButton.h"
-#include "LangStrings.h"
-#include "ListEntry.h"
-#include "LogTextView.h"
-#include "MainWindow.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "RegExString.h"
-#include "RecentMgr.h"
-#include "RuleMgr.h"
-#include "Shared.h"
-#include "UiTest.h"
-#include "WindowMgr.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <beezer/AppConstants.hpp>
+#include <beezer/BeezerListView.hpp>
+#include <beezer/ImageButton.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/ListEntry.hpp>
+#include <beezer/LogTextView.hpp>
+#include <beezer/MainWindow.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/RegExString/RegExString.hpp>
+#include <beezer/RecentMgr.hpp>
+#include <beezer/RuleMgr.hpp>
+#include <libbeezer/Shared.hpp>
+#include "support/UiTest.hpp"
+#include <beezer/WindowMgr.hpp>
+#include "support/TempDirectory.hpp"
 
 
 namespace {

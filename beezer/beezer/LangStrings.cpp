@@ -29,8 +29,8 @@
 
 #include <OS.h>
 
-#include "AppConstants.h"
-#include "LangStrings.h"
+#include <beezer/AppConstants.hpp>
+#include <beezer/LangStrings.hpp>
 
 static int _language = LANG_ENGLISH;
 

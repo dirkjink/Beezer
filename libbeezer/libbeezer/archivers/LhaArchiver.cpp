@@ -47,10 +47,10 @@
 #include <malloc.h>
 #include <fstream>
 
-#include "LhaArchiver.h"
-#include "LhaStrings.h"
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/archivers/LhaArchiver.hpp>
+#include <libbeezer/archivers/LhaStrings.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

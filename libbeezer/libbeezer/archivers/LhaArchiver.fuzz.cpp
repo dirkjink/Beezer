@@ -7,9 +7,9 @@
 // makes the program print it. The first byte chooses the reader
 // (open, extract, test, add, delete, then the error stream), the rest is the output.
 
-#include "LhaArchiver.h"
+#include <libbeezer/archivers/LhaArchiver.hpp>
 
-#include "ArchiverOutput.h"
+#include "ArchiverOutput.hpp"
 
 
 BEEZER_FUZZ_TARGET(LhaOutput)

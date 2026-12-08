@@ -32,7 +32,7 @@
 
 #include <memory>
 
-#include "BevelView.h"
+#include <beezer/BevelView.hpp>
 
 // NewGUI port: the pole is a PNG (data/images/BarberPole.png, converted from the CMAP8 bitmap of
 // Beezer.rdef with Haiku's system palette); it moves with the window's pulse as before.

@@ -40,17 +40,17 @@
 #include <stdio.h>
 #include <time.h>
 
-#include "Archiver.h"
-#include "ArkInfoWindow.h"
-#include "BitmapPool.h"
-#include "HashTable.h"
-#include "LangStrings.h"
-#include "ListEntry.h"
-#include "LocalUtils.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "StaticBitmapView.h"
-#include "UIConstants.h"
+#include <libbeezer/Archiver.hpp>
+#include <beezer/ArkInfoWindow.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <libbeezer/HashTable.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/ListEntry.hpp>
+#include <beezer/LocalUtils.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/StaticBitmapView.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

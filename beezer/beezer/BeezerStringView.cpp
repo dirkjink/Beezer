@@ -31,8 +31,8 @@
 
 #include <cmath>
 
-#include "BeezerStringView.h"
-#include "UIConstants.h"
+#include <beezer/BeezerStringView.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

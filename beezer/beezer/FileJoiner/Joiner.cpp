@@ -43,8 +43,8 @@
 #include <algorithm>
 #include <memory>
 
-#include "Joiner.h"
-#include "Shared.h"
+#include <beezer/FileJoiner/Joiner.hpp>
+#include <libbeezer/Shared.hpp>
 
 
 

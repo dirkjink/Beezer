@@ -35,12 +35,12 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
-#include "Archiver.h"
-#include "ArchiverMgr.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
+#include <libbeezer/Archiver.hpp>
+#include <beezer/ArchiverMgr.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
 
 #include <strings.h>
 

@@ -44,12 +44,12 @@
 
 #include <thread>
 
-#include "Archiver.h"
-#include "AppUtils.h"
-#include "HashTable.h"
-#include "ListEntry.h"
-#include "ArchiveEntry.h"
-#include "MsgConstants.h"
+#include <libbeezer/Archiver.hpp>
+#include <libbeezer/AppUtils.hpp>
+#include <libbeezer/HashTable.hpp>
+#include <libbeezer/ListEntry.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/MsgConstants.hpp>
 
 
 

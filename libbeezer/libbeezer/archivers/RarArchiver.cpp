@@ -44,10 +44,10 @@
 #include <malloc.h>
 #include <fstream>
 
-#include "RarArchiver.h"
-#include "RarStrings.h"
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/archivers/RarArchiver.hpp>
+#include <libbeezer/archivers/RarStrings.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

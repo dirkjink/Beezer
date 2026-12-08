@@ -38,16 +38,16 @@
 
 #include <chrono>
 
-#include "AppConstants.h"
-#include "Archiver.h"
-#include "BarberPole.h"
-#include "BitmapPool.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "ProgressWindow.h"
-#include "StartupWindow.h"
-#include "StaticBitmapView.h"
-#include "UIConstants.h"
+#include <beezer/AppConstants.hpp>
+#include <libbeezer/Archiver.hpp>
+#include <beezer/BarberPole.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/ProgressWindow.hpp>
+#include <beezer/StartupWindow.hpp>
+#include <beezer/StaticBitmapView.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

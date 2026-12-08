@@ -17,12 +17,12 @@
 #include <algorithm>
 #include <memory>
 
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "RecentMgr.h"
-#include "StartupWindow.h"
-#include "UiTest.h"
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/RecentMgr.hpp>
+#include <beezer/StartupWindow.hpp>
+#include "support/UiTest.hpp"
 
 
 namespace {

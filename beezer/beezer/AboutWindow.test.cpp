@@ -17,9 +17,9 @@
 #include <chrono>
 #include <memory>
 
-#include "AboutWindow.h"
-#include "LangStrings.h"
-#include "UiTest.h"
+#include <beezer/AboutWindow.hpp>
+#include <beezer/LangStrings.hpp>
+#include "support/UiTest.hpp"
 
 
 namespace {

@@ -32,7 +32,7 @@
 
 #include <libngui/gfx/Color.hpp>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: NewGUI's colors (gfx::Color) instead of Haiku's rgb_color
 inline constexpr gfx::Color K_BACKGROUND_COLOR = gfx::Color::FromRgba8(216, 216, 216, 255);

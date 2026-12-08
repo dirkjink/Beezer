@@ -1,0 +1,14 @@
+[codespell]
+# US English in code, comments and the English documents (CONVENTION.md,
+# section 1). Skipped, as in NewGUI: Beezer's project documents are German
+# (README.md, SECURITY.md, docs/index.md, the README files of the packages'
+# data and tests, the issue forms and the PR template); codespell knows no
+# German, every second word would be a finding. Not Beezer's to edit:
+# Haiku's code and license (libhaiku_kits, kept comparable with Haiku),
+# Haiku's manual (beezer/data/docs) and Haiku's old documents
+# (docs/history), the fuzz corpus (archive listings). The desktop entry and
+# the AppStream metadata carry their German translations.
+builtin = clear,rare,en-GB_to_en-US
+check-hidden = true
+skip = ./build,./site,./.git,./.cache,./.claude,./third_party,./external,./docs/project,./docs/tests,./README.md,./SECURITY.md,./docs/index.md,./beezer/data/desktop/README.md,./beezer/data/icons/beezer/README.md,./beezer/tests/README.md,./.github/ISSUE_TEMPLATE,./.github/PULL_REQUEST_TEMPLATE.md,./libhaiku_kits,./beezer/data/docs,./docs/history,./libbeezer/fuzz/corpus,./beezer/data/desktop/io.github.dirkjink.Beezer.desktop,./beezer/data/desktop/io.github.dirkjink.Beezer.metainfo.xml.in,*.png,*.hvif,*.iom
+ignore-words-list = intoto

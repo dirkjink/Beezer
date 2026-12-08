@@ -31,13 +31,13 @@
 #include <thread>
 #include <vector>
 
-#include "Beezer.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "UiTest.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <beezer/Beezer.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include "support/UiTest.hpp"
+#include "support/TempDirectory.hpp"
 
 
 namespace {

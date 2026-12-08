@@ -148,10 +148,12 @@ int		_haiku_build_renameat(int fromFD, const char* from, int toFD,
 #	define mknodat(fd, name, mode, dev) \
 		_haiku_build_mknodat(fd, name, mode, dev)
 #	define creat(path, mode)			_haiku_build_creat(path, mode)
-#	define open(path, openMode...)		_haiku_build_open(path, openMode)
-#	define openat(fd, path, openMode...) \
-		_haiku_build_openat(fd, path, openMode)
-#	define fcntl(fd, op...)				_haiku_build_fcntl(fd, op)
+// Beezer: the standard's variadic macros instead of GNU's named ones
+// (openMode...), which -Wpedantic reports; they expand the same.
+#	define open(path, ...)				_haiku_build_open(path, __VA_ARGS__)
+#	define openat(fd, path, ...) \
+		_haiku_build_openat(fd, path, __VA_ARGS__)
+#	define fcntl(fd, ...)				_haiku_build_fcntl(fd, __VA_ARGS__)
 #	define renameat(fromFD, from, toFD, to) \
 		_haiku_build_renameat(fromFD, from, toFD, to)
 

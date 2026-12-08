@@ -35,11 +35,11 @@
 
 #include <algorithm>
 
-#include "DrawUtils.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "PrefsListItem.h"
-#include "UIConstants.h"
+#include <beezer/DrawUtils.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/PrefsListItem.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

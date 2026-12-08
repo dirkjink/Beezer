@@ -39,7 +39,7 @@
 
 #include <vector>
 
-#include "PipeMgr.h"
+#include <libbeezer/PipeMgr.hpp>
 
 extern char** environ;
 

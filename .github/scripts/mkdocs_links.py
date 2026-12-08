@@ -7,7 +7,7 @@
 """MkDocs hook: links from the pages in docs/ to files outside of it.
 
 The documents in docs/ link as they read on GitHub, relative to their place
-in the repository: ../README.md, ../Source/Beezer/MainWindow.cpp. MkDocs' --strict
+in the repository: ../README.md, ../beezer/beezer/MainWindow.cpp. MkDocs' --strict
 build fails on links that leave docs_dir. This hook rewrites them while the
 site is built, the files themselves stay as they are:
 

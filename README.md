@@ -5,10 +5,11 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/dirkjink/Beezer/badge)](https://scorecard.dev/viewer/?uri=github.com/dirkjink/Beezer)
 [![Coverage](https://dirkjink.github.io/Beezer/coverage/badge.svg)](https://dirkjink.github.io/Beezer/coverage/)
 [![Docs](https://github.com/dirkjink/Beezer/actions/workflows/docs.yml/badge.svg?branch=master)](https://dirkjink.github.io/Beezer/)
-Beezer is an archive manager that can extract and browse, create and add to archive files and also split and rejoin them. 
+
+Beezer is an archive manager that can extract and browse, create and add to archive files and also split and rejoin them.
 It extracts 7zip, bzip2, gzip, lha, rar, tar, xz and zip files and creates 7zip, bzip2, gzip, tar and zip archives.
 
-![Beezer](Beezer.png)
+![Beezer](docs/images/Beezer.png)
 
 ## Port auf NewGUI
 
@@ -19,15 +20,26 @@ NewGUIs `BColumnListView`), `SplitPane` (`BSplitView`), `URLView`, der `JoinerSt
 Ressourcendatei `Beezer.rdef`, das Tracker-Add-on (jetzt `beezer --create`); Haikus Fassung bleibt
 in der Git-Historie.
 
+Das Repository ist ein CMake-Workspace aus drei Paketen im Layout von
+[P1204R0](https://wg21.link/P1204R0), nach der Vorlage
+[cmake-canonical](https://github.com/dirkjink/cmake-canonical): Jedes Paket baut, testet und
+installiert für sich oder mit den anderen. Die Regeln stehen in [CONVENTION.md](CONVENTION.md)
+(mit Beezers Abweichungen im Abschnitt „Beezer“), der Aufbau auf einer Seite in
+[docs/project-structure.md](docs/project-structure.md).
+
 | Teil | Inhalt |
 |---|---|
-| `external/NewGUI` | das Toolkit, als git-Submodule |
-| [`Source/HaikuKits`](Source/HaikuKits/README.md) | Haikus Storage Kit und `BString`/`BList`, wie Haiku sie unter Linux baut, dazu Threads und Teams |
-| `Source/BeezerCore.cmake` | der Kern ohne Fenster (`beezer_core`): `Archiver`, `PipeMgr`, Listen und die Archivierer für 7z, bzip2, gzip, lha, rar, tar, xz und zip, fest eingebunden statt als Add-ons |
-| `Source/BeezerApp.cmake` | die Fenster (`beezer_ui`) und das Programm `beezer`: Anwendung, Start-, About- und Hauptfenster mit Archivliste (NewGUIs `BColumnListView`), Werkzeug- und Infoleiste, Log, Fortschritts- und Statusfenster |
-| `data/icons/beezer` | Beezers Icons als SVG, aus den Icon-O-Matic-Dateien in `Icons/` konvertiert ([README](data/icons/beezer/README.md)) |
-| `data/images` | die Bilder, die in Haikus Fassung als PNG-Ressourcen in `Beezer.rdef` lagen |
-| `tests/snapshots` | Referenzbilder der Fenster (NewGUIs Test-Kit, headless mit Skia); `--update-snapshots` erneuert sie |
+| `external/NewGUI` | das Toolkit, als git-Submodule; Beezer baut dessen Paket `libngui` mit |
+| [`libhaiku_kits`](libhaiku_kits/README.md) | Haikus Storage Kit und `BString`/`BList`, wie Haiku sie unter Linux baut, dazu Threads und Teams (`haiku_kits::haiku_kits`); Haikus Baum unverändert, damit er gegen Haiku vergleichbar bleibt |
+| `libbeezer` | der Kern ohne Fenster (`beezer::beezer`): `Archiver`, `PipeMgr`, Listen und die Archivierer für 7z, bzip2, gzip, lha, rar, tar, xz und zip (`libbeezer/archivers`), fest eingebunden statt als Add-ons; dazu ihre Fuzz-Ziele |
+| `beezer` | das Programm: Anwendung, Start-, About- und Hauptfenster mit Archivliste (NewGUIs `BColumnListView`), Werkzeug- und Infoleiste, Log, Fortschritts- und Statusfenster |
+| `beezer/data/icons/beezer` | Beezers Icons als SVG, aus den Icon-O-Matic-Dateien in `beezer/data/icons/iom` konvertiert ([README](beezer/data/icons/beezer/README.md)) |
+| `beezer/data/images` | die Bilder, die in Haikus Fassung als PNG-Ressourcen in `Beezer.rdef` lagen |
+| `beezer/tests/snapshots` | Referenzbilder der Fenster (NewGUIs Test-Kit, headless mit Skia); `--update-snapshots` erneuert sie |
+| `docs/history` | Haikus alte Dokumente und das Installer-Skript |
+
+Die Unit-Tests liegen als `<Name>.test.cpp` neben dem Code, die Fuzz-Ziele als `<Name>.fuzz.cpp`
+([beezer/tests/README.md](beezer/tests/README.md)).
 
 Das Hauptfenster öffnet,
 listet, entpackt (alles oder die Auswahl), testet, löscht aus Archiven und fügt hinzu, mit den
@@ -52,7 +64,7 @@ QuickCreate, bei Haiku ein Tracker-Add-on, ist `beezer --create <Dateien>`: Es p
 Dateien in ein Archiv in ihrem Ordner (Dateien aus mehreren Ordnern unter dem gemeinsamen Ordner);
 ohne Dateien wartet das Fenster auf Dateien, die darauf abgelegt werden.
 
-Das Programm liegt nach dem Bauen in `build/<preset>/beezer`, daneben seine Icons, Bilder und das
+Das Programm liegt nach dem Bauen in `build/<preset>/beezer/beezer`, daneben seine Icons, Bilder und das
 Handbuch (`docs`, das „Hilfe“ öffnet); es öffnet die Archive, die ihm auf der Kommandozeile genannt
 werden. Installiert findet es sie in `share/beezer` neben seinem `bin` (siehe „Installieren“).
 Die Archivierer rufen die Programme des Systems auf (`zip`/`unzip`/`zipnote`, `tar`, `gzip`,
@@ -63,82 +75,87 @@ Das `lha` der Distributionen ist lhasa, das nur auflistet, testet und entpackt: 
 Beezer lha nicht zum Anlegen an und kann nichts hinzufügen oder löschen. rar-Archive legt Beezer
 nicht an (`unrar` entpackt nur); Haikus Fassung bot rar trotzdem an.
 
-**Bauen** (CMake 3.27+, Ninja, GCC 13+ oder Clang 19+, [vcpkg](https://github.com/microsoft/vcpkg) mit `VCPKG_ROOT`):
+**Bauen** (CMake 3.28+, Ninja, GCC 13+ oder Clang 19+, [vcpkg](https://github.com/microsoft/vcpkg)
+mit `VCPKG_ROOT`; die Versionen in [docs/TOOLSET.md](docs/TOOLSET.md)):
 
 ```sh
-git submodule update --init
-cmake --preset debug
-cmake --build --preset debug
-ctest --preset debug
+git submodule update --init --recursive
+cmake --preset dev
+cmake --build --preset dev
+ctest --preset dev
 ```
 
-`cmake --workflow --preset ci` baut und testet in einem Schritt, mit Warnungen als Fehler;
-das Preset `asan` baut mit AddressSanitizer und UBSan (`cmake --preset asan`,
-`cmake --build --preset asan`, `ctest --preset asan`). Das Preset `package` baut das Programm,
-wie es ausgeliefert wird (Release, gestrippt, ohne Tests: `-DBEEZER_STRIP=ON` linkt es ohne Symbole
-und Debug-Informationen). Die CI baut es mit Warnungen als Fehler
-(`-DBEEZER_WARNINGS_AS_ERRORS=ON`): GCC warnt über manchen Code erst mit `-O3`, `ci` baut mit `-O2`.
+Die Presets ([CMakePresets.json](CMakePresets.json)):
+
+| Preset | Zweck |
+|---|---|
+| `dev` | Debug, zum Entwickeln |
+| `shared` | wie `dev`, mit Shared Libraries |
+| `ci` | wie die CI: Warnungen als Fehler, Quellpfade aus den Objekten |
+| `package` | das Programm, wie es ausgeliefert wird: Release, gestrippt, ohne Tests; die CI baut es mit Warnungen als Fehler (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`), weil GCC über manchen Code erst mit `-O3` warnt |
+| `multi` | Ninja Multi-Config, Debug und Release |
+| `tidy` | mit clang-tidy (`.clang-tidy`, NewGUIs Einstellung für die Portphase) |
+| `asan` | mit AddressSanitizer und UBSan |
+| `docs` | Coverage, Testlauf mit JUnit-Ausgabe und API-Referenz, für die Doku-Site |
+| `fuzz` | die Fuzz-Ziele mit libFuzzer (Clang) |
+
+`ci`, `multi` und `docs` haben einen Workflow, der in einem Schritt konfiguriert, baut und testet
+(`cmake --workflow --preset ci`); die anderen gehen wie `dev`.
 
 **Installieren:** `cmake --install` legt Beezer ab, wie eine Distribution es tut: das Programm in
 `bin`, was es lädt in `share/beezer`, dazu die `.desktop`-Datei (Menüeintrag, „Öffnen mit“ für
 die Archivtypen, Aktion „Archiv erstellen“), die AppStream-Metadaten, das Icon und die Lizenzen in
-`share/doc/beezer/licenses` ([data/desktop](data/desktop/README.md)). Das Programm findet seine
+`share/doc/beezer/licenses` ([beezer/data/desktop](beezer/data/desktop/README.md)). Das Programm findet seine
 Dateien von `bin` aus, die Installation funktioniert also unter jedem Präfix:
 
 ```sh
 cmake --preset package
 cmake --build --preset package
-cmake --install build/package --prefix ~/.local   # oder: sudo cmake --install build/package
+cmake --install build/package --component beezer --prefix ~/.local
+# oder: sudo cmake --install build/package --component beezer
 ```
 
-Der Präfix ist ohne `--prefix` `/usr/local`. Das Release-Archiv des Programms ist genau diese
+Die Komponente `beezer` ist das Programm; ohne sie installiert CMake auch die Bibliotheken
+mit ihren Headern und CMake-Paketen (für Programme, die `libbeezer` nutzen). Der Präfix ist ohne
+`--prefix` `/usr/local`. Das Release-Archiv des Programms ist genau diese
 Installation; entpackt läuft es aus seinem Ordner (`bin/beezer`) oder wird nach `~/.local` bzw.
 `/usr/local` kopiert.
 
 **CI:** Der Workflow `Build` baut und testet jede Änderung mit GCC 13 und 14 und Clang 19 und 20
-(Preset `ci`), dazu mit den Sanitizern, und prüft, dass zwei Builds an verschiedenen Pfaden
+(Preset `ci`), dazu mit den Sanitizern und clang-tidy, jedes Paket auch für sich (gegen die
+installierten anderen), und prüft, dass zwei Builds an verschiedenen Pfaden
 byte-gleich sind. Er erzeugt eine SBOM von allem, was ausgeliefert wird, und prüft sie gegen
-[OSV](https://osv.dev/) (Ausnahmen begründet in `osv-scanner.toml`). CodeQL analysiert den Code
+[OSV](https://osv.dev/) (Ausnahmen begründet in `osv-scanner.toml`); die Fuzz-Ziele laufen jede
+Nacht. CodeQL analysiert den Code
 und die Workflows, OpenSSF Scorecard die Aufstellung des Repositorys. Mehr in
 [SECURITY.md](SECURITY.md).
 
 **Doku-Site:** [dirkjink.github.io/Beezer](https://dirkjink.github.io/Beezer/) mit dem
-Test-Nachweis (jeder Test mit Ergebnis und Begründung, siehe [tests/README.md](tests/README.md)),
-dem Coverage-Bericht, der Code-Referenz (Doxygen) und Haikus Handbuch. Der Workflow `Docs` baut
-sie mit `cmake --workflow --preset docs` (Coverage, Testlauf mit JUnit-Ausgabe, Code-Referenz)
+Test-Nachweis (jeder Test mit Ergebnis und Begründung, siehe [beezer/tests/README.md](beezer/tests/README.md)),
+dem Coverage-Bericht, der API-Referenz von `libbeezer` (Doxygen) und Haikus Handbuch. Der Workflow `Docs` baut
+sie mit `cmake --workflow --preset docs` (Coverage, Testlauf mit JUnit-Ausgabe, API-Referenz)
 aus jedem Commit auf `master`.
 
 ### Release
 
-1. **Versions-Commit** (per PR): die Version in `CMakeLists.txt` (`project(... VERSION x.y.z)`) und
-   in `vcpkg.json` (`version-semver`) setzen; das Fenster „Über Beezer“ zeigt die aus
-   `CMakeLists.txt`. Der Release-Workflow bricht ab, wenn beide nicht zur Version des Tags passen
-   (ein Pre-Release-Tag `vX.Y.Z-rc.N` gibt `X.Y.Z` frei).
-2. **Release** auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `master`
-   veröffentlichen. Der Workflow `release.yml` baut aus dem Tag und hängt an das Release:
-   - `beezer-X.Y.Z.tar.gz`: die Quellen mit NewGUI,
-   - `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13), gestrippt
-     und installiert (`bin/`, `share/`: Icons, Bilder, Handbuch, `.desktop`-Datei, AppStream und die
-     Lizenzen von allem, was darin steckt),
-   - `beezer-X.Y.Z.spdx.json`: die SBOM,
-   - `beezer-X.Y.Z.intoto.jsonl`: die mit Sigstore signierte SLSA-Provenance.
-3. **Reproduzierbarkeit:** Alle Zeitstempel kommen aus dem getaggten Commit (`SOURCE_DATE_EPOCH`),
-   ein von Hand gepflegter Zeitstempel ist nicht nötig. Das Programm wird zweimal an verschiedenen
-   Pfaden gebaut und verglichen, bevor es gepackt wird. Jede Kopie lässt sich nachbauen und
-   gegen das Release-Asset prüfen (aus einem Checkout des Tags mit Submodul, mit GCC 13):
+Wie ein Release entsteht, steht in [docs/RELEASE.md](docs/RELEASE.md): ein Versions-Commit
+(`project(... VERSION x.y.z)` im obersten `CMakeLists.txt` und in `beezer/CMakeLists.txt`,
+`version-semver` in `vcpkg.json`; das Fenster „Über Beezer“ zeigt die Version des Programms),
+dann ein Release auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `master`. Der
+Workflow `release.yml` hängt daran:
 
-   ```sh
-   .github/scripts/release-assets.sh X.Y.Z /tmp/assets && sha256sum /tmp/assets/*
-   gh release download vX.Y.Z --pattern '*.tar.gz' --dir /tmp/release && sha256sum /tmp/release/*
-   ```
+- `beezer-X.Y.Z.tar.gz`: die Quellen mit NewGUI,
+- `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13), gestrippt und
+  installiert (`bin/`, `share/`: Icons, Bilder, Handbuch, `.desktop`-Datei, AppStream und die
+  Lizenzen von allem, was darin steckt),
+- `beezer-X.Y.Z.spdx.json`: die SBOM,
+- `beezer-X.Y.Z.intoto.jsonl`: die mit Sigstore signierte SLSA-Provenance.
 
-4. **Herkunft prüfen** mit [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
-
-   ```sh
-   slsa-verifier verify-artifact beezer-X.Y.Z-linux-x86_64.tar.gz \
-   	--provenance-path beezer-X.Y.Z.intoto.jsonl \
-   	--source-uri github.com/dirkjink/Beezer --source-tag vX.Y.Z
-   ```
+Alle Zeitstempel kommen aus dem getaggten Commit (`SOURCE_DATE_EPOCH`); das Programm wird
+zweimal an verschiedenen Pfaden gebaut und verglichen, bevor es gepackt wird. Jede Kopie lässt
+sich nachbauen und gegen das Release-Asset prüfen, die Herkunft mit
+[slsa-verifier](https://github.com/slsa-framework/slsa-verifier) (beides in
+[docs/RELEASE.md](docs/RELEASE.md)).
 
 ### Was der Port in NewGUI findet
 

@@ -39,8 +39,8 @@
 #include <span>
 #include <string.h>
 
-#include "LogTextView.h"
-#include "MsgConstants.h"
+#include <beezer/LogTextView.hpp>
+#include <libbeezer/MsgConstants.hpp>
 
 
 

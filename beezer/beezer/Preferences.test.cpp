@@ -20,14 +20,14 @@
 #include <memory>
 #include <string>
 
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "RecentMgr.h"
-#include "RuleMgr.h"
-#include "Shared.h"
-#include "UIConstants.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/RecentMgr.hpp>
+#include <beezer/RuleMgr.hpp>
+#include <libbeezer/Shared.hpp>
+#include <beezer/UIConstants.hpp>
+#include "support/TempDirectory.hpp"
 
 
 namespace {

@@ -37,14 +37,14 @@
 #include <libngui/StringView.hpp>
 #include <libngui/TextView.hpp>
 
-#include "BitmapPool.h"
-#include "CommentWindow.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "StaticBitmapView.h"
-#include "UIConstants.h"
+#include <beezer/BitmapPool.hpp>
+#include <beezer/CommentWindow.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/StaticBitmapView.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

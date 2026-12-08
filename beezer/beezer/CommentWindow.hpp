@@ -33,7 +33,7 @@
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: the caller shows it and hands it to BLooper::Run(); M_SAVE_COMMENT goes to the
 // caller's messenger.

@@ -30,7 +30,7 @@
 #ifndef _PREFS_VIEW_STATE_H
 #define _PREFS_VIEW_STATE_H
 
-#include "PrefsView.h"
+#include <beezer/PrefsView.hpp>
 
 class PrefsViewState : public PrefsView
 {

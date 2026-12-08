@@ -33,7 +33,7 @@
 #include <stdlib.h>
 #include <ctype.h>
 
-#include "AppUtils.h"
+#include <libbeezer/AppUtils.hpp>
 
 // Global object declares
 

@@ -31,7 +31,7 @@
 
 #include <stdio.h>
 
-#include "Archiver.h"
+#include <libbeezer/Archiver.hpp>
 
 #define BZR_ARK                         "lha"
 

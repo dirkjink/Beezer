@@ -44,10 +44,10 @@
 #include <malloc.h>
 #include <fstream>
 
-#include "BZipArchiver.h"
-#include "BZipStrings.h"
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/archivers/BZipArchiver.hpp>
+#include <libbeezer/archivers/BZipStrings.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

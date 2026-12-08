@@ -33,7 +33,7 @@
 
 #include <SupportDefs.h>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class BEntry;
 class BDirectory;

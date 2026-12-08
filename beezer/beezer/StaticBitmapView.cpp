@@ -31,7 +31,7 @@
 #include <libngui/ControlLook.hpp>
 #include <libngui/Palette.hpp>
 
-#include "StaticBitmapView.h"
+#include <beezer/StaticBitmapView.hpp>
 
 
 

@@ -29,9 +29,11 @@
 #ifndef _HASH_TABLE_H
 #define _HASH_TABLE_H
 
+#include <libbeezer/export.hpp>
+
 #include <SupportDefs.h>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class BList;
 
@@ -45,7 +47,7 @@ const int32 kTableSizes[] =
     134217689, 268435399, 536870909, 0
 };
 
-class HashEntry
+class LIBBEEZER_EXPORT HashEntry
 {
     public:
         HashEntry();
@@ -56,7 +58,7 @@ class HashEntry
         HashEntry*          m_next;
 };
 
-class HashTable
+class LIBBEEZER_EXPORT HashTable
 {
     public:
         HashTable(int32 sizeOfTable);

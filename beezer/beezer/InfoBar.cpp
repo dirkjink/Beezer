@@ -35,16 +35,16 @@
 
 #include <cmath>
 
-#include "AppUtils.h"
-#include "BarberPole.h"
-#include "BeezerStringView.h"
-#include "DrawUtils.h"
-#include "InfoBar.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "UIConstants.h"
+#include <libbeezer/AppUtils.hpp>
+#include <beezer/BarberPole.hpp>
+#include <beezer/BeezerStringView.hpp>
+#include <beezer/DrawUtils.hpp>
+#include <beezer/InfoBar.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

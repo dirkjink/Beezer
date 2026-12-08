@@ -49,10 +49,10 @@
 #include <string.h>
 #include <strings.h>
 
-#include "XzArchiver.h"
-#include "XzStrings.h"
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/archivers/XzArchiver.hpp>
+#include <libbeezer/archivers/XzStrings.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

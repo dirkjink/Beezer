@@ -55,20 +55,20 @@
 #include <algorithm>
 #include <cmath>
 
-#include "BeezerStringView.h"
-#include "BevelView.h"
-#include "BitmapPool.h"
-#include "FSUtils.h"
-#include "FileSplitterWindow.h"
-#include "Joiner.h"
-#include "LangStrings.h"
-#include "LocalUtils.h"
-#include "MsgConstants.h"
-#include "RecentMgr.h"
-#include "SelectDirPanel.h"
-#include "Shared.h"
-#include "StaticBitmapView.h"
-#include "UIConstants.h"
+#include <beezer/BeezerStringView.hpp>
+#include <beezer/BevelView.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/FSUtils/FSUtils.hpp>
+#include <beezer/FileSplitter/FileSplitterWindow.hpp>
+#include <beezer/FileJoiner/Joiner.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/LocalUtils.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/RecentMgr.hpp>
+#include <beezer/SelectDirPanel.hpp>
+#include <libbeezer/Shared.hpp>
+#include <beezer/StaticBitmapView.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

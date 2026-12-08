@@ -41,17 +41,17 @@
 
 #include <cmath>
 
-#include "AppConstants.h"
-#include "BitmapPool.h"
-#include "ImageButton.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "RecentMgr.h"
-#include "StartupWindow.h"
-#include "ToolsMenu.h"
-#include "UIConstants.h"
+#include <beezer/AppConstants.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/ImageButton.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/RecentMgr.hpp>
+#include <beezer/StartupWindow.hpp>
+#include <beezer/ToolsMenu.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

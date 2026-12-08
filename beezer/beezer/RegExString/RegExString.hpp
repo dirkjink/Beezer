@@ -51,7 +51,7 @@
 #include <OS.h>
 #include <String.h>
 
-#include "RegExp.h"
+#include <beezer/RegExString/RegExp.hpp>
 
 namespace BPrivate
 {

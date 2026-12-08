@@ -32,7 +32,7 @@
 
 #include <stdio.h>
 
-#include "TarArchiver.h"
+#include <libbeezer/archivers/TarArchiver.hpp>
 
 #define BZR_ARK                         "xz"
 

@@ -24,12 +24,12 @@
 #include <string>
 #include <vector>
 
-#include "LangStrings.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "PrefsWindow.h"
-#include "UiTest.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <beezer/LangStrings.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/PrefsWindow.hpp>
+#include "support/UiTest.hpp"
+#include "support/TempDirectory.hpp"
 
 
 namespace {

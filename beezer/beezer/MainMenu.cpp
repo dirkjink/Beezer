@@ -34,13 +34,13 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
-#include "AppConstants.h"
-#include "BitmapMenuItem.h"
-#include "BitmapPool.h"
-#include "LangStrings.h"
-#include "MainMenu.h"
-#include "MsgConstants.h"
-#include "ToolsMenu.h"
+#include <beezer/AppConstants.hpp>
+#include <beezer/BitmapMenuItem.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/MainMenu.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/ToolsMenu.hpp>
 
 
 

@@ -44,10 +44,10 @@
 #include <malloc.h>
 #include <fstream>
 
-#include "ArjArchiver.h"
-#include "ArjStrings.h"
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/archivers/ArjArchiver.hpp>
+#include <libbeezer/archivers/ArjStrings.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

@@ -1,8 +1,12 @@
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
 # OpenSSF Scorecard: an outside assessment of this repository's supply-chain
 # posture (pinned dependencies, token permissions, branch protection,
-# dangerous workflow patterns, SAST, ...). It complements codeql.yml, which
-# checks the code, by checking how the project is set up and released.
-# Taken from NewGUI's scorecard.yml.
+# dangerous workflow patterns, SAST, ...). It complements the other security
+# workflows: codeql.yml checks the code we write, this one checks how the
+# project is set up and released.
 
 name: Scorecard
 
@@ -12,7 +16,7 @@ on:
   # Weekly: the checks and their heuristics evolve, and several of them
   # observe repository settings that can change without a commit.
   schedule:
-    - cron: "53 6 * * 1"
+    - cron: "41 6 * * 1"
 
 permissions: read-all
 
@@ -29,18 +33,19 @@ jobs:
       id-token: write
     steps:
       # persist-credentials: false is required by scorecard-action: it
-      # analyses the checkout and must not find a credentialed remote.
+      # analyzes the checkout and must not find a credentialed remote.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # The Branch-Protection check reads the repository ruleset of
-      # "master" (no deletion, no force push, required check "Build"), which
-      # the default token can see; classic branch protection would need an
-      # admin PAT in repo_token. Required reviews are deliberately absent
-      # (single maintainer), so the check scores partial by design: no secret
-      # to provision and rotate.
+      # The Branch-Protection check reads the repository ruleset
+      # "protect-master" (no deletion, no force push, required check "Build"),
+      # which the default token can see. The equivalent classic branch
+      # protection stays configured but is unreadable without an admin PAT
+      # in repo_token. Required reviews are deliberately absent (single
+      # maintainer), so the check scores partial by design: no secret to
+      # provision and rotate.
       - name: Run analysis
         uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
         with:

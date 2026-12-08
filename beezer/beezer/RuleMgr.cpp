@@ -38,9 +38,9 @@
 
 #include <fstream>
 
-#include "NewGUI.h"
-#include "RuleDefaults.h"
-#include "RuleMgr.h"
+#include <libbeezer/NewGUI.hpp>
+#include <beezer/RuleDefaults.hpp>
+#include <beezer/RuleMgr.hpp>
 
 
 

@@ -10,7 +10,7 @@
 #include <memory>
 #include <string>
 
-#include "AppUtils.h"
+#include <libbeezer/AppUtils.hpp>
 
 
 namespace {

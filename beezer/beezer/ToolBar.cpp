@@ -30,13 +30,13 @@
 #include <libngui/Palette.hpp>
 #include <libngui/Window.hpp>
 
-#include "DrawUtils.h"
-#include "ImageButton.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "ToolBar.h"
-#include "UIConstants.h"
+#include <beezer/DrawUtils.hpp>
+#include <beezer/ImageButton.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/ToolBar.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

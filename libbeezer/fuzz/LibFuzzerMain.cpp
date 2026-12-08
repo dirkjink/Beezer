@@ -12,7 +12,7 @@
 // target file and this file (BEEZER_FUZZING, Clang only).
 
 
-#include "FuzzTarget.h"
+#include "FuzzTarget.hpp"
 
 #include <cstddef>
 #include <cstdint>

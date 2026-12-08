@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: the windows are known by their messengers and titles; NewGUI's windows belong to
 // their threads, so another thread sends them messages instead of calling them (Haiku's version kept

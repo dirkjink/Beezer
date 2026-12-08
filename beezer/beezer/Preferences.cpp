@@ -36,7 +36,7 @@
 #include <cmath>
 #include <vector>
 
-#include "Preferences.h"
+#include <beezer/Preferences.hpp>
 
 
 Preferences _prefs_colors,

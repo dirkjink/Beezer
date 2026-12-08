@@ -40,21 +40,21 @@
 
 #include <algorithm>
 
-#include "AppConstants.h"
-#include "BitmapPool.h"
-#include "LangStrings.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "UIConstants.h"
+#include <beezer/AppConstants.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/UIConstants.hpp>
 #include <File.h>
 
 #include <libngui/ColorControl.hpp>
 
 #include <vector>
 
-#include "BevelView.h"
-#include "MsgConstants.h"
-#include "PrefsViewInterface.h"
+#include <beezer/BevelView.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/PrefsViewInterface.hpp>
 
 #define M_COLOR_CHANGE        'clch'
 #define M_ITEM_CHANGE        'itch'

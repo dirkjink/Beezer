@@ -40,13 +40,13 @@
 
 #include <algorithm>
 
-#include "AppConstants.h"
-#include "BitmapPool.h"
-#include "LangStrings.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "UIConstants.h"
-#include "PrefsViewRecent.h"
+#include <beezer/AppConstants.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/UIConstants.hpp>
+#include <beezer/PrefsViewRecent.hpp>
 
 
 

@@ -22,8 +22,8 @@
 
 #include <libngui/TextControl.hpp>
 
-#include "InputAlert.h"
-#include "UiTest.h"
+#include <beezer/InputAlert.hpp>
+#include "support/UiTest.hpp"
 
 
 namespace {

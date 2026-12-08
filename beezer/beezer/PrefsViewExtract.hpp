@@ -30,7 +30,7 @@
 #ifndef _PREFS_VIEW_EXTRACT_H
 #define _PREFS_VIEW_EXTRACT_H
 
-#include "PrefsView.h"
+#include <beezer/PrefsView.hpp>
 
 class PrefsViewExtract : public PrefsView
 {

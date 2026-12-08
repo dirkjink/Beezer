@@ -38,8 +38,8 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
-#include "InputAlert.h"
-#include "UIConstants.h"
+#include <beezer/InputAlert.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

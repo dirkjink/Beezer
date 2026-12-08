@@ -34,13 +34,13 @@
 #include <string>
 #include <thread>
 
-#include "FileJoinerWindow.h"
-#include "FileSplitterWindow.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "RecentMgr.h"
-#include "UiTest.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <beezer/FileJoiner/FileJoinerWindow.hpp>
+#include <beezer/FileSplitter/FileSplitterWindow.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/RecentMgr.hpp>
+#include "support/UiTest.hpp"
+#include "support/TempDirectory.hpp"
 
 
 namespace {

@@ -15,7 +15,7 @@
 #include <optional>
 #include <string>
 
-#include "TempDirectory.h"
+#include "TempDirectory.hpp"
 
 
 namespace {

@@ -7,7 +7,7 @@
 
 #include <memory>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: the tools menu (file splitter, file joiner) was a menu of the application that
 // windows copied with Beezer::BuildToolsMenu() (by archiving it); windows build it themselves now

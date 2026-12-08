@@ -35,7 +35,7 @@
 
 #include <memory>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 #define kInputText        "input_field"
 #define kButtonIndex      "button_index"

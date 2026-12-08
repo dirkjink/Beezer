@@ -30,7 +30,7 @@
 
 #include <libngui/ColumnTypes.hpp>
 
-#include "ListEntry.h"
+#include <libbeezer/ListEntry.hpp>
 
 
 

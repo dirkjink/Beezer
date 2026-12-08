@@ -39,11 +39,11 @@
 #include <chrono>
 #include <cmath>
 
-#include "AboutWindow.h"
-#include "MsgConstants.h"
-#include "ImageLoader.h"
-#include "LangStrings.h"
-#include "UIConstants.h"
+#include <beezer/AboutWindow.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/ImageLoader.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

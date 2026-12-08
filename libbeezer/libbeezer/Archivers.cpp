@@ -3,14 +3,14 @@
  * Distributed under the terms of the MIT License.
  */
 
-#include "Archivers.h"
+#include <libbeezer/Archivers.hpp>
 
 #include <stdlib.h>
 #include <string.h>
 
 #include <memory>
 
-#include "Archiver.h"
+#include <libbeezer/Archiver.hpp>
 
 
 // The factories, one in each archiver's source; the archivers' headers define the names of

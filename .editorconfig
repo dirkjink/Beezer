@@ -1,3 +1,6 @@
+# Editor settings for every file in the repository. There is no
+# .clang-format: Beezer keeps the styles its code was written in
+# (CONVENTION.md, section "Beezer"), and this sets the editor up for each.
 root = true
 
 [*]
@@ -6,20 +9,21 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-# Beezer's own code keeps its style: four spaces (Source/astylerc)
-[*.{c,cc,cpp,cxx,h,hh,hpp,hxx}]
+# Beezer's own code keeps its style: four spaces
+[*.{c,cc,cpp,cppm,cxx,h,hh,hpp,hxx,inl,ixx,mxx,hpp.in,h.in}]
 indent_style = space
 indent_size = 4
 max_line_length = 120
 
-# Haiku's code (as Haiku writes it) and the tests (as NewGUI's): tabs
-[{Source/HaikuKits/**,tests/**}.{c,cpp,h}]
+# Haiku's code (as Haiku writes it), and the tests and fuzz targets (as
+# NewGUI's): tabs
+[{libhaiku_kits/**,**/tests/**,**/fuzz/**,*.test.cpp,*.fuzz.cpp}]
 indent_style = tab
 indent_size = 4
 tab_width = 4
 max_line_length = 100
 
-[{CMakeLists.txt,*.cmake}]
+[{CMakeLists.txt,*.cmake,*.cmake.in}]
 indent_style = space
 indent_size = 4
 
@@ -31,15 +35,19 @@ indent_size = 2
 indent_style = space
 indent_size = 2
 
-# Haiku's resource and documentation files as they were
-[Source/Beezer/docs/**]
+[*.py]
+indent_style = space
+indent_size = 4
+
+# Beezer's manual from Haiku's version, as it was
+[beezer/data/docs/**]
 charset = unset
 end_of_line = unset
 insert_final_newline = unset
 trim_trailing_whitespace = unset
 
-# The fuzz corpus: program output byte for byte
-[tests/fuzz/corpus/**]
+# Fuzz corpus files are inputs, exact to the byte (CONVENTION.md, section 9).
+[**/fuzz/corpus/**]
 charset = unset
 end_of_line = unset
 insert_final_newline = unset

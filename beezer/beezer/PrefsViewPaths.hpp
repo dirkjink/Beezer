@@ -32,7 +32,7 @@
 
 #include <memory>
 
-#include "PrefsView.h"
+#include <beezer/PrefsView.hpp>
 
 class ImageButton;
 

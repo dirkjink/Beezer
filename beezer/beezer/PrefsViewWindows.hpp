@@ -30,7 +30,7 @@
 #ifndef _PREFS_VIEW_WINDOWS_H
 #define _PREFS_VIEW_WINDOWS_H
 
-#include "PrefsView.h"
+#include <beezer/PrefsView.hpp>
 
 class PrefsViewWindows : public PrefsView
 {

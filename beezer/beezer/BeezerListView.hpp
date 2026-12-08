@@ -36,7 +36,7 @@
 #include <string>
 #include <vector>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class ListEntry;
 

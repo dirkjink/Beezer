@@ -35,7 +35,7 @@
 
 #include <memory>
 
-#include "BitmapPool.h"
+#include <beezer/BitmapPool.hpp>
 
 // A menu item that shows a bitmap instead of a label (Beezer's system menu with the app icon)
 class BitmapMenuItem : public BMenuItem

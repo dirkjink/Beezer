@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Copyright 2026, Beezer contributors.
-     CMake fills in the release (cmake/BeezerInstall.cmake): the project's version and the day
+     CMake fills in the release (beezer/cmake/BeezerInstall.cmake): the project's version and the day
      of the sources (SOURCE_DATE_EPOCH, the release commit's for a release). -->
 <component type="desktop-application">
   <id>io.github.dirkjink.Beezer</id>
@@ -65,6 +65,6 @@
   <content_rating type="oars-1.1" />
 
   <releases>
-    <release version="@PROJECT_VERSION@" date="@beezerBuildDate@" />
+    <release version="@PROJECT_VERSION@" date="@beezer_build_date@" />
   </releases>
 </component>

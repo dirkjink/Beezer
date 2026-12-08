@@ -44,9 +44,9 @@
 #include <malloc.h>
 #include <fstream>
 
-#include "TarArchiver.h"
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/archivers/TarArchiver.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

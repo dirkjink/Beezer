@@ -35,7 +35,7 @@
 
 #include <libngui/Messenger.hpp>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 const int64    kHalfKBSize = 512;
 const int64    kKBSize = 1024;

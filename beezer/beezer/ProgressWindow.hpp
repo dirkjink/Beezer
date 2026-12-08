@@ -33,7 +33,7 @@
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class BarberPole;
 

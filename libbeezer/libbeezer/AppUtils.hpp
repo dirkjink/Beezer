@@ -29,6 +29,8 @@
 #ifndef _APP_UTILS_H
 #define _APP_UTILS_H
 
+#include <libbeezer/export.hpp>
+
 #include <Entry.h>
 #include <String.h>
 
@@ -38,15 +40,15 @@ const char* const kTrackerSignature = "application/x-vnd.Be-TRAK";
 
 
 // Global functions (these should never access data/resources defined outside them)
-extern BString        StringFromBytes(int64 bytes);
-extern int32         CountCharsInFront(char* str, char whatChar);
-extern int32         LastOccurrence(const char* buffer, char whatChar);
-extern char*         Extension(const char* fileName, int extLen);
-extern char*         ParentPath(const char* pathStr, bool truncateSlash);
-extern const char*    LeafFromPath(const char* path);
-extern const char*    FinalPathComponent(const char* path);
-extern bool          StrEndsWith(char* str, char* end);
-extern BString        SupressWildcards(const char* str);
-extern BString        SupressWildcardSet(const char* str);
+extern LIBBEEZER_EXPORT BString        StringFromBytes(int64 bytes);
+extern LIBBEEZER_EXPORT int32         CountCharsInFront(char* str, char whatChar);
+extern LIBBEEZER_EXPORT int32         LastOccurrence(const char* buffer, char whatChar);
+extern LIBBEEZER_EXPORT char*         Extension(const char* fileName, int extLen);
+extern LIBBEEZER_EXPORT char*         ParentPath(const char* pathStr, bool truncateSlash);
+extern LIBBEEZER_EXPORT const char*    LeafFromPath(const char* path);
+extern LIBBEEZER_EXPORT const char*    FinalPathComponent(const char* path);
+extern LIBBEEZER_EXPORT bool          StrEndsWith(char* str, char* end);
+extern LIBBEEZER_EXPORT BString        SupressWildcards(const char* str);
+extern LIBBEEZER_EXPORT BString        SupressWildcardSet(const char* str);
 
 #endif /* _APP_UTILS_H */

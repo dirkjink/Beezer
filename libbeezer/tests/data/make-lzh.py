@@ -4,11 +4,11 @@
 """Writes an LHA archive with stored (-lh0-) files and level-2 headers.
 
 The lha of Linux distributions is lhasa, which cannot make archives; the
-tests of Beezer's lha archiver take tests/Core/data/archive.lzh instead,
-made by this script from the files of tests/Core/ArchiverTest.cpp (kFiles)
+tests of Beezer's lha archiver take libbeezer/tests/data/archive.lzh instead,
+made by this script from the files of libbeezer/libbeezer/Archiver.test.cpp (kFiles)
 with their date there (2023-07-12 08:32 in Europe/Berlin):
 
-    python3 tests/Core/data/make-lzh.py tests/Core/data/archive.lzh 1689143520 \
+    python3 libbeezer/tests/data/make-lzh.py libbeezer/tests/data/archive.lzh 1689143520 \
         a.txt=<file> dir/b.c=<file> dir/sub/c.png=<file>
 
 Usage: make-lzh.py <archive> <unix time> <path in archive>=<file> ...

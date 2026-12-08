@@ -38,7 +38,7 @@
 
 #include <memory>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class BeezerStringView;
 class BevelView;

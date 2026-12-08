@@ -34,7 +34,7 @@
 
 #include <string>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class ImageButton;
 class RecentMgr;

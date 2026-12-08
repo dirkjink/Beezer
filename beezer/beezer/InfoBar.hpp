@@ -35,7 +35,7 @@
 #include <libngui/View.hpp>
 #include <libngui/gfx/Color.hpp>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 class BarberPole;
 class BeezerStringView;

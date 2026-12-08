@@ -46,10 +46,10 @@
 
 #include <algorithm>
 
-#include "z7Archiver.h"
-#include "z7Strings.h"
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/archivers/z7Archiver.hpp>
+#include <libbeezer/archivers/z7Strings.hpp>
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

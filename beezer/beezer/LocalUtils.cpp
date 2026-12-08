@@ -43,8 +43,8 @@
 
 #include <thread>
 
-#include "LangStrings.h"
-#include "LocalUtils.h"
+#include <beezer/LangStrings.hpp>
+#include <beezer/LocalUtils.hpp>
 
 extern char** environ;
 

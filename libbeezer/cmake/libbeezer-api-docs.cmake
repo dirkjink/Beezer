@@ -1,42 +1,52 @@
-# The code reference with Doxygen, after NewGUI's NguiApiDocs.cmake: the
-# target beezer_api_docs writes HTML to <build>/api/html. Beezer is a program,
-# not a library, so the reference covers all of its code (Source/) and
-# docs/api (main page); most of the code comes from Haiku's version without
-# Doxygen comments, so undocumented elements are listed (EXTRACT_ALL), not
-# warned about. Every other Doxygen warning fails the target. Haiku's kits
-# (Source/HaikuKits) are Haiku's code, documented by Haiku, and left out.
+# API reference of libbeezer with Doxygen: the target libbeezer_api_docs writes
+# HTML to <build>/api/html. Input are the public headers, the generated ones
+# in the build directory included (version.hpp), and the main page in
+# docs/libbeezer.dox. Every Doxygen warning fails the target, an undocumented
+# element of the public API included, so the reference stays complete
+# (CONVENTION.md, section 8). Included by the package's CMakeLists.txt with
+# LIBBEEZER_BUILD_API_DOCS. Taken from the template cmake-canonical; it
+# replaces Beezer's reference of all its code, which listed the undocumented
+# code of Haiku's version (EXTRACT_ALL).
 
 find_package(Doxygen 1.9.8 REQUIRED)
 
-set(DOXYGEN_PROJECT_NAME "Beezer")
-set(DOXYGEN_PROJECT_BRIEF "${PROJECT_DESCRIPTION}")
+set(DOXYGEN_PROJECT_NAME "libbeezer")
 set(DOXYGEN_PROJECT_NUMBER "${PROJECT_VERSION}")
+set(DOXYGEN_PROJECT_BRIEF "${PROJECT_DESCRIPTION}")
 set(DOXYGEN_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/api")
 set(DOXYGEN_GENERATE_LATEX NO)
+# Include paths as a consumer writes them: <libbeezer/Archiver.hpp>.
 set(DOXYGEN_FULL_PATH_NAMES YES)
-set(DOXYGEN_STRIP_FROM_PATH "${PROJECT_SOURCE_DIR}")
-set(DOXYGEN_STRIP_FROM_INC_PATH "${PROJECT_SOURCE_DIR}/Source")
+set(DOXYGEN_STRIP_FROM_PATH "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}")
+set(DOXYGEN_STRIP_FROM_INC_PATH ${DOXYGEN_STRIP_FROM_PATH})
 set(DOXYGEN_RECURSIVE YES)
-set(DOXYGEN_FILE_PATTERNS "*.h" "*.cpp" "*.dox")
-set(DOXYGEN_EXCLUDE "${PROJECT_SOURCE_DIR}/Source/HaikuKits")
-set(DOXYGEN_EXCLUDE_PATTERNS "*/docs/*.html")
-set(DOXYGEN_EXTRACT_ALL YES)
-set(DOXYGEN_EXTRACT_PRIVATE YES)
-set(DOXYGEN_EXTRACT_STATIC YES)
-set(DOXYGEN_SOURCE_BROWSER YES)
-set(DOXYGEN_WARN_IF_UNDOCUMENTED NO)
-set(DOXYGEN_WARN_IF_DOC_ERROR YES)
+set(DOXYGEN_FILE_PATTERNS "*.hpp" "*.dox")
+# Not part of the supported API: the headers of the archivers (file set
+# private, never installed; the program reaches them through Archivers.hpp)
+# and the fuzz targets' helpers.
+set(DOXYGEN_EXCLUDE "${PROJECT_SOURCE_DIR}/libbeezer/archivers")
+set(DOXYGEN_EXTRACT_ALL NO)
+set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_QUIET YES)
 # The tab width of Haiku's sources
 set(DOXYGEN_TAB_SIZE 4)
-# No Graphviz graphs: the same pages whether dot is installed or not (and
-# MainWindow's include graph is too large for one).
-set(DOXYGEN_HAVE_DOT NO)
-# Reproducible output: no generation date in the page footers.
+# The export macro is noise in a signature: expanded to nothing.
+set(DOXYGEN_ENABLE_PREPROCESSING YES)
+set(DOXYGEN_MACRO_EXPANSION YES)
+set(DOXYGEN_EXPAND_ONLY_PREDEF YES)
+set(DOXYGEN_PREDEFINED "LIBBEEZER_EXPORT=")
+# Reproducible output: no generation date in the page footers, and no
+# graphs, which would depend on whether Graphviz happens to be installed.
 set(DOXYGEN_TIMESTAMP NO)
+set(DOXYGEN_HAVE_DOT NO)
 
-doxygen_add_docs(beezer_api_docs
-    "${PROJECT_SOURCE_DIR}/docs/api"
-    "${PROJECT_SOURCE_DIR}/Source"
-    COMMENT "Generating the code reference with Doxygen")
+# The source directory is searched for *.hpp only: the sources and unit
+# tests sit next to the headers (P1204R0). Of the generated headers only
+# version.hpp is documented; export.hpp is written by CMake
+# (GenerateExportHeader) and holds no API of its own.
+doxygen_add_docs(libbeezer_api_docs
+    "${PROJECT_SOURCE_DIR}/docs/libbeezer.dox"
+    "${PROJECT_SOURCE_DIR}/libbeezer"
+    "${PROJECT_BINARY_DIR}/libbeezer/version.hpp"
+    COMMENT "Generating the libbeezer API reference with Doxygen")

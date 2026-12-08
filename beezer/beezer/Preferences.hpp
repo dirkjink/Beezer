@@ -35,7 +35,7 @@
 #include <libngui/Message.hpp>
 #include <libngui/gfx/Color.hpp>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: NewGUI's BMessage has SetBool(), SetRect() ... (add or replace) and
 // GetBool(name, default) ... itself, which Haiku's lacked and this class added; the ones left

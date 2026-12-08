@@ -1,18 +1,20 @@
 /*!
-	\mainpage Beezer – Code-Referenz
+	\mainpage libbeezer – API reference
 
-	Beezer ist ein Archivprogramm, von Haiku auf das Toolkit
-	<a href="https://github.com/dirkjink/NewGUI">NewGUI</a> portiert. Diese
-	Referenz umfasst seinen ganzen Code:
+	libbeezer is the core of the archive manager Beezer, without windows: the
+	archivers, which run the system's archive programs and read their output,
+	and the entries they make of it. Beezer comes from Haiku and is ported to
+	the toolkit <a href="https://github.com/dirkjink/NewGUI">NewGUI</a>.
 
-	- <b>Source/Archiver</b> und die Ordner der einzelnen Archivierer
-	  (<b>Source/ZipArchiver</b> …): die Archivierer, die die Archivprogramme
-	  des Systems aufrufen und deren Ausgabe lesen (<code>beezer_core</code>);
-	- <b>Source/Beezer</b>: die Anwendung und ihre Fenster (<code>beezer_ui</code>).
+	- Archiver: the base class of the archivers; Archivers.hpp names the
+	  formats and creates the archiver for one.
+	- ArchiveEntry, ListEntry and HashTable: what an archive holds, as the
+	  list of the main window shows it.
+	- PipeMgr: runs an archive program without a shell and reads its output.
+	- AppUtils: helpers for strings, paths and sizes.
 
-	Der größte Teil stammt aus Haikus Fassung und hat keine
-	Doxygen-Kommentare; die Referenz zeigt ihn trotzdem vollständig, mit den
-	Quellen. Haikus Storage und Support Kit (<b>Source/HaikuKits</b>) sind
-	Haikus Code und in Haikus eigener Dokumentation beschrieben, sie fehlen
-	hier.
+	The archivers of the single formats (zip, tar, 7z …) are not part of the
+	API; they lie in <b>libbeezer/archivers</b>. Haiku's Storage and Support
+	Kit, which libbeezer builds on, are the package <b>libhaiku_kits</b>,
+	documented by Haiku.
 */

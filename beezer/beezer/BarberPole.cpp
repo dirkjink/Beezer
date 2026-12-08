@@ -32,9 +32,9 @@
 
 #include <chrono>
 
-#include "AppConstants.h"
-#include "BarberPole.h"
-#include "ImageLoader.h"
+#include <beezer/AppConstants.hpp>
+#include <beezer/BarberPole.hpp>
+#include <beezer/ImageLoader.hpp>
 
 
 

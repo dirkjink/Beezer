@@ -38,10 +38,10 @@
 #include <malloc.h>
 #include <string.h>
 
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "RecentMgr.h"
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/RecentMgr.hpp>
 
 
 

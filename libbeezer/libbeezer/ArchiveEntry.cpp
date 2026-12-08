@@ -34,8 +34,8 @@
 
 #include <SupportDefs.h>
 
-#include "ArchiveEntry.h"
-#include "AppUtils.h"
+#include <libbeezer/ArchiveEntry.hpp>
+#include <libbeezer/AppUtils.hpp>
 
 
 

@@ -36,10 +36,10 @@
 #include <memory>
 #include <vector>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: the icons are SVGs, drawn by NewGUI's vector icon renderer. Beezer's own come
-// from the directory SetIconDirectory() names (data/icons/beezer, converted from the
+// from the directory SetIconDirectory() names (beezer/data/icons/beezer, converted from the
 // Icon-O-Matic files in Icons/; Haiku's version had them as HVIF resources), the icons of file
 // types from Haiku's set NewGUI knows (BIconUtils::GetTypeIcon()). The bitmaps are shared
 // (std::shared_ptr) by everyone who shows them.

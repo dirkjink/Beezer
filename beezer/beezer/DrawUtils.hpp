@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cstdint>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: what Beezer's views drew with Haiku's BView (StrokeLine(), AddLine(), colors with a
 // few added to each component), for NewGUI's canvas.

@@ -7,9 +7,9 @@
 // makes the program print it. The first byte chooses the reader
 // (open, then the error stream), the rest is the output.
 
-#include "GZipArchiver.h"
+#include <libbeezer/archivers/GZipArchiver.hpp>
 
-#include "ArchiverOutput.h"
+#include "ArchiverOutput.hpp"
 
 
 BEEZER_FUZZ_TARGET(GZipOutput)

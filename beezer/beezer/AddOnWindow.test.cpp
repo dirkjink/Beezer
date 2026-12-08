@@ -34,17 +34,17 @@
 #include <thread>
 #include <vector>
 
-#include "AddOnWindow.h"
-#include "AppConstants.h"
-#include "Beezer.h"
-#include "BeezerStringView.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "Shared.h"
-#include "UiTest.h"
-#include "../HaikuKits/TempDirectory.h"
+#include <beezer/AddOnWindow.hpp>
+#include <beezer/AppConstants.hpp>
+#include <beezer/Beezer.hpp>
+#include <beezer/BeezerStringView.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <libbeezer/Shared.hpp>
+#include "support/UiTest.hpp"
+#include "support/TempDirectory.hpp"
 
 
 namespace {

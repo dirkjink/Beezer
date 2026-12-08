@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Copyright (c) 2026 dirkjink
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-#
-# Taken from NewGUI (.github/scripts/generate-coverage-badge.py).
 """Generate a self-hosted coverage badge (SVG) from gcovr's JSON summary.
 
 Reads the summary of the coverage run (build/docs/coverage-summary.json,

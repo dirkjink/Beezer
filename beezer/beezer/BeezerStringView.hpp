@@ -36,7 +36,7 @@
 
 #include <string>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: a label with a text color of its own (Haiku's version kept the high color and drew
 // through a bitmap against flicker, which NewGUI's views do not need); mouse downs can go to

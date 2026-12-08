@@ -30,7 +30,7 @@
 #ifndef _PREFS_VIEW_MISC_H
 #define _PREFS_VIEW_MISC_H
 
-#include "PrefsView.h"
+#include <beezer/PrefsView.hpp>
 
 // NewGUI port: without registering the file types (Haiku's MIME database), so without its check
 // box and button.

@@ -30,7 +30,7 @@
 #include <libngui/Bitmap.hpp>
 #include <libngui/ControlLook.hpp>
 
-#include "BitmapMenuItem.h"
+#include <beezer/BitmapMenuItem.hpp>
 
 
 

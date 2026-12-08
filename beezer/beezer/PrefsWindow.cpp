@@ -38,22 +38,22 @@
 
 #include <algorithm>
 
-#include "BevelView.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "PrefsListItem.h"
-#include "PrefsViewAdd.h"
-#include "PrefsViewExtract.h"
-#include "PrefsViewInterface.h"
-#include "PrefsViewMisc.h"
-#include "PrefsViewPaths.h"
-#include "PrefsViewRecent.h"
-#include "PrefsViewState.h"
-#include "PrefsViewWindows.h"
-#include "PrefsWindow.h"
-#include "UIConstants.h"
+#include <beezer/BevelView.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/PrefsListItem.hpp>
+#include <beezer/PrefsViewAdd.hpp>
+#include <beezer/PrefsViewExtract.hpp>
+#include <beezer/PrefsViewInterface.hpp>
+#include <beezer/PrefsViewMisc.hpp>
+#include <beezer/PrefsViewPaths.hpp>
+#include <beezer/PrefsViewRecent.hpp>
+#include <beezer/PrefsViewState.hpp>
+#include <beezer/PrefsViewWindows.hpp>
+#include <beezer/PrefsWindow.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

@@ -29,12 +29,14 @@
 #ifndef _PIPE_MGR_H
 #define _PIPE_MGR_H
 
+#include <libbeezer/export.hpp>
+
 #include <OS.h>
 #include <List.h>
 #include <String.h>
 #include <SupportDefs.h>
 
-class PipeMgr
+class LIBBEEZER_EXPORT PipeMgr
 {
     public:
         PipeMgr();

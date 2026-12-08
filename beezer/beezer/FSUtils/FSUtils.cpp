@@ -47,9 +47,9 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-#include "FSUtils.h"
-#include "NewGUI.h"
-#include "Shared.h"
+#include <beezer/FSUtils/FSUtils.hpp>
+#include <libbeezer/NewGUI.hpp>
+#include <libbeezer/Shared.hpp>
 
 typedef struct stat StatStruct;
 

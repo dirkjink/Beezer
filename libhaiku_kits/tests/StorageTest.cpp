@@ -30,7 +30,7 @@
 #include <sys/xattr.h>
 #include <unistd.h>
 
-#include "TempDirectory.h"
+#include "TempDirectory.hpp"
 
 
 namespace {

@@ -34,9 +34,9 @@
 #include <libngui/ScrollView.hpp>
 #include <libngui/TextView.hpp>
 
-#include "LogWindow.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
+#include <beezer/LogWindow.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
 
 
 

@@ -31,9 +31,9 @@
 #include <libngui/CheckBox.hpp>
 #include <libngui/Message.hpp>
 
-#include "LangStrings.h"
-#include "PrefsView.h"
-#include "UIConstants.h"
+#include <beezer/LangStrings.hpp>
+#include <beezer/PrefsView.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

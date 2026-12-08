@@ -32,7 +32,7 @@
 
 #include <libngui/View.hpp>
 
-#include "BitmapPool.h"
+#include <beezer/BitmapPool.hpp>
 
 // A view that shows a bitmap on the panel's background
 class StaticBitmapView : public BView

@@ -29,6 +29,8 @@
 #ifndef _LIST_ENTRY_H
 #define _LIST_ENTRY_H
 
+#include <libbeezer/export.hpp>
+
 #include <String.h>
 
 #include <libngui/ColumnListView.hpp>
@@ -37,7 +39,7 @@
 #include <ctime>
 #include <memory>
 
-#include "NewGUI.h"
+#include <libbeezer/NewGUI.hpp>
 
 // NewGUI port: a row of ngui::BColumnListView instead of an item of the
 // ColumnListView of Be's days (CLVEasyItem). The fields are in the order of
@@ -62,7 +64,7 @@ enum ListEntryField
 
 
 //! The name of a file or folder with its icon.
-class ListEntryNameField : public BStringField
+class LIBBEEZER_EXPORT ListEntryNameField : public BStringField
 {
     public:
         ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon, bool folder = false);
@@ -76,7 +78,7 @@ class ListEntryNameField : public BStringField
 };
 
 
-class ListEntry : public BRow
+class LIBBEEZER_EXPORT ListEntry : public BRow
 {
     public:
         ListEntry(uint32 level, bool superitem, bool expanded, std::shared_ptr<const BBitmap> icon,

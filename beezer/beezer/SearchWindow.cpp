@@ -44,13 +44,13 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
-#include "BitmapPool.h"
-#include "LangStrings.h"
-#include "MsgConstants.h"
-#include "RegExString.h"
-#include "SearchWindow.h"
-#include "StaticBitmapView.h"
-#include "UIConstants.h"
+#include <beezer/BitmapPool.hpp>
+#include <beezer/LangStrings.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/RegExString/RegExString.hpp>
+#include <beezer/SearchWindow.hpp>
+#include <beezer/StaticBitmapView.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 

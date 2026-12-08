@@ -41,28 +41,28 @@
 
 #include <filesystem>
 
-#include "AboutWindow.h"
-#include "AddOnWindow.h"
-#include "AppConstants.h"
-#include "Archiver.h"
-#include "ArchiverMgr.h"
-#include "Beezer.h"
-#include "BitmapPool.h"
-#include "FileJoinerWindow.h"
-#include "FileSplitterWindow.h"
-#include "ImageLoader.h"
-#include "LangStrings.h"
-#include "LocalUtils.h"
-#include "MainWindow.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "PrefsWindow.h"
-#include "RecentMgr.h"
-#include "RuleMgr.h"
-#include "Shared.h"
-#include "StartupWindow.h"
-#include "WindowMgr.h"
+#include <beezer/AboutWindow.hpp>
+#include <beezer/AddOnWindow.hpp>
+#include <beezer/AppConstants.hpp>
+#include <libbeezer/Archiver.hpp>
+#include <beezer/ArchiverMgr.hpp>
+#include <beezer/Beezer.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/FileJoiner/FileJoinerWindow.hpp>
+#include <beezer/FileSplitter/FileSplitterWindow.hpp>
+#include <beezer/ImageLoader.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/LocalUtils.hpp>
+#include <beezer/MainWindow.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <beezer/PrefsWindow.hpp>
+#include <beezer/RecentMgr.hpp>
+#include <beezer/RuleMgr.hpp>
+#include <libbeezer/Shared.hpp>
+#include <beezer/StartupWindow.hpp>
+#include <beezer/WindowMgr.hpp>
 
 #ifndef BEEZER_BUILD_DATE
 #define BEEZER_BUILD_DATE ""

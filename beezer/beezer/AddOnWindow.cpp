@@ -51,23 +51,23 @@
 #include <filesystem>
 #include <system_error>
 
-#include "AddOnWindow.h"
-#include "AppConstants.h"
-#include "Archiver.h"
-#include "ArchiverMgr.h"
-#include "BarberPole.h"
-#include "BeezerStringView.h"
-#include "BevelView.h"
-#include "BitmapPool.h"
-#include "FSUtils.h"
-#include "ImageLoader.h"
-#include "LangStrings.h"
-#include "LocalUtils.h"
-#include "MsgConstants.h"
-#include "Preferences.h"
-#include "PrefsFields.h"
-#include "Shared.h"
-#include "UIConstants.h"
+#include <beezer/AddOnWindow.hpp>
+#include <beezer/AppConstants.hpp>
+#include <libbeezer/Archiver.hpp>
+#include <beezer/ArchiverMgr.hpp>
+#include <beezer/BarberPole.hpp>
+#include <beezer/BeezerStringView.hpp>
+#include <beezer/BevelView.hpp>
+#include <beezer/BitmapPool.hpp>
+#include <beezer/FSUtils/FSUtils.hpp>
+#include <beezer/ImageLoader.hpp>
+#include <beezer/LangStrings.hpp>
+#include <beezer/LocalUtils.hpp>
+#include <libbeezer/MsgConstants.hpp>
+#include <beezer/Preferences.hpp>
+#include <beezer/PrefsFields.hpp>
+#include <libbeezer/Shared.hpp>
+#include <beezer/UIConstants.hpp>
 
 
 
