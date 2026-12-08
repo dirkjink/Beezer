@@ -79,6 +79,9 @@ ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # instance prefix and a parameter suffix for parameterized and typed tests
 # ("Prefix/Suite.Name/0", "Suite/0.Name").
 GTEST_NAME_RE = re.compile(r"^(?:\w+/)?(\w+)(?:/\w+)?\.(\w+)(?:/\w+)?$")
+# Some CMake versions' gtest_discover_tests() append the parameter to the
+# name of a parameterized or typed test ("Suite.Name/zip  # GetParam() = zip").
+PARAM_COMMENT_RE = re.compile(r"\s+#\s+(?:GetParam|TypeParam)\b.*$")
 QUESTIONS = [
     ("Was wird getestet?", re.compile(r"What is tested:")),
     ("Woran wird Erfolg gemessen?", re.compile(r"Success criteria:")),
@@ -268,7 +271,7 @@ def load_results(junit: Path):
         seconds = float(case.get("time", 0.0))
         totals["tests"] += 1
         totals["time"] += seconds
-        cases.append((case.get("name", ""), status, seconds))
+        cases.append((PARAM_COMMENT_RE.sub("", case.get("name", "")), status, seconds))
     return cases, totals
 
 

@@ -47,7 +47,10 @@ BList::BList(const BList& other)
 	fObjectList(NULL),
 	fPhysicalSize(0),
 	fItemCount(0),
-	fBlockSize(other.fBlockSize)
+	fBlockSize(other.fBlockSize),
+	// Beezer: initialized before operator=() runs _ResizeArray(), which reads it
+	// (GCC 14 warns at -O3)
+	fResizeThreshold(0)
 {
 	*this = other;
 }

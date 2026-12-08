@@ -82,7 +82,8 @@ Jede Abweichung ist im Code mit `Beezer:` kommentiert.
   `BVolume::SetTo()` prüfte `dev_t` auf `>= 0`, das unter Linux unsigned ist.
 - **Warnungen:** Die Bibliothek baut mit `-Wall -Wextra -Wpedantic` ohne Warnungen, mit GCC und mit Clang.
   Dafür sind die Namen unbenutzter Parameter auskommentiert (`/*name*/`), der Kopierkonstruktor
-  von `BDirectory` initialisiert `BNode` ausdrücklich, die für die Binärkompatibilität
+  von `BDirectory` initialisiert `BNode` ausdrücklich, der von `BList` auch `fResizeThreshold`,
+  das `operator=()` liest (GCC 14 warnt bei `-O3`), die für die Binärkompatibilität
   reservierten Felder der Header (`_reserved`, `_reservedData`, `fSecretEntry`) sind
   `[[maybe_unused]]`, und der Puffer in `BString::SetToFormatVarArgs()` hat eine konstante Größe
   statt eines Arrays variabler Länge. `BString` kopiert Zeichenketten mit `copy_up_to()` statt
