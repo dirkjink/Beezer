@@ -30,20 +30,21 @@ conventions, but their own CI checks them.
 
 Beezer follows the template [cmake-canonical](https://github.com/dirkjink/cmake-canonical)
 in its layout, build, tests and infrastructure. Its code comes from Haiku's
-version of Beezer and is ported to NewGUI, whose API is Haiku's; it keeps
-Haiku's style, as NewGUI does. Where this document and Haiku's style differ,
-Beezer deviates as listed here. Everything not listed applies, to new code
-as to old.
+version of Beezer and is ported to NewGUI, whose API is Haiku's. It follows
+this document strictly; the code written in Haiku's style is converted in
+stages, one pull request each: formatting, then file names, headers and
+includes, then names, then namespaces, then the full clang-tidy check list
+and `-Wconversion`. Until its stage is done, a row marked *(until converted)*
+below describes the code as it is.
 
 | Topic | Beezer | Why |
 | --- | --- | --- |
 | C++ standard (section 2) | C++23 (`cxx_std_23`) | as NewGUI, which requires C++23 of the targets that link it (`PUBLIC cxx_std_23`) |
-| Warnings (section 2) | `-Wall -Wextra -Wpedantic -Wdate-time`, without `-Wconversion` | as NewGUI: Haiku's API mixes `int32`, `int64`, `float` and `size_t` throughout, and every call would need a cast |
-| Files (section 3) | `PascalCase` file names after their class (`MainWindow.cpp`), include guards (`_BEEZER_MAINWINDOW_H`) | Haiku's names; renaming every file and class at once would hide the history of the port |
-| Formatting (section 4, Appendix A) | no `.clang-format`, no formatting check; the styles the code was written in: Beezer's code with four spaces, Haiku's code (`libhaiku_kits`), the tests and the fuzz targets with tabs as in Haiku and NewGUI; braces of functions on their own line | as NewGUI: a formatter run would touch nearly every line of the history. `.editorconfig` sets editors up for each style |
-| Naming (section 5) | Haiku's: `PascalCase` classes and methods, `m_` members (Beezer's old code) or `f` members (Haiku's), `B` prefix for the API classes | the API is Haiku's; Beezer's code reads like the classes it uses |
-| clang-tidy (section 10, Appendix B) | NewGUI's `.clang-tidy` of its port phase: `bugprone-*` and `performance-*` only; the naming rules are defined for Haiku's names but not yet active | taken from NewGUI as it stands; the other checks follow when NewGUI enables them. As in NewGUI, an exception in the code is a `NOLINT(<check>)` with its reason |
-| Fuzz targets (section 9) | `BEEZER_FUZZ_TARGET(Name) { … }` from `libbeezer/fuzz/FuzzTarget.hpp`, as in NewGUI, instead of a bare `LLVMFuzzerTestOneInput()` | one input feeds every reader of an archiver; the macro gives the regression runner and libFuzzer the same entry |
+| Warnings (section 2) | `-Wall -Wextra -Wpedantic -Wdate-time`, without `-Wconversion` *(until converted)* | Haiku's API mixes `int32`, `int64`, `float` and `size_t` throughout; every such call gets its named cast in the last stage |
+| Files (section 3) | `PascalCase` file names after their class (`MainWindow.cpp`), include guards (`_BEEZER_MAINWINDOW_H`) *(until converted)* | Haiku's names |
+| Naming (section 5) | Haiku's: `PascalCase` classes and methods, `m_` members (Beezer's old code) or `f` members (Haiku's) *(until converted)*. For good: a function that overrides one of NewGUI's (`MessageReceived()`, `Draw()`) keeps the base class's name, and the API classes keep their `B` prefix | the API is Haiku's, and an override cannot rename what it overrides; `readability-identifier-naming` does not report overrides |
+| clang-tidy (section 10, Appendix B) | NewGUI's `.clang-tidy` of its port phase: `bugprone-*` and `performance-*` only *(until converted)* | the other check groups are enabled one by one, each with its fixes. An exception in the code is a `NOLINT(<check>)` with its reason |
+| Fuzz targets (section 9) | `BEEZER_FUZZ_TARGET(Name) { … }` from `libbeezer/fuzz/FuzzTarget.hpp`, as in NewGUI, instead of a bare `LLVMFuzzerTestOneInput()` *(until converted)* | one input feeds every reader of an archiver; the macro gives the regression runner and libFuzzer the same entry |
 | Platform | Linux only | the port starts on Linux (README) |
 
 **`libhaiku_kits`** is Haiku's Storage and Support Kit as Haiku builds them on
@@ -53,10 +54,10 @@ comparable with Haiku. It builds with GNU extensions (`CXX_EXTENSIONS ON`, as
 Haiku does), without clang-tidy, and codespell skips it. Its compiler
 warnings are Beezer's: it builds without one. Every change to Haiku's code is
 listed in [libhaiku_kits/README.md](libhaiku_kits/README.md). Its tests keep
-Haiku's style too.
+Haiku's style too: `libhaiku_kits/.clang-format` turns the formatter off.
 Open Tracker's regular expressions in `beezer/beezer/RegExString` (their own
 license) are foreign code in the same way: clang-tidy skips them
-(`SKIP_LINTING`).
+(`SKIP_LINTING`), and their own `.clang-format` turns the formatter off.
 
 **NewGUI** (`external/NewGUI`) is pinned to a commit of its branch `main`
 until it tags a release with the fixes Beezer needs

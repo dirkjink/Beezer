@@ -1,0 +1,6 @@
+---
+# Open Tracker's regular expressions keep their own style (their own license,
+# CONVENTION.md, section "Beezer"): the formatter leaves them alone.
+DisableFormat: true
+SortIncludes: Never
+...
