@@ -27,12 +27,12 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/AppDefs.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/Message.h>
-#include <ngui/ScrollView.h>
-#include <ngui/TextView.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/TextView.hpp>
 
 #include "LogWindow.h"
 #include "Preferences.h"

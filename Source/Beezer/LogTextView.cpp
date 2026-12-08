@@ -29,11 +29,11 @@
 
 #include <String.h>
 
-#include <ngui/Clipboard.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/Window.h>
+#include <libngui/Clipboard.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/Window.hpp>
 
 #include <ctype.h>
 #include <span>

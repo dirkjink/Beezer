@@ -30,8 +30,8 @@
 #ifndef _PREFS_LIST_ITEM_H
 #define _PREFS_LIST_ITEM_H
 
-#include <ngui/StringItem.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/StringItem.hpp>
+#include <libngui/gfx/Color.hpp>
 
 #include "BitmapPool.h"
 #include "NewGUI.h"

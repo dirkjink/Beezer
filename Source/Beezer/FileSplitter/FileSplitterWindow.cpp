@@ -31,24 +31,24 @@
 #include <OS.h>
 #include <Path.h>
 
-#include <ngui/Alert.h>
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Button.h>
-#include <ngui/CheckBox.h>
-#include <ngui/FilePanel.h>
-#include <ngui/Font.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/LayoutUtils.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/StatusBar.h>
-#include <ngui/StringView.h>
-#include <ngui/TextControl.h>
-#include <ngui/TextView.h>
+#include <libngui/Alert.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/CheckBox.hpp>
+#include <libngui/FilePanel.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/LayoutUtils.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/StatusBar.hpp>
+#include <libngui/StringView.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
 
 #include <sys/stat.h>
 

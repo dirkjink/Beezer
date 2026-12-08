@@ -26,7 +26,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Palette.h>
+#include <libngui/Palette.hpp>
 
 #include "BevelView.h"
 #include "DrawUtils.h"

@@ -34,7 +34,7 @@
 #include <Entry.h>
 #include <String.h>
 
-#include <ngui/Window.h>
+#include <libngui/Window.hpp>
 
 #include <memory>
 

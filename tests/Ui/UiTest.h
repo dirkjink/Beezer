@@ -9,10 +9,10 @@
 // icons and Beezer's own from the source tree), and an application that records the messages
 // it gets.
 
-#include <ngui/Application.h>
-#include <ngui/Message.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/GTest.h>
+#include <libngui/Application.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/GTest.hpp>
 
 #include <cstdint>
 #include <mutex>

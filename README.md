@@ -147,7 +147,7 @@ und, wenn es entschieden ist, als PR nach NewGUI.
 
 | Lücke | Stand |
 |---|---|
-| Das Test-Kit gibt es nur mit NewGUIs eigenen Tests | Option `NGUI_BUILD_TESTKIT`, [NewGUI#233](https://github.com/dirkjink/NewGUI/pull/233) |
+| Das Test-Kit gibt es nur mit NewGUIs eigenen Tests | Option `NGUI_BUILD_TESTKIT` (heute `LIBNGUI_BUILD_TESTKIT`), [NewGUI#233](https://github.com/dirkjink/NewGUI/pull/233) |
 | Keine Bilddateien laden (Haikus `BTranslationUtils::GetBitmap()`) | offen; Beezer liest PNGs vorerst selbst mit libpng (`ImageLoader`) |
 | `BStringView` ohne eigene Textfarbe (Haikus `SetHighColor()`) | offen; Beezer hat eine eigene Überschrift-View |
 | Kein `B_NOT_MINIMIZABLE` | offen; Beezers About-Fenster ist modal und braucht es nicht |

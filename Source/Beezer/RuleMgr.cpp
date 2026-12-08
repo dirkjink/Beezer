@@ -34,7 +34,7 @@
 #include <Path.h>
 #include <String.h>
 
-#include <ngui/MimeType.h>
+#include <libngui/MimeType.hpp>
 
 #include <fstream>
 

@@ -9,12 +9,12 @@
 #include <Directory.h>
 #include <Entry.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/platform/HeadlessPlatform.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/test/Driver.hpp>
 
 #include <gtest/gtest.h>
 

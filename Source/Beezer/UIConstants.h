@@ -30,7 +30,7 @@
 #ifndef _UI_CONSTANTS_H
 #define _UI_CONSTANTS_H
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 #include "NewGUI.h"
 

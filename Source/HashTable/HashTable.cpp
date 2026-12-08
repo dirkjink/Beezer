@@ -29,7 +29,7 @@
 #include <String.h>
 #include <List.h>
 
-#include <ngui/Message.h>
+#include <libngui/Message.hpp>
 
 #include "HashTable.h"
 #include "ListEntry.h"

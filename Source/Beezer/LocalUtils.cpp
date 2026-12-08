@@ -31,8 +31,8 @@
 #include <Path.h>
 #include <String.h>
 
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
 
 #include <spawn.h>
 #include <stdio.h>

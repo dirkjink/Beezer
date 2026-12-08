@@ -32,7 +32,7 @@
 
 #include <List.h>
 
-#include <ngui/Messenger.h>
+#include <libngui/Messenger.hpp>
 
 #include <memory>
 #include <mutex>

@@ -102,7 +102,7 @@ add_custom_command(TARGET beezer POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PROJECT_SOURCE_DIR}/data/icons/beezer" "$<TARGET_FILE_DIR:beezer>/icons/beezer"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
-        "${PROJECT_SOURCE_DIR}/external/NewGUI/data/icons/haiku/svg" "$<TARGET_FILE_DIR:beezer>/icons/haiku"
+        "${PROJECT_SOURCE_DIR}/external/NewGUI/libngui/data/icons/haiku/svg" "$<TARGET_FILE_DIR:beezer>/icons/haiku"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
         "${PROJECT_SOURCE_DIR}/data/images" "$<TARGET_FILE_DIR:beezer>/images"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory

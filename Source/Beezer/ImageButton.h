@@ -31,9 +31,9 @@
 
 #include <SupportDefs.h>
 
-#include <ngui/Messenger.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/Messenger.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Color.hpp>
 
 #include <memory>
 #include <string>

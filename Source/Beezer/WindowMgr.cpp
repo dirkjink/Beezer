@@ -29,8 +29,8 @@
 
 #include <OS.h>
 
-#include <ngui/Application.h>
-#include <ngui/Message.h>
+#include <libngui/Application.hpp>
+#include <libngui/Message.hpp>
 
 #include <algorithm>
 

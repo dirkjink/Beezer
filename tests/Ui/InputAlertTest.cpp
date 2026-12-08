@@ -6,12 +6,12 @@
 // The alert that asks for a line of text (the archive's password): it answers its target with the
 // button and the text; the last button needs text, Escape is the first button.
 
-#include <ngui/AppDefs.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/Looper.h>
-#include <ngui/Message.h>
-#include <ngui/Messenger.h>
-#include <ngui/test/Driver.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+#include <libngui/test/Driver.hpp>
 
 #include <gtest/gtest.h>
 
@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-#include <ngui/TextControl.h>
+#include <libngui/TextControl.hpp>
 
 #include "InputAlert.h"
 #include "UiTest.h"

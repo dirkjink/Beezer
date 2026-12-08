@@ -9,16 +9,16 @@
 #include <Directory.h>
 #include <Entry.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Looper.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuField.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/TextControl.h>
-#include <ngui/test/Driver.h>
-#include <ngui/test/GTest.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuField.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/TextControl.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/GTest.hpp>
 
 #include <gtest/gtest.h>
 

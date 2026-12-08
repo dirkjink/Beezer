@@ -29,10 +29,10 @@
 
 #include <String.h>
 
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/PopUpMenu.h>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/PopUpMenu.hpp>
 
 #include "AppConstants.h"
 #include "BitmapMenuItem.h"

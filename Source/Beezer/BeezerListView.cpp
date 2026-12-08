@@ -29,16 +29,16 @@
 
 #include <String.h>
 
-#include <ngui/AppDefs.h>
-#include <ngui/Bitmap.h>
-#include <ngui/Clipboard.h>
-#include <ngui/ColumnTypes.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Message.h>
-#include <ngui/MessageFilter.h>
-#include <ngui/PopUpMenu.h>
-#include <ngui/Window.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Clipboard.hpp>
+#include <libngui/ColumnTypes.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/MessageFilter.hpp>
+#include <libngui/PopUpMenu.hpp>
+#include <libngui/Window.hpp>
 
 #include <cmath>
 #include <cstdlib>

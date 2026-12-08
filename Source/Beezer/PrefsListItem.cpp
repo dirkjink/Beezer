@@ -27,11 +27,11 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Bitmap.h>
-#include <ngui/ControlLook.h>
-#include <ngui/InterfaceDefs.h>
-#include <ngui/View.h>
-#include <ngui/gfx/Canvas.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Canvas.hpp>
 
 #include <algorithm>
 

@@ -30,7 +30,7 @@
 #ifndef _PREFS_VIEW_INTERFACE_H
 #define _PREFS_VIEW_INTERFACE_H
 
-#include <ngui/gfx/Color.h>
+#include <libngui/gfx/Color.hpp>
 
 #include "PrefsView.h"
 

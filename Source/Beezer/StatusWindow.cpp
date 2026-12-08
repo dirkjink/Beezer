@@ -29,12 +29,12 @@
 
 #include <OS.h>
 
-#include <ngui/Button.h>
-#include <ngui/Font.h>
-#include <ngui/GroupLayout.h>
-#include <ngui/LayoutBuilder.h>
-#include <ngui/Message.h>
-#include <ngui/StringView.h>
+#include <libngui/Button.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/GroupLayout.hpp>
+#include <libngui/LayoutBuilder.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/StringView.hpp>
 
 #include <chrono>
 

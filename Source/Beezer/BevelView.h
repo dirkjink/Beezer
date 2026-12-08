@@ -29,8 +29,8 @@
 #ifndef _BEVEL_VIEW_H
 #define _BEVEL_VIEW_H
 
-#include <ngui/View.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Color.hpp>
 
 #include "NewGUI.h"
 

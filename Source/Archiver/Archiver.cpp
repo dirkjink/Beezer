@@ -32,10 +32,10 @@
 #include <File.h>
 #include <List.h>
 
-#include <ngui/Bitmap.h>
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
-#include <ngui/Messenger.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/Messenger.hpp>
 
 #include <strings.h>
 #include <stdlib.h>

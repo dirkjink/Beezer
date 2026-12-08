@@ -30,8 +30,8 @@
 #ifndef _BITMAP_MENU_ITEM_H
 #define _BITMAP_MENU_ITEM_H
 
-#include <ngui/Menu.h>
-#include <ngui/MenuItem.h>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
 
 #include <memory>
 

@@ -5,7 +5,7 @@
 
 #include "ImageLoader.h"
 
-#include <ngui/Bitmap.h>
+#include <libngui/Bitmap.hpp>
 
 #include <png.h>
 

@@ -9,13 +9,13 @@
 // the program or in share/beezer of its installation), SDL3 opens the windows
 // (NGUI_PLATFORM=headless runs it without a screen).
 
-#include <ngui/IconUtils.h>
-#include <ngui/gfx/BackendRegistry.h>
-#include <ngui/gfx/SkiaBackend.h>
-#include <ngui/platform/SdlPlatform.h>
-#include <ngui/svg/LunaSvgRenderer.h>
-#include <ngui/text/FontSource.h>
-#include <ngui/text/FontTextSystem.h>
+#include <libngui/IconUtils.hpp>
+#include <libngui/gfx/BackendRegistry.hpp>
+#include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/platform/SdlPlatform.hpp>
+#include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/text/FontSource.hpp>
+#include <libngui/text/FontTextSystem.hpp>
 
 #include <cstdio>
 

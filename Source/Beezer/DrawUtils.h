@@ -5,9 +5,9 @@
 #ifndef _DRAW_UTILS_H
 #define _DRAW_UTILS_H
 
-#include <ngui/ControlLook.h>
-#include <ngui/gfx/Canvas.h>
-#include <ngui/gfx/Color.h>
+#include <libngui/ControlLook.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Color.hpp>
 
 #include <cmath>
 #include <cstdint>

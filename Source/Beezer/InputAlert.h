@@ -30,8 +30,8 @@
 #ifndef _INPUT_ALERT_H
 #define _INPUT_ALERT_H
 
-#include <ngui/Messenger.h>
-#include <ngui/Window.h>
+#include <libngui/Messenger.hpp>
+#include <libngui/Window.hpp>
 
 #include <memory>
 

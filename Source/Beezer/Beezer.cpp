@@ -32,10 +32,10 @@
 #include <FindDirectory.h>
 #include <Path.h>
 
-#include <ngui/Alert.h>
-#include <ngui/AppDefs.h>
-#include <ngui/FilePanel.h>
-#include <ngui/Message.h>
+#include <libngui/Alert.hpp>
+#include <libngui/AppDefs.hpp>
+#include <libngui/FilePanel.hpp>
+#include <libngui/Message.hpp>
 
 #include <stdlib.h>
 

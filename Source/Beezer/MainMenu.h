@@ -30,8 +30,8 @@
 #ifndef _MAIN_MENU_H
 #define _MAIN_MENU_H
 
-#include <ngui/MenuBar.h>
-#include <ngui/PopUpMenu.h>
+#include <libngui/MenuBar.hpp>
+#include <libngui/PopUpMenu.hpp>
 
 #include <memory>
 

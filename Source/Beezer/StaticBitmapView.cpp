@@ -27,9 +27,9 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/Bitmap.h>
-#include <ngui/ControlLook.h>
-#include <ngui/Palette.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/Palette.hpp>
 
 #include "StaticBitmapView.h"
 

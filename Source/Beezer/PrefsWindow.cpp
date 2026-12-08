@@ -27,14 +27,14 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <ngui/AppDefs.h>
-#include <ngui/Application.h>
-#include <ngui/Button.h>
-#include <ngui/Font.h>
-#include <ngui/ListView.h>
-#include <ngui/Message.h>
-#include <ngui/ScrollView.h>
-#include <ngui/TextView.h>
+#include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
+#include <libngui/Button.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/ListView.hpp>
+#include <libngui/Message.hpp>
+#include <libngui/ScrollView.hpp>
+#include <libngui/TextView.hpp>
 
 #include <algorithm>
 
