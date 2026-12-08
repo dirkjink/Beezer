@@ -1,40 +1,40 @@
-name: Fehlerbericht
-description: Einen Fehler in Beezer melden
+name: Bug report
+description: Report a bug in Beezer
 labels: [bug]
 body:
   - type: textarea
     id: what-happened
     attributes:
-      label: Was ist passiert?
+      label: What happened?
       description: >
-        Was hast du beobachtet, und was hättest du stattdessen erwartet?
-        Screenshots, das Protokoll des Archivfensters oder Terminal-Ausgaben helfen.
+        What did you observe, and what did you expect instead?
+        Screenshots, the archive window's log or terminal output help.
     validations:
       required: true
   - type: textarea
     id: reproduction
     attributes:
-      label: Reproduktion
-      description: Schritte, und wenn möglich ein kleines Archiv, mit dem es auftritt.
+      label: Reproduction
+      description: Steps, and if possible a small archive that shows the problem.
     validations:
       required: false
   - type: input
     id: archive-type
     attributes:
-      label: Archivtyp
+      label: Archive type
       description: "zip, tar, 7z, rar, lha, gzip, bzip2, xz ..."
     validations:
       required: false
   - type: input
     id: version
     attributes:
-      label: Beezer-Version oder Commit
+      label: Beezer version or commit
     validations:
       required: true
   - type: input
     id: environment
     attributes:
-      label: Umgebung
-      description: "Distribution, Desktop (X11 oder Wayland), Versionen der Archivprogramme (zip, 7za, unrar ...)."
+      label: Environment
+      description: "Distribution, desktop (X11 or Wayland), versions of the archive programs (zip, 7za, unrar ...)."
     validations:
       required: false

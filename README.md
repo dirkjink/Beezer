@@ -11,72 +11,72 @@ It extracts 7zip, bzip2, gzip, lha, rar, tar, xz and zip files and creates 7zip,
 
 ![Beezer](docs/images/Beezer.png)
 
-## Port auf NewGUI
+## Port to NewGUI
 
-Beezer wird von Haiku auf [NewGUI](https://github.com/dirkjink/NewGUI) portiert, ein
-plattformübergreifendes UI-Toolkit nach dem Vorbild von Haikus Interface Kit, zunächst für Linux.
-Der Haiku-Build ist entfernt, ebenso was nur er brauchte: Beezers alte `ColumnListView` (jetzt
-NewGUIs `BColumnListView`), `SplitPane` (`BSplitView`), `URLView`, der `JoinerStub` und die
-Ressourcendatei `Beezer.rdef`, das Tracker-Add-on (jetzt `beezer --create`); Haikus Fassung bleibt
-in der Git-Historie.
+Beezer is being ported from Haiku to [NewGUI](https://github.com/dirkjink/NewGUI), a
+cross-platform UI toolkit modeled on Haiku's Interface Kit, starting with Linux.
+The Haiku build is gone, and so is what only it needed: Beezer's old `ColumnListView` (now
+NewGUI's `BColumnListView`), `SplitPane` (`BSplitView`), `URLView`, the `JoinerStub`, the
+resource file `Beezer.rdef` and the Tracker add-on (now `beezer --create`); Haiku's version stays
+in the Git history.
 
-Das Repository ist ein CMake-Workspace aus drei Paketen im Layout von
-[P1204R0](https://wg21.link/P1204R0), nach der Vorlage
-[cmake-canonical](https://github.com/dirkjink/cmake-canonical): Jedes Paket baut, testet und
-installiert für sich oder mit den anderen. Die Regeln stehen in [CONVENTION.md](CONVENTION.md)
-(mit Beezers Abweichungen im Abschnitt „Beezer“), der Aufbau auf einer Seite in
+The repository is a CMake workspace of three packages in the layout of
+[P1204R0](https://wg21.link/P1204R0), following the template
+[cmake-canonical](https://github.com/dirkjink/cmake-canonical): each package builds, tests and
+installs on its own or together with the others. The rules are in [CONVENTION.md](CONVENTION.md)
+(with Beezer's deviations in the section "Beezer"), the structure on one page in
 [docs/project-structure.md](docs/project-structure.md).
 
-| Teil | Inhalt |
+| Part | Contents |
 |---|---|
-| `external/NewGUI` | das Toolkit, als git-Submodule; Beezer baut dessen Paket `libngui` mit |
-| [`libhaiku_kits`](libhaiku_kits/README.md) | Haikus Storage Kit und `BString`/`BList`, wie Haiku sie unter Linux baut, dazu Threads und Teams (`haiku_kits::haiku_kits`); Haikus Baum unverändert, damit er gegen Haiku vergleichbar bleibt |
-| `libbeezer` | der Kern ohne Fenster (`beezer::beezer`): `Archiver`, `PipeMgr`, Listen und die Archivierer für 7z, bzip2, gzip, lha, rar, tar, xz und zip (`libbeezer/archivers`), fest eingebunden statt als Add-ons; dazu ihre Fuzz-Ziele |
-| `beezer` | das Programm: Anwendung, Start-, About- und Hauptfenster mit Archivliste (NewGUIs `BColumnListView`), Werkzeug- und Infoleiste, Log, Fortschritts- und Statusfenster |
-| `beezer/data/icons/beezer` | Beezers Icons als SVG, aus den Icon-O-Matic-Dateien in `beezer/data/icons/iom` konvertiert ([README](beezer/data/icons/beezer/README.md)) |
-| `beezer/data/images` | die Bilder, die in Haikus Fassung als PNG-Ressourcen in `Beezer.rdef` lagen |
-| `beezer/tests/snapshots` | Referenzbilder der Fenster (NewGUIs Test-Kit, headless mit Skia); `--update-snapshots` erneuert sie |
-| `docs/history` | Haikus alte Dokumente und das Installer-Skript |
+| `external/NewGUI` | the toolkit, as a git submodule; Beezer builds its package `libngui` along |
+| [`libhaiku_kits`](libhaiku_kits/README.md) | Haiku's Storage Kit and `BString`/`BList`, as Haiku builds them on Linux, plus threads and teams (`haiku_kits::haiku_kits`); Haiku's tree unchanged, so that it stays comparable with Haiku |
+| `libbeezer` | the core without windows (`beezer::beezer`): `Archiver`, `PipeMgr`, lists and the archivers for 7z, bzip2, gzip, lha, rar, tar, xz and zip (`libbeezer/archivers`), linked in instead of add-ons; plus their fuzz targets |
+| `beezer` | the program: application, startup, about and main window with the archive list (NewGUI's `BColumnListView`), tool bar and info bar, log, progress and status windows |
+| `beezer/data/icons/beezer` | Beezer's icons as SVG, converted from the Icon-O-Matic files in `beezer/data/icons/iom` ([README](beezer/data/icons/beezer/README.md)) |
+| `beezer/data/images` | the images that Haiku's version kept as PNG resources in `Beezer.rdef` |
+| `beezer/tests/snapshots` | reference images of the windows (NewGUI's test kit, headless with Skia); `--update-snapshots` renews them |
+| `docs/history` | Haiku's old documents and the installer script |
 
-Die Unit-Tests liegen als `<Name>.test.cpp` neben dem Code, die Fuzz-Ziele als `<Name>.fuzz.cpp`
+The unit tests are `<Name>.test.cpp` next to the code, the fuzz targets `<Name>.fuzz.cpp`
 ([beezer/tests/README.md](beezer/tests/README.md)).
 
-Das Hauptfenster öffnet,
-listet, entpackt (alles oder die Auswahl), testet, löscht aus Archiven und fügt hinzu, mit den
-Rückfragen von Haikus Fassung; Dateien öffnet es mit `xdg-open`, den Papierkorb erreicht es über
-`gio trash`. Einträge lassen sich in den Dateimanager ziehen (Beezer entpackt sie dafür vorher in
-ein temporäres Verzeichnis), auf die Liste abgelegte Dateien kommen in den Ordner der Zeile.
-Neue Archive legt Beezer über den Speichern-Dialog des Systems an; den Typ bestimmt die Endung des
-Namens (ohne bekannte Endung der Standardtyp), danach wählt der Hinzufügen-Dialog die Dateien.
-Kommentare (beim Öffnen gezeigt, wenn das Archiv einen hat), die Archivinfo und das Passwort
-(für 7z und rar) gehen wie in Haikus Fassung; das Passwort-Feld im Hinzufügen-Dialog gibt es nicht,
-der Dialog des Systems nimmt keine eigenen Views auf (das Passwort aus „Datei“ gilt auch dort).
-Die Suche wählt Einträge nach Anfang, Ende, Teil, Platzhaltern oder regulärem Ausdruck in einer
-Spalte aus (mit `RegExString` aus OpenTracker, wie Haikus Fassung).
-Neue Ordner im Archiv legt Beezer im ausgewählten Ordner an.
-Die Einstellungen haben ihre acht Seiten wie in Haikus Fassung, ohne das Registrieren der
-Dateitypen (Haikus MIME-Datenbank gibt es unter Linux nicht).
-Dateien teilen und zusammenfügen geht wie bei Haiku; das „selbst zusammenfügende Programm“ neben
-den Teilen ist unter Linux ein Shell-Skript (`_Create_<Name>`), das sie mit `cat` zusammenfügt
-(Haikus `JoinerStub` war ein Haiku-Programm mit Ressourcen).
+The main window opens,
+lists, extracts (everything or the selection), tests, deletes from archives and adds to them, with
+the questions of Haiku's version; it opens files with `xdg-open` and reaches the trash through
+`gio trash`. Entries can be dragged to the file manager (Beezer first extracts them to a temporary
+directory), files dropped on the list go into the folder of the row.
+Beezer creates new archives through the system's save dialog; the extension of the name decides
+the type (without a known extension, the default type), then the add dialog picks the files.
+Comments (shown on opening if the archive has one), the archive info and the password (for 7z and
+rar) work as in Haiku's version; the add dialog has no password field, as the system's dialog takes
+no views of its own (the password set under "File" applies there too).
+The search selects entries by start, end, part, wildcards or regular expression in a column (with
+`RegExString` from OpenTracker, as Haiku's version).
+Beezer creates new folders in the archive inside the selected folder.
+The preferences have their eight pages as in Haiku's version, without registering the file types
+(Haiku's MIME database does not exist on Linux).
+Splitting and joining files works as on Haiku; the "self-joining program" next to the pieces is a
+shell script on Linux (`_Create_<Name>`) that joins them with `cat` (Haiku's `JoinerStub` was a
+Haiku program with resources).
 
-QuickCreate, bei Haiku ein Tracker-Add-on, ist `beezer --create <Dateien>`: Es packt die
-Dateien in ein Archiv in ihrem Ordner (Dateien aus mehreren Ordnern unter dem gemeinsamen Ordner);
-ohne Dateien wartet das Fenster auf Dateien, die darauf abgelegt werden.
+QuickCreate, a Tracker add-on on Haiku, is `beezer --create <files>`: it packs the files into an
+archive in their folder (files from several folders under their common folder); without files, the
+window waits for files dropped on it.
 
-Das Programm liegt nach dem Bauen in `build/<preset>/beezer/beezer`, daneben seine Icons, Bilder und das
-Handbuch (`docs`, das „Hilfe“ öffnet); es öffnet die Archive, die ihm auf der Kommandozeile genannt
-werden. Installiert findet es sie in `share/beezer` neben seinem `bin` (siehe „Installieren“).
-Die Archivierer rufen die Programme des Systems auf (`zip`/`unzip`/`zipnote`, `tar`, `gzip`,
-`bzip2`, `xz`, `7za`, `lha`, `unrar`); ihre Tests überspringen ein Format, dessen Programme
-fehlen. 7-Zip ist auf heutigen Distributionen 7-Zip 23 (statt p7zip), das seine Dateien nur mit
-`-bb1` nennt und Zeiten mit dem heutigen Versatz zur UTC umrechnet; Beezer listet deshalb in UTC.
-Das `lha` der Distributionen ist lhasa, das nur auflistet, testet und entpackt: Mit ihm bietet
-Beezer lha nicht zum Anlegen an und kann nichts hinzufügen oder löschen. rar-Archive legt Beezer
-nicht an (`unrar` entpackt nur); Haikus Fassung bot rar trotzdem an.
+After building, the program is in `build/<preset>/beezer/beezer`, next to its icons, images and the
+manual (`docs`, which "Help" opens); it opens the archives named on its command line. Installed, it
+finds them in `share/beezer` next to its `bin` (see "Installing").
+The archivers call the system's programs (`zip`/`unzip`/`zipnote`, `tar`, `gzip`, `bzip2`, `xz`,
+`7za`, `lha`, `unrar`); their tests skip a format whose programs are missing. On today's
+distributions, 7-Zip is 7-Zip 23 (instead of p7zip), which names its files only with `-bb1` and
+converts times with today's offset to UTC; Beezer therefore lists in UTC.
+The distributions' `lha` is lhasa, which only lists, tests and extracts: with it, Beezer does not
+offer lha for creating and cannot add or delete anything. Beezer does not create rar archives
+(`unrar` only extracts); Haiku's version offered rar anyway.
 
-**Bauen** (CMake 3.28+, Ninja, GCC 13+ oder Clang 19+, [vcpkg](https://github.com/microsoft/vcpkg)
-mit `VCPKG_ROOT`; die Versionen in [docs/TOOLSET.md](docs/TOOLSET.md)):
+**Building** (CMake 3.28+, Ninja, GCC 13+ or Clang 19+, [vcpkg](https://github.com/microsoft/vcpkg)
+with `VCPKG_ROOT`; the versions are in [docs/TOOLSET.md](docs/TOOLSET.md)):
 
 ```sh
 git submodule update --init --recursive
@@ -85,97 +85,94 @@ cmake --build --preset dev
 ctest --preset dev
 ```
 
-Die Presets ([CMakePresets.json](CMakePresets.json)):
+The presets ([CMakePresets.json](CMakePresets.json)):
 
-| Preset | Zweck |
+| Preset | Purpose |
 |---|---|
-| `dev` | Debug, zum Entwickeln |
-| `shared` | wie `dev`, mit Shared Libraries |
-| `ci` | wie die CI: Warnungen als Fehler, Quellpfade aus den Objekten |
-| `package` | das Programm, wie es ausgeliefert wird: Release, gestrippt, ohne Tests; die CI baut es mit Warnungen als Fehler (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`), weil GCC über manchen Code erst mit `-O3` warnt |
-| `multi` | Ninja Multi-Config, Debug und Release |
-| `tidy` | mit clang-tidy (`.clang-tidy`, NewGUIs Einstellung für die Portphase) |
-| `asan` | mit AddressSanitizer und UBSan |
-| `docs` | Coverage, Testlauf mit JUnit-Ausgabe und API-Referenz, für die Doku-Site |
-| `fuzz` | die Fuzz-Ziele mit libFuzzer (Clang) |
+| `dev` | Debug, for development |
+| `shared` | like `dev`, with shared libraries |
+| `ci` | like the CI: warnings as errors, source paths stripped from the objects |
+| `package` | the program as it ships: Release, stripped, without tests; the CI builds it with warnings as errors (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`), because GCC warns about some code only at `-O3` |
+| `multi` | Ninja Multi-Config, Debug and Release |
+| `tidy` | with clang-tidy (`.clang-tidy`, NewGUI's settings for the port phase) |
+| `asan` | with AddressSanitizer and UBSan |
+| `docs` | coverage, test run with JUnit output and API reference, for the docs site |
+| `fuzz` | the fuzz targets with libFuzzer (Clang) |
 
-`ci`, `multi` und `docs` haben einen Workflow, der in einem Schritt konfiguriert, baut und testet
-(`cmake --workflow --preset ci`); die anderen gehen wie `dev`.
+`ci`, `multi` and `docs` have a workflow that configures, builds and tests in one step
+(`cmake --workflow --preset ci`); the others work like `dev`.
 
-**Installieren:** `cmake --install` legt Beezer ab, wie eine Distribution es tut: das Programm in
-`bin`, was es lädt in `share/beezer`, dazu die `.desktop`-Datei (Menüeintrag, „Öffnen mit“ für
-die Archivtypen, Aktion „Archiv erstellen“), die AppStream-Metadaten, das Icon und die Lizenzen in
-`share/doc/beezer/licenses` ([beezer/data/desktop](beezer/data/desktop/README.md)). Das Programm findet seine
-Dateien von `bin` aus, die Installation funktioniert also unter jedem Präfix:
+**Installing:** `cmake --install` lays Beezer out as a distribution does: the program in `bin`,
+what it loads in `share/beezer`, plus the `.desktop` file (menu entry, "Open with" for the archive
+types, action "Create archive"), the AppStream metadata, the icon and the licenses in
+`share/doc/beezer/licenses` ([beezer/data/desktop](beezer/data/desktop/README.md)). The program finds
+its files starting from `bin`, so the installation works under any prefix:
 
 ```sh
 cmake --preset package
 cmake --build --preset package
 cmake --install build/package --component beezer --prefix ~/.local
-# oder: sudo cmake --install build/package --component beezer
+# or: sudo cmake --install build/package --component beezer
 ```
 
-Die Komponente `beezer` ist das Programm; ohne sie installiert CMake auch die Bibliotheken
-mit ihren Headern und CMake-Paketen (für Programme, die `libbeezer` nutzen). Der Präfix ist ohne
-`--prefix` `/usr/local`. Das Release-Archiv des Programms ist genau diese
-Installation; entpackt läuft es aus seinem Ordner (`bin/beezer`) oder wird nach `~/.local` bzw.
-`/usr/local` kopiert.
+The component `beezer` is the program; without it, CMake also installs the libraries with their
+headers and CMake packages (for programs that use `libbeezer`). Without `--prefix`, the prefix is
+`/usr/local`. The program's release archive is exactly this installation; unpacked, it runs from
+its folder (`bin/beezer`) or is copied to `~/.local` or `/usr/local`.
 
-**CI:** Der Workflow `Build` baut und testet jede Änderung mit GCC 13 und 14 und Clang 19 und 20
-(Preset `ci`), dazu mit den Sanitizern und clang-tidy, jedes Paket auch für sich (gegen die
-installierten anderen), und prüft, dass zwei Builds an verschiedenen Pfaden
-byte-gleich sind. Er erzeugt eine SBOM von allem, was ausgeliefert wird, und prüft sie gegen
-[OSV](https://osv.dev/) (Ausnahmen begründet in `osv-scanner.toml`); die Fuzz-Ziele laufen jede
-Nacht. CodeQL analysiert den Code
-und die Workflows, OpenSSF Scorecard die Aufstellung des Repositorys. Mehr in
-[SECURITY.md](SECURITY.md).
+**CI:** The workflow `Build` builds and tests every change with GCC 13 and 14 and Clang 19 and 20
+(preset `ci`), plus with the sanitizers and clang-tidy, each package also on its own (against the
+others installed), and checks that two builds at different paths are byte-identical. It creates an
+SBOM of everything that ships and checks it against [OSV](https://osv.dev/) (exceptions justified
+in `osv-scanner.toml`); the fuzz targets run every night. CodeQL analyzes the code and the
+workflows, OpenSSF Scorecard the setup of the repository. More in [SECURITY.md](SECURITY.md).
 
-**Doku-Site:** [dirkjink.github.io/Beezer](https://dirkjink.github.io/Beezer/) mit dem
-Test-Nachweis (jeder Test mit Ergebnis und Begründung, siehe [beezer/tests/README.md](beezer/tests/README.md)),
-dem Coverage-Bericht, der API-Referenz von `libbeezer` (Doxygen) und Haikus Handbuch. Der Workflow `Docs` baut
-sie mit `cmake --workflow --preset docs` (Coverage, Testlauf mit JUnit-Ausgabe, API-Referenz)
-aus jedem Commit auf `master`.
+**Docs site:** [dirkjink.github.io/Beezer](https://dirkjink.github.io/Beezer/) with the test
+evidence (every test with its result and rationale, see [beezer/tests/README.md](beezer/tests/README.md)),
+the coverage report, the API reference of `libbeezer` (Doxygen) and Haiku's manual. The workflow
+`Docs` builds it with `cmake --workflow --preset docs` (coverage, test run with JUnit output, API
+reference) from every commit on `master`.
 
 ### Release
 
-Wie ein Release entsteht, steht in [docs/RELEASE.md](docs/RELEASE.md): ein Versions-Commit
-(`project(... VERSION x.y.z)` im obersten `CMakeLists.txt` und in `beezer/CMakeLists.txt`,
-`version-semver` in `vcpkg.json`; das Fenster „Über Beezer“ zeigt die Version des Programms),
-dann ein Release auf GitHub mit dem Tag `vX.Y.Z` auf dem gemergten Commit in `master`. Der
-Workflow `release.yml` hängt daran:
+How a release is made is described in [docs/RELEASE.md](docs/RELEASE.md): a version commit
+(`project(... VERSION x.y.z)` in the top-level `CMakeLists.txt` and in `beezer/CMakeLists.txt`,
+`version-semver` in `vcpkg.json`; the window "About Beezer" shows the program's version), then a
+release on GitHub with the tag `vX.Y.Z` on the merged commit in `master`. The workflow
+`release.yml` attaches:
 
-- `beezer-X.Y.Z.tar.gz`: die Quellen mit NewGUI,
-- `beezer-X.Y.Z-linux-x86_64.tar.gz`: das Programm (Preset `package`, GCC 13), gestrippt und
-  installiert (`bin/`, `share/`: Icons, Bilder, Handbuch, `.desktop`-Datei, AppStream und die
-  Lizenzen von allem, was darin steckt),
-- `beezer-X.Y.Z.spdx.json`: die SBOM,
-- `beezer-X.Y.Z.intoto.jsonl`: die mit Sigstore signierte SLSA-Provenance.
+- `beezer-X.Y.Z.tar.gz`: the sources with NewGUI,
+- `beezer-X.Y.Z-linux-x86_64.tar.gz`: the program (preset `package`, GCC 13), stripped and
+  installed (`bin/`, `share/`: icons, images, manual, `.desktop` file, AppStream and the licenses
+  of everything in it),
+- `beezer-X.Y.Z.spdx.json`: the SBOM,
+- `beezer-X.Y.Z.intoto.jsonl`: the SLSA provenance, signed with Sigstore.
 
-Alle Zeitstempel kommen aus dem getaggten Commit (`SOURCE_DATE_EPOCH`); das Programm wird
-zweimal an verschiedenen Pfaden gebaut und verglichen, bevor es gepackt wird. Jede Kopie lässt
-sich nachbauen und gegen das Release-Asset prüfen, die Herkunft mit
-[slsa-verifier](https://github.com/slsa-framework/slsa-verifier) (beides in
+All timestamps come from the tagged commit (`SOURCE_DATE_EPOCH`); the program is built twice at
+different paths and compared before it is packed. Every copy can be rebuilt and checked against
+the release asset, its origin with
+[slsa-verifier](https://github.com/slsa-framework/slsa-verifier) (both in
 [docs/RELEASE.md](docs/RELEASE.md)).
 
-### Was der Port in NewGUI findet
+### What the port finds in NewGUI
 
-Beezer ist ein Probe-Port: Wo NewGUI einer Haiku-Anwendung etwas schuldig bleibt, kommt das hierher
-und, wenn es entschieden ist, als PR nach NewGUI.
+Beezer is a trial port: where NewGUI falls short of what a Haiku application needs, it is noted
+here and, once decided, goes to NewGUI as a PR.
 
-| Lücke | Stand |
+| Gap | Status |
 |---|---|
-| Das Test-Kit gibt es nur mit NewGUIs eigenen Tests | Option `NGUI_BUILD_TESTKIT` (heute `LIBNGUI_BUILD_TESTKIT`), [NewGUI#233](https://github.com/dirkjink/NewGUI/pull/233) |
-| Keine Bilddateien laden (Haikus `BTranslationUtils::GetBitmap()`) | offen; Beezer liest PNGs vorerst selbst mit libpng (`ImageLoader`) |
-| `BStringView` ohne eigene Textfarbe (Haikus `SetHighColor()`) | offen; Beezer hat eine eigene Überschrift-View |
-| Kein `B_NOT_MINIMIZABLE` | offen; Beezers About-Fenster ist modal und braucht es nicht |
-| Kinder, die eine View in `AttachedToWindow()` anlegt, wurden doppelt eingehängt (Assertion) | behoben in NewGUI ([NewGUI#235](https://github.com/dirkjink/NewGUI/pull/235)) |
-| `BColumnListView` ohne Haikus `InitiateDrag()`/`MessageDropped()` | ergänzt, [NewGUI#245](https://github.com/dirkjink/NewGUI/pull/245) |
-| Kein `B_NOT_V_RESIZABLE` | offen; Beezers Fortschrittsfenster lässt sich in der Höhe ändern |
-| Kein `BScreen` | offen; neue Fenster nehmen Haikus Größe für große Bildschirme, `MoveOnScreen()` hält sie auf kleinen |
-| `ViewRef::IsEnabled()` des Test-Kits kennt nur `BControl`s | offen; die Tests fragen Beezers `ImageButton` selbst |
-| Keine App-ID für den Desktop (Waylands `app_id`, X11s `WM_CLASS`); SDL nahm den Programmnamen, und Beezer rief dafür SDL selbst auf | ergänzt, [NewGUI#296](https://github.com/dirkjink/NewGUI/pull/296): `BApplication::SetAppMetadata()`, auch für Benachrichtigungen (`desktop-entry`); Beezer bindet SDL nicht mehr selbst ein |
-| Der Icon-Konverter las kein HVIF, das Format von Beezers Programm-Icon | ergänzt, [NewGUI#273](https://github.com/dirkjink/NewGUI/pull/273) |
-| Einträge eines Untermenüs ließen sich unter X11 und Wayland nicht mit der Maus wählen: das Verlassen eines Menü-Popups galt als Position auf der Menüleiste | behoben in NewGUI ([NewGUI#276](https://github.com/dirkjink/NewGUI/pull/276)); Beezers Test wählt „Extract to“ über die Menüs mit den Ereignissen des Fenstersystems |
-| Unter GNOME kam ein Drop aus Nautilus nicht in Beezer an (Beezer läuft dort als X11-Programm): Mutter schickt direkt nach `XdndDrop` ein `XdndLeave`, das den Drop abbrach | behoben in NewGUI ([NewGUI#294](https://github.com/dirkjink/NewGUI/pull/294)) mit einem X11-Test in Mutters Reihenfolge |
-| Unter X11 stürzte Beezer beim Ziehen aus einem Fenster heraus ab (`BadWindow`): das eigene Zugbild unter dem Zeiger galt als Ziel und war im nächsten Moment geschlossen | behoben in NewGUI ([NewGUI#295](https://github.com/dirkjink/NewGUI/pull/295)): eigene Popups sind kein Ziel, ein verschwundenes Fenster beendet das Programm nicht mehr |
-| `BFilePanel` nahm Filtermuster an, die SDLs Dialoge ablehnen (`*.zip`); der Dialog fiel still aus | behoben in Beezer (#25) und NewGUI ([NewGUI#292](https://github.com/dirkjink/NewGUI/pull/292)): `Show()` lehnt sie ab |
+| The test kit exists only with NewGUI's own tests | option `NGUI_BUILD_TESTKIT` (today `LIBNGUI_BUILD_TESTKIT`), [NewGUI#233](https://github.com/dirkjink/NewGUI/pull/233) |
+| No loading of image files (Haiku's `BTranslationUtils::GetBitmap()`) | open; for now, Beezer reads PNGs itself with libpng (`ImageLoader`) |
+| `BStringView` without its own text color (Haiku's `SetHighColor()`) | open; Beezer has a heading view of its own |
+| No `B_NOT_MINIMIZABLE` | open; Beezer's about window is modal and does not need it |
+| Children that a view creates in `AttachedToWindow()` were attached twice (assertion) | fixed in NewGUI ([NewGUI#235](https://github.com/dirkjink/NewGUI/pull/235)) |
+| `BColumnListView` without Haiku's `InitiateDrag()`/`MessageDropped()` | added, [NewGUI#245](https://github.com/dirkjink/NewGUI/pull/245) |
+| No `B_NOT_V_RESIZABLE` | open; Beezer's progress window can be resized vertically |
+| No `BScreen` | open; new windows take Haiku's size for large screens, `MoveOnScreen()` keeps them on small ones |
+| The test kit's `ViewRef::IsEnabled()` knows only `BControl`s | open; the tests ask Beezer's `ImageButton` directly |
+| No app ID for the desktop (Wayland's `app_id`, X11's `WM_CLASS`); SDL took the program name, and Beezer called SDL itself for it | added, [NewGUI#296](https://github.com/dirkjink/NewGUI/pull/296): `BApplication::SetAppMetadata()`, also for notifications (`desktop-entry`); Beezer no longer uses SDL itself |
+| The icon converter did not read HVIF, the format of Beezer's program icon | added, [NewGUI#273](https://github.com/dirkjink/NewGUI/pull/273) |
+| Items of a submenu could not be chosen with the mouse on X11 and Wayland: leaving a menu popup counted as a position on the menu bar | fixed in NewGUI ([NewGUI#276](https://github.com/dirkjink/NewGUI/pull/276)); Beezer's test chooses "Extract to" through the menus with the window system's events |
+| On GNOME, a drop from Nautilus did not reach Beezer (Beezer runs there as an X11 program): Mutter sends an `XdndLeave` right after `XdndDrop`, which canceled the drop | fixed in NewGUI ([NewGUI#294](https://github.com/dirkjink/NewGUI/pull/294)) with an X11 test in Mutter's order |
+| On X11, Beezer crashed when dragging out of a window (`BadWindow`): its own drag image under the pointer counted as the target and was closed a moment later | fixed in NewGUI ([NewGUI#295](https://github.com/dirkjink/NewGUI/pull/295)): its own popups are no target, and a vanished window no longer ends the program |
+| `BFilePanel` accepted filter patterns that SDL's dialogs reject (`*.zip`); the dialog silently failed | fixed in Beezer (#25) and NewGUI ([NewGUI#292](https://github.com/dirkjink/NewGUI/pull/292)): `Show()` rejects them |

@@ -1,20 +1,20 @@
-## Was
+## What
 
-<!-- Was ändert dieser PR? -->
+<!-- What does this PR change? -->
 
-## Warum
+## Why
 
-<!-- Warum ist die Änderung nötig? Issue verlinken, falls vorhanden: Fixes #... -->
+<!-- Why is the change needed? Link the issue, if there is one: Fixes #... -->
 
-## Checkliste
+## Checklist
 
-- [ ] `cmake --workflow --preset ci` läuft lokal durch (Bauen und Tests, Warnungen als Fehler)
-- [ ] `cmake --preset asan`, `cmake --build --preset asan` und `ctest --preset asan` laufen durch
-- [ ] `cmake --preset tidy && cmake --build --preset tidy` ist ohne Befund, `codespell` ebenso
-- [ ] Verhaltensänderungen sind durch Tests abgedeckt, geänderte Fenster durch Referenzbilder
-- [ ] Dokumentation (README, `CONVENTION.md`, `docs/`) ist angepasst, wo nötig
-- [ ] Kommentare: Für jede Regel, die der PR einführt oder verschiebt: **Wo steht sie schon?**
-      (eine maßgebliche Stelle, sonst ein Satz mit Verweis); für jeden Verweis auf
-      `CONVENTION.md` oder `docs/`: **Habe ich den Abschnitt geöffnet?**
-- [ ] Änderungen an `libhaiku_kits` sind mit `Beezer:` markiert und in dessen README aufgeführt
-- [ ] Lücken in NewGUI sind in der Tabelle „Was der Port in NewGUI findet“ eingetragen
+- [ ] `cmake --workflow --preset ci` passes locally (build and tests, warnings as errors)
+- [ ] `cmake --preset asan`, `cmake --build --preset asan` and `ctest --preset asan` pass
+- [ ] `cmake --preset tidy && cmake --build --preset tidy` has no findings, nor has `codespell`
+- [ ] Changes in behavior are covered by tests, changed windows by reference images
+- [ ] Documentation (README, `CONVENTION.md`, `docs/`) is updated where needed
+- [ ] Comments: for every rule the PR introduces or moves: **Where is it already written?**
+      (one authoritative place, otherwise a sentence with a reference); for every reference to
+      `CONVENTION.md` or `docs/`: **Did I open the section?**
+- [ ] Changes to `libhaiku_kits` are marked with `Beezer:` and listed in its README
+- [ ] Gaps in NewGUI are entered in the table "What the port finds in NewGUI"
