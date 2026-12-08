@@ -283,6 +283,54 @@ TEST(Storage, NodeKeepsAttributesAndType)
 }
 
 
+// The names fs_read_attr_dir() lists for path until its end
+static std::set<std::string>
+AttributeNames(const std::string& path)
+{
+	std::set<std::string> names;
+	DIR* dir = fs_open_attr_dir(path.c_str());
+	if (dir == NULL)
+		return names;
+	while (dirent* entry = fs_read_attr_dir(dir))
+		names.insert(entry->d_name);
+	fs_close_attr_dir(dir);
+	return names;
+}
+
+
+TEST(Storage, AttributeDirectoryOfAPath)
+{
+	// What is tested: fs_open_attr_dir() for the path of a file, of a symbolic link to it and of a
+	//   missing entry; skipped where the file system has no extended attributes.
+	// Success criteria: The file lists its attribute "beezer:value"; the link lists its own
+	//   attributes, not the file's; the missing entry gives NULL with B_ENTRY_NOT_FOUND.
+	// Why it matters: BNode::GetNextAttrName() reads this directory when FSUtils and the joiner
+	//   copy attributes. A link must not report its target's attributes, and the directory opens
+	//   a file in one step (O_NOFOLLOW), so a file replaced by a link in between cannot make it
+	//   follow the link.
+	TempDirectory temp;
+	if (!SupportsAttributes(temp.Path()))
+		GTEST_SKIP() << "no extended attributes on " << temp.Path();
+
+	const std::string name = temp.Child("file");
+	ASSERT_EQ(BFile(name.c_str(), B_CREATE_FILE | B_WRITE_ONLY).InitCheck(), B_OK);
+	BNode node(name.c_str());
+	const int32 value = 42;
+	ASSERT_EQ(node.WriteAttr("beezer:value", B_INT32_TYPE, 0, &value, sizeof(value)),
+		(ssize_t)sizeof(value));
+	ASSERT_EQ(symlink(name.c_str(), temp.Child("link").c_str()), 0);
+
+	EXPECT_EQ(AttributeNames(name).count("beezer:value"), 1u);
+	DIR* linkDir = fs_open_attr_dir(temp.Child("link").c_str());
+	ASSERT_NE(linkDir, nullptr);
+	fs_close_attr_dir(linkDir);
+	EXPECT_EQ(AttributeNames(temp.Child("link")).count("beezer:value"), 0u);
+
+	EXPECT_EQ(fs_open_attr_dir(temp.Child("missing").c_str()), nullptr);
+	EXPECT_EQ((int)errno, B_ENTRY_NOT_FOUND);
+}
+
+
 
 // Beezer's windows and archivers use the kit from several threads at once: the descriptors and
 // the paths of the directories are shared by all of them

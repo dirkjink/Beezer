@@ -80,6 +80,10 @@ Jede Abweichung ist im Code mit `Beezer:` kommentiert.
   (unter glibc nicht erlaubt), sondern rufen `fstat()`, `fchmod()`, `fchown()` und `futimens()`.
   `snooze()` (`misc.cpp`) prüfte das Ergebnis von `sleep()` auf `< 0`, das ist unsigned;
   `BVolume::SetTo()` prüfte `dev_t` auf `>= 0`, das unter Linux unsigned ist.
+  Das Attributverzeichnis eines Pfads (`fs_attr_untyped.cpp`) öffnet die Datei in einem Schritt
+  mit `O_NOFOLLOW` (`ELOOP` heißt: ein Symlink, dessen Pfad es behält) statt erst mit `lstat()`
+  zu prüfen und dann mit `open()` zu öffnen: Dazwischen konnte die Datei durch einen Symlink
+  ersetzt werden, dem `open()` gefolgt wäre.
 - **Warnungen:** Die Bibliothek baut mit `-Wall -Wextra -Wpedantic` ohne Warnungen, mit GCC und mit Clang.
   Dafür sind die Namen unbenutzter Parameter auskommentiert (`/*name*/`), der Kopierkonstruktor
   von `BDirectory` initialisiert `BNode` ausdrücklich, der von `BList` auch `fResizeThreshold`,
