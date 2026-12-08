@@ -1,12 +1,15 @@
-# Builds the docs site and publishes it to GitHub Pages: the project
-# documents, the test-evidence page, the coverage report with its badge, the
-# code reference and Haiku's manual. Everything on the site is generated
-# from the commit being deployed - the site never shows numbers a human
-# typed. Taken from NewGUI's docs.yml.
+# Builds the docs site with MkDocs Material and publishes it to GitHub Pages:
+# the project documents, the test-evidence page, the coverage report with its
+# badge, the API reference of libbeezer and Haiku's manual. Everything on the
+# site that describes the code is generated from the commit being deployed -
+# the site never shows numbers a human typed. Taken from the template
+# cmake-canonical; MkDocs Material instead of Zensical, as in NewGUI, because
+# of the hook that resolves the links leaving docs/
+# (.github/scripts/mkdocs_links.py), which Zensical ignores.
 #
 # Pull requests build the site without deploying it, so a change that breaks
-# the docs (a failing --strict build, a Doxygen warning) shows up before the
-# merge rather than as a stale site afterwards.
+# the docs (a failing --strict build, a Doxygen warning, a test without a
+# rationale) shows up before the merge rather than as a stale site afterwards.
 
 name: Docs
 
@@ -17,15 +20,16 @@ on:
       - docs/**
       - mkdocs.yml
       - "**.md"
-      # The test evidence, the coverage and the code reference are generated
-      # from the sources and the tests.
-      - Source/**
-      - tests/**
-      - cmake/**
+      # The test evidence, the coverage and the API reference are generated
+      # from the packages, their tests and the build setup.
+      - libhaiku_kits/**
+      - libbeezer/**
+      - beezer/**
       - external/NewGUI
       - CMakeLists.txt
       - CMakePresets.json
       - vcpkg.json
+      - vcpkg-configuration.json
       - .github/workflows/docs.yml
       - .github/scripts/**
       - .github/actions/**
@@ -45,8 +49,7 @@ jobs:
   build:
     name: Build site
     runs-on: ubuntu-24.04
-    # Skia comes from the binary cache of the Build workflow's job "linux"
-    # (gcc-13); built from source on a cold cache.
+    # Skia comes from the binary cache; built from source on a cold cache.
     timeout-minutes: 120
     env:
       # The coverage notes must be read by the gcov of the same compiler.
@@ -57,25 +60,26 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
-
-      - name: Set up vcpkg
-        uses: ./.github/actions/setup-vcpkg
-        with:
-          cache-key: gcc-13
+          submodules: recursive
 
       # SDL3 builds its X11 and Wayland support against the system's
       # development headers; the archive programs let the tests of every
       # format run (unrar is non-free and may be missing: rar is skipped then).
       # Doxygen from the signed Ubuntu archive (1.9.8 on 24.04, the minimum
-      # cmake/BeezerApiDocs.cmake asks for). The validators check the
-      # installed desktop file and AppStream metadata (InstallationTest).
+      # libbeezer/cmake/libbeezer-api-docs.cmake asks for, docs/TOOLSET.md).
+      # The validators check the installed desktop file and AppStream
+      # metadata (beezer-tests.installation).
       - name: Install the headers, the archive programs, Doxygen and the validators
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev zip unzip 7zip lhasa doxygen desktop-file-utils appstream
 
       - name: Install unrar
         continue-on-error: true
         run: .github/scripts/apt-install.sh unrar
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: docs-gcc-13
 
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -91,10 +95,10 @@ jobs:
       - name: Install MkDocs Material and gcovr
         run: pip install --require-hashes -r .github/docs-requirements.txt
 
-      # Instrumented build, test run with JUnit output and code reference
+      # Instrumented build, test run with JUnit output and API reference
       # (Doxygen warnings are errors). A red suite blocks the deploy on
       # purpose: stale docs beat docs that certify a broken build.
-      - name: Build, test and generate the code reference
+      - name: Build, test and generate the API reference
         run: cmake --workflow --preset docs
 
       # vcpkg's new packages for later runs, also when the step failed
@@ -102,12 +106,16 @@ jobs:
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-      # Beezer's code with Haiku's kits; the tests, NewGUI (its own site has
-      # its coverage) and the packages of vcpkg are not what it is about.
+      # The packages' code, Haiku's kits included; the tests, the fuzz
+      # targets, NewGUI (its own site has its coverage), the headers
+      # generated into the build directory and the packages of vcpkg are not
+      # what it is about.
       - name: Coverage report
         run: |
           mkdir -p build/docs/coverage
-          gcovr --root . --filter 'Source/' \
+          gcovr --root . --filter 'libhaiku_kits/src/' --filter 'libhaiku_kits/headers/' \
+            --filter 'libbeezer/libbeezer/' --filter 'beezer/beezer/' \
+            --exclude '.*\.test\.cpp$' --exclude '.*\.fuzz\.cpp$' \
             --gcov-executable gcov-13 \
             --html-details build/docs/coverage/index.html --html-title "Beezer – Coverage" \
             --json-summary build/docs/coverage-summary.json \
@@ -121,24 +129,29 @@ jobs:
         run: python3 .github/scripts/generate-doc-pages.py
 
       - name: Build site
-        run: mkdocs build --strict
+        run: |
+          mkdocs --version
+          mkdocs build --strict
 
       # --strict does not fail when a nav entry points at an excluded file -
-      # MkDocs only logs an INFO line and drops the page. The generated pages
-      # are asserted by path.
-      # A README.md becomes the index page of its folder.
-      - name: Assert the generated pages made it into the site
+      # MkDocs only logs an INFO line and drops the page. The pages are
+      # asserted by path; a README.md becomes the index page of its folder.
+      - name: Assert the pages made it into the site
         run: |
-          for page in tests/test-evidence project project/SECURITY project/Source/HaikuKits project/tests project/data/icons/beezer; do
+          for page in TOOLSET THIRD_PARTY VCPKG RELEASE project-structure cmake-project-structure-p1204r0-guide project project/CONVENTION project/SECURITY project/libhaiku_kits project/beezer/tests project/beezer/data/icons/beezer project/beezer/data/desktop tests/test-evidence; do
             test -f "site/$page/index.html" || { echo "::error::missing page: $page"; exit 1; }
           done
 
-      - name: Add code reference, coverage report, badge and manual to site
+      # One API reference per library package: site/api/<package>/. Haiku's
+      # manual as it is: it describes Haiku's version.
+      - name: Add API reference, coverage report, badge and manual to site
         run: |
-          cp -r build/docs/api/html site/api
+          mkdir -p site/api
+          cp -r build/docs/libbeezer/api/html site/api/libbeezer
           cp -r build/docs/coverage site/coverage
           python3 .github/scripts/generate-coverage-badge.py site/coverage/badge.svg build/docs/coverage-summary.json
-          cp -r Source/Beezer/docs site/manual
+          cp -r beezer/data/docs site/manual
+          test -f site/api/libbeezer/index.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -154,7 +167,7 @@ jobs:
     permissions:
       pages: write
       id-token: write
-    # One deployment at a time, and a running one is never cancelled.
+    # One deployment at a time, and a running one is never canceled.
     concurrency:
       group: pages
       cancel-in-progress: false

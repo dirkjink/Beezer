@@ -1,10 +1,15 @@
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
+
 # Attaches verifiable artifacts to every GitHub release: the source archive
 # (with NewGUI, the submodule), the program for Linux x86_64 and the SBOM,
 # built from the release tag, plus SLSA build provenance signed via
 # Sigstore. The provenance (*.intoto.jsonl) lets anyone verify that an asset
 # was built by this repository's workflow from this tag (slsa-verifier), and
 # is what the OpenSSF Scorecard Signed-Releases check looks for. Taken from
-# NewGUI's release.yml; Beezer is a program, so the program is an asset too.
+# the template cmake-canonical; Beezer is a program, so the program is an
+# asset too.
 #
 # The assets are reproducible (.github/scripts/release-assets.sh): the same
 # tag gives the same bytes, so the provenance verifies every rebuilt copy,
@@ -32,6 +37,7 @@ jobs:
   build:
     name: Build release assets
     runs-on: ubuntu-24.04
+    # The program is built twice; Skia comes from the binary cache.
     timeout-minutes: 120
     env:
       CC: gcc-13
@@ -67,19 +73,22 @@ jobs:
         with:
           ref: ${{ steps.meta.outputs.tag }}
           persist-credentials: false
-          submodules: true
+          submodules: recursive
 
-      # The tag names the version; CMakeLists.txt and vcpkg.json must state
-      # the same (a pre-release tag v1.2.0-rc.1 releases 1.2.0). The about
-      # window shows CMakeLists.txt's.
+      # The tag names the version; the workspace's project() call in the
+      # top-level CMakeLists.txt and vcpkg.json must state the same (a
+      # pre-release tag v1.2.0-rc.1 releases 1.2.0). The about window shows
+      # the version of the package beezer, which follows the workspace's.
       - name: Check the version in the sources
         env:
           BASE: ${{ steps.meta.outputs.base }}
         run: |
-          cmake_version=$(sed -n 's/^    VERSION \([0-9.]*\)$/\1/p' CMakeLists.txt)
+          version_of() { sed -n 's/^project([A-Za-z0-9_-]* VERSION \([0-9.]*\).*/\1/p' "$1"; }
+          cmake_version=$(version_of CMakeLists.txt)
+          program_version=$(version_of beezer/CMakeLists.txt)
           vcpkg_version=$(jq -r '."version-semver"' vcpkg.json)
-          echo "tag: $BASE, CMakeLists.txt: $cmake_version, vcpkg.json: $vcpkg_version"
-          test "$cmake_version" = "$BASE" && test "$vcpkg_version" = "$BASE"
+          echo "tag: $BASE, CMakeLists.txt: $cmake_version, beezer/CMakeLists.txt: $program_version, vcpkg.json: $vcpkg_version"
+          test "$cmake_version" = "$BASE" && test "$program_version" = "$BASE" && test "$vcpkg_version" = "$BASE"
 
       # All timestamps in the assets come from the tagged commit.
       - name: Set SOURCE_DATE_EPOCH
@@ -90,21 +99,29 @@ jobs:
       - name: Install the window system headers
         run: .github/scripts/apt-install.sh libx11-dev libxext-dev libwayland-dev wayland-protocols libxkbcommon-dev libegl-dev libgl-dev libgles-dev
 
-      # Same compiler and cache as build.yml's job "linux" with gcc-13; a tag
-      # can restore the caches of the default branch.
+      # Same compiler and cache as the build job "Linux (gcc-13)"; a tag can
+      # restore the caches of the default branch.
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
           cache-key: gcc-13
 
-      # The source archive, and the program built twice from it at different
-      # paths and compared, then packed with what it loads and the licenses.
+      # The source archive twice and compared: it must be reproducible, or
+      # the provenance would vouch for bytes nobody else can rebuild.
+      # source-archive.sh adds the contents of the submodule, which git
+      # archive leaves out (docs/THIRD_PARTY.md, *Source archive*). Then the
+      # program, built twice from it at different paths and compared, packed
+      # with what it loads and the licenses.
       - name: Build the source archive and the program
         env:
           VERSION: ${{ steps.meta.outputs.version }}
-        run: .github/scripts/release-assets.sh "$VERSION" dist
+        run: |
+          .github/scripts/release-assets.sh "$VERSION" dist
+          .github/scripts/source-archive.sh "beezer-$VERSION" "$RUNNER_TEMP"/check.tar.gz
+          cmp dist/beezer-"$VERSION".tar.gz "$RUNNER_TEMP"/check.tar.gz
 
-      # The SBOM of what ships, as in the dependency scan of build.yml.
+      # The SBOM of what ships, as in the dependency scan of build.yml: the
+      # manifest without test-only features.
       - name: Build the SBOM
         env:
           VERSION: ${{ steps.meta.outputs.version }}

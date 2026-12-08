@@ -1,10 +1,16 @@
-# Headers are C++ (GitHub language statistics, OpenSSF Scorecard).
+# LF in the repository and in every checkout, as .editorconfig asks for. A
+# shell script checked out with CRLF fails to run ("$'\r': command not
+# found"), and the files stay byte-identical across platforms.
+* text=auto eol=lf
+
+# Haiku's headers are C++ (GitHub language statistics, OpenSSF Scorecard).
 *.h linguist-language=C++
 # Beezer's manual from Haiku's version (HTML) is documentation, not code.
-Source/Beezer/docs/** linguist-documentation
-# The fuzz corpus is data, byte for byte.
-tests/fuzz/corpus/** -text -diff
+beezer/data/docs/** linguist-documentation
+
+# Fuzz corpus files are inputs, exact to the byte: no line-ending conversion.
+**/fuzz/corpus/** binary
 # Archives the tests read, byte for byte.
-tests/Core/data/*.lzh binary
+*.lzh binary
 # The application icon as Haiku's resource file had it (HVIF), byte for byte.
 *.hvif binary

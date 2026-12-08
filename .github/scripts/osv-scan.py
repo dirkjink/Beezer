@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-# Copyright 2026, The NewGUI Authors. All rights reserved.
+# Copyright (c) 2026 dirkjink
 # Distributed under the terms of the MIT License.
 # SPDX-License-Identifier: MIT
-#
-# Taken from NewGUI (.github/scripts/osv-scan.py); the root package is Beezer.
 """Scan the SBOM against the OSV database and fail on a known advisory.
 
 OSV records C and C++ advisories in its GIT ecosystem, keyed by repository
@@ -21,7 +19,7 @@ ignoreUntil date rather than removing this gate:
     [[IgnoredVulns]]
     id = "CVE-2026-12345"
     ignoreUntil = 2027-01-31
-    reason = "Only the decoder is affected; Beezer uses the encoder only. Assessed 2026-11-22."
+    reason = "Only the decoder is affected; the project uses the encoder only. Assessed 2026-11-22."
 
 Usage: python3 .github/scripts/osv-scan.py <sbom.spdx.json> [osv-scanner.toml]
 """
@@ -36,6 +34,8 @@ from pathlib import Path
 
 OSV_BATCH = "https://api.osv.dev/v1/querybatch"
 GIT_LOCATION_RE = re.compile(r"^git\+(https://[^@]+?)(?:\.git)?@(.+)$")
+# The workspace and its packages: our own code, scanned by CodeQL, not OSV.
+OWN_LOCATION = "git+https://github.com/dirkjink/Beezer.git"
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 
@@ -65,7 +65,7 @@ def main() -> None:
     unmatched = []
     for package in sbom["packages"]:
         location = package.get("downloadLocation", "")
-        if package["SPDXID"] == "SPDXRef-Beezer" or location in ("NONE", "NOASSERTION"):
+        if location in (OWN_LOCATION, "NONE", "NOASSERTION"):
             continue
         m = GIT_LOCATION_RE.match(location)
         if m is None:

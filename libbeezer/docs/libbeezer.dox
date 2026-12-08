@@ -1,0 +1,20 @@
+/*!
+	\mainpage libbeezer – API reference
+
+	libbeezer is the core of the archive manager Beezer, without windows: the
+	archivers, which run the system's archive programs and read their output,
+	and the entries they make of it. Beezer comes from Haiku and is ported to
+	the toolkit <a href="https://github.com/dirkjink/NewGUI">NewGUI</a>.
+
+	- Archiver: the base class of the archivers; Archivers.hpp names the
+	  formats and creates the archiver for one.
+	- ArchiveEntry, ListEntry and HashTable: what an archive holds, as the
+	  list of the main window shows it.
+	- PipeMgr: runs an archive program without a shell and reads its output.
+	- AppUtils: helpers for strings, paths and sizes.
+
+	The archivers of the single formats (zip, tar, 7z …) are not part of the
+	API; they lie in <b>libbeezer/archivers</b>. Haiku's Storage and Support
+	Kit, which libbeezer builds on, are the package <b>libhaiku_kits</b>,
+	documented by Haiku.
+*/

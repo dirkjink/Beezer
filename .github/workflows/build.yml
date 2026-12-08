@@ -1,12 +1,24 @@
-# Configure, build and test with warnings as errors (preset "ci") on the
-# supported compilers, again with AddressSanitizer and UBSan (preset "asan"),
-# and check that the build is reproducible. The job "Build" summarizes these
-# jobs and is the required status check for "master". The dependency scan
-# runs alongside, outside the required check.
+# Copyright (c) 2026 dirkjink
+# Distributed under the terms of the MIT License.
+# SPDX-License-Identifier: MIT
 #
-# Taken from NewGUI's build.yml: Beezer is Linux only for now, and it always
-# needs Skia, SDL3 and the text subsystem (vcpkg.json), so every job builds
-# them (once per compiler, then from the binary cache).
+# Taken from the template cmake-canonical for Beezer: the window system
+# headers, the archive programs and the desktop validators the tests need,
+# the submodule external/NewGUI, the snapshot reports of failed window tests,
+# NewGUI's libngui in the standalone build, the program as it ships (preset
+# "package") in the reproducibility check; no formatting check (CONVENTION.md,
+# section "Beezer").
+
+# Runs every check of README: the workflow presets "ci" (on every supported
+# compiler, docs/TOOLSET.md) and "multi", the presets "shared", "asan" and
+# "tidy", the standalone build against an installation, codespell and the
+# gitlink check. Further jobs check that the build is reproducible and that
+# every test carries a well-formed rationale block. The dependency scan runs
+# alongside, outside the required check.
+# The job "Build" summarizes all of them and is the required status check
+# for "master". A pull request that changes only documentation skips the jobs
+# that build, test or scan the code (job "Changes"). Every job that configures gets vcpkg at the registry baseline
+# (.github/actions/setup-vcpkg, docs/VCPKG.md).
 #
 # All actions are pinned to commit SHAs, not mutable tags: a moved tag would
 # otherwise run foreign code with this workflow's token. Dependabot keeps the
@@ -18,19 +30,16 @@ on:
   push:
     branches: [master]
   pull_request:
-  # Weekly, so a newly published advisory surfaces even when nothing was
-  # committed - a scan that only runs on changes cannot see the world
-  # changing around unchanged code.
+  # Weekly, so that a change outside the repository surfaces even when
+  # nothing was committed: a newly published advisory for a dependency, a
+  # new runner image, compiler or CMake release, or a vcpkg package that no
+  # longer builds from the binary cache.
   schedule:
-    - cron: "29 4 * * 1"
+    - cron: "17 4 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   # SDL3 builds its X11 and Wayland support against the system's development
@@ -41,17 +50,71 @@ env:
   # are missing are skipped. zip, unzip, tar, gzip, bzip2 and xz are on the
   # runner image already; 7-Zip is 7-Zip 23 (p7zip is gone from Ubuntu), lha
   # is lhasa, which only lists, tests and extracts (the lha tests read
-  # tests/Core/data/archive.lzh).
+  # libbeezer/tests/data/archive.lzh).
   ARCHIVE_PROGRAMS: zip unzip 7zip lhasa
   # The validators of the installed desktop file and AppStream metadata
-  # (InstallationTest); without them the test skips the validation.
+  # (beezer-tests.installation); without them the test skips the validation.
   DESKTOP_VALIDATORS: desktop-file-utils appstream
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Whether a pull request changes more than documentation. The jobs that
+  # build, test or scan the code run only if it does; spelling,
+  # the build check and the docs site (docs.yml) run always. Documentation
+  # are the Markdown files, mkdocs.yml and the issue forms; Haiku's license
+  # (libhaiku_kits/License.md) is installed with the program and counts as
+  # code. A push to master, the weekly run and a manual one always run every
+  # job.
+  changes:
+    name: Changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - name: Check out
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify the changed files
+        id: classify
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            # A failing git diff ends the step (bash -e), and an empty list
+            # keeps code=true: when in doubt, every job runs.
+            files=$(git diff --name-only "$BASE...$HEAD")
+            printf '%s\n' "$files"
+            if [ -n "$files" ]; then
+              code=false
+              while IFS= read -r file; do
+                case "$file" in
+                  libhaiku_kits/License.md) code=true ;;
+                  *.md | mkdocs.yml | .github/ISSUE_TEMPLATE/*) ;;
+                  *) code=true ;;
+                esac
+              done <<<"$files"
+            fi
+          fi
+          echo "code: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   linux:
     name: Linux (${{ matrix.compiler.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    # Skia from source on a cold cache takes 15 to 20 minutes
+    # Skia comes from the binary cache; built from source on a cold cache.
     timeout-minutes: 120
     strategy:
       fail-fast: false
@@ -59,28 +122,30 @@ jobs:
         compiler:
           - { name: gcc-13, cc: gcc-13, cxx: g++-13 }
           - { name: gcc-14, cc: gcc-14, cxx: g++-14 }
-          - { name: clang-19, cc: clang-19, cxx: clang++-19 }
-          - { name: clang-20, cc: clang-20, cxx: clang++-20 }
+          - { name: clang-19, cc: clang-19, cxx: clang++-19, packages: clang-19 }
+          - { name: clang-20, cc: clang-20, cxx: clang++-20, packages: clang-20 }
     env:
       CC: ${{ matrix.compiler.cc }}
       CXX: ${{ matrix.compiler.cxx }}
+      PACKAGES: ${{ matrix.compiler.packages }}
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
+          submodules: recursive
 
       # The runner image ships Clang 16 to 18 only; 19 and 20 come from the
-      # Ubuntu archive.
+      # Ubuntu archive. The presets switch the scan for modules off
+      # (CMAKE_CXX_SCAN_FOR_MODULES), so clang-scan-deps is not needed.
       - name: Install the compiler
-        run: command -v "$CXX" || .github/scripts/apt-install.sh "$CC"
+        if: matrix.compiler.packages
+        run: command -v "$CXX" || .github/scripts/apt-install.sh $PACKAGES
 
       - name: Install the headers, the archive programs and the validators
         run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS $DESKTOP_VALIDATORS
 
       # unrar is non-free (multiverse); without it the rar tests are skipped
-      # rather than the job failing.
       - name: Install unrar
         continue-on-error: true
         run: .github/scripts/apt-install.sh unrar
@@ -98,7 +163,7 @@ jobs:
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-      # The HTML reports of failed snapshots
+      # The HTML reports of failed window snapshots (beezer/tests/README.md)
       - name: Keep the snapshot report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -107,12 +172,20 @@ jobs:
           path: build/ci/snapshot-report
           if-no-files-found: ignore
 
-  # All tests with AddressSanitizer and UndefinedBehaviorSanitizer: they found
-  # leaks and a race in the port that the other builds did not show.
-  asan:
-    name: Linux (asan, gcc-13)
+  # The remaining presets of README, *Usage*, with the default compiler of
+  # docs/TOOLSET.md (GCC 13). "tidy" needs CMake 3.30 or newer (docs/TOOLSET.md); the
+  # runner image's CMake is printed first.
+  presets:
+    name: Preset ${{ matrix.preset }} (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    # Skia comes from the binary cache; built from source on a cold cache.
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [multi, shared, asan, tidy]
     env:
       CC: gcc-13
       CXX: g++-13
@@ -121,7 +194,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
+          submodules: recursive
+
+      # clang-tidy 20 from the Ubuntu archive, as tested in docs/TOOLSET.md; the
+      # preset calls the unversioned name, which the image may not provide.
+      - name: Install clang-tidy
+        if: matrix.preset == 'tidy'
+        run: |
+          .github/scripts/apt-install.sh clang-tidy-20
+          clang-tidy-20 --version
 
       - name: Install the headers, the archive programs and the validators
         run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS $DESKTOP_VALIDATORS
@@ -130,54 +211,165 @@ jobs:
         continue-on-error: true
         run: .github/scripts/apt-install.sh unrar
 
-      # The sanitizers are in Beezer's flags, not in vcpkg's triplet: the
-      # packages are those of the job "linux" with gcc-13.
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
-          cache-key: gcc-13
+          cache-key: ${{ matrix.preset }}-gcc-13
 
-      - name: Configure
-        run: cmake --preset asan
+      - name: Configure, build and test
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          cmake --version
+          case "$PRESET" in
+            multi) cmake --workflow --preset multi ;;
+            tidy)
+              cmake --preset tidy -DCMAKE_CXX_CLANG_TIDY=clang-tidy-20
+              cmake --build --preset tidy ;;
+            *)
+              cmake --preset "$PRESET"
+              cmake --build --preset "$PRESET"
+              ctest --preset "$PRESET" ;;
+          esac
 
+      # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
         if: always()
         uses: ./.github/actions/save-vcpkg
-
-      - name: Build and test
-        run: |
-          cmake --build --preset asan
-          ctest --preset asan
 
       - name: Keep the snapshot report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: snapshot-report-asan
-          path: build/asan/snapshot-report
+          name: snapshot-report-${{ matrix.preset }}
+          path: |
+            build/${{ matrix.preset }}/snapshot-report
+            build/multi/snapshot-report
           if-no-files-found: ignore
 
-  # The program is built twice from copies of the sources at different
-  # paths; both builds must give the same bytes. This guards -ffile-prefix-map
-  # and -Wdate-time (cmake/BeezerCompilerOptions.cmake) and the build date of
-  # the about window, which follows SOURCE_DATE_EPOCH (here the commit's
-  # time, as in the release). The builds are the release's (preset package,
-  # -O3) with warnings as errors: GCC warns about some code only when it
-  # optimizes that far, and the preset ci builds with -O2. -Werror does not
-  # change the code, so the bytes are the release's.
-  reproducible:
-    name: Reproducible (gcc-13)
+  # Each package on its own against the installation of the ones it needs
+  # (README; CONVENTION.md, section "Beezer"): NewGUI's libngui from the
+  # submodule with what Beezer enables of it, libhaiku_kits, libbeezer and the
+  # program. Only this build catches a package that includes a sibling's
+  # private headers. Without the presets, the vcpkg toolchain and the
+  # workspace manifest are passed explicitly (docs/VCPKG.md, rule V1 and
+  # *Recipes*); the manifest's feature "tests" brings GoogleTest.
+  standalone:
+    name: Standalone against an installation (gcc-13)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    # Skia comes from the binary cache; built from source on a cold cache.
     timeout-minutes: 120
     env:
       CC: gcc-13
       CXX: g++-13
+      VCPKG_ARGS: --toolchain ${{ github.workspace }}/vcpkg/scripts/buildsystems/vcpkg.cmake -DVCPKG_MANIFEST_DIR=${{ github.workspace }} -DVCPKG_MANIFEST_FEATURES=tests -DVCPKG_INSTALLED_DIR=${{ github.workspace }}/build/vcpkg_installed
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
+          submodules: recursive
+
+      - name: Install the headers and the archive programs
+        run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS $ARCHIVE_PROGRAMS
+
+      - name: Set up vcpkg
+        uses: ./.github/actions/setup-vcpkg
+        with:
+          cache-key: standalone-gcc-13
+
+      # The options of the top-level CMakeLists.txt; NewGUI's own CI tests it.
+      - name: Build and install NewGUI's libngui
+        run: |
+          cmake -S external/NewGUI/libngui -B build/libngui -G Ninja $VCPKG_ARGS \
+            -DCMAKE_BUILD_TYPE=Release -DLIBNGUI_BUILD_TESTS=OFF -DLIBNGUI_BUILD_TESTKIT=ON \
+            -DLIBNGUI_WITH_SKIA=ON -DLIBNGUI_WITH_SDL3=ON -DLIBNGUI_WITH_TEXT=ON \
+            -DLIBNGUI_WITH_SVG=ON -DLIBNGUI_WITH_ACCESSKIT=ON
+          cmake --build build/libngui
+          cmake --install build/libngui --prefix "$RUNNER_TEMP/prefix"
+
+      - name: Build, test and install libhaiku_kits
+        run: |
+          cmake -S libhaiku_kits -B build/libhaiku_kits -G Ninja $VCPKG_ARGS \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/libhaiku_kits
+          ctest --test-dir build/libhaiku_kits --output-on-failure
+          cmake --install build/libhaiku_kits --prefix "$RUNNER_TEMP/prefix"
+
+      - name: Build, test and install libbeezer against the installation
+        run: |
+          cmake -S libbeezer -B build/libbeezer -G Ninja $VCPKG_ARGS \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/libbeezer
+          ctest --test-dir build/libbeezer --output-on-failure
+          cmake --install build/libbeezer --prefix "$RUNNER_TEMP/prefix"
+
+      # Its tests include the installation test, which installs this build.
+      - name: Build and test beezer against the installation
+        run: |
+          cmake -S beezer -B build/beezer -G Ninja $VCPKG_ARGS \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/beezer
+          ctest --test-dir build/beezer --output-on-failure
+
+      # vcpkg's new packages for later runs, also when the step failed
+      - name: Keep the vcpkg packages
+        if: always()
+        uses: ./.github/actions/save-vcpkg
+
+      - name: Keep the snapshot report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshot-report-standalone
+          path: build/beezer/snapshot-report
+          if-no-files-found: ignore
+
+  # The workspace is built twice from copies of the source at different
+  # paths; both builds must give the same bytes. This guards the presets'
+  # -ffile-prefix-map and -Wdate-time (CONVENTION.md, section 2): a build
+  # that embeds its path or time fails here. Preset "ci" with debug
+  # information (RelWithDebInfo), which records the source and build paths,
+  # and with the preset's build directory below the sources, which the map
+  # covers; preset "package" as the release builds the program
+  # (.github/scripts/release-assets.sh), with warnings as errors: GCC warns
+  # about some code only with -O3, which "ci" does not reach. The copies come
+  # from the source archive of the release, submodules included
+  # (docs/RELEASE.md).
+  reproducible:
+    name: Reproducible (${{ matrix.preset }}, ${{ matrix.compiler.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    # Skia comes from the binary cache; built from source on a cold cache.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [ci]
+        compiler:
+          - { name: gcc-13, cc: gcc-13, cxx: g++-13 }
+          - { name: clang-20, cc: clang-20, cxx: clang++-20, packages: clang-20 }
+        include:
+          - preset: package
+            compiler: { name: gcc-13, cc: gcc-13, cxx: g++-13 }
+    env:
+      CC: ${{ matrix.compiler.cc }}
+      CXX: ${{ matrix.compiler.cxx }}
+      PACKAGES: ${{ matrix.compiler.packages }}
+      PRESET: ${{ matrix.preset }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install the compiler
+        if: matrix.compiler.packages
+        run: command -v "$CXX" || .github/scripts/apt-install.sh $PACKAGES
 
       - name: Install the headers
         run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS
@@ -185,38 +377,79 @@ jobs:
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
         with:
-          cache-key: gcc-13
+          cache-key: reproducible-${{ matrix.preset }}-${{ matrix.compiler.name }}
 
       - name: Build twice at different paths and compare
         run: |
+          case "$PRESET" in
+            ci) args="-DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTING=OFF" ;;
+            package) args="-DCMAKE_COMPILE_WARNING_AS_ERROR=ON" ;;
+          esac
           export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
-          for dir in "$RUNNER_TEMP/a/Beezer" "$RUNNER_TEMP/b/other/place/Beezer"; do
+          .github/scripts/source-archive.sh src "$RUNNER_TEMP/src.tar.gz"
+          for dir in "$RUNNER_TEMP/a" "$RUNNER_TEMP/b/other/place"; do
             mkdir -p "$dir"
-            git ls-files -z --recurse-submodules | tar --null -T - -cf - | tar -x -C "$dir"
-            (cd "$dir" && cmake --preset package -DBEEZER_WARNINGS_AS_ERRORS=ON \
-              && cmake --build --preset package)
+            tar -xzf "$RUNNER_TEMP/src.tar.gz" -C "$dir"
+            (cd "$dir/src" \
+              && cmake --preset "$PRESET" $args \
+              && cmake --build --preset "$PRESET")
           done
-          sha256sum "$RUNNER_TEMP"/a/Beezer/build/package/beezer \
-            "$RUNNER_TEMP"/b/other/place/Beezer/build/package/beezer | tee hashes.txt
-          test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
+          for file in libhaiku_kits/libhaiku_kits.a libbeezer/libbeezer.a beezer/beezer; do
+            sha256sum "$RUNNER_TEMP"/a/src/build/$PRESET/$file \
+              "$RUNNER_TEMP"/b/other/place/src/build/$PRESET/$file | tee hashes.txt
+            test "$(cut -d' ' -f1 hashes.txt | sort -u | wc -l)" -eq 1
+          done
 
+      # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-  # Published advisories in what ships. Deliberately not part of the required
-  # check "Build": a newly published advisory must be visible at once, but it
-  # must not block unrelated pull requests. vcpkg installs the manifest
-  # without the "tests" feature, so the SBOM holds exactly the shipped ports;
-  # NewGUI and the code from Haiku and OpenTracker in Beezer's tree are added
-  # by the script.
+  # Spelling (.codespellrc) and the gitlinks of the submodules
+  # (docs/THIRD_PARTY.md, rule 1). No formatting check: Beezer keeps Haiku's
+  # formatting and has no .clang-format, like NewGUI (CONVENTION.md, section
+  # "Beezer"). Reads the sources only, no build needed.
+  style:
+    name: Spelling and submodules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # In a virtual environment: the runner's Python is externally managed
+      # (PEP 668). Hash-pinned, see .github/requirements.txt.
+      - name: Install codespell
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes -r .github/requirements.txt
+
+      - name: Check the spelling
+        run: |
+          "$RUNNER_TEMP/venv/bin/codespell" --version
+          "$RUNNER_TEMP/venv/bin/codespell"
+
+      # A repository committed into the work tree without .gitmodules entry
+      # is no submodule: clones leave it empty without an error.
+      - name: Check the gitlinks
+        run: .github/scripts/check-gitlinks.sh
+
+  # SBOM of what ships, scanned against OSV (docs/VCPKG.md, "SBOM and
+  # vulnerability scan"). Deliberately not part of the required check
+  # "Build": a newly published advisory must be visible at once, but it must
+  # not block unrelated pull requests. vcpkg installs the manifest without
+  # test-only features, so the SBOM holds exactly the shipped ports.
   dependency-scan:
     name: Dependency vulnerability scan
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
+    # Skia comes from the binary cache; built from source on a cold cache.
     timeout-minutes: 120
     env:
-      # Same compiler and cache as the job "linux" with gcc-13: the shipped
-      # packages are a subset of its packages.
+      # Same compiler and cache as the job "Linux (gcc-13)".
       CC: gcc-13
       CXX: g++-13
     steps:
@@ -224,7 +457,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: true
+          submodules: recursive
 
       - name: Set up vcpkg
         uses: ./.github/actions/setup-vcpkg
@@ -234,14 +467,18 @@ jobs:
       - name: Install the headers
         run: .github/scripts/apt-install.sh $WINDOW_SYSTEM_HEADERS
 
+      # The feature "tests" (GoogleTest) is left out here. NewGUI and the
+      # code from Haiku and OpenTracker in Beezer's tree are added by the
+      # script.
       - name: Install the shipped dependencies
         run: '"$VCPKG_ROOT/vcpkg" install --triplet x64-linux --x-install-root=build/sbom/vcpkg_installed'
 
+      # vcpkg's new packages for later runs, also when the step failed
       - name: Keep the vcpkg packages
         if: always()
         uses: ./.github/actions/save-vcpkg
 
-      - name: Generate the SPDX SBOM of what ships
+      - name: Generate the SPDX SBOM
         run: python3 .github/scripts/vcpkg-sbom.py build/sbom/vcpkg_installed/x64-linux build/sbom/beezer.spdx.json
 
       # Fails the job when a dependency is affected by a known advisory.
@@ -261,10 +498,12 @@ jobs:
           if-no-files-found: error
 
   # The rationale blocks of the tests feed the test-evidence page of the docs
-  # site (tests/README.md); a malformed one fails here, before it can reach
-  # the page. Reads the sources only, no build needed.
+  # site (CONVENTION.md, section 9); a missing or malformed one fails here,
+  # before it can reach the page. Reads the sources only, no build needed.
   test-rationale:
     name: Test rationale
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -276,20 +515,32 @@ jobs:
       - name: Check the rationale blocks
         run: python3 .github/scripts/generate-test-catalog.py --check
 
+  # The required status check for "master": succeeds only if every job above
+  # succeeded (a skipped or canceled one fails it too). For a pull request
+  # that changes only documentation, the jobs that "changes" leaves out count
+  # as passed when skipped; the spelling check must still pass.
   build:
     name: Build
     if: always()
-    needs: [linux, asan, reproducible, test-rationale]
+    needs:
+      - changes
+      - linux
+      - presets
+      - standalone
+      - reproducible
+      - style
+      - test-rationale
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Check results
         env:
-          LINUX: ${{ needs.linux.result }}
-          ASAN: ${{ needs.asan.result }}
-          REPRODUCIBLE: ${{ needs.reproducible.result }}
-          RATIONALE: ${{ needs.test-rationale.result }}
+          NEEDS: ${{ toJSON(needs) }}
+          CODE: ${{ needs.changes.outputs.code }}
         run: |
-          echo "linux: $LINUX, asan: $ASAN, reproducible: $REPRODUCIBLE, test rationale: $RATIONALE"
-          test "$LINUX" = success && test "$ASAN" = success && test "$REPRODUCIBLE" = success \
-            && test "$RATIONALE" = success
+          echo "code changed: ${CODE:-unknown}"
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e --arg code "$CODE" 'to_entries
+            | all(.[]; .value.result == "success"
+                or ($code == "false" and .value.result == "skipped"
+                    and .key != "changes" and .key != "style"))' <<<"$NEEDS" >/dev/null

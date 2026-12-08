@@ -13,13 +13,17 @@ Wie der Port aufgebaut ist und wie man Beezer baut, steht in
 
 ## Auf dieser Seite
 
-- **Projektdokumente:** die README-Dateien des Repositorys und die
-  [Sicherheitsrichtlinie](../SECURITY.md).
+- **Projektdokumente:** die README-Dateien des Repositorys, die
+  [Konventionen](../CONVENTION.md) und die [Sicherheitsrichtlinie](../SECURITY.md).
+- **Projektstruktur:** Beezers Aufbau folgt der Vorlage
+  [cmake-canonical](https://github.com/dirkjink/cmake-canonical): Pakete im Layout von P1204R0
+  (`libhaiku_kits`, `libbeezer`, `beezer`), Presets, Werkzeuge, Abhängigkeiten und Releases. Diese
+  Seiten kommen von dort und sind englisch.
 - **Test-Nachweis:** jeder Test des letzten Laufs mit seinem Ergebnis und seiner Begründung: was
   er prüft, woran Erfolg gemessen wird und warum es wichtig ist.
 - **Handbuch (Haikus Fassung):** Beezers Handbuch, wie es mit Haikus Fassung kam. Die Fenster des
   Ports folgen ihm; wo der Port abweicht, steht es in [Beezer und der Port](../README.md).
 - **Coverage-Bericht:** welche Zeilen von Beezers Code (mit Haikus Kits) die Tests ausführen.
-- **Code-Referenz:** der ganze Code mit Doxygen, mit den Quellen.
+- **API-Referenz:** die Bibliothek `libbeezer` mit Doxygen, aus ihren öffentlichen Headern.
 
 Alles auf dieser Seite entsteht im Docs-Workflow aus dem Commit, der veröffentlicht wird.

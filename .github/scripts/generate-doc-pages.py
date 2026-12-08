@@ -9,7 +9,7 @@
 """Copy the project documents into the MkDocs docs_dir.
 
 The README files live where GitHub and the sources expect them (the
-repository root, Source/HaikuKits, tests ...). This script copies them to
+repository root, libhaiku_kits, beezer/tests ...). This script copies them to
 docs/project/<same path> for the site and rewrites their relative links: to
 another copied document onto its copy, to a document in docs/ onto its page
 of the site, to any other file not on the site (LICENSE, sources ...) onto
@@ -32,11 +32,12 @@ REPO_URL = "https://github.com/dirkjink/Beezer"
 RAW_URL = "https://raw.githubusercontent.com/dirkjink/Beezer/master"
 DOCUMENTS = [
     "README.md",
+    "CONVENTION.md",
     "SECURITY.md",
-    "Source/HaikuKits/README.md",
-    "data/desktop/README.md",
-    "data/icons/beezer/README.md",
-    "tests/README.md",
+    "libhaiku_kits/README.md",
+    "beezer/data/desktop/README.md",
+    "beezer/data/icons/beezer/README.md",
+    "beezer/tests/README.md",
 ]
 # Inline Markdown links and images: [text](target) - the target without a
 # title; reference-style links are not used in the documents.

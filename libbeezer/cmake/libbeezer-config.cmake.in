@@ -1,0 +1,10 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+# libbeezer links Haiku's kits and NewGUI publicly: their headers are part of
+# its API (BString, BMessage).
+find_dependency(libhaiku_kits 0.9)
+find_dependency(libngui)
+
+include("${CMAKE_CURRENT_LIST_DIR}/libbeezer-targets.cmake")
+check_required_components(libbeezer)

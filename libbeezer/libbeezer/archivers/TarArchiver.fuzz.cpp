@@ -1,0 +1,55 @@
+/*
+ * Copyright 2026, Beezer contributors.
+ * Distributed under the terms of the MIT License.
+ */
+
+// The readers of TarArchiver: the output of tar (tar -tvf, tar -xvf, tar -rvf, tar --delete), as an archive from anywhere
+// makes the program print it. The first byte chooses the reader
+// (open, extract, add, delete, then the error stream), the rest is the output.
+
+#include <libbeezer/archivers/TarArchiver.hpp>
+
+#include "ArchiverOutput.hpp"
+
+
+BEEZER_FUZZ_TARGET(TarOutput)
+{
+	// What is tested: TarArchiver's readers of the archive program's output (the
+	//   listing, extracting, testing, adding, deleting) and the error stream,
+	//   with arbitrary bytes as that output.
+	// Success criteria: No reader crashes, reads or writes out of bounds or runs
+	//   into undefined behavior (ASan, UBSan); every listed entry has a path that
+	//   contains its name, and the tree built from the listing has a row with a path for
+	//   every file and folder, folders as super items.
+	// Why it matters: The output carries what an archive holds - names, sizes,
+	//   dates - so an archive from anywhere chooses it; a fixed buffer that a long
+	//   name overruns is a way into Beezer.
+	using namespace beezer_test;
+	if (data.empty())
+		return;
+	auto output = OpenOutput(data.subspan(1));
+	if (output == nullptr)
+		return;
+
+	ArchiverProbe<TarArchiver> ark;
+	ReaderResults results;
+	switch (data[0] % 5) {
+		case 0:
+			(void)ark.ReadOpen(output.get());
+			break;
+		case 1:
+			(void)ark.ReadExtract(output.get(), nullptr, &results.cancel);
+			break;
+		case 2:
+			(void)ark.ReadAdd(output.get(), &results.addedPaths, nullptr, &results.cancel);
+			break;
+		case 3:
+			(void)ark.ReadDelete(output.get(), results.output, nullptr, &results.cancel);
+			break;
+		default:
+			(void)ark.ReadErrStream(output.get(), nullptr);
+			break;
+	}
+	ark.CheckEntries();
+	ark.FillAndCheckLists();
+}
