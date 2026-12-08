@@ -231,7 +231,8 @@ status_t TarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -283,7 +284,7 @@ status_t TarArchiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool*
             return BZR_CANCEL_ARCHIVER;
 
         StripNewline(lineString);
-        int32 len = strlen(lineString);
+        int32 len = static_cast<int32>(strlen(lineString));
         if (len >= 1 && lineString[len - 1] != '/')
         {
             SendProgress(progress, LeafFromPath(lineString));
@@ -325,7 +326,8 @@ status_t TarArchiver::Add(bool createMode, const char* relativePath, BMessage* m
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << pathString;
     }
 
@@ -422,7 +424,8 @@ status_t TarArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 

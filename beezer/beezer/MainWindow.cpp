@@ -337,7 +337,7 @@ MainWindow::~MainWindow()
 bool MainWindow::QuitRequested()
 {
     // NewGUI port: a worker thread uses the archiver and tells the window when it is done, so the
-    // window stays until then: the threads are cancelled and the window closes after them
+    // window stays until then: the threads are canceled and the window closes after them
     if (m_runningThreads > 0 || m_opening)
     {
         m_quitWhenDone = true;
@@ -1500,7 +1500,7 @@ void MainWindow::AddToolBar()
                         std::make_unique<BMessage>(M_ACTIONS_SEARCH_ARCHIVE), false, backColor, kBelowIcon);
     searchButton->SetToolTip(str(S_TOOLBAR_SEARCH_BH));
 
-    auto extractButton = std::make_unique<ImageButton>(buttonRect, "MainWindow:Extact", str(S_TOOLBAR_EXTRACT),
+    auto extractButton = std::make_unique<ImageButton>(buttonRect, "MainWindow:Extract", str(S_TOOLBAR_EXTRACT),
                          _bmps->m_tbarExtractBmp, _bmps->m_tbarExtractDisabledBmp,
                          std::make_unique<BMessage>(M_ACTIONS_EXTRACT), true, backColor, kBelowIcon);
     extractButton->SetEnabled(false);
@@ -1676,7 +1676,7 @@ void MainWindow::AdjustColumns()
     // field numbers in place of Haiku's column pointers and returns those to hide)
     BList columnList;
     for (intptr_t field = kNameField; field <= kCrcField; field++)
-        columnList.AddItem((void*)field);
+        columnList.AddItem((void*)field);     // NOLINT(performance-no-int-to-ptr): BList holds the numbers
 
     BList hiddenList = m_archiver->HiddenColumns(&columnList);
     for (int32 i = 0; i < hiddenList.CountItems(); i++)
@@ -1696,13 +1696,13 @@ std::vector<std::pair<int32, std::string>> MainWindow::SearchableColumns() const
     // window got the column pointers and asked the archiver itself)
     BList columnList;
     for (intptr_t field = kNameField; field <= kCrcField; field++)
-        columnList.AddItem((void*)field);
+        columnList.AddItem((void*)field);     // NOLINT(performance-no-int-to-ptr): BList holds the numbers
     BList hiddenList = m_archiver->HiddenColumns(&columnList);
 
     std::vector<std::pair<int32, std::string>> columns;
     for (int32 field = kNameField; field <= kCrcField; field++)
     {
-        if (hiddenList.HasItem((void*)(intptr_t)field))
+        if (hiddenList.HasItem((void*)(intptr_t)field))     // NOLINT(performance-no-int-to-ptr): as above
             continue;
         std::string title;
         m_listView->ColumnFor(field)->GetColumnName(&title);
@@ -1815,7 +1815,7 @@ void MainWindow::UpdateListItemNeeders(bool enable)
 
 void MainWindow::UpdateFolderSelectNeeders(bool enable)
 {
-    // Items that should enabled when folder items are selected, disabled otherwsie
+    // Items that should enabled when folder items are selected, disabled otherwise
     m_mainMenu->m_editMenu->FindItem(M_EDIT_EXPAND_SELECTED)->SetEnabled(enable);
     m_mainMenu->m_editMenu->FindItem(M_EDIT_COLLAPSE_SELECTED)->SetEnabled(enable);
 }
@@ -2168,7 +2168,7 @@ void MainWindow::DeleteDone(BMessage* message)
     {
         case BZR_CANCEL_ARCHIVER:
         {
-            // Cancelling a delete is painful
+            // Canceling a delete is painful
             ClearDeleteLists();
             Ask(MakeAlert("Error", str(S_CRITICAL_ERROR), str(S_OK), NULL, NULL, BAlertType::Stop),
                 M_ANSWER_CRITICAL);
@@ -2235,7 +2235,7 @@ void MainWindow::DeleteUpdate()
     {
         BString path = selEntry->m_fullPath;
 
-        // We put this in a while loop so that archivers like tar delete all occurences of the file
+        // We put this in a while loop so that archivers like tar delete all occurrences of the file
         // if there are duplicate files
         HashEntry* entry(NULL);
         while ((entry = m_archiver->Table()->Find(path.String())) != NULL)
@@ -2287,7 +2287,7 @@ void MainWindow::DeleteUpdate()
         RemoveEntry(entry, bytesRemoved);
 
     // Update archive size, displays
-    m_archiveSize -= bytesRemoved;
+    m_archiveSize -= static_cast<off_t>(bytesRemoved);
     m_infoBar->UpdateFilesDisplay(0L, m_fileList->CountItems() + m_dirList->CountItems(), true);
     m_infoBar->UpdateBytesDisplay(0L, m_archiveSize, true);
     m_listView->SendSelectionMessage(true);
@@ -2365,6 +2365,8 @@ void MainWindow::TestDone(BMessage* message)
         case BZR_NOT_SUPPORTED:
             ShowOpNotSupported();
             break;
+        default:
+            break;
     }
 }
 
@@ -2439,7 +2441,7 @@ void MainWindow::ExtractArchive(const char* dirPath, bool fullArchive)
 
     // Setup extraction process (NewGUI port: the window does not close while the thread runs,
     // which Haiku's version ensured with m_criticalSection for "Quit after extract")
-    m_publicThreadCancel = false;        // Reset this incase some previous public thread was cancelled
+    m_publicThreadCancel = false;        // Reset this in case some previous public thread was canceled
                                          // as it will be checked in AddFolderToMessage()
     BMessage msg(fullArchive == true ? M_EXTRACT_TO : M_EXTRACT_SELECTED_TO);
     (void)msg.AddString(kPaths, dirPath);
@@ -2618,7 +2620,7 @@ void MainWindow::AddListEntry(ListEntry* entry)
 int32 MainWindow::AddFoldersFromList(int32 index, int32* totalItems)
 {
     // Add split folders at a time, then we will be called again (MessageReceived:M_ADD_ITEMS), Any messages
-    // inbetween can be processed this way -- for smaller archives (< split folders) add all at once
+    // in between can be processed this way -- for smaller archives (< split folders) add all at once
     int32 count = m_dirList->CountItems();
     *totalItems = count;
     int32 limit = count, split = 60;
@@ -2640,7 +2642,7 @@ int32 MainWindow::AddFoldersFromList(int32 index, int32* totalItems)
 int32 MainWindow::AddItemsFromList(int32 index, int32* totalItems)
 {
     // Add split files at a time, then we will be called again (MessageReceived:M_ADD_ITEMS), Any messages
-    // inbetween can be processed this way -- for smaller archives (< split files) add all at once
+    // in between can be processed this way -- for smaller archives (< split files) add all at once
     int32 count = m_fileList->CountItems();
     *totalItems = count;
     int32 limit = count, split = 300;
@@ -2661,7 +2663,7 @@ int32 MainWindow::AddItemsFromList(int32 index, int32* totalItems)
 
 bool MainWindow::SetupArchiver(const char* mimeString)
 {
-    // Initialise archiver based on the passed-in mimeString, else on the type of the file
+    // Initialize archiver based on the passed-in mimeString, else on the type of the file
     Log(str(S_DETECTING), true, false, false);
     BString type;
     if (mimeString)
@@ -2705,6 +2707,8 @@ bool MainWindow::SetupArchiver(const char* mimeString)
                 ShowArchiverErrors(errCode);
                 break;
             }
+            default:
+                break;
         }
     }
     else
@@ -2957,7 +2961,7 @@ bool MainWindow::DragSelection(gfx::Point where)
 void MainWindow::CountComplete(BMessage* message)
 {
     // Now we really get down to business...
-    if (message->GetBool("bzr:cancelled", false) || message->HasInt32(kFiles) == false)
+    if (message->GetBool("bzr:canceled", false) || message->HasInt32(kFiles) == false)
     {
         if (m_createMode == true)
             (void)PostMessage(M_FILE_CLOSE);
@@ -3082,7 +3086,7 @@ void MainWindow::ConfirmNextAdd()
         bool addingEntrySuper = entry.IsDirectory();
         auto skip = [this]()
         {
-            m_addPaths.erase(m_addPaths.begin() + m_addIndex);
+            m_addPaths.erase(m_addPaths.begin() + static_cast<std::ptrdiff_t>(m_addIndex));
             m_addSkipped++;
         };
 
@@ -3201,7 +3205,7 @@ void MainWindow::ConfirmAddAnswer(int32 which)
     }
     else if (which == 1L)       // Skip
     {
-        m_addPaths.erase(m_addPaths.begin() + m_addIndex);
+        m_addPaths.erase(m_addPaths.begin() + static_cast<std::ptrdiff_t>(m_addIndex));
         m_addSkipped++;
     }
     else                        // Replace or append
@@ -3317,7 +3321,7 @@ void MainWindow::SaveSettingsAsDefaults() const
 
 void MainWindow::SaveSettingsToArchive(const BMessage* message)
 {
-    // Save interace, folding state to the archive as an attribute
+    // Save interface, folding state to the archive as an attribute
     BMessage msg('bezr');
 
     // If no "message" is provided, save the current state
@@ -3377,7 +3381,7 @@ static bool ReadMessageAttribute(const BEntry& entry, const char* name, BMessage
     BNode node(&entry);
     attr_info attribInfo;
     if (node.InitCheck() != B_OK || node.GetAttrInfo(name, &attribInfo) != B_OK || attribInfo.size <= 0
-        || attribInfo.size > 1024 * 1024)
+        || attribInfo.size > 1024L * 1024L)
     {
         return false;
     }
@@ -3430,7 +3434,7 @@ void MainWindow::LoadDefaultSettings()
     path << "/" << K_SETTINGS_MAINWINDOW;
     BFile file(path.String(), B_READ_ONLY);
     off_t size = 0;
-    if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size <= 0 || size > 1024 * 1024)
+    if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size <= 0 || size > 1024L * 1024L)
         return;
 
     std::vector<std::byte> data((size_t)size);
@@ -3633,7 +3637,7 @@ int32 MainWindow::_counter(void* arg)
     (void)message->AddInt32(kFiles, fileCount);                // Add the critical fields as that is what
     (void)message->AddInt32(kFolders, folderCount);            // we are here for in the first place
     (void)message->AddInt64(kSize, totalSize);
-    (void)message->AddBool("bzr:cancelled", *cancel);
+    (void)message->AddBool("bzr:canceled", *cancel);
 
     (void)statusWnd.SendMessage(M_CLOSE);
     (void)window.SendMessage(*message);
@@ -3848,16 +3852,13 @@ void MainWindow::AddNewFolder()
         return;
     }
 
-    // Check if archive is on writeable partition
+    // Check if archive is on writable partition
     if (CanWriteArchive() == false)
         return;
 
     ListEntry* selectedItem = m_listView->FirstSelected();
-    bool addingAtRoot = false;
-    if (!selectedItem)
-        addingAtRoot = true;
-    else if (selectedItem->IsSuperItem() == false && selectedItem->OutlineLevel() == 0L)
-        addingAtRoot = true;
+    const bool addingAtRoot = !selectedItem
+                              || (selectedItem->IsSuperItem() == false && selectedItem->OutlineLevel() == 0L);
 
     BString parentPath;
     if (addingAtRoot == false)
@@ -4150,7 +4151,7 @@ BString MainWindow::StrippedArchiveName() const
         int32 found = archiveName.IFindLast(extension);
         if (found > 1 && found + (int32)strlen(extension) == archiveName.Length())
         {
-            archiveName.Remove(found, strlen(extension));
+            archiveName.Remove(found, static_cast<int32>(strlen(extension)));
             break;
         }
     }
@@ -4162,7 +4163,7 @@ BString MainWindow::StrippedArchiveName() const
     {
         int32 found = archiveName.IFindLast(extension);
         if (found > 1)
-            archiveName.Remove(found, strlen(extension));
+            archiveName.Remove(found, static_cast<int32>(strlen(extension)));
     }
 
     return archiveName;

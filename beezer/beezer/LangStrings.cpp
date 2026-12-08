@@ -36,6 +36,8 @@ static int _language = LANG_ENGLISH;
 
 const char* strR5(int whichLang, int language);
 
+// The long texts are split over lines on purpose; the array has one entry per string
+// NOLINTBEGIN(bugprone-suspicious-missing-comma)
 static const char* _englishStrings [NUM_STRINGS] =
 {
     "English",
@@ -88,7 +90,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Infobar",
     "Action log",
     "Save to archive",
-    "Save interace and folding settings to the archive?",
+    "Save interface and folding settings to the archive?",
     "Save as defaults",
     "Save interface and folding settings as defaults?",
     "Don't save",
@@ -175,7 +177,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Yes",
     "No",
     "Close",
-    "Extraction cancelled.",
+    "Extraction canceled.",
     "Couldn't initialize output folder.",
     "Couldn't initialize archive path.",
     "Couldn't initialize archive path.\nThe location of the archive has been changed.\n\nEither "
@@ -183,14 +185,14 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Deleting… ",
     "Preparing to delete…",
     "Done.",
-    "Cancelled.",
+    "Canceled.",
     "Error(s) found.",
     "The archiver has discovered errors while deleting.\nDo you want "
     "to view a detailed report?",
     "Testing… ",
     "Preparing to test…",
     "Done.",
-    "Cancelled.",
+    "Canceled.",
     "Error(s) found.",
     "The archiver has discovered one or more errors/warnings.\nDo you want "
     "to view a detailed report?",
@@ -403,7 +405,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Adding…",
     "Gathering information",
     "Copying…",
-    "Cancelled",
+    "Canceled",
     "Done.",
     "Done.",
     "Adding %s of data could take some time.\n"
@@ -412,7 +414,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Create archive",
     "Create",
     "Type: ",
-    "A critical operation has been cancelled. Due to the nature of this "
+    "A critical operation has been canceled. Due to the nature of this "
     "operation the archive is at an indeterminate state.\n\nCannot continue, closing window…",
     "New folder name: ",
     "Create folder in:\n   %s\n",
@@ -437,8 +439,8 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Password: ",
     "Error (password protected file)",
     "Set password…",
-    "A password protection error has occured.\nPlease set the correct password and retry…",
-    "An error occured",
+    "A password protection error has occurred.\nPlease set the correct password and retry…",
+    "An error occurred",
     "Preparing to open…",
     "The file type: " B_UTF8_OPEN_QUOTE "%t" B_UTF8_CLOSE_QUOTE "\nis currently associated with %o.\n\n"
     "Make %s the preferred app for this type?",
@@ -483,7 +485,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Select default extract path",
     "Same folder as source (archive) file",
     "Use: ",
-    "Favourite extract paths:",
+    "Favorite extract paths:",
     "Add a favorite extract path",
     "List more paths (using archive name)",
     "The path " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE " is already present in your "
@@ -562,8 +564,8 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Incorrect split size!",
     "Too many pieces!",
     "The file has been successfully split!",
-    "Splitting of the file was cancelled…",
-    "An unknown error occured while splitting the file.",
+    "Splitting of the file was canceled…",
+    "An unknown error occurred while splitting the file.",
     "Open pieces folder after splitting",
     "Splitting is in progress, force it to stop?",
     "Force",
@@ -590,8 +592,8 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Join",
     "Joining: ",
     "The file was successfully joined!",
-    "Joining of the file was cancelled…",
-    "An unknown error occured while joining the files.",
+    "Joining of the file was canceled…",
+    "An unknown error occurred while joining the files.",
     "Joining is in progress, force it to stop?",
     "Close window after joining",
 
@@ -621,6 +623,7 @@ static const char* _englishStrings [NUM_STRINGS] =
     "Show columns",
     "Folding: ",
 };
+// NOLINTEND(bugprone-suspicious-missing-comma)
 
 
 
@@ -657,6 +660,8 @@ const char* strR5(int whichLang, int language)
     switch ((language < 0) ? _language : language)
     {
         case LANG_ENGLISH:        base = _englishStrings;        break;
+        default:
+            break;
     }
 
     return ((base) && (whichLang >= 0) && (whichLang < NUM_STRINGS)) ? base[whichLang] : NULL;

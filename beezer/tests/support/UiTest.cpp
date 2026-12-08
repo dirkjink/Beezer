@@ -115,6 +115,7 @@ RecordingApp::Commands() const
 {
 	std::lock_guard<std::mutex> locker(fLock);
 	std::vector<std::uint32_t> commands;
+	commands.reserve(fMessages.size());
 	for (const ngui::BMessage& message : fMessages)
 		commands.push_back(message.what);
 	return commands;

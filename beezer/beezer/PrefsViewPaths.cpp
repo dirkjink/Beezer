@@ -154,7 +154,7 @@ void PrefsViewPaths::Render()
     m_extractPathView = pathField(extractLeft, m_useDirOpt->Frame().y0, "PrefsViewPaths:extractPathView", NULL,
                                   M_SELECT_EXTRACT_PATH, &m_extractPathBtn);
 
-    // The favourite paths
+    // The favorite paths
     BStringView* favStrView = section(defaultStrView->Frame().x0,
                                       std::max(m_extractPathView->Frame().y1, m_useDirOpt->Frame().y1) + m_margin
                                       + m_vGap + 8,
@@ -183,7 +183,7 @@ void PrefsViewPaths::Render()
     genChk->MoveTo({genChk->Frame().x0, scrollFrame.y1 + m_vGap + 4});
     m_genChk = Add(std::move(genChk));
 
-    // Adding and removing favourites
+    // Adding and removing favorites
     auto addBtn = std::make_unique<ImageButton>(gfx::Rect{scrollFrame.x1 + m_margin, scrollFrame.y0 + 1,
                                                           scrollFrame.x1 + m_margin + 21, scrollFrame.y0 + 22},
                                                 "PrefsViewPaths:addBnt", nullptr,
@@ -330,6 +330,8 @@ void PrefsViewPaths::MessageReceived(BMessage* message)
                         m_favListView->AddItem(std::make_unique<BStringItem>(path));
                     break;
                 }
+                default:
+                    break;
             }
             break;
         }

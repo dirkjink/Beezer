@@ -36,7 +36,7 @@
 
 class ImageButton;
 
-// NewGUI port: the folders are chosen in the system's folder dialog; the favourite paths are a
+// NewGUI port: the folders are chosen in the system's folder dialog; the favorite paths are a
 // list of plain items.
 class PrefsViewPaths : public PrefsView
 {

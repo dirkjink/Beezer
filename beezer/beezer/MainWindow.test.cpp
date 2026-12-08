@@ -36,6 +36,7 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <iterator>
 #include <sstream>
 #include <string>
@@ -339,11 +340,13 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive)
 	// the folders come first, with their entries below them
 	auto top = List().With<BeezerListView>([](BeezerListView& list) {
 		std::vector<std::string> names;
+		names.reserve(static_cast<size_t>(list.CountRows()));
 		for (int32 i = 0; i < list.CountRows(); i++)
 			names.push_back(static_cast<ListEntry*>(list.RowAt(i))->m_fullPath.String());
 		return names;
 	});
 	ASSERT_TRUE(top.has_value());
+	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): asserted above
 	EXPECT_EQ(*top, (std::vector<std::string>{"dir", "a.txt"}));
 	EXPECT_NE(Log().find(str(S_LOADING_DONE)), std::string::npos);
 
@@ -351,7 +354,7 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive)
 	std::vector<WindowMgr::Window> windows = fWindowMgr.Windows();
 	ASSERT_EQ(windows.size(), 1u);
 	EXPECT_EQ(windows[0].title, "archive.zip");
-	EXPECT_TRUE(ButtonEnabled("MainWindow:Extact"));
+	EXPECT_TRUE(ButtonEnabled("MainWindow:Extract"));
 	EXPECT_FALSE(ButtonEnabled("MainWindow:Delete"));
 
 	EXPECT_IMAGE_SNAPSHOT(Window(), "MainWindow", beezer_test::WindowSnapshot());
@@ -915,8 +918,12 @@ TEST_F(MainWindowTest, TogglesTheBarsAndTheLog)
 	//   the list or showing did not restore the bar, the window would keep gaps or a cut-off tool
 	//   bar.
 	OpenArchive();
-	const float toolBarHeight = Window().Find("MainWindow:ToolBar").Frame()->Height();
-	const float listHeight = List().Frame()->Height();
+	const std::optional<gfx::Rect> toolBarFrame = Window().Find("MainWindow:ToolBar").Frame();
+	const std::optional<gfx::Rect> listFrame = List().Frame();
+	ASSERT_TRUE(toolBarFrame.has_value());
+	ASSERT_TRUE(listFrame.has_value());
+	const float toolBarHeight = toolBarFrame->Height();     // NOLINT(bugprone-unchecked-optional-access): asserted above
+	const float listHeight = listFrame->Height();           // NOLINT(bugprone-unchecked-optional-access): asserted above
 
 	ASSERT_TRUE(fWindow.SendMessage(M_TOGGLE_TOOLBAR).has_value());
 	ASSERT_TRUE(WaitFor([&]() {

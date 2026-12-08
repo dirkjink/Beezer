@@ -253,7 +253,8 @@ status_t z7Archiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger*
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -321,7 +322,8 @@ status_t z7Archiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool* 
                 buf.ReplaceFirst("Extracting  ", "");
             else
                 buf.Remove(0, 2);
-            if ((found = buf.FindLast("     ")) > 0)
+            found = buf.FindLast("     ");
+            if (found > 0)
             {
                 error = buf.String() + found + 5;
                 buf.Truncate(found);
@@ -330,7 +332,7 @@ status_t z7Archiver::ReadExtract(FILE* fp, BMessenger* progress, volatile bool* 
 
             SendProgress(progress, LeafFromPath(buf.String()), error.Length() > 0 ? error.String() : NULL);
         }
-        else if ((found = buf.FindFirst("No files to process")) == 0)
+        else if (buf.FindFirst("No files to process") == 0)
         {
             SendProgress(progress, NULL, "Files not found");
             exitCode = BZR_ERROR;
@@ -426,7 +428,7 @@ status_t z7Archiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress, 
             testingStr += CountCharsInFront(testingStr, ' ');
 
             if (strncmp(testingStr, "Testing archive:", 16) == 0)         // NewGUI port: 7-Zip 23
-                startedActualTest = true;
+                startedActualTest = true;     // NOLINT(bugprone-branch-clone): before "Testing", which names a file
             else if (strncmp(testingStr, "Testing", 7) == 0 || strncmp(testingStr, "T ", 2) == 0)
             {
                 BString pathStr = testingStr;
@@ -535,7 +537,7 @@ status_t z7Archiver::Add(bool createMode, const char* relativePath, BMessage* me
     }
 
     // 7za can't delete/update files inside solid blocks :(
-    // Delete/update works only on whole solid block (so all files in such block have to be targetted).
+    // Delete/update works only on whole solid block (so all files in such block have to be targeted).
     // Also files inside solid blocks do not show compressed size.
     // Of course using -msoff will not help with handling solid blocks in archives made by other apps.
     if (!IsMarked(kUseSolidBlocks))
@@ -553,7 +555,8 @@ status_t z7Archiver::Add(bool createMode, const char* relativePath, BMessage* me
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << pathString;
     }
 
@@ -754,7 +757,8 @@ status_t z7Archiver::Delete(char*& outputStr, BMessage* message, BMessenger* pro
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcardSet(pathString);
     }
 

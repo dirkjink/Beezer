@@ -113,7 +113,7 @@ status_t RarArchiver::ReadOpen(FILE* fp)
             // Check to see if pathStr is as folder, else add it as a file
             bool isDir = false;
             BString pathString = pathStr;
-            // workaroud odd spacing in the output of unrar
+            // workaround odd spacing in the output of unrar
             // hopefully it doesn't actually begin/end in a space
             pathString.Trim();
 
@@ -253,7 +253,8 @@ status_t RarArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -468,7 +469,7 @@ bool RarArchiver::SupportsComment() const
 bool RarArchiver::CanPartiallyOpen() const
 {
     // This is because we cannot determine the EXACT added-path because rar reports it with trailing spaces
-    // ans we have no way of finding what spaces are added by rar and what belong to the end of a filename
+    // and we have no way of finding what spaces are added by rar and what belong to the end of a filename
     return false;
 }
 

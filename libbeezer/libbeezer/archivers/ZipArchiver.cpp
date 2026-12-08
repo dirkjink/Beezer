@@ -167,11 +167,10 @@ status_t ZipArchiver::Open(entry_ref* ref, BMessage* fileList)
     if (fileList)
     {
         int32 count;
-        const char* path;
         count = CountPaths(fileList);
 
         for (int32 i = --count; i >= 0; i--)
-            if ((path = PathAt(fileList, i)) != NULL)
+            if (const char* path = PathAt(fileList, i); path != NULL)
                 m_pipeMgr << SupressWildcards(path);
     }
 
@@ -257,7 +256,8 @@ status_t ZipArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -418,16 +418,11 @@ status_t ZipArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
             }
             else
             {
-                // Special check for empty zip :)
-                if (strstr(testingStr, "zipfile is empty"))
+                // Special checks: an empty zip, and "No errors" in the end (sometimes comments may
+                // cause BZR_ERRSTREAM_FOUND, but if in the end it says "No errors" the file is OKAY)
+                if (strstr(testingStr, "zipfile is empty")
+                    || strstr(testingStr, "No errors detected in compressed data of"))
                 {
-                    exitCode = BZR_DONE;
-                    continue;
-                }
-                else if (strstr(testingStr, "No errors detected in compressed data of"))
-                {
-                    // Special check (sometimes comments may cause BZR_ERRSTREAM_FOUND, but if in
-                    // the end if it says "No errors" then the file is OKAY.
                     exitCode = BZR_DONE;
                     continue;
                 }
@@ -451,7 +446,7 @@ status_t ZipArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
 
 status_t ZipArchiver::GetComment(char*& commentStr)
 {
-    // Setup the comment retreiving process
+    // Setup the comment retrieving process
     BString commentString;
     BEntry archiveEntry(&m_archiveRef, true);
     if (archiveEntry.Exists() == false)
@@ -598,7 +593,8 @@ status_t ZipArchiver::Add(bool createMode, const char* relativePath, BMessage* m
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << pathString;
     }
 
@@ -704,9 +700,10 @@ status_t ZipArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcardSet(pathString);
-        // Use SupressWildcardSet (which does not supress * character as zip needs * to delete folders fully)
+        // Use SupressWildcardSet (which does not suppress * character as zip needs * to delete folders fully)
     }
 
     FILE* out, *err;

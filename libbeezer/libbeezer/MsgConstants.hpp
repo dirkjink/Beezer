@@ -35,7 +35,7 @@
 // Put only Beezer specific constants, for common ones that are used
 // both by Beezer & Archiver (add-ons) use Shared.h
 
-// IMPORTANT NOTE:: Everytime you add a new constant to this file,
+// IMPORTANT NOTE:: Every time you add a new constant to this file,
 // make sure it is NOT already defined by doing a text search. It
 // would be extremely difficult to trace bugs arising from duplicate
 // constants (as compilers can't pick them up)

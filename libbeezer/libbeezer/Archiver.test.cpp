@@ -71,7 +71,7 @@ operator<<(std::ostream& out, const ArchiverCase& archiver)
 const std::map<std::string, std::string> kFiles = {
 	{"a.txt", "alpha\n"},
 	{"dir/b.c", "int b;\n"},
-	{"dir/sub/c.png", std::string("\x89PNG\r\n\x1a\n\0binary", 16)},
+	{"dir/sub/c.png", std::string("\x89PNG\r\n\x1a\n\0binary\0", 16)},
 };
 
 

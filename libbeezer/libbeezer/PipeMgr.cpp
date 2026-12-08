@@ -174,7 +174,7 @@ thread_id PipeMgr::Spawn(int* outdes, int* errdes) const
     int result = posix_spawnp(&pid, argv[0], &actions, NULL, argv,
                               environment.empty() ? environ : environment.data());
     posix_spawn_file_actions_destroy(&actions);
-    free(argv);
+    free(static_cast<void*>(argv));
 
     return result == 0 ? (thread_id)pid : B_ERROR;
 }
@@ -251,7 +251,7 @@ PipeMgr& PipeMgr::operator << (const char* arg)
 
 
 
-PipeMgr& PipeMgr::operator << (BString arg)
+PipeMgr& PipeMgr::operator << (const BString& arg)
 {
     AddArg(arg.String());
     return *this;

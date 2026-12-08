@@ -131,9 +131,9 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
         gfx::Rect{K_MARGIN * 5, K_MARGIN * 2, bmpSize + K_MARGIN * 5, bmpSize + K_MARGIN * 2},
         "FileSplitterWindow:splitBmpView", splitBmp));
     gfx::Rect bmpFrame = splitBmpView->Frame();
-    float descTop = bmpFrame.y0 + bmpFrame.Height() / 2 - normFontHeight;
-    m_descStr = add(m_backView, std::make_unique<BStringView>(gfx::Rect{bmpFrame.x1 + K_MARGIN * 3, descTop,
-                                                                        bounds.x1 - 1, descTop + totalFontHeight},
+    float descriptionTop = bmpFrame.y0 + bmpFrame.Height() / 2 - normFontHeight;
+    m_descStr = add(m_backView, std::make_unique<BStringView>(gfx::Rect{bmpFrame.x1 + K_MARGIN * 3, descriptionTop,
+                                                                        bounds.x1 - 1, descriptionTop + totalFontHeight},
                                                               "FileSplitterWindow:DescStr", str(S_FILE_SPLITTER_DESC)));
     m_descStr->ResizeToPreferred();
     m_descStr2 = add(m_backView, std::make_unique<BStringView>(gfx::Rect{m_descStr->Frame().x0, m_descStr->Frame().y1 + 1,
@@ -362,7 +362,7 @@ FileSplitterWindow::~FileSplitterWindow()
 
 bool FileSplitterWindow::QuitRequested()
 {
-    // NewGUI port: the question does not wait; the window closes when the split is done (or cancelled)
+    // NewGUI port: the question does not wait; the window closes when the split is done (or canceled)
     if (m_splitInProgress)
     {
         if (m_quitNow == false)
@@ -486,7 +486,7 @@ void FileSplitterWindow::MessageReceived(BMessage* message)
             if (result == BZR_DONE && m_createChk->Value() == kControlOn)
                 CreateSelfJoiner();
 
-            // Incase of no-errors with input files and output dirs, save them to recent lists
+            // In case of no-errors with input files and output dirs, save them to recent lists
             BEntry dirEntry;
             m_destDir.GetEntry(&dirEntry);
             BPath dirPath;
@@ -669,6 +669,8 @@ void FileSplitterWindow::UpdateData()
                 case 1: val << "KiB"; break;
                 case 2: val << "MiB"; break;
                 case 3: val << "GiB"; break;
+                default:
+                    break;
             }
             fragmentSize = BytesFromString((char*)val.String());
         }

@@ -120,7 +120,7 @@ void ImageButton::InitObject()
     GetFontHeight(&fontHeight);
     m_fontPlacement = std::ceil(fontHeight.ascent + fontHeight.descent) - 1;
 
-    // Calculate the tinted colours for our edges
+    // Calculate the tinted colors for our edges
     m_lightEdge = K_WHITE_COLOR;
     m_lightEdge2 = OffsetColor(m_backColor, -40);
     m_darkEdge1 = TintColor(m_backColor, kDarken2Tint);
@@ -201,9 +201,9 @@ void ImageButton::Draw(DrawContext& context)
     }
 
     if (m_popUpMenu)
-        DrawContextMenuTriangle(canvas, {bounds.x1 - kContextWidth + (m_drawingTriangle && pushed ? 1 : 0),
+        DrawContextMenuTriangle(canvas, {bounds.x1 - kContextWidth + (m_drawingTriangle && pushed ? 1.0f : 0.0f),
                                          std::floor(bounds.Height() / 2.0f - 5)
-                                         + (m_drawingTriangle && pushed ? 1 : 0)});
+                                         + (m_drawingTriangle && pushed ? 1.0f : 0.0f)});
 
     // Darkening the pushed down button (only when borders are on); Haiku's version subtracted 25
     // from each component (B_OP_SUBTRACT)
@@ -238,7 +238,7 @@ void ImageButton::DrawOutsideEdge(gfx::Canvas& canvas, const gfx::Rect& bounds)
 
 void ImageButton::DrawShinyEdge(gfx::Canvas& canvas, const gfx::Rect& bounds, bool isPressing)
 {
-    // Draw the four edges. isPressing determines which colour goes to which edge (to give pressed effect)
+    // Draw the four edges. isPressing determines which color goes to which edge (to give pressed effect)
     if (m_borders == false)
         return;
 

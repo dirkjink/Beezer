@@ -80,6 +80,8 @@ ProgressWindow::ProgressWindow(const BMessenger& callerWindow, BMessage* actionM
         case M_ACTIONS_ADD:
             iconName = "Img:AddStatus";
             break;
+        default:
+            break;
     }
     const int32 fileCount = actionMessage->GetInt32(kCount, 0);
     const std::string action(actionMessage->GetString(kProgressAction, ""));
@@ -97,7 +99,7 @@ ProgressWindow::ProgressWindow(const BMessenger& callerWindow, BMessage* actionM
     m_statusBar->SetText(prepareString);
     m_statusBar->SetBarHeight(K_PROGRESSBAR_HEIGHT);
     m_statusBar->SetBarColor(K_PROGRESS_COLOR);
-    m_statusBar->SetMaxValue(fileCount);
+    m_statusBar->SetMaxValue(static_cast<float>(fileCount));
     m_fileCount = fileCount;
 
     auto cancelButton = std::make_unique<BButton>("ProgressWindow:CancelButton", str(S_STOP_OPERATION),
@@ -173,7 +175,7 @@ void ProgressWindow::MessageReceived(BMessage* message)
             // The below fills the status bar fully - for example, gzip tests only 1 file
             // even in a tar.gzip (which has many files) thus the status won't fill fully
             // hence, we do this for it - but maybe we shouldn't be doing it ... don't know
-            // Hmm, we don't do it for cancelled operations
+            // Hmm, we don't do it for canceled operations
             if (m_cancel == false)
             {
                 float currentValue = m_statusBar->CurrentValue();

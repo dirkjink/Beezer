@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 
 #include <libbeezer/MsgConstants.hpp>
 #include <beezer/Preferences.hpp>
@@ -83,7 +84,9 @@ TEST_F(StartupWindowTest, ShowsHeadingAndButtons)
 		ViewRef view = window.Find(name);
 		ASSERT_TRUE(view.IsValid()) << name;
 		EXPECT_TRUE(view.IsVisible()) << name;
-		EXPECT_GT(view.Frame()->Width(), 20) << name;
+		const std::optional<gfx::Rect> frame = view.Frame();
+		ASSERT_TRUE(frame.has_value()) << name;
+		EXPECT_GT(frame->Width(), 20) << name;     // NOLINT(bugprone-unchecked-optional-access): asserted above
 	}
 
 	EXPECT_IMAGE_SNAPSHOT(window, "StartupWindow", beezer_test::WindowSnapshot());

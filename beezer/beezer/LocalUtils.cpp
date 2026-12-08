@@ -211,7 +211,7 @@ BString LocaleStringFromBytes(int64 v)
 
 
 
-void SetTargetForMenuRecursive(BMenu* menu, BMessenger target)
+void SetTargetForMenuRecursive(BMenu* menu, const BMessenger& target)
 {
     // Sets the target of all items of the menu and of its submenus
     menu->SetTargetForItems(target);

@@ -68,15 +68,15 @@ class RecentMgr
         void                SetMaxPaths(int32 maxNumPaths);
         void                SetShowFullPath(bool showFullPath);
         std::unique_ptr<BMenu> BuildMenu(const char* menuName, const char* fieldName,
-                                         BMessenger targetForItems);
+                                         const BMessenger& targetForItems);
         std::unique_ptr<BPopUpMenu> BuildPopUpMenu(const char* menuName, const char* fieldName,
-                                                   BMessenger targetForItems);
+                                                   const BMessenger& targetForItems);
         void                UpdateMenu(BMenu* recentMenu, const char* fieldName,
-                                       BMessenger targetForItems);
+                                       const BMessenger& targetForItems);
 
     private:
         // Private hooks
-        void                FillMenu(BMenu* menu, const char* fieldName, BMessenger targetForItems);
+        void                FillMenu(BMenu* menu, const char* fieldName, const BMessenger& targetForItems);
 
         // Static members
         static int32        m_maxInternalCount;

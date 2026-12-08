@@ -120,9 +120,9 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
         gfx::Rect{K_MARGIN * 5, K_MARGIN * 2, bmpSize + K_MARGIN * 5, bmpSize + K_MARGIN * 2},
         "FileJoinerWindow:splitBmpView", joinBmp));
     gfx::Rect bmpFrame = joinBmpView->Frame();
-    float descTop = bmpFrame.y0 + bmpFrame.Height() / 2 - normFontHeight;
-    m_descStr = add(m_backView, std::make_unique<BStringView>(gfx::Rect{bmpFrame.x1 + K_MARGIN * 3, descTop,
-                                                                        bounds.x1 - 1, descTop + totalFontHeight},
+    float descriptionTop = bmpFrame.y0 + bmpFrame.Height() / 2 - normFontHeight;
+    m_descStr = add(m_backView, std::make_unique<BStringView>(gfx::Rect{bmpFrame.x1 + K_MARGIN * 3, descriptionTop,
+                                                                        bounds.x1 - 1, descriptionTop + totalFontHeight},
                                                               "FileJoinerWindow:DescStr", str(S_FILE_JOINER_DESC)));
     m_descStr->ResizeToPreferred();
     m_descStr2 = add(m_backView, std::make_unique<BStringView>(gfx::Rect{m_descStr->Frame().x0, m_descStr->Frame().y1 + 1,
@@ -300,7 +300,7 @@ FileJoinerWindow::~FileJoinerWindow()
 
 bool FileJoinerWindow::QuitRequested()
 {
-    // NewGUI port: the question does not wait; the window closes when the join is done (or cancelled)
+    // NewGUI port: the question does not wait; the window closes when the join is done (or canceled)
     if (m_joinInProgress)
     {
         if (m_quitNow == false)
@@ -505,7 +505,7 @@ void FileJoinerWindow::MessageReceived(BMessage* message)
                                                  BButtonWidth::AsUsual, BAlertType::Stop);
             }
 
-            // Incase of no-errors with input files and output dirs, save them to recent lists
+            // In case of no-errors with input files and output dirs, save them to recent lists
             if (result == BZR_DONE || result == BZR_CANCEL)
             {
                 m_recentSplitDirs->AddPath(m_dirPathStr.String());
@@ -575,7 +575,7 @@ void FileJoinerWindow::UpdateData()
 void FileJoinerWindow::RefreshInfo()
 {
     // NewGUI port: a new calculation replaces one still running, whose answer is ignored (Haiku's
-    // version cancelled it and waited on the window's thread, and passed the cancel flag wrongly)
+    // version canceled it and waited on the window's thread, and passed the cancel flag wrongly)
     m_calcGeneration++;
     BMessage* msg = new BMessage('calc');
     (void)msg->AddString(kPath, std::string(m_filePathView->Text()));

@@ -274,7 +274,8 @@ status_t LhaArchiver::Extract(entry_ref* refToDir, BMessage* message, BMessenger
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcards(pathString);
     }
 
@@ -501,7 +502,8 @@ status_t LhaArchiver::Add(bool /*createMode*/, const char* relativePath, BMessag
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << pathString;
     }
 
@@ -616,9 +618,10 @@ status_t LhaArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
     for (; i < count; i ++)
     {
         const char* pathString = NULL;
-        if ((pathString = PathAt(message, i)) != NULL)
+        pathString = PathAt(message, i);
+        if (pathString != NULL)
             m_pipeMgr << SupressWildcardSet(pathString);
-        // Use SupressWildcardSet (which does not supress * character as lha needs * to delete folders fully)
+        // Use SupressWildcardSet (which does not suppress * character as lha needs * to delete folders fully)
     }
 
     FILE* out, *err;

@@ -29,7 +29,7 @@
 #ifndef _PREFS_FIELDS_H
 #define _PREFS_FIELDS_H
 
-// IMPORTANT NOTE:: Everytime you add a new constant to this file,
+// IMPORTANT NOTE:: Every time you add a new constant to this file,
 // make sure it is NOT already defined by doing a text search. It
 // would be extremely difficult to trace bugs arising from duplicate
 // constants (as compilers can't pick them up)

@@ -79,7 +79,7 @@ BMessage ReadMainWindowSettings()
     BMessage msg;
     BFile file(MainWindowSettingsPath().String(), B_READ_ONLY);
     off_t size = 0;
-    if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK && size > 0 && size < 1024 * 1024)
+    if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK && size > 0 && size < 1024L * 1024L)
     {
         std::vector<std::byte> data((size_t)size);
         if (file.Read(data.data(), data.size()) == (ssize_t)data.size())

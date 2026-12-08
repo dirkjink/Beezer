@@ -36,39 +36,62 @@
 #include <String.h>
 #include <SupportDefs.h>
 
+/*!
+	\brief Runs an archive program without a shell.
+
+	The arguments are collected with AddArg() or operator<<(), the first one
+	is the program, searched in \c PATH. Pipe() starts it with posix_spawnp():
+	no shell reads a file name, so no name from an archive becomes an option
+	or a command. Its standard input is \c /dev/null or the file of
+	SetInputFile(); its output goes into the pipes the caller passes, into the
+	file of SetOutputFile() or nowhere.
+*/
 class LIBBEEZER_EXPORT PipeMgr
 {
     public:
         PipeMgr();
         virtual ~PipeMgr();
 
-        // Additional hooks
+        //! Removes the arguments, the working directory, the files and the environment variable.
         void               FlushArgs();
+        //! Adds an argument (copied); the first one names the program. B_OK, or B_ERROR.
         status_t           AddArg(const char* argv);
+        //! The directory the program runs in; empty for Beezer's.
         void               SetWorkingDirectory(const char* path);
+        //! The file the program reads as its standard input (a shell's "<").
         void               SetInputFile(const char* path);
+        //! The file Pipe() without pipes writes the program's standard output into, created or
+        //! emptied (a shell's ">").
         void               SetOutputFile(const char* path);
-        // NewGUI port: one environment variable the program gets in place of Beezer's (until
-        // FlushArgs()), such as TZ=UTC for a program whose times are to be read as UTC
+        //! One environment variable the program gets in place of Beezer's (until FlushArgs()),
+        //! such as TZ=UTC for a program whose times are to be read as UTC.
         void               SetEnvironment(const char* name, const char* value);
+        //! Runs the program to its end; its standard output goes into the output file or
+        //! nowhere, its standard error nowhere.
         void               Pipe() const;
+        //! Starts the program with its standard output into a new pipe: \a outdes receives the
+        //! pipe's read and write end. Returns the process, or a negative error, in which case the
+        //! pipe is closed again.
         thread_id          Pipe(int* outdes) const;
+        //! As Pipe(int*), with standard error into a second pipe \a errdes.
         thread_id          Pipe(int* outdes, int* errdes) const;
+        //! Prints the arguments to standard output, for debugging.
         void               PrintToStream() const;
 
-        // Custom operators
+        //! Adds an argument, as AddArg().
         PipeMgr& operator   << (const char* arg);
-        PipeMgr& operator   << (BString arg);
+        //! Adds an argument, as AddArg().
+        PipeMgr& operator   << (const BString& arg);
 
     protected:
+        //! Starts the program with the given pipes (NULL: see Pipe()); the process or B_ERROR.
         thread_id          Spawn(int* outdes, int* errdes) const;
 
-        // Protected members
-        BList              m_argList;
-        BString            m_workingDirectory,
-                           m_inputFile,
-                           m_outputFile,
-                           m_environment;
+        BList              m_argList;               //!< The arguments, strdup()ed.
+        BString            m_workingDirectory,      //!< See SetWorkingDirectory().
+                           m_inputFile,             //!< See SetInputFile().
+                           m_outputFile,            //!< See SetOutputFile().
+                           m_environment;           //!< "name=value" of SetEnvironment().
 };
 
 #endif /* _PIPE_MGR_H */

@@ -52,6 +52,6 @@ void               OpenFolder(const char* path);
 BString            CommaFormatString(off_t num);
 BString            LocaleStringFromBytes(int64 val);
 int64              BytesFromString(char* text);
-void               SetTargetForMenuRecursive(BMenu* menu, BMessenger target);
+void               SetTargetForMenuRecursive(BMenu* menu, const BMessenger& target);
 
 #endif /* _LOCAL_UTILS_H */

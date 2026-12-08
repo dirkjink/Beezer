@@ -347,7 +347,7 @@ std::string AddOnWindow::ArchivePath() const
 
 bool AddOnWindow::QuitRequested()
 {
-    // NewGUI port: the question does not wait; the window closes when the archive is done (or cancelled)
+    // NewGUI port: the question does not wait; the window closes when the archive is done (or canceled)
     if (m_inProgress)
     {
         if (m_quitNow == false)
@@ -420,7 +420,7 @@ void AddOnWindow::MessageReceived(BMessage* message)
 
         case M_ADDON_HELP:
         {
-            // A cry for help! we aren't very helpful but atleast we can pass on the message :)
+            // A cry for help! we aren't very helpful but at least we can pass on the message :)
             (void)AppMessenger().SendMessage(*message);
             break;
         }
@@ -530,7 +530,7 @@ void AddOnWindow::CreateDone(const BMessage* message)
     m_barberPole->SetValue(false, false);
     status_t result = message->GetInt32(kResult, BZR_ERROR);
 
-    // Cancelled: no half archive is left (an archive of that name was removed before creating)
+    // Canceled: no half archive is left (an archive of that name was removed before creating)
     if (m_cancel)
     {
         BEntry partial(ArchivePath().c_str());

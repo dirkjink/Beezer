@@ -134,10 +134,13 @@ TEST_F(Installation, PutsWhatBeezerLoadsWhereTheProgramLooks)
 	}
 	EXPECT_FALSE(fs::exists(licenses / "vcpkg" / "gtest.txt"));
 
+	// The paths are joined with the application id
+	// NOLINTBEGIN(bugprone-suspicious-missing-comma)
 	const std::vector<std::string> places = {"bin/beezer", "share/beezer/", "share/doc/beezer/",
 		"share/applications/" BEEZER_APP_ID ".desktop",
 		"share/metainfo/" BEEZER_APP_ID ".metainfo.xml",
 		"share/icons/hicolor/scalable/apps/" BEEZER_APP_ID ".svg"};
+	// NOLINTEND(bugprone-suspicious-missing-comma)
 	for (const auto& entry : fs::recursive_directory_iterator(fPrefix)) {
 		if (entry.is_directory())
 			continue;

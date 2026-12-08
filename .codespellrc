@@ -11,4 +11,6 @@
 builtin = clear,rare,en-GB_to_en-US
 check-hidden = true
 skip = ./build,./site,./.git,./.cache,./.claude,./third_party,./external,./docs/project,./docs/tests,./README.md,./SECURITY.md,./docs/index.md,./beezer/data/desktop/README.md,./beezer/data/icons/beezer/README.md,./beezer/tests/README.md,./.github/ISSUE_TEMPLATE,./.github/PULL_REQUEST_TEMPLATE.md,./libhaiku_kits,./beezer/data/docs,./docs/history,./libbeezer/fuzz/corpus,./beezer/data/desktop/io.github.dirkjink.Beezer.desktop,./beezer/data/desktop/io.github.dirkjink.Beezer.metainfo.xml.in,*.png,*.hvif,*.iom
-ignore-words-list = intoto
+# Not misspellings: "intoto" (in-toto, the provenance format), "statics"
+# (static objects, as in "the storage kit's statics").
+ignore-words-list = intoto,statics

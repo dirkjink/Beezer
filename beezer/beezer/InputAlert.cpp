@@ -61,7 +61,7 @@ InputAlert::InputAlert(const char* title, const char* text, const char* initialT
               target.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::ModalApp,
               BWindowFlag::NotResizable | BWindowFlag::AutoUpdateSizeLimits),
       m_lastButton(NULL),
-      m_target(target),
+      m_target(std::move(target)),
       m_message(std::move(message))
 {
     // Modal to the target's window; to the application when the target is none
@@ -155,6 +155,6 @@ void InputAlert::MessageReceived(BMessage* message)
 
 BTextControl* InputAlert::TextControl() const
 {
-    // Return pointer to our BTextControl incase caller needs to fiddle with it
+    // Return pointer to our BTextControl in case caller needs to fiddle with it
     return m_inputBox;
 }

@@ -46,7 +46,7 @@
 
 
 
-std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(BMessenger target, BList* arkExtensions)
+std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(const BMessenger& target, BList* arkExtensions)
 {
     // target is where the message will be sent when an archive type is selected from the menu
     auto arkTypePopUp = std::make_unique<BPopUpMenu>("");

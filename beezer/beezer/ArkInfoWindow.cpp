@@ -263,7 +263,10 @@ void ArkInfoWindow::FillDetails(Archiver* archiver)
     m_originalSizeStr->SetText(buf.String());
 
     // Compute compression ratio (NewGUI port: none for an empty archive, Haiku's divided by 0)
-    float ratio = originalSize > 0 ? (100 * (originalSize - compressedSize) / (double)originalSize) : -1;
+    float ratio = originalSize > 0
+                      ? static_cast<float>(100 * static_cast<double>(originalSize - compressedSize)
+                                           / static_cast<double>(originalSize))
+                      : -1;
     if (ratio < 0)        // For pure .tar files we cannot compute ratio at all, if so don't report -ve
         buf = "n/a";
     else

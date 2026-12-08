@@ -201,7 +201,7 @@ TEST(Storage, EntryMovesAndRemoves)
 	//   archive it overwrites, the joiner a partial result); an entry that did not follow its file
 	//   would make it act on the wrong file.
 	TempDirectory temp;
-	BFile(temp.Child("old").c_str(), B_CREATE_FILE | B_WRITE_ONLY);
+	ASSERT_EQ(BFile(temp.Child("old").c_str(), B_CREATE_FILE | B_WRITE_ONLY).InitCheck(), B_OK);
 	ASSERT_EQ(create_directory(temp.Child("target").c_str(), 0755), B_OK);
 
 	BEntry entry(temp.Child("old").c_str());
@@ -256,7 +256,7 @@ TEST(Storage, NodeKeepsAttributesAndType)
 		GTEST_SKIP() << "no extended attributes on " << temp.Path();
 
 	const std::string name = temp.Child("typed");
-	BFile(name.c_str(), B_CREATE_FILE | B_WRITE_ONLY);
+	ASSERT_EQ(BFile(name.c_str(), B_CREATE_FILE | B_WRITE_ONLY).InitCheck(), B_OK);
 	BNode node(name.c_str());
 	ASSERT_EQ(node.InitCheck(), B_OK);
 
@@ -304,6 +304,7 @@ TEST(Storage, OpensFilesFromManyThreads)
 
 	std::atomic<int> failures{0};
 	std::vector<std::thread> threads;
+	threads.reserve(8);
 	for (int t = 0; t < 8; t++) {
 		threads.emplace_back([&temp, &failures]() {
 			for (int i = 0; i < 200; i++) {

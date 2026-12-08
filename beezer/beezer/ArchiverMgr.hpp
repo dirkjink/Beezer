@@ -47,7 +47,7 @@ class Archiver;
 
 // NewGUI port: the archivers are part of Beezer (Archivers.h); what is left here is for the
 // windows: the menu of archive types and making an archiver with the user told of missing programs.
-std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(BMessenger target, BList* extensionStrings);
+std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(const BMessenger& target, BList* extensionStrings);
 Archiver* NewArchiver(const char* name, bool popupErrors, status_t* returnCode);
 void ShowArchiverErrors(status_t result);
 

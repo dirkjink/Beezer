@@ -90,7 +90,7 @@ void InfoBar::AttachedToWindow()
     // NewGUI port: Haiku's frames are inclusive (right = left + width - 1), NewGUI's not
     const gfx::Rect bounds = Bounds();
     auto barberPole = std::make_unique<BarberPole>(gfx::Rect{(float)m_horizGap + 6, (float)m_vertGap, 1,
-                                                              bounds.Height() - m_vertGap + 1},
+                                                              bounds.Height() - static_cast<float>(m_vertGap) + 1},
                                                     "InfoBar:BarberPole");
     m_barberPole = barberPole.get();
     AddChild(std::move(barberPole));
@@ -107,7 +107,7 @@ void InfoBar::AttachedToWindow()
 
     const float top = std::floor(bounds.Height() / 2 - normFontHeight / 2 - 1);
     const float bottom = std::ceil(bounds.Height() / 2 - normFontHeight / 2 + normFontHeight) + 1;
-    const float filesLeft = m_barberPole->Frame().x1 + m_horizGap + 6;
+    const float filesLeft = m_barberPole->Frame().x1 + static_cast<float>(m_horizGap) + 6;
     auto filesStr = std::make_unique<BeezerStringView>(gfx::Rect{filesLeft, top, filesLeft + std::ceil(oneX), bottom},
                                                        "InfoBar:FilesStr", str(S_INFOBAR_FILES));
     m_filesStr = filesStr.get();
@@ -116,14 +116,14 @@ void InfoBar::AttachedToWindow()
     UpdateFilesDisplay(0L, 0L, true);
     AddSeparatorItem(m_filesStr->Frame().x1, false);
 
-    const float bytesLeft = m_filesStr->Frame().x1 + m_horizGap + 6;
+    const float bytesLeft = m_filesStr->Frame().x1 + static_cast<float>(m_horizGap) + 6;
     auto bytesStr = std::make_unique<BeezerStringView>(gfx::Rect{bytesLeft, top, bytesLeft + std::ceil(twoX), bottom},
                                                        "InfoBar:BytesStr", str(S_INFOBAR_BYTES));
     m_bytesStr = bytesStr.get();
     AddChild(std::move(bytesStr));
     m_bytesStr->SendMouseEventsTo(this);
     UpdateBytesDisplay(0L, 0L, true);
-    AddSeparatorItem(m_filesStr->Frame().x1 + m_horizGap + 6 + std::ceil(twoX), true);
+    AddSeparatorItem(m_filesStr->Frame().x1 + static_cast<float>(m_horizGap) + 6 + std::ceil(twoX), true);
 }
 
 
@@ -161,7 +161,7 @@ void InfoBar::UpdateBy(int32 countBy, int64 bytesBy)
     files << str(S_INFOBAR_FILES) << m_selectedFiles << " " << str(S_OF) << " " << m_filesTotal;
     m_filesStr->SetText(files.String());
 
-    const int percent = m_totalBytes > 0 ? (int)(m_selectedBytes / (double)m_totalBytes * 100) : 0;
+    const int percent = m_totalBytes > 0 ? (int)(static_cast<double>(m_selectedBytes) / static_cast<double>(m_totalBytes) * 100) : 0;
     BString bytes;
     bytes << str(S_INFOBAR_BYTES) << m_selectedBytes << " " << str(S_OF) << " " << m_totalBytes
           << " (" << (int32)percent << "%)";
@@ -315,7 +315,7 @@ BarberPole* InfoBar::LoadIndicator() const
 float InfoBar::Height() const
 {
     if (m_isHidden)
-        return Frame().Height() - m_vertGap;
+        return Frame().Height() - static_cast<float>(m_vertGap);
     else
         return Frame().Height();
 }

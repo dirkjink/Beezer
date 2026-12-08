@@ -81,7 +81,7 @@ void Preferences::Init(const char* dir, const char* file)
 {
     BString locationStr = dir;
     locationStr << '/' << file;
-    locationStr.ReplaceAll("//", "/");         // BugFix: Incase of invalid paths
+    locationStr.ReplaceAll("//", "/");         // BugFix: In case of invalid paths
     SetLocation(locationStr.String());
     ReadPrefs();
 }
@@ -143,7 +143,7 @@ void Preferences::ReadPrefs()
 
     BFile file(m_prefsPathStr.String(), B_READ_ONLY);
     off_t size = 0;
-    if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size <= 0 || size > 16 * 1024 * 1024)
+    if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size <= 0 || size > 16L * 1024L * 1024L)
         return;
 
     std::vector<std::byte> data((size_t)size);

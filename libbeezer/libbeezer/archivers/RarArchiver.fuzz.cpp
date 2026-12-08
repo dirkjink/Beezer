@@ -18,7 +18,7 @@ BEEZER_FUZZ_TARGET(RarOutput)
 	//   listing, extracting, testing, adding, deleting) and the error stream,
 	//   with arbitrary bytes as that output.
 	// Success criteria: No reader crashes, reads or writes out of bounds or runs
-	//   into undefined behaviour (ASan, UBSan); every listed entry has a path that
+	//   into undefined behavior (ASan, UBSan); every listed entry has a path that
 	//   contains its name, and the tree built from the listing has a row with a path for
 	//   every file and folder, folders as super items.
 	// Why it matters: The output carries what an archive holds - names, sizes,

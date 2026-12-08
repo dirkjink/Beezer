@@ -177,7 +177,7 @@ char* RuleMgr::ValidateFileType(BPath* filePath) const
     const BMimeType guessed = BMimeType::GuessMimeType(fileName.String());
     if (guessed.IsValid())
     {
-        const std::string guessedType(guessed.Type());
+        const std::string& guessedType = guessed.Type();
         char* mime = new char[guessedType.size() + 1];
         strcpy(mime, guessedType.c_str());
         return mime;

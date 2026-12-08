@@ -82,7 +82,7 @@ status_t CopyDirectory(BEntry* srcDir, BDirectory* destDir, BMessenger* progress
     BEntry destEntry;
     destDir->GetEntry(&destEntry);
     BNode destNode(&destEntry);
-    const size_t bufSize = 1024 * 128;
+    const size_t bufSize = 1024UL * 128UL;
     char* buffer = new char[bufSize];
     CopyAttributes(&srcNode, &destNode, buffer, bufSize);
     delete[] buffer;
@@ -242,8 +242,8 @@ status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,  
         BFile srcFile(srcEntry, B_READ_ONLY);
         srcFile.GetStat(&srcStat);
 
-        const size_t kMinBufferSize = 1024 * 128;
-        const size_t kMaxBufferSize = 1024 * 1024;
+        const size_t kMinBufferSize = 1024UL * 128UL;
+        const size_t kMaxBufferSize = 1024UL * 1024UL;
 
         size_t bufSize = kMinBufferSize;
 
@@ -255,7 +255,7 @@ status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,  
 
             size_t freeSize = static_cast<size_t>((sysInfo.max_pages - sysInfo.used_pages) * B_PAGE_SIZE);
             bufSize = freeSize / 4;                      // take 1/4 of RAM max
-            bufSize -= bufSize % (16 * 1024);           // Round to 16 KB boundaries
+            bufSize -= bufSize % (16UL * 1024UL);           // Round to 16 KB boundaries
             if (bufSize < kMinBufferSize)               // at least kMinBufferSize
                 bufSize = kMinBufferSize;
             else if (bufSize > kMaxBufferSize)           // no more than kMaxBufferSize
@@ -372,8 +372,8 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress, 
     BFile srcFile(srcEntry, B_READ_ONLY);
     srcFile.GetStat(&srcStat);
 
-    const size_t kMinBufferSize = 1024 * 128;
-    const size_t kMaxBufferSize = 1024 * 1024;
+    const size_t kMinBufferSize = 1024UL * 128UL;
+    const size_t kMaxBufferSize = 1024UL * 1024UL;
 
     size_t bufSize = kMinBufferSize;
 
@@ -385,7 +385,7 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress, 
 
         size_t freeSize = static_cast<size_t>((sysInfo.max_pages - sysInfo.used_pages) * B_PAGE_SIZE);
         bufSize = freeSize / 4;                      // take 1/4 of RAM max
-        bufSize -= bufSize % (16 * 1024);           // Round to 16 KB boundaries
+        bufSize -= bufSize % (16UL * 1024UL);           // Round to 16 KB boundaries
         if (bufSize < kMinBufferSize)               // at least kMinBufferSize
             bufSize = kMinBufferSize;
         else if (bufSize > kMaxBufferSize)           // no more than kMaxBufferSize

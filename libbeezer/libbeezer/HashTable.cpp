@@ -132,14 +132,14 @@ int32 HashTable::Hash(const char* str) const
     while (*str)
         h = (h << 1) ^ *str++;
 
-    return (h % m_tableSize);
+    return static_cast<int32>(h % static_cast<unsigned int>(m_tableSize));
 }
 
 
 
 HashEntry* HashTable::ForceInsert(const char* str, bool copyInput)
 {
-    // Never check if str exists already in the hashtable, simply insert whats given
+    // Never check if str exists already in the hashtable, simply insert what's given
     int32 hashValue = Hash(str);
     HashEntry* bucket = new HashEntry();
     if (copyInput == true)

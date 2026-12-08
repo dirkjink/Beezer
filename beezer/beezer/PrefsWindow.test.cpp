@@ -130,7 +130,7 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards)
 	// Success criteria: Revert turns the checkbox on again; after unchecking once more, Discard
 	//   closes the window and kPfOpen stays true.
 	// Why it matters: Revert and Discard are the user's way back; a change that slipped into the
-	//   preferences anyway would alter Beezer's behaviour against their will.
+	//   preferences anyway would alter Beezer's behavior against their will.
 	WindowRef window = Open();
 	ViewRef openFolder = window.Find("PrefsViewExtract:openFolderChk");
 	ASSERT_TRUE(fDriver.Click(openFolder).has_value());

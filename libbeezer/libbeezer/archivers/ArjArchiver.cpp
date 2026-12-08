@@ -633,7 +633,7 @@ status_t ArjArchiver::Delete(char*& outputStr, BMessage* message, BMessenger* pr
         const char* pathString = NULL;
         if (message->FindString(kPath, i, &pathString) == B_OK)
             m_pipeMgr << SupressWildcardSet(pathString);
-        // Use SupressWildcardSet (which does not supress * character as arj needs * to delete folders fully)
+        // Use SupressWildcardSet (which does not suppress * character as arj needs * to delete folders fully)
     }
 
     FILE* out, *err;

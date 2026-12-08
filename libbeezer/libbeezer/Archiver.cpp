@@ -189,7 +189,7 @@ BMessage* Archiver::ErrorMessage() const
 
 void Archiver::SetIconList(const std::vector<std::shared_ptr<const BBitmap>>& list)
 {
-    // Store named pointer variables - for convienience and quick reference
+    // Store named pointer variables - for convenience and quick reference
     auto icon = [&list](size_t index) { return index < list.size() ? list[index] : nullptr; };
     m_folderBmp = icon(0);
     m_binaryBmp = icon(1);
@@ -257,7 +257,7 @@ void Archiver::FillLists(BList* files, BList* dirs)
     int32 entryCount = m_entriesList.CountItems();
     if (!m_hashTable)
     {
-        m_hashTable = new HashTable(HashTable::OptimalSize(entryCount * 3.5L));
+        m_hashTable = new HashTable(HashTable::OptimalSize(static_cast<int32>(entryCount * 3.5L)));
         if (!m_hashTable)
             debugger("couldn't alloc hash table");
     }
@@ -270,7 +270,7 @@ void Archiver::FillLists(BList* files, BList* dirs)
     if (CanPartiallyOpen() == false && m_hashTable->CountItems() > 0)
     {
         m_hashTable->DeleteTable();
-        m_hashTable = new HashTable(HashTable::OptimalSize(entryCount * 3.5L));
+        m_hashTable = new HashTable(HashTable::OptimalSize(static_cast<int32>(entryCount * 3.5L)));
         m_fileList.MakeEmpty();
         m_folderList.MakeEmpty();
     }
@@ -387,7 +387,7 @@ void Archiver::AddDirPathToTable(BList* dirList, const char* path)
 
     // Break folders from the path, add each folder to the hash table.
     // e.g. bebook/art/deskbar/ will be added as 3 items: bebook, bebook/art, bebook/art/deskbar
-    int32 len = strlen(path);
+    int32 len = static_cast<int32>(strlen(path));
     for (int32 i = 0; i < len; i++)
     {
         if (path[i] != '/')
@@ -598,7 +598,7 @@ bool Archiver::CanReplaceFiles() const
 
 bool Archiver::CanPartiallyOpen() const
 {
-    // Tar, for example, needs to reload everytime a file is added (appended) which will override this
+    // Tar, for example, needs to reload every time a file is added (appended) which will override this
     // and return false
     return true;
 }
@@ -822,7 +822,7 @@ void Archiver::LoadSettingsMenu()
         return;
 
     off_t size = 0;
-    if (settingsFile.GetSize(&size) != B_OK || size <= 0 || size > 1024 * 1024)
+    if (settingsFile.GetSize(&size) != B_OK || size <= 0 || size > 1024L * 1024L)
         return;
     std::vector<std::byte> data((size_t)size);
     if (settingsFile.Read(data.data(), data.size()) != (ssize_t)data.size())
@@ -924,8 +924,8 @@ void Archiver::MakeTime(struct tm* timeStruct, time_t* timeValue, const char* da
     // Zero-initialize time structure
     memset((void*)timeStruct, 0, sizeof(*timeStruct));
 
-    int16 numYear = atoi(year);
-    int8 numMonth = atoi(month) - 1;
+    int numYear = atoi(year);
+    int numMonth = atoi(month) - 1;
     if (numYear > 999)               // Convert long year to short (as tm requires short year)
         numYear = numYear % 100;
 

@@ -87,7 +87,7 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& callerWindow, co
           .End()
           .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN);
 
-    if (cancel)
+    if (cancel != NULL)
     {
         layout.AddGroup(BOrientation::Horizontal, 0)
                   .AddGlue()

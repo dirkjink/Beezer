@@ -42,7 +42,7 @@ as to old.
 | Files (section 3) | `PascalCase` file names after their class (`MainWindow.cpp`), include guards (`_BEEZER_MAINWINDOW_H`) | Haiku's names; renaming every file and class at once would hide the history of the port |
 | Formatting (section 4, Appendix A) | no `.clang-format`, no formatting check; the styles the code was written in: Beezer's code with four spaces, Haiku's code (`libhaiku_kits`), the tests and the fuzz targets with tabs as in Haiku and NewGUI; braces of functions on their own line | as NewGUI: a formatter run would touch nearly every line of the history. `.editorconfig` sets editors up for each style |
 | Naming (section 5) | Haiku's: `PascalCase` classes and methods, `m_` members (Beezer's old code) or `f` members (Haiku's), `B` prefix for the API classes | the API is Haiku's; Beezer's code reads like the classes it uses |
-| clang-tidy (section 10, Appendix B) | NewGUI's `.clang-tidy` of its port phase: `bugprone-*` and `performance-*` only; the naming rules are defined for Haiku's names but not yet active | taken from NewGUI as it stands; the other checks follow when NewGUI enables them |
+| clang-tidy (section 10, Appendix B) | NewGUI's `.clang-tidy` of its port phase: `bugprone-*` and `performance-*` only; the naming rules are defined for Haiku's names but not yet active | taken from NewGUI as it stands; the other checks follow when NewGUI enables them. As in NewGUI, an exception in the code is a `NOLINT(<check>)` with its reason |
 | Fuzz targets (section 9) | `BEEZER_FUZZ_TARGET(Name) { … }` from `libbeezer/fuzz/FuzzTarget.hpp`, as in NewGUI, instead of a bare `LLVMFuzzerTestOneInput()` | one input feeds every reader of an archiver; the macro gives the regression runner and libFuzzer the same entry |
 | Project documents | German: `README.md`, `SECURITY.md`, `docs/index.md`, the README files of the packages' data and tests, the issue forms. The documents taken from the template stay English, as do comments and API documentation (section 1, 8) | Beezer's and NewGUI's documents were German before the template; codespell skips them (`.codespellrc`) |
 | Platform | Linux only | the port starts on Linux (README) |
@@ -55,6 +55,9 @@ Haiku does), without clang-tidy, and codespell skips it. Its compiler
 warnings are Beezer's: it builds without one. Every change to Haiku's code is
 listed in [libhaiku_kits/README.md](libhaiku_kits/README.md). Its tests keep
 Haiku's style too.
+Open Tracker's regular expressions in `beezer/beezer/RegExString` (their own
+license) are foreign code in the same way: clang-tidy skips them
+(`SKIP_LINTING`).
 
 **NewGUI** (`external/NewGUI`) is pinned to a commit of its branch `main`
 until it tags a release with the fixes Beezer needs

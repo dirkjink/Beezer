@@ -98,18 +98,6 @@ int32 CountCharsInFront(char* str, char whatChar)
 
 
 
-bool StrEndsWith(char* str, char* end)
-{
-    // Check if the given "str" ends with "end"
-    *str += strlen(str) - strlen(end) - 2;
-    if (strcmp(str, end) == 0)
-        return true;
-    else
-        return false;
-}
-
-
-
 const char* FinalPathComponent(const char* path)
 {
     // Return the final path component be it a file or folder
@@ -124,7 +112,7 @@ const char* FinalPathComponent(const char* path)
     // slash we can simply increment the pointer, but removing a trailing slash involves
     // making copy of the path that is being returned, then manipulating it, we avoid that
     // for sake of speed.
-    int32 len = strlen(path);
+    int32 len = static_cast<int32>(strlen(path));
 
     // NewGUI port: not before the start of an empty path
     if (len > 0 && path[len - 1] == '/') len--;
@@ -144,7 +132,7 @@ const char* FinalPathComponent(const char* path)
 const char* LeafFromPath(const char* path)
 {
     // Return the filename (pointer to where filename starts rather) from a full path string
-    int32 len = strlen(path);
+    int32 len = static_cast<int32>(strlen(path));
 
     while (len > 0)
         if (path[--len] == '/')
@@ -163,7 +151,7 @@ char* ParentPath(const char* pathStr, bool truncateSlash)
     // Returns the parent path given a path,
     // e.g: "be/book" is passed, "be" will be returned
     //      if, "dir" is passed then "" will be returned and NOT NULL!
-    int32 parentLen = strlen(pathStr) - strlen(FinalPathComponent(pathStr));
+    int32 parentLen = static_cast<int32>(strlen(pathStr) - strlen(FinalPathComponent(pathStr)));
     char* parent = NULL;
     if (parentLen > 0)
     {
@@ -189,7 +177,7 @@ char* Extension(const char* fileName, int extLen)
     // NewGUI port: Haiku's version read before the name when it had no dot, and extLen
     // characters after the dot even when the name ended earlier ("b.c"); it also leaked its
     // buffer when there was no extension
-    int32 len = strlen(fileName);
+    int32 len = static_cast<int32>(strlen(fileName));
     int32 dot = -1;
     for (int32 i = len - 1; i >= 0 && i >= len - extLen - 1; i--)
     {
@@ -206,7 +194,7 @@ char* Extension(const char* fileName, int extLen)
     char* m = new char[extLen + 1];
     int32 i = 0L;
     for (; i < extLen && fileName[dot + 1 + i] != '\0'; i++)
-        m[i] = tolower(fileName[dot + 1 + i]);
+        m[i] = static_cast<char>(tolower(static_cast<unsigned char>(fileName[dot + 1 + i])));
 
     m[i] = 0;
 

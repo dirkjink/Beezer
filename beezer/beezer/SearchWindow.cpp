@@ -137,10 +137,10 @@ SearchWindow::SearchWindow(const BMessenger& callerWindow, const BMessage* loadM
     BTextView* textView = m_searchTextControl->TextView();
 
     // Disallow the below meta keys as they aren't valid search text characters
-    for (uint32 key : {keys::kEscape, keys::kInsert, keys::kTab, keys::kFunctionKey, keys::kDelete,
+    for (char key : {keys::kEscape, keys::kInsert, keys::kTab, keys::kFunctionKey, keys::kDelete,
                        keys::kPageUp, keys::kPageDown, keys::kHome, keys::kEnd})
     {
-        textView->DisallowChar(key);
+        textView->DisallowChar(static_cast<unsigned char>(key));
     }
 
     // The scope: radio buttons in a group box

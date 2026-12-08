@@ -419,6 +419,7 @@ std::vector<ListEntry*> BeezerListView::SubItems(ListEntry* superItem, bool recu
     }
 
     std::vector<ListEntry*> entries;
+    entries.reserve(rows.size());
     for (BRow* row : rows)
         entries.push_back(AsEntry(row));
     return entries;
@@ -431,6 +432,7 @@ std::vector<ListEntry*> BeezerListView::AllEntries() const
     std::vector<BRow*> rows;
     AllRows(NULL, rows);
     std::vector<ListEntry*> entries;
+    entries.reserve(rows.size());
     for (BRow* row : rows)
         entries.push_back(AsEntry(row));
     return entries;
@@ -443,6 +445,7 @@ std::vector<ListEntry*> BeezerListView::VisibleEntries() const
     std::vector<BRow*> rows;
     VisibleRows(NULL, rows);
     std::vector<ListEntry*> entries;
+    entries.reserve(rows.size());
     for (BRow* row : rows)
         entries.push_back(AsEntry(row));
     return entries;

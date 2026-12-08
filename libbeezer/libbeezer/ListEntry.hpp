@@ -48,8 +48,10 @@
 // only the name. The hierarchy comes from the row a row is added below;
 // level and expanded are kept for the window that adds them.
 
+//! The height of a row of the archive's list.
 const float           kListEntryHeight = 20.0f;
 
+//! The fields of a ListEntry, in the order of the columns.
 enum ListEntryField
 {
     kNameField = 0,
@@ -67,9 +69,13 @@ enum ListEntryField
 class LIBBEEZER_EXPORT ListEntryNameField : public BStringField
 {
     public:
+        //! The name \a name (NULL for "") with \a icon, shared with the archiver's other rows;
+        //! \a folder for a folder, which the list sorts before the files.
         ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon, bool folder = false);
 
+        //! The icon, or NULL.
         const BBitmap*     Icon() const;
+        //! Whether the name is a folder's.
         bool               IsFolder() const;
 
     private:
@@ -78,28 +84,43 @@ class LIBBEEZER_EXPORT ListEntryNameField : public BStringField
 };
 
 
+/*!
+	\brief A row of the archive's list: a file or a folder of the archive.
+
+	Archiver::FillLists() makes one per file and folder; the window adds
+	them to its BColumnListView below the row of their folder and owns them
+	from then on. A folder (a "super item") shows only its name.
+*/
 class LIBBEEZER_EXPORT ListEntry : public BRow
 {
     public:
+        //! A row at depth \a level; \a superitem for a folder, \a expanded whether it starts
+        //! open. The texts may be NULL; \a fullPath is the path in the archive, \a dirPath its
+        //! folder, \a length and \a packed the sizes in bytes, \a timeValue the time of the
+        //! last change.
         ListEntry(uint32 level, bool superitem, bool expanded, std::shared_ptr<const BBitmap> icon,
                   const char* name, const char* ratio, const char* dirPath, const char* method,
                   const char* crc, const char* fullPath, int64 length, int64 packed, time_t timeValue);
 
-        // Public hooks
+        //! Takes the sizes, ratio, date, method and CRC of \a newItem, a newer row of the same
+        //! file; a folder's row changes nothing.
         void               Update(ListEntry* newItem);
+        //! Whether the row is a folder's.
         bool               IsSuperItem() const;
+        //! The depth in the folder tree, 0 at the top.
         uint32             OutlineLevel() const;
+        //! Whether a folder's row starts open.
         bool               StartsExpanded() const;
+        //! The name, the last component of the path.
         const char*        Name() const;
 
-        // Public members
-        BString            m_dirPath,
-                           m_fullPath;
-        int64              m_length,
-                           m_packed;
-        int8               m_ratio;
-        bool               m_added;
-        time_t             m_timeValue;
+        BString            m_dirPath,   //!< The folder of the entry in the archive.
+                           m_fullPath;  //!< The path in the archive.
+        int64              m_length,    //!< The size in bytes.
+                           m_packed;    //!< The packed size in bytes.
+        int8               m_ratio;     //!< How much packing saved, in percent.
+        bool               m_added;     //!< Whether the window has added the row to its list.
+        time_t             m_timeValue; //!< The time of the last change.
 
     private:
         void               SetFileFields(const char* ratio, const char* dirPath, const char* method,

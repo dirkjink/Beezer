@@ -160,13 +160,12 @@ AboutWindow::AboutWindow(const std::string& compileTimeStr)
     };
 
     // Search and color sub headings, then main headings
-    BString temp(m_textView->Text().data(), m_textView->Text().size());
-    int32 strt;
+    BString temp(m_textView->Text().data(), static_cast<int32>(m_textView->Text().size()));
     for (const char* heading : subHeadings)
-        if ((strt = temp.FindFirst(heading)) != B_ERROR)
+        if (int32 strt = temp.FindFirst(heading); strt != B_ERROR)
             m_textView->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain, kFontAll, &K_ABOUT_SUB_HEADING);
     for (const char* heading : mainHeadings)
-        if ((strt = temp.FindFirst(heading)) != B_ERROR)
+        if (int32 strt = temp.FindFirst(heading); strt != B_ERROR)
             m_textView->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain, kFontAll, &K_ABOUT_MAIN_HEADING);
 
     // The credits start again when their end has scrolled past the window's bottom
@@ -229,6 +228,8 @@ void AboutWindow::DispatchMessage(BMessage* message, BHandler* handler)
             Quit();
             return;
         }
+        default:
+            break;
     }
 
     BWindow::DispatchMessage(message, handler);

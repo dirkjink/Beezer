@@ -72,10 +72,10 @@ CommentWindow::CommentWindow(const BMessenger& callerWindow, const char* archive
     m_textView = textView.get();
     m_textView->SetWordWrap(false);
     m_textView->SetText(commentText != NULL ? commentText : "");
-    for (uint32 key : {keys::kInsert, keys::kEscape, keys::kDelete, keys::kTab, keys::kFunctionKey,
+    for (char key : {keys::kInsert, keys::kEscape, keys::kDelete, keys::kTab, keys::kFunctionKey,
                        keys::kPageUp, keys::kPageDown, keys::kHome, keys::kEnd})
     {
-        m_textView->DisallowChar(key);
+        m_textView->DisallowChar(static_cast<unsigned char>(key));
     }
     m_textView->SetMaxBytes(32768L);
     auto scrollView = std::make_unique<BScrollView>("CommentWindow:ScrollView", std::move(textView),

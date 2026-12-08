@@ -40,6 +40,18 @@
 
 
 ArchiveEntry::ArchiveEntry()
+    // Haiku's version left the members uninitialized, which the destructor then freed
+    : m_isDir(false),
+    m_timeValue(0),
+    m_nameStr(NULL),
+    m_pathStr(NULL),
+    m_sizeStr(NULL),
+    m_packedStr(NULL),
+    m_ratioStr(NULL),
+    m_dateStr(NULL),
+    m_methodStr(NULL),
+    m_crcStr(NULL),
+    m_dirStr(NULL)
 {
 }
 
@@ -54,7 +66,7 @@ ArchiveEntry::ArchiveEntry(bool dir, const char* pathStr, const char* sizeStr, c
     m_pathStr = strdup(pathStr);                       // LeafFromPath() bug fixed
 
     // Get path of parent directory
-    int32 len = strlen(pathStr) - strlen(m_nameStr);
+    int32 len = static_cast<int32>(strlen(pathStr) - strlen(m_nameStr));
     if (len > 0)
     {
         m_dirStr = (char*)malloc(len +1);
@@ -99,9 +111,9 @@ ArchiveEntry::~ArchiveEntry()
 
 
 void ArchiveEntry::RecalculateRatio() {
-    float ratio = 100 * (atof(m_sizeStr) - atof(m_packedStr));
+    float ratio = static_cast<float>(100 * (atof(m_sizeStr) - atof(m_packedStr)));
     if (ratio > 0)    // to prevent 0 bytes 0 packed files (like those in BeBookmarks.zip)
-        ratio /= atof(m_sizeStr);
+        ratio = static_cast<float>(ratio / atof(m_sizeStr));
     else if (ratio < 0)
         ratio = 0;
 

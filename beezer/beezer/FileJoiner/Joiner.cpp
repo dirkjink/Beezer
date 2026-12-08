@@ -64,7 +64,7 @@ std::vector<std::string> ChunkPaths(const char* firstChunkPathStr, const char* s
     BString baseName;
     firstChunkPath.CopyInto(baseName, index + 1, index2 - 1 - index);
     BString numberString;
-    firstChunkPath.CopyInto(numberString, index2 + strlen(separator), firstChunkPath.Length() - index2);
+    firstChunkPath.CopyInto(numberString, index2 + static_cast<int32>(strlen(separator)), firstChunkPath.Length() - index2);
     if (baseNameOut != NULL)
         *baseNameOut = baseName;
 
@@ -107,8 +107,8 @@ status_t JoinFile(const char* firstChunkPathStr, const char* outputDir, const ch
     struct stat srcStat;
     BFile firstChunk(firstChunkPathStr, B_READ_ONLY);
     firstChunk.GetStat(&srcStat);
-    const size_t kMinBufferSize = 1024 * 128;
-    const size_t kMaxBufferSize = 1024 * 1024;
+    const size_t kMinBufferSize = 1024UL * 128UL;
+    const size_t kMaxBufferSize = 1024UL * 1024UL;
     size_t bufSize = kMinBufferSize;
     if ((off_t)bufSize < srcStat.st_size)
     {
@@ -117,7 +117,7 @@ status_t JoinFile(const char* firstChunkPathStr, const char* outputDir, const ch
         get_system_info(&sysInfo);
         size_t freeSize = static_cast<size_t>((sysInfo.max_pages - sysInfo.used_pages) * B_PAGE_SIZE);
         bufSize = freeSize / 4;                      // take 1/4 of RAM max
-        bufSize -= bufSize % (16 * 1024);           // Round to 16 KB boundaries
+        bufSize -= bufSize % (16UL * 1024UL);           // Round to 16 KB boundaries
         bufSize = std::clamp(bufSize, kMinBufferSize, kMaxBufferSize);
     }
 

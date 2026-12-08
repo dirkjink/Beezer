@@ -415,9 +415,9 @@ BString GZipArchiver::OutputFileName(const char* fullFileName) const
     if (found > 0)
         outputFileName.Truncate(found);
 
-    else if ((found = outputFileName.IFindLast(".tgz")) > 0)     // special case
+    else if (int32 tarFound = outputFileName.IFindLast(".tgz"); tarFound > 0)     // special case
     {
-        outputFileName.Truncate(found);
+        outputFileName.Truncate(tarFound);
         outputFileName += ".tar";
     }
 

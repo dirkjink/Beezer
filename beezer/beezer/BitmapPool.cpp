@@ -135,12 +135,12 @@ BitmapPool::BitmapPool()
     // and thus we won't take effort to create "area"s in memory and try sharing, a waste of time
 
     // The BitmapPool object is a global object referenced through "_glob_bitmap_pool" pointer.
-    // _glob_bitmap_pool is created on heap by Beezer.cpp and freed by the same. Other clases/files
+    // _glob_bitmap_pool is created on heap by Beezer.cpp and freed by the same. Other classes/files
     // simply access (but don't modify) the bitmaps from _glob_bitmap_pool
 
     // The reason why we alloc bitmaps here is because IF we make AppUtils (globally)
     // make these allocs the app crashes as BBitmap requires be_app to be running BEFORE use of BBitmap
-    // whereas AppUtils is a seperate class initialized before be_app, it is also used in Archiver
+    // whereas AppUtils is a separate class initialized before be_app, it is also used in Archiver
 
     if (atomic_add(&m_runCount, 1) != 0)
         debugger("only one BitmapPool instance allowed/necessary");

@@ -90,7 +90,7 @@ ImageButton* ToolBar::AddItem(std::unique_ptr<ImageButton> button)
     m_buttonList.AddItem((void*)added);
     AddChild(std::move(button));
     added->MoveTo(m_ptToDraw);
-    m_ptToDraw.x += added->Frame().Width() + m_horizGap;
+    m_ptToDraw.x += added->Frame().Width() + static_cast<float>(m_horizGap);
     return added;
 }
 
@@ -176,7 +176,7 @@ float ToolBar::AddSeparatorItem(bool finalSeparator)
     m_separatorList.AddItem((void*)sepViewEdge1);
 
     m_ptToDraw.x ++;
-    return xPt;        // Return the floating-point x co-ordinate
+    return xPt;        // Return the floating-point x coordinate
 }
 
 
@@ -268,7 +268,7 @@ bool ToolBar::IsEnabled() const
 float ToolBar::Height() const
 {
     if (m_isHidden)
-        return Frame().Height() - m_vertGap;
+        return Frame().Height() - static_cast<float>(m_vertGap);
     else
         return Frame().Height();
 }

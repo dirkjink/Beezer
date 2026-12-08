@@ -129,7 +129,7 @@ void RecentMgr::RemovePath(const char* path)
 
 
 std::unique_ptr<BMenu> RecentMgr::BuildMenu(const char* menuName, const char* fieldName,
-                                            BMessenger targetForItems)
+                                            const BMessenger& targetForItems)
 {
     auto recentMenu = std::make_unique<BMenu>(menuName != NULL ? menuName : "");
     FillMenu(recentMenu.get(), fieldName, targetForItems);
@@ -139,7 +139,7 @@ std::unique_ptr<BMenu> RecentMgr::BuildMenu(const char* menuName, const char* fi
 
 
 std::unique_ptr<BPopUpMenu> RecentMgr::BuildPopUpMenu(const char* menuName, const char* fieldName,
-                                                      BMessenger targetForItems)
+                                                      const BMessenger& targetForItems)
 {
     auto recentMenu = std::make_unique<BPopUpMenu>(menuName != NULL ? menuName : "", false, false);
     FillMenu(recentMenu.get(), fieldName, targetForItems);
@@ -148,7 +148,7 @@ std::unique_ptr<BPopUpMenu> RecentMgr::BuildPopUpMenu(const char* menuName, cons
 
 
 
-void RecentMgr::UpdateMenu(BMenu* recentMenu, const char* fieldName, BMessenger targetForItems)
+void RecentMgr::UpdateMenu(BMenu* recentMenu, const char* fieldName, const BMessenger& targetForItems)
 {
     // Non-destructive way to update an existing menu (without deleting because for a BMenu that is part of
     // a BMenuField, you cannot delete and re-assign a new BMenu to a BMenuField because BMenuField does not
@@ -159,7 +159,7 @@ void RecentMgr::UpdateMenu(BMenu* recentMenu, const char* fieldName, BMessenger 
 
 
 
-void RecentMgr::FillMenu(BMenu* menu, const char* fieldName, BMessenger target)
+void RecentMgr::FillMenu(BMenu* menu, const char* fieldName, const BMessenger& target)
 {
     std::lock_guard<std::recursive_mutex> locker(m_lock);
 
@@ -178,9 +178,8 @@ void RecentMgr::FillMenu(BMenu* menu, const char* fieldName, BMessenger target)
         BEntry dummyEntry(path.Path(), true);
         if (dummyEntry.Exists() == true)
         {
-            if (m_type == ritFile && dummyEntry.IsFile() == false)
-                canAddInMenu = false;
-            else if (m_type == ritFolder && dummyEntry.IsDirectory() == false)
+            if ((m_type == ritFile && dummyEntry.IsFile() == false)
+                || (m_type == ritFolder && dummyEntry.IsDirectory() == false))
                 canAddInMenu = false;
         }
         else if (m_type != ritFolder)    // MainWindow will create folder if needed

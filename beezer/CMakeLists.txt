@@ -148,6 +148,13 @@ target_sources(beezer_objects
             beezer/ToolsMenu.hpp
             beezer/UIConstants.hpp
             beezer/WindowMgr.hpp)
+
+# Open Tracker's regular expressions (beezer/RegExString, its own license):
+# foreign code like Haiku's in libhaiku_kits, so clang-tidy skips it
+# (CONVENTION.md, section "Beezer").
+set_source_files_properties(beezer/RegExString/RegExString.cpp beezer/RegExString/RegExp.cpp
+    PROPERTIES SKIP_LINTING ON)
+
 target_compile_features(beezer_objects PUBLIC cxx_std_23)
 target_link_libraries(beezer_objects
     PUBLIC
