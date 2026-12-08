@@ -5,7 +5,7 @@
 
 The lha of Linux distributions is lhasa, which cannot make archives; the
 tests of Beezer's lha archiver take libbeezer/tests/data/archive.lzh instead,
-made by this script from the files of libbeezer/libbeezer/Archiver.test.cpp (kFiles)
+made by this script from the files of libbeezer/libbeezer/archiver.test.cpp (kFiles)
 with their date there (2023-07-12 08:32 in Europe/Berlin):
 
     python3 libbeezer/tests/data/make-lzh.py libbeezer/tests/data/archive.lzh 1689143520 \

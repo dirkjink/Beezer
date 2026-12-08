@@ -26,20 +26,20 @@ Beezer/
 ├── libbeezer/                 # library package: the core, beezer::beezer
 │   ├── CMakeLists.txt         # lists every source and header
 │   ├── libbeezer/             # sources and headers side by side = include prefix
-│   │   ├── Archiver.hpp       # #include <libbeezer/Archiver.hpp>
-│   │   ├── Archiver.cpp
-│   │   ├── Archiver.test.cpp  # unit test next to the code
+│   │   ├── archiver.hpp       # #include <libbeezer/archiver.hpp>
+│   │   ├── archiver.cpp
+│   │   ├── archiver.test.cpp  # unit test next to the code
 │   │   └── archivers/         # the archivers, internal (FILE_SET private)
-│   │       ├── ZipArchiver.cpp
-│   │       └── ZipArchiver.fuzz.cpp   # fuzz target next to the code
+│   │       ├── zip_archiver.cpp
+│   │       └── zip_archiver.fuzz.cpp   # fuzz target next to the code
 │   ├── fuzz/                  # scaffolding of the fuzz targets, corpora in fuzz/corpus/<target>/
 │   ├── tests/                 # test data and helpers of the unit tests
 │   ├── cmake/                 # package configuration, API reference
 │   └── docs/                  # main page of the API reference
 ├── beezer/                    # program package: the program beezer
 │   ├── beezer/                # windows as the OBJECT library beezer_objects, main.cpp
-│   │   ├── MainWindow.cpp
-│   │   ├── MainWindow.test.cpp
+│   │   ├── main_window.cpp
+│   │   ├── main_window.test.cpp
 │   │   └── RegExString/       # Open Tracker's regular expressions, own license
 │   ├── data/                  # desktop file, icons, images, manual (HTML)
 │   ├── tests/                 # installation test, test helpers, snapshots
@@ -55,7 +55,7 @@ Beezer/
   dependencies: `libbeezer` builds on `libngui` and `libhaiku_kits`, the
   program `beezer` on `libbeezer`.
 - **Includes always with the package prefix**, also inside the package:
-  `#include <libbeezer/Archiver.hpp>`, `#include <beezer/MainWindow.hpp>`,
+  `#include <libbeezer/archiver.hpp>`, `#include <beezer/main_window.hpp>`,
   `#include <libngui/Window.hpp>`. Haiku's code keeps its own paths
   (`#include <Entry.h>`), so that it stays comparable with Haiku.
 - **File sets decide visibility:** public headers in `FILE_SET HEADERS`,
@@ -76,8 +76,8 @@ Beezer/
   `target_compile_features`, as NewGUI requires).
 - **Tests:**
   - unit tests are `*.test.cpp` next to the code, one test program per file,
-    named after its path (`libbeezer.Archiver.test`,
-    `beezer.MainWindow.test`); the window tests compare snapshots from
+    named after its path (`libbeezer.archiver.test`,
+    `beezer.main_window.test`); the window tests compare snapshots from
     `beezer/tests/snapshots/`;
   - functional tests use only the public API: Haiku's kits in
     `libhaiku_kits/tests/`, the installation of the program in
@@ -131,7 +131,7 @@ A build directory from before this layout breaks configuring
   `file(GLOB)`. A unit test gets its line `libbeezer_add_unit_test()` or
   `beezer_add_unit_test()`, a fuzz target `libbeezer_add_fuzz_target()`.
 - **An archiver:** sources in `libbeezer/libbeezer/archivers/`, as `private`
-  headers, a factory function in the list in `Archivers.cpp`; with a fuzz
+  headers, a factory function in the list in `archivers.cpp`; with a fuzz
   target and corpus.
 - **A package:** follow the checklist at the end of the
   [CMake structure guide](cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).

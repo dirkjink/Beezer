@@ -15,16 +15,17 @@ set(DOXYGEN_PROJECT_NUMBER "${PROJECT_VERSION}")
 set(DOXYGEN_PROJECT_BRIEF "${PROJECT_DESCRIPTION}")
 set(DOXYGEN_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/api")
 set(DOXYGEN_GENERATE_LATEX NO)
-# Include paths as a consumer writes them: <libbeezer/Archiver.hpp>.
+# Include paths as a consumer writes them: <libbeezer/archiver.hpp>.
 set(DOXYGEN_FULL_PATH_NAMES YES)
 set(DOXYGEN_STRIP_FROM_PATH "${PROJECT_SOURCE_DIR}" "${PROJECT_BINARY_DIR}")
 set(DOXYGEN_STRIP_FROM_INC_PATH ${DOXYGEN_STRIP_FROM_PATH})
 set(DOXYGEN_RECURSIVE YES)
 set(DOXYGEN_FILE_PATTERNS "*.hpp" "*.dox")
 # Not part of the supported API: the headers of the archivers (file set
-# private, never installed; the program reaches them through Archivers.hpp)
-# and the fuzz targets' helpers.
-set(DOXYGEN_EXCLUDE "${PROJECT_SOURCE_DIR}/libbeezer/archivers")
+# private, never installed; the program reaches them through archivers.hpp)
+# and private/, the helpers of the tests and fuzz targets.
+set(DOXYGEN_EXCLUDE "${PROJECT_SOURCE_DIR}/libbeezer/archivers"
+    "${PROJECT_SOURCE_DIR}/libbeezer/private")
 set(DOXYGEN_EXTRACT_ALL NO)
 set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)

@@ -1,6 +1,6 @@
 # Beezer's core, the part without windows: the archivers and what they need.
 # The archivers were add-ons loaded with load_add_on(); here they are linked
-# in, Archivers.cpp lists them.
+# in, archivers.cpp lists them.
 cmake_minimum_required(VERSION 3.28...4.4)
 
 # In-source builds would drop generated headers (export.hpp, version.hpp)
@@ -60,39 +60,39 @@ generate_export_header(libbeezer
 configure_file(libbeezer/version.hpp.in ${PROJECT_BINARY_DIR}/libbeezer/version.hpp @ONLY)
 
 # All file sets are created here, in the package root, with explicit base
-# dirs. The archivers are internal: Archivers.hpp hands them out as Archiver.
+# dirs. The archivers are internal: archivers.hpp hands them out as Archiver.
 # ArjArchiver is not built: arj is in no distribution Beezer is built on, so
 # it could not be tested.
 target_sources(libbeezer
     PRIVATE
-        libbeezer/AppUtils.cpp
-        libbeezer/ArchiveEntry.cpp
-        libbeezer/Archiver.cpp
-        libbeezer/Archivers.cpp
-        libbeezer/HashTable.cpp
-        libbeezer/ListEntry.cpp
-        libbeezer/PipeMgr.cpp
-        libbeezer/archivers/BZipArchiver.cpp
-        libbeezer/archivers/GZipArchiver.cpp
-        libbeezer/archivers/LhaArchiver.cpp
-        libbeezer/archivers/RarArchiver.cpp
-        libbeezer/archivers/TarArchiver.cpp
-        libbeezer/archivers/XzArchiver.cpp
-        libbeezer/archivers/ZipArchiver.cpp
-        libbeezer/archivers/z7Archiver.cpp
+        libbeezer/app_utils.cpp
+        libbeezer/archive_entry.cpp
+        libbeezer/archiver.cpp
+        libbeezer/archivers.cpp
+        libbeezer/hash_table.cpp
+        libbeezer/list_entry.cpp
+        libbeezer/pipe_mgr.cpp
+        libbeezer/archivers/bzip_archiver.cpp
+        libbeezer/archivers/gzip_archiver.cpp
+        libbeezer/archivers/lha_archiver.cpp
+        libbeezer/archivers/rar_archiver.cpp
+        libbeezer/archivers/tar_archiver.cpp
+        libbeezer/archivers/xz_archiver.cpp
+        libbeezer/archivers/zip_archiver.cpp
+        libbeezer/archivers/z7_archiver.cpp
     PUBLIC FILE_SET HEADERS
         BASE_DIRS ${PROJECT_SOURCE_DIR}
         FILES
-            libbeezer/AppUtils.hpp
-            libbeezer/ArchiveEntry.hpp
-            libbeezer/Archiver.hpp
-            libbeezer/Archivers.hpp
-            libbeezer/HashTable.hpp
-            libbeezer/ListEntry.hpp
-            libbeezer/MsgConstants.hpp
-            libbeezer/NewGUI.hpp
-            libbeezer/PipeMgr.hpp
-            libbeezer/Shared.hpp
+            libbeezer/app_utils.hpp
+            libbeezer/archive_entry.hpp
+            libbeezer/archiver.hpp
+            libbeezer/archivers.hpp
+            libbeezer/hash_table.hpp
+            libbeezer/list_entry.hpp
+            libbeezer/msg_constants.hpp
+            libbeezer/newgui.hpp
+            libbeezer/pipe_mgr.hpp
+            libbeezer/shared.hpp
     PUBLIC FILE_SET generated TYPE HEADERS
         BASE_DIRS ${PROJECT_BINARY_DIR}
         FILES
@@ -101,21 +101,21 @@ target_sources(libbeezer
     PRIVATE FILE_SET private TYPE HEADERS
         BASE_DIRS ${PROJECT_SOURCE_DIR}
         FILES
-            libbeezer/archivers/BZipArchiver.hpp
-            libbeezer/archivers/BZipStrings.hpp
-            libbeezer/archivers/GZipArchiver.hpp
-            libbeezer/archivers/GZipStrings.hpp
-            libbeezer/archivers/LhaArchiver.hpp
-            libbeezer/archivers/LhaStrings.hpp
-            libbeezer/archivers/RarArchiver.hpp
-            libbeezer/archivers/RarStrings.hpp
-            libbeezer/archivers/TarArchiver.hpp
-            libbeezer/archivers/XzArchiver.hpp
-            libbeezer/archivers/XzStrings.hpp
-            libbeezer/archivers/ZipArchiver.hpp
-            libbeezer/archivers/ZipStrings.hpp
-            libbeezer/archivers/z7Archiver.hpp
-            libbeezer/archivers/z7Strings.hpp)
+            libbeezer/archivers/bzip_archiver.hpp
+            libbeezer/archivers/bzip_strings.hpp
+            libbeezer/archivers/gzip_archiver.hpp
+            libbeezer/archivers/gzip_strings.hpp
+            libbeezer/archivers/lha_archiver.hpp
+            libbeezer/archivers/lha_strings.hpp
+            libbeezer/archivers/rar_archiver.hpp
+            libbeezer/archivers/rar_strings.hpp
+            libbeezer/archivers/tar_archiver.hpp
+            libbeezer/archivers/xz_archiver.hpp
+            libbeezer/archivers/xz_strings.hpp
+            libbeezer/archivers/zip_archiver.hpp
+            libbeezer/archivers/zip_strings.hpp
+            libbeezer/archivers/z7_archiver.hpp
+            libbeezer/archivers/z7_strings.hpp)
 
 target_compile_features(libbeezer PUBLIC cxx_std_23)
 if(NOT BUILD_SHARED_LIBS)
@@ -129,8 +129,9 @@ target_link_libraries(libbeezer PUBLIC
 # Unit tests (*.test.cpp next to the code) exercise internals. With hidden
 # visibility those symbols are not exported from a shared library, so unit
 # tests run in static configurations only. One GoogleTest executable each,
-# with the main of NewGUI's test kit; the shared helpers come from tests/
-# (support/TempDirectory.hpp), the archives of the tests from tests/data/.
+# with the main of NewGUI's test kit; the shared helper is
+# libbeezer/private/temp_directory.hpp, the archives of the tests come from
+# tests/data/.
 get_target_property(libbeezer_type libbeezer TYPE)
 if(BUILD_TESTING AND LIBBEEZER_BUILD_TESTS AND libbeezer_type STREQUAL "STATIC_LIBRARY")
     set(libbeezer_unit_tests ON)
@@ -144,7 +145,7 @@ endif()
 set(libbeezer_test_timeout 120)
 
 # libbeezer_add_unit_test(<source>): <source> is relative to the package root.
-# libbeezer/Archiver.test.cpp -> target libbeezer.Archiver.test
+# libbeezer/archiver.test.cpp -> target libbeezer.archiver.test
 function(libbeezer_add_unit_test source)
     if(NOT libbeezer_unit_tests)
         return()
@@ -153,7 +154,6 @@ function(libbeezer_add_unit_test source)
     string(REPLACE "/" "." test_name "${test_name}")
     add_executable(${test_name} ${source})
     target_link_libraries(${test_name} PRIVATE libbeezer ngui::testkit_main)
-    target_include_directories(${test_name} PRIVATE "${PROJECT_SOURCE_DIR}/tests")
     target_compile_definitions(${test_name} PRIVATE
         BEEZER_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data")
     gtest_discover_tests(${test_name}
@@ -161,46 +161,45 @@ function(libbeezer_add_unit_test source)
         PROPERTIES TIMEOUT ${libbeezer_test_timeout})
 endfunction()
 
-libbeezer_add_unit_test(libbeezer/AppUtils.test.cpp)
-libbeezer_add_unit_test(libbeezer/Archiver.test.cpp)
+libbeezer_add_unit_test(libbeezer/app_utils.test.cpp)
+libbeezer_add_unit_test(libbeezer/archiver.test.cpp)
 
 # --- Fuzz targets -------------------------------------------------------------------
 # A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines its
-# body with BEEZER_FUZZ_TARGET (fuzz/FuzzTarget.hpp) and checks the
+# body with BEEZER_FUZZ_TARGET (libbeezer/private/fuzz_target.hpp) and checks the
 # invariants of the code under test with BEEZER_FUZZ_CHECK (CONVENTION.md,
-# section 9). fuzz/LibFuzzerMain.cpp turns it into libFuzzer's entry point
+# section 9). fuzz/libfuzzer_main.cpp turns it into libFuzzer's entry point
 # LLVMFuzzerTestOneInput. It is built one of two ways:
 # - regression, in every test run and with any compiler: linked with
 #   fuzz/regression_main.cpp, it replays the empty input and its corpus
 #   fuzz/corpus/<target>/ (static configurations only, as unit tests);
 # - with LIBBEEZER_FUZZING (Clang, preset "fuzz"): a libFuzzer executable,
 #   run by the nightly Fuzz workflow.
-# libbeezer/archivers/ZipArchiver.fuzz.cpp -> target libbeezer.archivers.ZipArchiver.fuzz
+# libbeezer/archivers/zip_archiver.fuzz.cpp -> target libbeezer.archivers.zip_archiver.fuzz
 function(libbeezer_add_fuzz_target source)
     string(REGEX REPLACE "\\.cpp$" "" name "${source}")
     string(REPLACE "/" "." name "${name}")
     if(LIBBEEZER_FUZZING)
-        add_executable(${name} ${source} fuzz/LibFuzzerMain.cpp)
+        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp)
         target_link_options(${name} PRIVATE -fsanitize=fuzzer)
     elseif(libbeezer_unit_tests)
-        add_executable(${name} ${source} fuzz/LibFuzzerMain.cpp fuzz/regression_main.cpp)
+        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp fuzz/regression_main.cpp)
         add_test(NAME ${name} COMMAND ${name} "${PROJECT_SOURCE_DIR}/fuzz/corpus/${name}")
         set_tests_properties(${name} PROPERTIES TIMEOUT ${libbeezer_test_timeout})
     else()
         return()
     endif()
     target_link_libraries(${name} PRIVATE libbeezer)
-    target_include_directories(${name} PRIVATE "${PROJECT_SOURCE_DIR}/fuzz")
 endfunction()
 
 # The parsers of the archive programs' output, which comes from outside
-libbeezer_add_fuzz_target(libbeezer/archivers/GZipArchiver.fuzz.cpp)
-libbeezer_add_fuzz_target(libbeezer/archivers/LhaArchiver.fuzz.cpp)
-libbeezer_add_fuzz_target(libbeezer/archivers/RarArchiver.fuzz.cpp)
-libbeezer_add_fuzz_target(libbeezer/archivers/TarArchiver.fuzz.cpp)
-libbeezer_add_fuzz_target(libbeezer/archivers/XzArchiver.fuzz.cpp)
-libbeezer_add_fuzz_target(libbeezer/archivers/ZipArchiver.fuzz.cpp)
-libbeezer_add_fuzz_target(libbeezer/archivers/z7Archiver.fuzz.cpp)
+libbeezer_add_fuzz_target(libbeezer/archivers/gzip_archiver.fuzz.cpp)
+libbeezer_add_fuzz_target(libbeezer/archivers/lha_archiver.fuzz.cpp)
+libbeezer_add_fuzz_target(libbeezer/archivers/rar_archiver.fuzz.cpp)
+libbeezer_add_fuzz_target(libbeezer/archivers/tar_archiver.fuzz.cpp)
+libbeezer_add_fuzz_target(libbeezer/archivers/xz_archiver.fuzz.cpp)
+libbeezer_add_fuzz_target(libbeezer/archivers/zip_archiver.fuzz.cpp)
+libbeezer_add_fuzz_target(libbeezer/archivers/z7_archiver.fuzz.cpp)
 
 # --- API reference ----------------------------------------------------------------
 if(LIBBEEZER_BUILD_API_DOCS)
