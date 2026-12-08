@@ -42,12 +42,12 @@ class BarberPole : public BevelView {
   BarberPole(gfx::Rect frame, const char* name);
 
   // Additional hooks
-  void SetValue(bool animate, bool adjustPulse = true);
-  void Animate();
-  bool IsAnimating() const;
+  void set_value(bool animate, bool adjust_pulse = true);
+  void animate();
+  bool is_animating() const;
   void GetPreferredSize(float* width, float* height) override;
   void AttachedToWindow() override;
-  float Width() const;
+  float width() const;
 
  private:
   // Private inherited hooks
@@ -55,9 +55,9 @@ class BarberPole : public BevelView {
   void Pulse() override;
 
   // Data members
-  std::shared_ptr<BBitmap> m_poleImage;
-  float m_imageWidth, m_imageHeight, m_edgeThickness, m_y;
-  bool m_animate;
+  std::shared_ptr<BBitmap> pole_image_;
+  float image_width_, image_height_, edge_thickness_, y_;
+  bool animate_;
 
-  typedef BevelView _inherited;
+  typedef BevelView Inherited;
 };

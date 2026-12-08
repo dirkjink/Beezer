@@ -37,8 +37,8 @@ int main(int argc, char** argv) {
 
   const svg::LunaSvgRenderer icons;
   VectorIconRenderer::SetDefault(&icons);
-  BIconUtils::SetSystemIconDirectory(BitmapPool::IconDirectory().parent_path() /
-                                     "haiku");
+  BIconUtils::SetSystemIconDirectory(
+      BitmapPool::icon_directory().parent_path() / "haiku");
 
   (void)platform::SdlPlatform::Register(platform::PlatformRegistry::Default());
   int result = 1;

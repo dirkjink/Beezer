@@ -44,8 +44,8 @@ class BeezerStringView;
 // windows). The unused list of slot positions is gone.
 class InfoBar : public BView {
  public:
-  InfoBar(gfx::Rect frame, const char* name, const gfx::Color& backColor);
-  virtual ~InfoBar();
+  InfoBar(gfx::Rect frame, const char* name, const gfx::Color& back_color);
+  ~InfoBar() override;
 
   // Inherited hooks
   void Draw(DrawContext& context) override;
@@ -53,35 +53,35 @@ class InfoBar : public BView {
   void MouseDown(gfx::Point point) override;
 
   // Additional hooks
-  virtual void Redraw();
-  virtual void UpdateFilesDisplay(int32 selectedCount, int32 totalCount,
-                                  bool setTotalCount);
-  virtual void UpdateBytesDisplay(int64 selectedBytes, int64 totalBytes,
-                                  bool setTotalBytes);
-  virtual void UpdateBy(int32 countBy, int64 bytesBy);
-  virtual void Toggle();
-  virtual bool IsShown() const;
-  virtual float Height() const;
-  BarberPole* LoadIndicator() const;
+  virtual void redraw();
+  virtual void update_files_display(int32 selected_count, int32 total_count,
+                                    bool set_total_count);
+  virtual void update_bytes_display(int64 selected_bytes, int64 total_bytes,
+                                    bool set_total_bytes);
+  virtual void update_by(int32 count_by, int64 bytes_by);
+  virtual void toggle();
+  virtual bool is_shown() const;
+  virtual float height() const;
+  BarberPole* load_indicator() const;
 
   // Static constants
-  static constexpr float mk_vertSpacing = 3;
-  static constexpr float mk_horizSpacing = 2;
+  static constexpr float mk_vert_spacing = 3;
+  static constexpr float mk_horiz_spacing = 2;
 
  protected:
   // Protected members
-  void RenderEdges(gfx::Canvas& canvas);
-  void AddSeparatorItem(float wherex, bool finalSeparator);
-  BView* AddSeparatorView(float x, float top, float bottomInset,
-                          const gfx::Color& color, const char* name);
+  void render_edges(gfx::Canvas& canvas);
+  void add_separator_item(float wherex, bool final_separator);
+  BView* add_separator_view(float x, float top, float bottom_inset,
+                            const gfx::Color& color, const char* name);
 
-  BView *m_finalSep, *m_finalSepEdge;
-  BeezerStringView *m_filesStr, *m_bytesStr;
-  BarberPole* m_barberPole;
-  bool m_isHidden;
-  int32 m_horizGap, m_vertGap, m_filesTotal, m_selectedFiles;
-  float m_finalX, m_unHiddenHeight;
-  BList m_separatorList;
-  int64 m_totalBytes, m_selectedBytes;
-  gfx::Color m_backColor, m_lightEdge, m_darkEdge1, m_darkEdge2, m_darkEdge3;
+  BView *final_sep_, *final_sep_edge_;
+  BeezerStringView *files_str_, *bytes_str_;
+  BarberPole* barber_pole_;
+  bool is_hidden_;
+  int32 horiz_gap_, vert_gap_, files_total_, selected_files_;
+  float final_x_, un_hidden_height_;
+  BList separator_list_;
+  int64 total_bytes_, selected_bytes_;
+  gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
 };

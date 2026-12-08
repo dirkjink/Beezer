@@ -44,17 +44,17 @@ class MimeRule {
 
 class RuleMgr {
  public:
-  RuleMgr(BDirectory* ruleDir, const char* ruleFile);
+  RuleMgr(BDirectory* rule_dir, const char* rule_file);
   ~RuleMgr();
 
   // Public hooks
-  char* ValidateFileType(BPath* filePath) const;
+  char* validate_file_type(BPath* file_path) const;
 
  private:
   // Private hooks
-  void ReadRules(BEntry* rulesEntry);
+  void read_rules(BEntry* rules_entry);
 
   // Private members
-  BList* m_ruleList;
-  static int32 m_runCount;
+  BList* rule_list_;
+  static int32 m_run_count;
 };

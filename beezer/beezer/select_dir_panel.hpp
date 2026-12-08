@@ -44,10 +44,10 @@
 // dialog's choose button.
 class SelectDirPanel : public BFilePanel {
  public:
-  SelectDirPanel(BMessenger target, std::string_view startDirectory,
+  SelectDirPanel(BMessenger target, std::string_view start_directory,
                  std::unique_ptr<BMessage> message);
   ~SelectDirPanel();
 
   // Additional hooks
-  void SetCurrentDirButton(const char* label);
+  void set_current_dir_button(const char* label);
 };

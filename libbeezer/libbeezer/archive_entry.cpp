@@ -42,96 +42,96 @@
 ArchiveEntry::ArchiveEntry()
     // Haiku's version left the members uninitialized, which the destructor then
     // freed
-    : m_isDir(false),
-      m_timeValue(0),
-      m_nameStr(NULL),
-      m_pathStr(NULL),
-      m_sizeStr(NULL),
-      m_packedStr(NULL),
-      m_ratioStr(NULL),
-      m_dateStr(NULL),
-      m_methodStr(NULL),
-      m_crcStr(NULL),
-      m_dirStr(NULL) {}
+    : is_dir(false),
+      time_value(0),
+      name_str(NULL),
+      path_str(NULL),
+      size_str(NULL),
+      packed_str(NULL),
+      ratio_str(NULL),
+      date_str(NULL),
+      method_str(NULL),
+      crc_str(NULL),
+      dir_str(NULL) {}
 
-ArchiveEntry::ArchiveEntry(bool dir, const char* pathStr, const char* sizeStr,
-                           const char* packedStr, const char* dateStr,
-                           time_t timeValue, const char* methodStr,
-                           const char* crcStr)
-    : m_dirStr(NULL) {
-  m_isDir = dir;
-  m_nameStr = strdup(
-      LeafFromPath(pathStr));   // Never call FinalPathComponent here - only use
-  m_pathStr = strdup(pathStr);  // LeafFromPath() bug fixed
+ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
+                           const char* packed, const char* date,
+                           time_t timestamp, const char* method,
+                           const char* crc)
+    : dir_str(NULL) {
+  is_dir = dir;
+  name_str = strdup(
+      leaf_from_path(path));  // Never call FinalPathComponent here - only use
+  path_str = strdup(path);    // leaf_from_path() bug fixed
 
   // Get path of parent directory
-  int32 len = static_cast<int32>(strlen(pathStr) - strlen(m_nameStr));
+  int32 len = static_cast<int32>(strlen(path) - strlen(name_str));
   if (len > 0) {
-    m_dirStr = (char*)malloc(len + 1);
-    strncpy(m_dirStr, pathStr, len);
-    m_dirStr[len] = 0;
+    dir_str = (char*)malloc(len + 1);
+    strncpy(dir_str, path, len);
+    dir_str[len] = 0;
   }
 
-  m_dateStr = strdup(dateStr);
-  m_timeValue = timeValue;
-  m_sizeStr = strdup(sizeStr);
-  m_packedStr = strdup(packedStr);
+  date_str = strdup(date);
+  time_value = timestamp;
+  size_str = strdup(size);
+  packed_str = strdup(packed);
 
-  m_ratioStr = (char*)malloc(8);
-  RecalculateRatio();
+  ratio_str = (char*)malloc(8);
+  recalculate_ratio();
 
-  if (methodStr) {
-    m_methodStr = strdup(methodStr);
+  if (method) {
+    method_str = strdup(method);
   } else {
-    m_methodStr = NULL;
+    method_str = NULL;
   }
 
-  if (crcStr) {
-    m_crcStr = strdup(crcStr);
+  if (crc) {
+    crc_str = strdup(crc);
   } else {
-    m_crcStr = NULL;
+    crc_str = NULL;
   }
 }
 
 ArchiveEntry::~ArchiveEntry() {
-  if (m_nameStr) {
-    free(m_nameStr);
+  if (name_str) {
+    free(name_str);
   }
-  if (m_pathStr) {
-    free(m_pathStr);
+  if (path_str) {
+    free(path_str);
   }
-  if (m_dirStr) {
-    free(m_dirStr);
+  if (dir_str) {
+    free(dir_str);
   }
-  if (m_sizeStr) {
-    free(m_sizeStr);
+  if (size_str) {
+    free(size_str);
   }
-  if (m_packedStr) {
-    free(m_packedStr);
+  if (packed_str) {
+    free(packed_str);
   }
-  if (m_ratioStr) {
-    free(m_ratioStr);
+  if (ratio_str) {
+    free(ratio_str);
   }
-  if (m_dateStr) {
-    free(m_dateStr);
+  if (date_str) {
+    free(date_str);
   }
-  if (m_methodStr) {
-    free(m_methodStr);
+  if (method_str) {
+    free(method_str);
   }
-  if (m_crcStr) {
-    free(m_crcStr);
+  if (crc_str) {
+    free(crc_str);
   }
 }
 
-void ArchiveEntry::RecalculateRatio() {
-  float ratio = static_cast<float>(100 * (atof(m_sizeStr) - atof(m_packedStr)));
+void ArchiveEntry::recalculate_ratio() {
+  float ratio = static_cast<float>(100 * (atof(size_str) - atof(packed_str)));
   if (ratio >
       0) {  // to prevent 0 bytes 0 packed files (like those in BeBookmarks.zip)
-    ratio = static_cast<float>(ratio / atof(m_sizeStr));
+    ratio = static_cast<float>(ratio / atof(size_str));
   } else if (ratio < 0) {
     ratio = 0;
   }
 
   // NewGUI port: never more than the 8 bytes of m_ratioStr
-  snprintf(m_ratioStr, 8, "%.1f%%", ratio);
+  snprintf(ratio_str, 8, "%.1f%%", ratio);
 }

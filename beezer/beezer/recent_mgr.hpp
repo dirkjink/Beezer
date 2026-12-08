@@ -40,9 +40,9 @@
 class Preferences;
 
 enum RecentItemType {
-  ritFile,
-  ritFolder,
-  ritAny,
+  rit_file,
+  rit_folder,
+  rit_any,
 };
 
 // NewGUI port: the menus' items carry their path as a string in the field the
@@ -54,40 +54,41 @@ enum RecentItemType {
 
 class RecentMgr {
  public:
-  RecentMgr(int32 maxNumPaths, Preferences* pref, RecentItemType itemType,
-            bool showFullPath);
+  RecentMgr(int32 max_num_paths, Preferences* pref, RecentItemType item_type,
+            bool show_full_path);
   virtual ~RecentMgr();
 
   // Public hooks
-  void AddPath(const char* path);
-  void RemovePath(const char* path);
-  void SavePrefs();
-  void LoadPrefs();
-  void SetCommand(uint32 command);
-  void SetMaxPaths(int32 maxNumPaths);
-  void SetShowFullPath(bool showFullPath);
-  std::unique_ptr<BMenu> BuildMenu(const char* menuName, const char* fieldName,
-                                   const BMessenger& targetForItems);
-  std::unique_ptr<BPopUpMenu> BuildPopUpMenu(const char* menuName,
-                                             const char* fieldName,
-                                             const BMessenger& targetForItems);
-  void UpdateMenu(BMenu* recentMenu, const char* fieldName,
-                  const BMessenger& targetForItems);
+  void add_path(const char* path);
+  void remove_path(const char* path);
+  void save_prefs();
+  void load_prefs();
+  void set_command(uint32 command);
+  void set_max_paths(int32 max_num_paths);
+  void set_show_full_path(bool show_full_path);
+  std::unique_ptr<BMenu> build_menu(const char* menu_name,
+                                    const char* field_name,
+                                    const BMessenger& target_for_items);
+  std::unique_ptr<BPopUpMenu> build_pop_up_menu(
+      const char* menu_name, const char* field_name,
+      const BMessenger& target_for_items);
+  void update_menu(BMenu* recent_menu, const char* field_name,
+                   const BMessenger& target_for_items);
 
  private:
   // Private hooks
-  void FillMenu(BMenu* menu, const char* fieldName,
-                const BMessenger& targetForItems);
+  void fill_menu(BMenu* menu, const char* field_name,
+                 const BMessenger& target_for_items);
 
   // Static members
-  static int32 m_maxInternalCount;
+  static int32 m_max_internal_count;
 
   // Private members
-  Preferences* m_prefs;
-  BList m_paths;
-  bool m_showFullPath;
-  int32 m_maxNumPaths;
-  uint32 m_command;
-  RecentItemType m_type;
-  std::recursive_mutex m_lock;
+  Preferences* prefs_;
+  BList paths_;
+  bool show_full_path_;
+  int32 max_num_paths_;
+  uint32 command_;
+  RecentItemType type_;
+  std::recursive_mutex lock_;
 };

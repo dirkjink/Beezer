@@ -45,7 +45,7 @@ class BeezerStringView : public BView {
   BeezerStringView(gfx::Rect frame, const char* name, const char* label,
                    BResizingMode rmask = kFollowLeftTop,
                    BViewFlags flags = BViewFlag::WillDraw);
-  virtual ~BeezerStringView();
+  ~BeezerStringView() override;
 
   // Inherited hooks
   void MouseDown(gfx::Point point) override;
@@ -54,14 +54,14 @@ class BeezerStringView : public BView {
   void AttachedToWindow() override;
 
   // Additional hooks
-  virtual void SetHighColor(const gfx::Color& color);
-  virtual void SetText(const char* text);
-  virtual const char* Text() const;
-  virtual void SendMouseEventsTo(BView* targetView);
+  virtual void set_high_color(const gfx::Color& color);
+  virtual void set_text(const char* text);
+  virtual const char* text() const;
+  virtual void send_mouse_events_to(BView* target_view);
 
  protected:
   // Data members
-  BView* m_mouseTargetView;
-  std::string m_text;
-  gfx::Color m_foreground;
+  BView* mouse_target_view_;
+  std::string text_;
+  gfx::Color foreground_;
 };

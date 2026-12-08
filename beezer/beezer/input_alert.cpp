@@ -45,13 +45,13 @@
 
 namespace {
 
-const uint32 kButton0 = '_b0_';
-const uint32 kInputBox = '_ip_';
+const uint32 button0 = '_b0_';
+const uint32 input_box_modified = '_ip_';
 
 }  // namespace
 
 InputAlert::InputAlert(const char* title, const char* text,
-                       const char* initialText, bool hideTyping,
+                       const char* initial_text, bool hide_typing,
                        const char* button1, const char* button2,
                        const char* button3, BMessenger target,
                        std::unique_ptr<BMessage> message)
@@ -59,31 +59,31 @@ InputAlert::InputAlert(const char* title, const char* text,
           gfx::Rect{0, 0, 300, 100}, title, BWindowLook::Modal,
           target.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::ModalApp,
           BWindowFlag::NotResizable | BWindowFlag::AutoUpdateSizeLimits),
-      m_lastButton(NULL),
-      m_target(std::move(target)),
-      m_message(std::move(message)) {
+      last_button_(NULL),
+      target_(std::move(target)),
+      message_(std::move(message)) {
   // Modal to the target's window; to the application when the target is none
-  if (m_target.IsValid() == false ||
-      AddToSubset(m_target).has_value() == false) {
+  if (target_.IsValid() == false || AddToSubset(target_).has_value() == false) {
     SetFeel(BWindowFeel::ModalApp);
   }
 
   auto heading = std::make_unique<BStringView>("InputAlert:Title", title);
   heading->SetFont(BFont::Bold());
 
-  auto inputBox = std::make_unique<BTextControl>(
-      "InputAlert:Input", text, initialText != NULL ? initialText : "",
+  auto input_box = std::make_unique<BTextControl>(
+      "InputAlert:Input", text, initial_text != NULL ? initial_text : "",
       nullptr);
-  m_inputBox = inputBox.get();
-  m_inputBox->SetModificationMessage(std::make_unique<BMessage>(kInputBox));
+  input_box_ = input_box.get();
+  input_box_->SetModificationMessage(
+      std::make_unique<BMessage>(input_box_modified));
   // HideTyping() empties the text (as Haiku's), so the text comes after it
-  m_inputBox->TextView()->HideTyping(hideTyping);
-  m_inputBox->SetText(initialText != NULL ? initialText : "");
+  input_box_->TextView()->HideTyping(hide_typing);
+  input_box_->SetText(initial_text != NULL ? initial_text : "");
 
-  auto group = BLayoutBuilder::Group<>(this, BOrientation::Vertical, K_MARGIN)
+  auto group = BLayoutBuilder::Group<>(this, BOrientation::Vertical, ui_margin)
                    .Add(std::move(heading))
-                   .Add(std::move(inputBox));
-  auto row = group.AddGroup(BOrientation::Horizontal, K_MARGIN);
+                   .Add(std::move(input_box));
+  auto row = group.AddGroup(BOrientation::Horizontal, ui_margin);
   row.AddGlue();
   int32 index = 0;
   for (const char* label : {button1, button2, button3}) {
@@ -92,17 +92,17 @@ InputAlert::InputAlert(const char* title, const char* text,
     }
     auto button = std::make_unique<BButton>(
         std::string("InputAlert:Button") + std::to_string(index), label,
-        std::make_unique<BMessage>(kButton0 + index));
-    m_lastButton = button.get();
+        std::make_unique<BMessage>(button0 + index));
+    last_button_ = button.get();
     row.Add(std::move(button));
     index++;
   }
-  row.End().SetInsets(2 * K_MARGIN);
+  row.End().SetInsets(2 * ui_margin);
 
   // Like an alert: the last button is the default, Escape is the first
-  if (m_lastButton != NULL) {
-    SetDefaultButton(m_lastButton);
-    m_lastButton->SetEnabled(m_inputBox->TextView()->Text().empty() == false);
+  if (last_button_ != NULL) {
+    SetDefaultButton(last_button_);
+    last_button_->SetEnabled(input_box_->TextView()->Text().empty() == false);
   }
   // (a filter as NewGUI's BAlert has, shortcuts need a modifier)
   AddCommonFilter(std::make_unique<BMessageFilter>(
@@ -111,33 +111,35 @@ InputAlert::InputAlert(const char* title, const char* text,
         if (bytes.size() != 1 || bytes[0] != keys::kEscape) {
           return BFilterResult::Dispatch;
         }
-        (void)PostMessage(kButton0);
+        (void)PostMessage(button0);
         return BFilterResult::Skip;
       }));
 
   ResizeToPreferred();
   CenterOnScreen();
-  m_inputBox->MakeFocus(true);
+  input_box_->MakeFocus(true);
 }
 
 void InputAlert::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case kButton0:
-    case kButton0 + 1:
-    case kButton0 + 2: {
-      if (m_message != NULL && m_target.IsValid()) {
-        BMessage answer(*m_message);
-        (void)answer.AddInt32(kButtonIndex, (int32)(message->what - kButton0));
-        (void)answer.AddString(kInputText, m_inputBox->TextView()->Text());
-        (void)m_target.SendMessage(answer);
+    case button0:
+    case button0 + 1:
+    case button0 + 2: {
+      if (message_ != NULL && target_.IsValid()) {
+        BMessage answer(*message_);
+        (void)answer.AddInt32(button_index_field,
+                              (int32)(message->what - button0));
+        (void)answer.AddString(input_text_field,
+                               input_box_->TextView()->Text());
+        (void)target_.SendMessage(answer);
       }
       Quit();
       break;
     }
 
-    case kInputBox: {
-      if (m_lastButton != NULL) {
-        m_lastButton->SetEnabled(m_inputBox->TextView()->Text().empty() ==
+    case input_box_modified: {
+      if (last_button_ != NULL) {
+        last_button_->SetEnabled(input_box_->TextView()->Text().empty() ==
                                  false);
       }
       break;
@@ -149,7 +151,7 @@ void InputAlert::MessageReceived(BMessage* message) {
   }
 }
 
-BTextControl* InputAlert::TextControl() const {
+BTextControl* InputAlert::text_control() const {
   // Return pointer to our BTextControl in case caller needs to fiddle with it
-  return m_inputBox;
+  return input_box_;
 }

@@ -47,18 +47,18 @@
 // level and expanded are kept for the window that adds them.
 
 //! The height of a row of the archive's list.
-const float kListEntryHeight = 20.0f;
+const float list_entry_height = 20.0f;
 
 //! The fields of a ListEntry, in the order of the columns.
 enum ListEntryField {
-  kNameField = 0,
-  kSizeField,
-  kPackedField,
-  kRatioField,
-  kPathField,
-  kDateField,
-  kMethodField,
-  kCrcField
+  field_name = 0,
+  field_size,
+  field_packed,
+  field_ratio,
+  field_path,
+  field_date,
+  field_method,
+  field_crc
 };
 
 //! The name of a file or folder with its icon.
@@ -71,13 +71,13 @@ class LIBBEEZER_EXPORT ListEntryNameField : public BStringField {
                      bool folder = false);
 
   //! The icon, or NULL.
-  const BBitmap* Icon() const;
+  const BBitmap* icon() const;
   //! Whether the name is a folder's.
-  bool IsFolder() const;
+  bool is_folder() const;
 
  private:
-  std::shared_ptr<const BBitmap> m_icon;
-  bool m_folder;
+  std::shared_ptr<const BBitmap> icon_;
+  bool folder_;
 };
 
 /*!
@@ -95,35 +95,35 @@ class LIBBEEZER_EXPORT ListEntry : public BRow {
   //! bytes, \a timeValue the time of the last change.
   ListEntry(uint32 level, bool superitem, bool expanded,
             std::shared_ptr<const BBitmap> icon, const char* name,
-            const char* ratio, const char* dirPath, const char* method,
-            const char* crc, const char* fullPath, int64 length, int64 packed,
-            time_t timeValue);
+            const char* ratio, const char* directory, const char* method,
+            const char* crc, const char* full, int64 length, int64 packed,
+            time_t timestamp);
 
   //! Takes the sizes, ratio, date, method and CRC of \a newItem, a newer row of
   //! the same file; a folder's row changes nothing.
-  void Update(ListEntry* newItem);
+  void update(ListEntry* new_item);
   //! Whether the row is a folder's.
-  bool IsSuperItem() const;
+  bool is_super_item() const;
   //! The depth in the folder tree, 0 at the top.
-  uint32 OutlineLevel() const;
+  uint32 outline_level() const;
   //! Whether a folder's row starts open.
-  bool StartsExpanded() const;
+  bool starts_expanded() const;
   //! The name, the last component of the path.
-  const char* Name() const;
+  const char* name() const;
 
-  BString m_dirPath,   //!< The folder of the entry in the archive.
-      m_fullPath;      //!< The path in the archive.
-  int64 m_length,      //!< The size in bytes.
-      m_packed;        //!< The packed size in bytes.
-  int8 m_ratio;        //!< How much packing saved, in percent.
-  bool m_added;        //!< Whether the window has added the row to its list.
-  time_t m_timeValue;  //!< The time of the last change.
+  BString dir_path,   //!< The folder of the entry in the archive.
+      full_path;      //!< The path in the archive.
+  int64 m_length,     //!< The size in bytes.
+      m_packed;       //!< The packed size in bytes.
+  int8 m_ratio;       //!< How much packing saved, in percent.
+  bool m_added;       //!< Whether the window has added the row to its list.
+  time_t time_value;  //!< The time of the last change.
 
  private:
-  void SetFileFields(const char* ratio, const char* dirPath, const char* method,
-                     const char* crc);
+  void set_file_fields(const char* ratio, const char* directory,
+                       const char* method, const char* crc);
 
-  uint32 m_level;
-  bool m_superItem, m_expanded;
-  BString m_ratioStr, m_methodStr, m_crcStr;
+  uint32 level_;
+  bool super_item_, expanded_;
+  BString ratio_str_, method_str_, crc_str_;
 };

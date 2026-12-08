@@ -47,7 +47,7 @@ using namespace ngui::test;
 using beezer_test::RecordingApp;
 using beezer_test::UiEnvironment;
 
-std::string ReadFile(const std::string& path) {
+std::string read_file(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
   return std::string(std::istreambuf_iterator<char>(in),
                      std::istreambuf_iterator<char>());
@@ -57,16 +57,16 @@ class SplitJoinTest : public testing::Test {
  protected:
   void SetUp() override {
     for (int i = 0; i < 1000; i++) {
-      fContent += static_cast<char>('a' + (i * 7) % 26);
+      content_ += static_cast<char>('a' + (i * 7) % 26);
     }
-    std::ofstream(fTemp.Child("data.bin"), std::ios::binary) << fContent;
-    ASSERT_EQ(create_directory(fTemp.Child("pieces").c_str(), 0755), B_OK);
-    ASSERT_EQ(create_directory(fTemp.Child("joined").c_str(), 0755), B_OK);
+    std::ofstream(temp_.child("data.bin"), std::ios::binary) << content_;
+    ASSERT_EQ(create_directory(temp_.child("pieces").c_str(), 0755), B_OK);
+    ASSERT_EQ(create_directory(temp_.child("joined").c_str(), 0755), B_OK);
   }
 
-  bool WaitFor(const std::function<bool()>& condition) {
+  bool wait_for(const std::function<bool()>& condition) {
     for (int i = 0; i < 1000; i++) {
-      (void)fDriver.WaitForIdle();
+      (void)driver_.WaitForIdle();
       if (condition()) {
         return true;
       }
@@ -75,14 +75,14 @@ class SplitJoinTest : public testing::Test {
     return false;
   }
 
-  void SetText(WindowRef& window, const char* name, const std::string& text) {
+  void set_text(WindowRef& window, const char* name, const std::string& text) {
     (void)window.Find(name).With<BTextControl>([&text](BTextControl& control) {
       control.SetText(text);
       return true;
     });
   }
 
-  void Uncheck(WindowRef& window, const char* name) {
+  void uncheck(WindowRef& window, const char* name) {
     (void)window.Find(name).With<BCheckBox>([](BCheckBox& box) {
       box.SetValue(kControlOff);
       return true;
@@ -90,24 +90,24 @@ class SplitJoinTest : public testing::Test {
   }
 
   // Presses the button \a label of the alert titled \a title once it shows.
-  bool Answer(const char* title, const char* label) {
+  bool answer(const char* title, const char* label) {
     WindowRef alert;
-    if (!WaitFor([&]() {
-          alert = fDriver.Window(title);
+    if (!wait_for([&]() {
+          alert = driver_.Window(title);
           return alert.IsValid();
         })) {
       return false;
     }
-    return fDriver.Click(alert.FindByLabel(label)).has_value();
+    return driver_.Click(alert.FindByLabel(label)).has_value();
   }
 
-  UiEnvironment fEnvironment;
-  RecordingApp fApp;
-  Driver fDriver{fApp};
-  TempDirectory fTemp;
-  RecentMgr fFiles{5, nullptr, ritFile, true};
-  RecentMgr fDirs{5, nullptr, ritFolder, true};
-  std::string fContent;
+  UiEnvironment environment_;
+  RecordingApp app_;
+  Driver driver_{app_};
+  TempDirectory temp_;
+  RecentMgr files_{5, nullptr, rit_file, true};
+  RecentMgr dirs_{5, nullptr, rit_folder, true};
+  std::string content_;
 };
 
 TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
@@ -126,76 +126,76 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
 
   // Split: the file, the folder for the pieces, 300 bytes each, with the
   // joining script
-  auto splitter = std::make_unique<FileSplitterWindow>(&fFiles, &fDirs);
+  auto splitter = std::make_unique<FileSplitterWindow>(&files_, &dirs_);
   splitter->Show();
-  BMessenger splitMessenger = *BLooper::Run(std::move(splitter));
-  WindowRef split = fDriver.Window(str(S_FILE_SPLITTER_TITLE));
+  BMessenger split_messenger = *BLooper::Run(std::move(splitter));
+  WindowRef split = driver_.Window(str(s_file_splitter_title));
   ASSERT_TRUE(split.IsValid());
   EXPECT_IMAGE_SNAPSHOT(split, "FileSplitterWindow",
-                        beezer_test::WindowSnapshot());
+                        beezer_test::window_snapshot());
 
-  BMessage file(M_TOOLS_FILE_SPLITTER);
-  (void)file.AddString("paths", fTemp.Child("data.bin"));
-  ASSERT_TRUE(splitMessenger.SendMessage(file).has_value());
-  SetText(split, "FileSplitterView:FolderPathView", fTemp.Child("pieces"));
+  BMessage file(msg_tools_file_splitter);
+  (void)file.AddString("paths", temp_.child("data.bin"));
+  ASSERT_TRUE(split_messenger.SendMessage(file).has_value());
+  set_text(split, "FileSplitterView:FolderPathView", temp_.child("pieces"));
   (void)split.Find("FileSplitterWindow:PrefixView")
       .With<BMenuField>([](BMenuField& field) {
         field.Menu()->ItemAt(0)->SetMarked(true);  // bytes
         return true;
       });
-  SetText(split, "FileSplitterWindow:CustomSizeView", "300");
-  Uncheck(split, "FileSplitterWindow:OpenDirChk");
+  set_text(split, "FileSplitterWindow:CustomSizeView", "300");
+  uncheck(split, "FileSplitterWindow:OpenDirChk");
   (void)split.Find("FileSplitterWindow:CreateChk")
       .With<BCheckBox>([](BCheckBox& box) {
         box.SetValue(kControlOn);
         return true;
       });
-  ASSERT_TRUE(splitMessenger.SendMessage(M_UPDATE_DATA).has_value());
-  ASSERT_TRUE(WaitFor([&]() {
+  ASSERT_TRUE(split_messenger.SendMessage(M_UPDATE_DATA).has_value());
+  ASSERT_TRUE(wait_for([&]() {
     return split.Find("FileSplitterWindow:SizeStr").Text() != "-";
   }));
   ASSERT_TRUE(
-      fDriver.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
-  ASSERT_TRUE(Answer("Done", str(S_OK)));
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(split))
+      driver_.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
+  ASSERT_TRUE(answer("Done", str(s_ok)));
+  EXPECT_TRUE(beezer_test::wait_until_closed(split))
       << "it closes after splitting";
 
   for (const char* piece :
        {"data.bin_01", "data.bin_02", "data.bin_03", "data.bin_04"}) {
     EXPECT_TRUE(
-        BEntry(fTemp.Child(std::string("pieces/") + piece).c_str()).Exists())
+        BEntry(temp_.child(std::string("pieces/") + piece).c_str()).Exists())
         << piece;
   }
-  EXPECT_EQ(std::filesystem::file_size(fTemp.Child("pieces/data.bin_04")),
+  EXPECT_EQ(std::filesystem::file_size(temp_.child("pieces/data.bin_04")),
             100u);
 
   // the script joins them
-  std::string script = fTemp.Child("pieces/_Create_data.bin");
+  std::string script = temp_.child("pieces/_Create_data.bin");
   ASSERT_TRUE(BEntry(script.c_str()).Exists());
   EXPECT_EQ(system(("'" + script + "'").c_str()), 0);
-  EXPECT_EQ(ReadFile(fTemp.Child("pieces/data.bin")), fContent);
-  std::filesystem::remove(fTemp.Child("pieces/data.bin"));
+  EXPECT_EQ(read_file(temp_.child("pieces/data.bin")), content_);
+  std::filesystem::remove(temp_.child("pieces/data.bin"));
 
   // Join: the first piece, into another folder
-  auto joiner = std::make_unique<FileJoinerWindow>(&fDirs);
+  auto joiner = std::make_unique<FileJoinerWindow>(&dirs_);
   joiner->Show();
-  BMessenger joinMessenger = *BLooper::Run(std::move(joiner));
-  WindowRef join = fDriver.Window(str(S_FILE_JOINER_TITLE));
+  BMessenger join_messenger = *BLooper::Run(std::move(joiner));
+  WindowRef join = driver_.Window(str(s_file_joiner_title));
   ASSERT_TRUE(join.IsValid());
   EXPECT_IMAGE_SNAPSHOT(join, "FileJoinerWindow",
-                        beezer_test::WindowSnapshot());
+                        beezer_test::window_snapshot());
   BMessage first(M_JOIN_FILE_SELECTED);
-  (void)first.AddString("paths", fTemp.Child("pieces/data.bin_01"));
-  ASSERT_TRUE(joinMessenger.SendMessage(first).has_value());
-  ASSERT_TRUE(WaitFor(
+  (void)first.AddString("paths", temp_.child("pieces/data.bin_01"));
+  ASSERT_TRUE(join_messenger.SendMessage(first).has_value());
+  ASSERT_TRUE(wait_for(
       [&]() { return join.Find("FileJoinerWindow:SizeStr").Text() != "-"; }));
-  SetText(join, "FileJoinerWindow:FolderPathView", fTemp.Child("joined"));
-  Uncheck(join, "FileJoinerwindow:OpenChk");
-  ASSERT_TRUE(joinMessenger.SendMessage(M_UPDATE_DATA).has_value());
-  ASSERT_TRUE(fDriver.Click(join.Find("FileJoinerWindow:JoinBtn")).has_value());
-  ASSERT_TRUE(Answer("Done", str(S_OK)));
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(join));
-  EXPECT_EQ(ReadFile(fTemp.Child("joined/data.bin")), fContent);
+  set_text(join, "FileJoinerWindow:FolderPathView", temp_.child("joined"));
+  uncheck(join, "FileJoinerwindow:OpenChk");
+  ASSERT_TRUE(join_messenger.SendMessage(M_UPDATE_DATA).has_value());
+  ASSERT_TRUE(driver_.Click(join.Find("FileJoinerWindow:JoinBtn")).has_value());
+  ASSERT_TRUE(answer("Done", str(s_ok)));
+  EXPECT_TRUE(beezer_test::wait_until_closed(join));
+  EXPECT_EQ(read_file(temp_.child("joined/data.bin")), content_);
 }
 
 // The joining script names the pieces in quotes only: shell syntax in a name
@@ -212,51 +212,51 @@ TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames) {
   //   must not run commands, and a leading '-' must not become an option of
   //   cat.
   const std::string name = "-x $(touch pwned) `touch pwned` 'q\" ; touch pwned";
-  std::ofstream(fTemp.Child("pieces/" + name), std::ios::binary) << fContent;
+  std::ofstream(temp_.child("pieces/" + name), std::ios::binary) << content_;
 
-  auto splitter = std::make_unique<FileSplitterWindow>(&fFiles, &fDirs);
+  auto splitter = std::make_unique<FileSplitterWindow>(&files_, &dirs_);
   splitter->Show();
-  BMessenger splitMessenger = *BLooper::Run(std::move(splitter));
-  WindowRef split = fDriver.Window(str(S_FILE_SPLITTER_TITLE));
+  BMessenger split_messenger = *BLooper::Run(std::move(splitter));
+  WindowRef split = driver_.Window(str(s_file_splitter_title));
   ASSERT_TRUE(split.IsValid());
-  BMessage file(M_TOOLS_FILE_SPLITTER);
-  (void)file.AddString("paths", fTemp.Child("pieces/" + name));
-  ASSERT_TRUE(splitMessenger.SendMessage(file).has_value());
+  BMessage file(msg_tools_file_splitter);
+  (void)file.AddString("paths", temp_.child("pieces/" + name));
+  ASSERT_TRUE(split_messenger.SendMessage(file).has_value());
   (void)split.Find("FileSplitterWindow:PrefixView")
       .With<BMenuField>([](BMenuField& field) {
         field.Menu()->ItemAt(0)->SetMarked(true);  // bytes
         return true;
       });
-  SetText(split, "FileSplitterWindow:CustomSizeView", "300");
-  Uncheck(split, "FileSplitterWindow:OpenDirChk");
+  set_text(split, "FileSplitterWindow:CustomSizeView", "300");
+  uncheck(split, "FileSplitterWindow:OpenDirChk");
   (void)split.Find("FileSplitterWindow:CreateChk")
       .With<BCheckBox>([](BCheckBox& box) {
         box.SetValue(kControlOn);
         return true;
       });
-  ASSERT_TRUE(splitMessenger.SendMessage(M_UPDATE_DATA).has_value());
-  ASSERT_TRUE(WaitFor([&]() {
+  ASSERT_TRUE(split_messenger.SendMessage(M_UPDATE_DATA).has_value());
+  ASSERT_TRUE(wait_for([&]() {
     return split.Find("FileSplitterWindow:SizeStr").Text() != "-";
   }));
   ASSERT_TRUE(
-      fDriver.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
-  ASSERT_TRUE(Answer("Done", str(S_OK)));
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(split));
+      driver_.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
+  ASSERT_TRUE(answer("Done", str(s_ok)));
+  EXPECT_TRUE(beezer_test::wait_until_closed(split));
 
-  std::filesystem::remove(fTemp.Child("pieces/" + name));
-  std::string script = fTemp.Child("pieces/_Create_" + name);
+  std::filesystem::remove(temp_.child("pieces/" + name));
+  std::string script = temp_.child("pieces/_Create_" + name);
   ASSERT_TRUE(BEntry(script.c_str()).Exists());
   // run from another folder, as a user would start it
   setenv("BEEZER_TEST_SCRIPT", script.c_str(), 1);
   EXPECT_EQ(
-      system(("cd '" + fTemp.Path() + "' && \"$BEEZER_TEST_SCRIPT\"").c_str()),
+      system(("cd '" + temp_.path() + "' && \"$BEEZER_TEST_SCRIPT\"").c_str()),
       0);
   unsetenv("BEEZER_TEST_SCRIPT");
-  EXPECT_FALSE(BEntry(fTemp.Child("pieces/pwned").c_str()).Exists())
+  EXPECT_FALSE(BEntry(temp_.child("pieces/pwned").c_str()).Exists())
       << "no command from the name";
-  EXPECT_FALSE(BEntry(fTemp.Child("pwned").c_str()).Exists())
+  EXPECT_FALSE(BEntry(temp_.child("pwned").c_str()).Exists())
       << "no command from the name";
-  EXPECT_EQ(ReadFile(fTemp.Child("pieces/" + name)), fContent);
+  EXPECT_EQ(read_file(temp_.child("pieces/" + name)), content_);
 }
 
 }  // namespace

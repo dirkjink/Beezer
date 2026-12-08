@@ -32,37 +32,38 @@ using namespace ngui::test;
 using beezer_test::RecordingApp;
 using beezer_test::UiEnvironment;
 
-constexpr uint32 kAnswer = 'answ';
+constexpr uint32 expected_answer = 'answ';
 
 class InputAlertTest : public testing::Test {
  protected:
   // Shows the alert with \a initialText, answering the application.
-  WindowRef Show(const char* initialText) {
+  WindowRef show(const char* initial_text) {
     auto alert = std::make_unique<InputAlert>(
-        "Password", "Password:", initialText, true, "Cancel", "Clear", "OK",
-        AppMessenger(), std::make_unique<BMessage>(kAnswer));
+        "Password", "Password:", initial_text, true, "Cancel", "Clear", "OK",
+        AppMessenger(), std::make_unique<BMessage>(expected_answer));
     alert->Show();
     (void)BLooper::Run(std::move(alert));
-    EXPECT_TRUE(fDriver.WaitForIdle().has_value());
-    return fDriver.Window("Password");
+    EXPECT_TRUE(driver_.WaitForIdle().has_value());
+    return driver_.Window("Password");
   }
 
   // The answers the application got: "<button> <text>"
-  std::vector<std::string> Answers() {
-    (void)fDriver.WaitForIdle();
+  std::vector<std::string> answers() {
+    (void)driver_.WaitForIdle();
     std::vector<std::string> answers;
-    for (const BMessage& message : fApp.Messages()) {
-      if (message.what == kAnswer) {
-        answers.push_back(std::to_string(message.GetInt32(kButtonIndex, -1)) +
-                          " " + std::string(message.GetString(kInputText, "")));
+    for (const BMessage& message : app_.messages()) {
+      if (message.what == expected_answer) {
+        answers.push_back(
+            std::to_string(message.GetInt32(button_index_field, -1)) + " " +
+            std::string(message.GetString(input_text_field, "")));
       }
     }
     return answers;
   }
 
-  UiEnvironment fEnvironment;
-  RecordingApp fApp;
-  Driver fDriver{fApp};
+  UiEnvironment environment_;
+  RecordingApp app_;
+  Driver driver_{app_};
 };
 
 TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText) {
@@ -76,14 +77,14 @@ TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText) {
   // Why it matters: The text typed into the alert must reach Beezer unchanged,
   // and OK must not
   //   let an empty answer through.
-  WindowRef alert = Show("");
+  WindowRef alert = show("");
   ASSERT_TRUE(alert.IsValid());
   ViewRef ok = alert.FindByLabel("OK");
   EXPECT_FALSE(ok.IsEnabled()) << "OK needs text";
 
   ASSERT_TRUE(
-      fDriver.Type(alert.Find("InputAlert:Input"), "secret").has_value());
-  ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+      driver_.Type(alert.Find("InputAlert:Input"), "secret").has_value());
+  ASSERT_TRUE(driver_.WaitForIdle().has_value());
   EXPECT_EQ(alert.Find("InputAlert:Input")
                 .With<BTextControl>([](BTextControl& control) {
                   return std::string(control.Text());
@@ -91,9 +92,9 @@ TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText) {
                 .value_or("?"),
             "secret");
   EXPECT_TRUE(ok.IsEnabled());
-  ASSERT_TRUE(fDriver.Click(ok).has_value());
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(alert));
-  EXPECT_EQ(Answers(), (std::vector<std::string>{"2 secret"}));
+  ASSERT_TRUE(driver_.Click(ok).has_value());
+  EXPECT_TRUE(beezer_test::wait_until_closed(alert));
+  EXPECT_EQ(answers(), (std::vector<std::string>{"2 secret"}));
 }
 
 TEST_F(InputAlertTest, EscapeIsTheFirstButton) {
@@ -104,12 +105,12 @@ TEST_F(InputAlertTest, EscapeIsTheFirstButton) {
   // Why it matters: Escape must mean the first button (Cancel); mapped to
   // another button it would
   //   act on a prompt the user meant to dismiss.
-  WindowRef alert = Show("old");
+  WindowRef alert = show("old");
   ASSERT_TRUE(alert.IsValid());
   EXPECT_TRUE(alert.FindByLabel("OK").IsEnabled());
-  ASSERT_TRUE(fDriver.Key(keys::kEscape).has_value());
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(alert));
-  EXPECT_EQ(Answers(), (std::vector<std::string>{"0 old"}));
+  ASSERT_TRUE(driver_.Key(keys::kEscape).has_value());
+  EXPECT_TRUE(beezer_test::wait_until_closed(alert));
+  EXPECT_EQ(answers(), (std::vector<std::string>{"0 old"}));
 }
 
 TEST_F(InputAlertTest, ClearIsTheMiddleButton) {
@@ -118,10 +119,10 @@ TEST_F(InputAlertTest, ClearIsTheMiddleButton) {
   // Why it matters: The callers tell the buttons apart by their index only;
   // mixed-up indexes
   //   would make Beezer do something else than the button pressed says.
-  WindowRef alert = Show("old");
-  ASSERT_TRUE(fDriver.Click(alert.FindByLabel("Clear")).has_value());
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(alert));
-  EXPECT_EQ(Answers(), (std::vector<std::string>{"1 old"}));
+  WindowRef alert = show("old");
+  ASSERT_TRUE(driver_.Click(alert.FindByLabel("Clear")).has_value());
+  EXPECT_TRUE(beezer_test::wait_until_closed(alert));
+  EXPECT_EQ(answers(), (std::vector<std::string>{"1 old"}));
 }
 
 }  // namespace

@@ -73,49 +73,51 @@
 
 namespace {
 
-const uint32 M_ANSWER_FORCE_CLOSE = 'afcl';
+const uint32 msg_answer_force_close = 'afcl';
 
 // B_FOLLOW_LEFT_RIGHT and B_FOLLOW_RIGHT (with B_FOLLOW_TOP)
-constexpr BResizingMode kFollowLeftRight = {BHorizontalFollow::LeftRight,
-                                            BVerticalFollow::Top};
-constexpr BResizingMode kFollowRight = {BHorizontalFollow::Right,
+constexpr BResizingMode follow_left_right = {BHorizontalFollow::LeftRight,
+                                             BVerticalFollow::Top};
+constexpr BResizingMode follow_right = {BHorizontalFollow::Right,
                                         BVerticalFollow::Top};
 
 // The digits and the characters that cannot be in a separator
-void DisallowSeparatorChars(BTextView* textView) {
+void disallow_separator_chars(BTextView* text_view) {
   for (char character : {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ':',
                          '/', '\\', '*', '?'}) {
-    textView->DisallowChar(character);
+    text_view->DisallowChar(character);
   }
 }
 
 }  // namespace
 
 FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
-    : BWindow(gfx::Rect{10, 10, 541, 351}, str(S_FILE_SPLITTER_TITLE),
+    : BWindow(gfx::Rect{10, 10, 541, 351}, str(s_file_splitter_title),
               BWindowLook::Titled, BWindowFeel::Normal,
               BWindowFlag::NotZoomable),
-      m_fragmentSize(0),
-      m_fragmentCount(0),
-      m_sepString("_"),
-      m_cancel(false),
-      m_splitInProgress(false),
-      m_quitNow(false),
-      m_recentSplitFiles(files),
-      m_recentSplitDirs(dirs) {
+      fragment_size_(0),
+      fragment_count_(0),
+      sep_string_("_"),
+      cancel_(false),
+      split_in_progress_(false),
+      quit_now_(false),
+      recent_split_files_(files),
+      recent_split_dirs_(dirs) {
   gfx::Rect bounds = Bounds();
-  auto backView =
+  auto back_view =
       std::make_unique<BevelView>(bounds, "FileSplitterWindow:BackView",
-                                  btOutset, kFollowAll, BViewFlag::WillDraw);
-  m_backView = backView.get();
-  m_backView->SetViewColor(K_BACKGROUND_COLOR);
-  AddChild(std::move(backView));
+                                  bt_outset, kFollowAll, BViewFlag::WillDraw);
+  back_view_ = back_view.get();
+  back_view_->SetViewColor(background_color);
+  AddChild(std::move(back_view));
 
-  FontHeight fntHt;
-  BFont::Plain().GetHeight(&fntHt);
-  float normFontHeight = fntHt.ascent + fntHt.descent + fntHt.leading + 2.0f;
-  BFont::Bold().GetHeight(&fntHt);
-  float totalFontHeight = fntHt.ascent + fntHt.descent + fntHt.leading + 2.0f;
+  FontHeight fnt_ht;
+  BFont::Plain().GetHeight(&fnt_ht);
+  float norm_font_height =
+      fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0f;
+  BFont::Bold().GetHeight(&fnt_ht);
+  float total_font_height =
+      fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0f;
   auto add = [](BView* parent, auto view) {
     auto* raw = view.get();
     parent->AddChild(std::move(view));
@@ -123,321 +125,329 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
   };
 
   // The picture and the description
-  SharedBitmap splitBmp = BitmapPool::LoadAppVector("Img:FileSplitter", 32, 32);
-  const float bmpSize = 32;
-  add(m_backView, std::make_unique<BevelView>(
-                      gfx::Rect{-1, bmpSize + 4 * K_MARGIN, bounds.x1,
-                                bmpSize + 4 * K_MARGIN + 2},
-                      "FileSplitterWindow:SepView1", btInset, kFollowLeftRight,
-                      BViewFlag::WillDraw));
-  auto* splitBmpView = add(
-      m_backView, std::make_unique<StaticBitmapView>(
-                      gfx::Rect{K_MARGIN * 5, K_MARGIN * 2,
-                                bmpSize + K_MARGIN * 5, bmpSize + K_MARGIN * 2},
-                      "FileSplitterWindow:splitBmpView", splitBmp));
-  gfx::Rect bmpFrame = splitBmpView->Frame();
-  float descriptionTop = bmpFrame.y0 + bmpFrame.Height() / 2 - normFontHeight;
-  m_descStr =
-      add(m_backView,
+  SharedBitmap split_bmp =
+      BitmapPool::load_app_vector("Img:FileSplitter", 32, 32);
+  const float bmp_size = 32;
+  add(back_view_, std::make_unique<BevelView>(
+                      gfx::Rect{-1, bmp_size + 4 * ui_margin, bounds.x1,
+                                bmp_size + 4 * ui_margin + 2},
+                      "FileSplitterWindow:SepView1", bt_inset,
+                      follow_left_right, BViewFlag::WillDraw));
+  auto* split_bmp_view =
+      add(back_view_,
+          std::make_unique<StaticBitmapView>(
+              gfx::Rect{ui_margin * 5, ui_margin * 2, bmp_size + ui_margin * 5,
+                        bmp_size + ui_margin * 2},
+              "FileSplitterWindow:splitBmpView", split_bmp));
+  gfx::Rect bmp_frame = split_bmp_view->Frame();
+  float description_top =
+      bmp_frame.y0 + bmp_frame.Height() / 2 - norm_font_height;
+  desc_str_ =
+      add(back_view_,
           std::make_unique<BStringView>(
-              gfx::Rect{bmpFrame.x1 + K_MARGIN * 3, descriptionTop,
-                        bounds.x1 - 1, descriptionTop + totalFontHeight},
-              "FileSplitterWindow:DescStr", str(S_FILE_SPLITTER_DESC)));
-  m_descStr->ResizeToPreferred();
-  m_descStr2 =
-      add(m_backView,
+              gfx::Rect{bmp_frame.x1 + ui_margin * 3, description_top,
+                        bounds.x1 - 1, description_top + total_font_height},
+              "FileSplitterWindow:DescStr", str(s_file_splitter_desc)));
+  desc_str_->ResizeToPreferred();
+  desc_str2_ =
+      add(back_view_,
           std::make_unique<BStringView>(
-              gfx::Rect{m_descStr->Frame().x0, m_descStr->Frame().y1 + 1,
-                        bounds.x1 - 1, m_descStr->Frame().y1 + 2},
-              "FileSplitterWindow:DescStr2", str(S_FILE_SPLITTER_DESC2)));
-  m_descStr2->ResizeToPreferred();
+              gfx::Rect{desc_str_->Frame().x0, desc_str_->Frame().y1 + 1,
+                        bounds.x1 - 1, desc_str_->Frame().y1 + 2},
+              "FileSplitterWindow:DescStr2", str(s_file_splitter_desc2)));
+  desc_str2_->ResizeToPreferred();
 
   // The inner part: what to split, where to, how
-  float innerTop = bmpSize + 4 * K_MARGIN + 2 + K_MARGIN;
-  m_innerView =
-      add(m_backView, std::make_unique<BevelView>(
-                          gfx::Rect{K_MARGIN, innerTop, bounds.x1 - K_MARGIN,
-                                    bounds.y1 - K_MARGIN},
-                          "FileSplitterWindow:InnerView", btNoBevel,
-                          kFollowLeftRight, BViewFlag::WillDraw));
-  float innerWidth = m_innerView->Frame().Width();
+  float inner_top = bmp_size + 4 * ui_margin + 2 + ui_margin;
+  inner_view_ =
+      add(back_view_, std::make_unique<BevelView>(
+                          gfx::Rect{ui_margin, inner_top, bounds.x1 - ui_margin,
+                                    bounds.y1 - ui_margin},
+                          "FileSplitterWindow:InnerView", bt_no_bevel,
+                          follow_left_right, BViewFlag::WillDraw));
+  float inner_width = inner_view_->Frame().Width();
 
-  auto fileMenu = std::make_unique<BMenu>(str(S_FILE_TO_SPLIT));
-  m_fileMenu = fileMenu.get();
-  m_fileField =
-      add(m_innerView,
+  auto file_menu = std::make_unique<BMenu>(str(s_file_to_split));
+  file_menu_ = file_menu.get();
+  file_field_ =
+      add(inner_view_,
           std::make_unique<BMenuField>(
-              gfx::Rect{
-                  K_MARGIN, K_MARGIN,
-                  K_MARGIN + m_backView->StringWidth(str(S_FILE_TO_SPLIT)) + 40,
-                  K_MARGIN + 1},
-              "FileSplitterWindow:FileField", "", std::move(fileMenu)));
-  m_fileField->SetDivider(0);
-  m_fileField->ResizeToPreferred();
+              gfx::Rect{ui_margin, ui_margin,
+                        ui_margin +
+                            back_view_->StringWidth(str(s_file_to_split)) + 40,
+                        ui_margin + 1},
+              "FileSplitterWindow:FileField", "", std::move(file_menu)));
+  file_field_->SetDivider(0);
+  file_field_->ResizeToPreferred();
 
-  auto folderMenu = std::make_unique<BMenu>(str(S_FOLDER_FOR_PIECES));
-  m_folderMenu = folderMenu.get();
-  float folderTop = m_fileField->Frame().y1 + K_MARGIN - 1;
-  m_folderField = add(
-      m_innerView,
+  auto folder_menu = std::make_unique<BMenu>(str(s_folder_for_pieces));
+  folder_menu_ = folder_menu.get();
+  float folder_top = file_field_->Frame().y1 + ui_margin - 1;
+  folder_field_ = add(
+      inner_view_,
       std::make_unique<BMenuField>(
-          gfx::Rect{
-              K_MARGIN, folderTop,
-              K_MARGIN + m_backView->StringWidth(str(S_FOLDER_FOR_PIECES)) + 40,
-              folderTop + 1},
-          "FileSplitterWindow:FolderField", "", std::move(folderMenu)));
-  m_folderField->SetDivider(0);
-  m_folderField->ResizeToPreferred();
+          gfx::Rect{ui_margin, folder_top,
+                    ui_margin +
+                        back_view_->StringWidth(str(s_folder_for_pieces)) + 40,
+                    folder_top + 1},
+          "FileSplitterWindow:FolderField", "", std::move(folder_menu)));
+  folder_field_->SetDivider(0);
+  folder_field_->ResizeToPreferred();
 
-  float maxWidth =
-      std::max(m_folderField->Frame().Width(), m_fileField->Frame().Width());
-  for (const char* text : {str(S_SIZE_OF_PIECES), str(S_CUSTOM_SIZE_PROMPT),
-                           str(S_NUMBER_OF_PIECES), str(S_SPLIT_FILE_SIZE),
-                           str(S_SPLIT_SEPARATOR)}) {
-    maxWidth = std::max(maxWidth, m_backView->StringWidth(text));
+  float max_width =
+      std::max(folder_field_->Frame().Width(), file_field_->Frame().Width());
+  for (const char* text : {str(s_size_of_pieces), str(s_custom_size_prompt),
+                           str(s_number_of_pieces), str(s_split_file_size),
+                           str(s_split_separator)}) {
+    max_width = std::max(max_width, back_view_->StringWidth(text));
   }
-  maxWidth += 2 * K_MARGIN;
+  max_width += 2 * ui_margin;
 
   // The paths with their "Select..." buttons
-  BString buttonText = str(S_PREFS_PATHS_SELECT);
-  buttonText << "...";
-  float pathRight = innerWidth - 2 * K_MARGIN - K_BUTTON_WIDTH;
-  auto pathField = [&](BMenuField* field, const char* name, uint32 command,
-                       BButton** button) {
+  BString button_text = str(s_prefs_paths_select);
+  button_text << "...";
+  float path_right = inner_width - 2 * ui_margin - button_width;
+  auto make_path_field = [&](BMenuField* field, const char* name,
+                             uint32 command, BButton** button) {
     float top = field->Frame().y0 + 2;
     auto control = std::make_unique<BTextControl>(
-        gfx::Rect{maxWidth, top, pathRight, top + 1}, name, "", "", nullptr,
-        kFollowLeftRight);
+        gfx::Rect{max_width, top, path_right, top + 1}, name, "", "", nullptr,
+        follow_left_right);
     control->SetDivider(0);
     control->SetModificationMessage(std::make_unique<BMessage>(M_UPDATE_DATA));
-    BTextControl* added = add(m_innerView, std::move(control));
+    BTextControl* added = add(inner_view_, std::move(control));
     gfx::Rect frame = added->Frame();
-    *button = add(m_innerView,
+    *button = add(inner_view_,
                   std::make_unique<BButton>(
-                      gfx::Rect{frame.x1 + K_MARGIN, frame.y0 - 4,
-                                frame.x1 + K_MARGIN + K_BUTTON_WIDTH,
-                                frame.y0 - 4 + K_BUTTON_HEIGHT},
-                      std::string(name) + "Btn", buttonText.String(),
-                      std::make_unique<BMessage>(command), kFollowRight));
+                      gfx::Rect{frame.x1 + ui_margin, frame.y0 - 4,
+                                frame.x1 + ui_margin + button_width,
+                                frame.y0 - 4 + button_height},
+                      std::string(name) + "Btn", button_text.String(),
+                      std::make_unique<BMessage>(command), follow_right));
     return added;
   };
-  m_filePathView = pathField(m_fileField, "FileSplitterView:FilePathView",
-                             M_SELECT_SPLIT_FILE, &m_selectFileBtn);
-  m_folderPathView = pathField(m_folderField, "FileSplitterView:FolderPathView",
-                               M_SELECT_SPLIT_FOLDER, &m_selectFolderBtn);
+  file_path_view_ =
+      make_path_field(file_field_, "FileSplitterView:FilePathView",
+                      M_SELECT_SPLIT_FILE, &select_file_btn_);
+  folder_path_view_ =
+      make_path_field(folder_field_, "FileSplitterView:FolderPathView",
+                      M_SELECT_SPLIT_FOLDER, &select_folder_btn_);
 
   // The size of the pieces: predefined or custom
-  auto sizePopUp = std::make_unique<BPopUpMenu>("Sizes", true, true);
-  m_sizePopUp = sizePopUp.get();
-  m_sizePopUp->AddItem(std::make_unique<BMenuItem>(
-      str(S_CUSTOM_SIZE), std::make_unique<BMessage>(M_CUSTOM_SIZE)));
-  m_sizePopUp->AddSeparatorItem();
+  auto size_pop_up = std::make_unique<BPopUpMenu>("Sizes", true, true);
+  size_pop_up_ = size_pop_up.get();
+  size_pop_up_->AddItem(std::make_unique<BMenuItem>(
+      str(s_custom_size), std::make_unique<BMessage>(M_CUSTOM_SIZE)));
+  size_pop_up_->AddSeparatorItem();
   for (const char* label :
-       {str(S_144_MB_FLOPPY), str(S_120_MB_FLOPPY), str(S_100_MB_ZIP),
-        str(S_250_MB_ZIP), str(S_650_MB_CD), str(S_700_MB_CD), str(S_800_MB_CD),
-        str(S_1_GB_JAZ), str(S_2_GB_JAZ)}) {
-    m_sizePopUp->AddItem(std::make_unique<BMenuItem>(
+       {str(s_144_mb_floppy), str(s_120_mb_floppy), str(s_100_mb_zip),
+        str(s_250_mb_zip), str(s_650_mb_cd), str(s_700_mb_cd), str(s_800_mb_cd),
+        str(s_1_gb_jaz), str(s_2_gb_jaz)}) {
+    size_pop_up_->AddItem(std::make_unique<BMenuItem>(
         label, std::make_unique<BMessage>(M_PREDEFINED_SIZE)));
   }
-  m_sizePopUp->ItemAt(0L)->SetMarked(true);
-  float sizeTop =
-      std::max(m_folderField->Frame().y1, m_folderPathView->Frame().y1) +
-      K_MARGIN - 1;
-  m_sizeField =
-      add(m_innerView,
-          std::make_unique<BMenuField>(
-              gfx::Rect{K_MARGIN, sizeTop, innerWidth - K_MARGIN, sizeTop + 1},
-              "FileSplitterWindow:SizeField", str(S_SIZE_OF_PIECES),
-              std::move(sizePopUp)));
-  m_sizeField->SetDivider(maxWidth - K_MARGIN - 1);
-  m_sizeField->ResizeToPreferred();
-  m_sizeField->ResizeTo(innerWidth - 2 * K_MARGIN,
-                        m_sizeField->Frame().Height());
+  size_pop_up_->ItemAt(0L)->SetMarked(true);
+  float size_top =
+      std::max(folder_field_->Frame().y1, folder_path_view_->Frame().y1) +
+      ui_margin - 1;
+  size_field_ = add(
+      inner_view_,
+      std::make_unique<BMenuField>(
+          gfx::Rect{ui_margin, size_top, inner_width - ui_margin, size_top + 1},
+          "FileSplitterWindow:SizeField", str(s_size_of_pieces),
+          std::move(size_pop_up)));
+  size_field_->SetDivider(max_width - ui_margin - 1);
+  size_field_->ResizeToPreferred();
+  size_field_->ResizeTo(inner_width - 2 * ui_margin,
+                        size_field_->Frame().Height());
 
-  float customTop = m_sizeField->Frame().y1 + K_MARGIN - 1;
-  m_customSizeView =
-      add(m_innerView,
+  float custom_top = size_field_->Frame().y1 + ui_margin - 1;
+  custom_size_view_ =
+      add(inner_view_,
           std::make_unique<BTextControl>(
-              gfx::Rect{K_MARGIN, customTop, maxWidth + 90, customTop + 1},
-              "FileSplitterWindow:CustomSizeView", str(S_CUSTOM_SIZE_PROMPT),
+              gfx::Rect{ui_margin, custom_top, max_width + 90, custom_top + 1},
+              "FileSplitterWindow:CustomSizeView", str(s_custom_size_prompt),
               "", nullptr));
-  m_customSizeView->SetDivider(maxWidth - K_MARGIN - 3);
-  m_customSizeView->SetModificationMessage(
+  custom_size_view_->SetDivider(max_width - ui_margin - 3);
+  custom_size_view_->SetModificationMessage(
       std::make_unique<BMessage>(M_UPDATE_DATA));
 
   // !! IMPORTANT !! Order is very critical, if the order below changes, the
-  // change must also be reflected in "UpdateData()" function
-  auto prefixPopUp = std::make_unique<BPopUpMenu>("SizePrefix", true, true);
-  m_prefixPopUp = prefixPopUp.get();
-  for (const char* label : {str(S_PREFIX_BYTES), str(S_PREFIX_KB),
-                            str(S_PREFIX_MB), str(S_PREFIX_GB)}) {
-    m_prefixPopUp->AddItem(std::make_unique<BMenuItem>(
+  // change must also be reflected in "update_data()" function
+  auto prefix_pop_up = std::make_unique<BPopUpMenu>("SizePrefix", true, true);
+  prefix_pop_up_ = prefix_pop_up.get();
+  for (const char* label : {str(s_prefix_bytes), str(s_prefix_kb),
+                            str(s_prefix_mb), str(s_prefix_gb)}) {
+    prefix_pop_up_->AddItem(std::make_unique<BMenuItem>(
         label, std::make_unique<BMessage>(M_UPDATE_DATA)));
   }
-  m_prefixPopUp->ItemAt(2L)->SetMarked(true);
-  gfx::Rect customFrame = m_customSizeView->Frame();
-  m_prefixField =
-      add(m_innerView,
+  prefix_pop_up_->ItemAt(2L)->SetMarked(true);
+  gfx::Rect custom_frame = custom_size_view_->Frame();
+  prefix_field_ =
+      add(inner_view_,
           std::make_unique<BMenuField>(
-              gfx::Rect{customFrame.x1 + K_MARGIN, customFrame.y0 - 2,
-                        customFrame.x1 + K_MARGIN + 80, customFrame.y0 - 1},
-              "FileSplitterWindow:PrefixView", "", std::move(prefixPopUp)));
-  m_prefixField->SetDivider(0);
-  m_prefixField->ResizeToPreferred();
+              gfx::Rect{custom_frame.x1 + ui_margin, custom_frame.y0 - 2,
+                        custom_frame.x1 + ui_margin + 80, custom_frame.y0 - 1},
+              "FileSplitterWindow:PrefixView", "", std::move(prefix_pop_up)));
+  prefix_field_->SetDivider(0);
+  prefix_field_->ResizeToPreferred();
 
-  float sepTop = m_prefixField->Frame().y1 + K_MARGIN;
-  m_separatorView = add(
-      m_innerView,
+  float sep_top = prefix_field_->Frame().y1 + ui_margin;
+  separator_view_ = add(
+      inner_view_,
       std::make_unique<BTextControl>(
-          gfx::Rect{K_MARGIN, sepTop, customFrame.x1, sepTop + 1},
-          "FileSplitter:SeparatorView", str(S_SPLIT_SEPARATOR), "_", nullptr));
-  m_separatorView->SetDivider(m_customSizeView->Divider());
-  m_separatorView->TextView()->SetMaxBytes(128);
-  DisallowSeparatorChars(m_separatorView->TextView());
-  m_separatorView->SetModificationMessage(
+          gfx::Rect{ui_margin, sep_top, custom_frame.x1, sep_top + 1},
+          "FileSplitter:SeparatorView", str(s_split_separator), "_", nullptr));
+  separator_view_->SetDivider(custom_size_view_->Divider());
+  separator_view_->TextView()->SetMaxBytes(128);
+  disallow_separator_chars(separator_view_->TextView());
+  separator_view_->SetModificationMessage(
       std::make_unique<BMessage>(M_SEPARATOR_CHANGED));
 
   // The options, right of a line
-  float lineLeft =
-      std::max(m_prefixField->Frame().x1, m_separatorView->Frame().x1) +
-      3 * K_MARGIN;
-  add(m_innerView, std::make_unique<BevelView>(
-                       gfx::Rect{lineLeft, customFrame.y0 - 2, lineLeft + 2,
-                                 m_separatorView->Frame().y1},
-                       "FileSplitterWindow:sepView4", btInset, kFollowLeftTop,
+  float line_left =
+      std::max(prefix_field_->Frame().x1, separator_view_->Frame().x1) +
+      3 * ui_margin;
+  add(inner_view_, std::make_unique<BevelView>(
+                       gfx::Rect{line_left, custom_frame.y0 - 2, line_left + 2,
+                                 separator_view_->Frame().y1},
+                       "FileSplitterWindow:sepView4", bt_inset, kFollowLeftTop,
                        BViewFlag::WillDraw));
-  float top = customFrame.y0 - 2;
-  auto checkBox = [&](const char* name, const char* label, bool on) {
+  float top = custom_frame.y0 - 2;
+  auto check_box = [&](const char* name, const char* label, bool on) {
     auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{lineLeft + 3 * K_MARGIN, top, lineLeft + 3 * K_MARGIN + 1,
+        gfx::Rect{line_left + 3 * ui_margin, top, line_left + 3 * ui_margin + 1,
                   top + 1},
         name, label, nullptr);
     box->ResizeToPreferred();
     box->SetValue(on ? kControlOn : kControlOff);
     top = box->Frame().y1 + 1;
-    return add(m_innerView, std::move(box));
+    return add(inner_view_, std::move(box));
   };
-  m_openDirChk = checkBox("FileSplitterWindow:OpenDirChk",
-                          str(S_OPEN_DIR_AFTER_SPLIT), true);
-  m_closeChk =
-      checkBox("FileSplitterWindow:CloseChk", str(S_CLOSE_AFTER_SPLIT), true);
-  m_createChk =
-      checkBox("FileSplitterWindow:CreateChk", str(S_CREATE_EXE), false);
+  open_dir_chk_ = check_box("FileSplitterWindow:OpenDirChk",
+                            str(s_open_dir_after_split), true);
+  close_chk_ =
+      check_box("FileSplitterWindow:CloseChk", str(s_close_after_split), true);
+  create_chk_ =
+      check_box("FileSplitterWindow:CreateChk", str(s_create_exe), false);
 
-  float innerBottom =
-      std::max(m_separatorView->Frame().y1, m_createChk->Frame().y1) + K_MARGIN;
-  m_innerView->ResizeTo(innerWidth, innerBottom);
-  innerBottom = m_innerView->Frame().y1;
+  float inner_bottom =
+      std::max(separator_view_->Frame().y1, create_chk_->Frame().y1) +
+      ui_margin;
+  inner_view_->ResizeTo(inner_width, inner_bottom);
+  inner_bottom = inner_view_->Frame().y1;
 
   // The number and size of the pieces
-  add(m_backView, std::make_unique<BevelView>(
-                      gfx::Rect{-1, innerBottom + K_MARGIN + 1, bounds.x1,
-                                innerBottom + K_MARGIN + 3},
-                      "FileSplitterWindow:SepView2", btInset, kFollowLeftRight,
-                      BViewFlag::WillDraw));
-  float infoTop = innerBottom + 3 * K_MARGIN + 3;
-  auto* noPiecesStr =
-      add(m_backView,
-          std::make_unique<BStringView>(
-              gfx::Rect{2 * K_MARGIN, infoTop, 2 * K_MARGIN + 1, infoTop + 1},
-              "FileSplitterWindow:noPiecesStr", str(S_NUMBER_OF_PIECES)));
-  noPiecesStr->ResizeToPreferred();
-  float valueLeft = m_innerView->Frame().x0 + maxWidth + K_MARGIN;
-  m_piecesStr =
-      add(m_backView,
+  add(back_view_, std::make_unique<BevelView>(
+                      gfx::Rect{-1, inner_bottom + ui_margin + 1, bounds.x1,
+                                inner_bottom + ui_margin + 3},
+                      "FileSplitterWindow:SepView2", bt_inset,
+                      follow_left_right, BViewFlag::WillDraw));
+  float info_top = inner_bottom + 3 * ui_margin + 3;
+  auto* no_pieces_str = add(
+      back_view_,
+      std::make_unique<BStringView>(
+          gfx::Rect{2 * ui_margin, info_top, 2 * ui_margin + 1, info_top + 1},
+          "FileSplitterWindow:noPiecesStr", str(s_number_of_pieces)));
+  no_pieces_str->ResizeToPreferred();
+  float value_left = inner_view_->Frame().x0 + max_width + ui_margin;
+  pieces_str_ =
+      add(back_view_,
           std::make_unique<BeezerStringView>(
-              gfx::Rect{valueLeft - 3, noPiecesStr->Frame().y0,
-                        bounds.x1 - K_MARGIN, noPiecesStr->Frame().y1 + 1},
+              gfx::Rect{value_left - 3, no_pieces_str->Frame().y0,
+                        bounds.x1 - ui_margin, no_pieces_str->Frame().y1 + 1},
               "FileSplitterWindow:PiecesStr", "-"));
-  m_piecesStr->SetViewColor(K_BACKGROUND_COLOR);
+  pieces_str_->SetViewColor(background_color);
 
-  float sizeInfoTop = noPiecesStr->Frame().y1 + K_MARGIN - 1;
-  auto* sizeStr = add(
-      m_backView, std::make_unique<BStringView>(
-                      gfx::Rect{noPiecesStr->Frame().x0, sizeInfoTop,
-                                noPiecesStr->Frame().x0 + 1, sizeInfoTop + 1},
-                      "FileSplitterWindow:sizeStr", str(S_SPLIT_FILE_SIZE)));
-  sizeStr->ResizeToPreferred();
-  m_sizeStr =
-      add(m_backView, std::make_unique<BStringView>(
-                          gfx::Rect{valueLeft, sizeStr->Frame().y0,
-                                    bounds.x1 - K_MARGIN, sizeStr->Frame().y1},
-                          "FileSplitterWindow:SizeStr", "-", kFollowLeftRight));
+  float size_info_top = no_pieces_str->Frame().y1 + ui_margin - 1;
+  auto* size_str =
+      add(back_view_,
+          std::make_unique<BStringView>(
+              gfx::Rect{no_pieces_str->Frame().x0, size_info_top,
+                        no_pieces_str->Frame().x0 + 1, size_info_top + 1},
+              "FileSplitterWindow:sizeStr", str(s_split_file_size)));
+  size_str->ResizeToPreferred();
+  size_str_ = add(back_view_,
+                  std::make_unique<BStringView>(
+                      gfx::Rect{value_left, size_str->Frame().y0,
+                                bounds.x1 - ui_margin, size_str->Frame().y1},
+                      "FileSplitterWindow:SizeStr", "-", follow_left_right));
 
   // The split button and the progress below
-  float lineTop = m_sizeStr->Frame().y1 + K_MARGIN;
-  m_splitBtn =
-      add(m_backView,
-          std::make_unique<BButton>(
-              gfx::Rect{bounds.x1 - 2 * K_MARGIN - K_BUTTON_WIDTH - 3,
-                        lineTop - K_MARGIN - 6 - K_BUTTON_HEIGHT,
-                        bounds.x1 - 2 * K_MARGIN - 3, lineTop - K_MARGIN - 6},
-              "FileSplitterWindow:SplitBtn", str(S_SPLIT),
-              std::make_unique<BMessage>(M_SPLIT_NOW), kFollowRight));
-  SetDefaultButton(m_splitBtn);
-  m_splitBtn->SetEnabled(false);
+  float line_top = size_str_->Frame().y1 + ui_margin;
+  split_btn_ = add(
+      back_view_,
+      std::make_unique<BButton>(
+          gfx::Rect{bounds.x1 - 2 * ui_margin - button_width - 3,
+                    line_top - ui_margin - 6 - button_height,
+                    bounds.x1 - 2 * ui_margin - 3, line_top - ui_margin - 6},
+          "FileSplitterWindow:SplitBtn", str(s_split),
+          std::make_unique<BMessage>(M_SPLIT_NOW), follow_right));
+  SetDefaultButton(split_btn_);
+  split_btn_->SetEnabled(false);
 
-  add(m_backView, std::make_unique<BevelView>(
-                      gfx::Rect{-1, lineTop, bounds.x1, lineTop + 2},
-                      "FileSplitterWindow:SepView3", btInset, kFollowLeftRight,
-                      BViewFlag::WillDraw));
-  float statusTop = lineTop + 2 * K_MARGIN + 3;
-  m_statusBar =
-      add(m_backView, std::make_unique<BStatusBar>(
-                          gfx::Rect{3 * K_MARGIN, statusTop,
-                                    bounds.x1 - 3 * K_MARGIN, statusTop + 1},
+  add(back_view_, std::make_unique<BevelView>(
+                      gfx::Rect{-1, line_top, bounds.x1, line_top + 2},
+                      "FileSplitterWindow:SepView3", bt_inset,
+                      follow_left_right, BViewFlag::WillDraw));
+  float status_top = line_top + 2 * ui_margin + 3;
+  status_bar_ =
+      add(back_view_, std::make_unique<BStatusBar>(
+                          gfx::Rect{3 * ui_margin, status_top,
+                                    bounds.x1 - 3 * ui_margin, status_top + 1},
                           "FileSplitterWindow:StatusBar"));
-  m_statusBar->ResizeToPreferred();
-  m_statusBar->SetResizingMode(kFollowLeftRight);
-  m_statusBar->ResizeTo(bounds.x1 - 6 * K_MARGIN,
-                        m_statusBar->Frame().Height());
-  m_statusBar->SetBarHeight(K_PROGRESSBAR_HEIGHT);
-  m_statusBar->SetBarColor(K_PROGRESS_COLOR);
+  status_bar_->ResizeToPreferred();
+  status_bar_->SetResizingMode(follow_left_right);
+  status_bar_->ResizeTo(bounds.x1 - 6 * ui_margin,
+                        status_bar_->Frame().Height());
+  status_bar_->SetBarHeight(progressbar_height);
+  status_bar_->SetBarColor(progress_color);
 
   // Resize window as needed
-  m_hideProgress = lineTop + K_MARGIN;
-  m_showProgress = m_statusBar->Frame().y1 + K_MARGIN;
+  hide_progress_ = line_top + ui_margin;
+  show_progress_ = status_bar_->Frame().y1 + ui_margin;
 
   // The width the texts need
-  float maxLabelLen = std::max(m_descStr->Frame().x1, m_descStr2->Frame().x1) +
-                      2 * K_MARGIN * 5;
-  maxLabelLen =
-      std::max({maxLabelLen, m_innerView->Frame().x0 + m_openDirChk->Frame().x1,
-                m_innerView->Frame().x0 + m_createChk->Frame().x1});
-  maxLabelLen += 2 * K_MARGIN;
-  m_minWidth = std::max(maxLabelLen, 540.0f);
-  ToggleWindowHeight(false);
-  if (Frame().Width() < m_minWidth) {
-    ResizeTo(m_minWidth, Frame().Height());
+  float max_label_len =
+      std::max(desc_str_->Frame().x1, desc_str2_->Frame().x1) +
+      2 * ui_margin * 5;
+  max_label_len = std::max({max_label_len,
+                            inner_view_->Frame().x0 + open_dir_chk_->Frame().x1,
+                            inner_view_->Frame().x0 + create_chk_->Frame().x1});
+  max_label_len += 2 * ui_margin;
+  min_width_ = std::max(max_label_len, 540.0f);
+  toggle_window_height(false);
+  if (Frame().Width() < min_width_) {
+    ResizeTo(min_width_, Frame().Height());
   }
 
   // Center window on-screen
   CenterOnScreen();
 
   // Change focus
-  m_filePathView->MakeFocus(true);
-  UpdateRecentMenus();
+  file_path_view_->MakeFocus(true);
+  update_recent_menus();
 }
 
 FileSplitterWindow::~FileSplitterWindow() {
   // NewGUI port: the application hears of it here (Haiku's Quit() told it)
-  (void)AppMessenger().SendMessage(M_CLOSE_FILE_SPLITTER);
+  (void)AppMessenger().SendMessage(msg_close_file_splitter);
 }
 
 bool FileSplitterWindow::QuitRequested() {
   // NewGUI port: the question does not wait; the window closes when the split
   // is done (or canceled)
-  if (m_splitInProgress) {
-    if (m_quitNow == false) {
+  if (split_in_progress_) {
+    if (quit_now_ == false) {
       auto alert = std::make_unique<BAlert>(
-          "Quit", str(S_FORCE_SPLIT_CLOSE_WARNING), str(S_DONT_FORCE_CLOSE),
-          str(S_FORCE_CLOSE), "", BButtonWidth::AsUsual, BAlertType::Warning);
+          "Quit", str(s_force_split_close_warning), str(s_dont_force_close),
+          str(s_force_close), "", BButtonWidth::AsUsual, BAlertType::Warning);
       alert->SetShortcut(0L, keys::kEscape);
       (void)BAlert::Go(std::move(alert),
                        std::make_unique<BInvoker>(
-                           std::make_unique<BMessage>(M_ANSWER_FORCE_CLOSE),
+                           std::make_unique<BMessage>(msg_answer_force_close),
                            BMessenger(this)));
-      m_quitNow = true;
+      quit_now_ = true;
     }
     return false;
   }
@@ -448,51 +458,51 @@ bool FileSplitterWindow::QuitRequested() {
 void FileSplitterWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_SPLIT_NOW: {
-      if (m_splitInProgress == false) {
-        UpdateData();
-        if (m_fragmentCount == 0) {
+      if (split_in_progress_ == false) {
+        update_data();
+        if (fragment_count_ == 0) {
           break;
         }
-        ToggleWindowHeight(true);
-        m_cancel = false;
+        toggle_window_height(true);
+        cancel_ = false;
 
-        BPath filePath;
-        m_fileEntry.GetPath(&filePath);
-        BEntry dirEntry;
-        m_destDir.GetEntry(&dirEntry);
-        BPath dirPath;
-        dirEntry.GetPath(&dirPath);
+        BPath file_path;
+        file_entry_.GetPath(&file_path);
+        BEntry dir_entry;
+        dest_dir_.GetEntry(&dir_entry);
+        BPath dir_path;
+        dir_entry.GetPath(&dir_path);
 
         BMessage* data = new BMessage('splt');
-        (void)data->AddString("file", filePath.Path());
-        (void)data->AddString("folder", dirPath.Path());
-        (void)data->AddInt64("size", (int64)m_fragmentSize);
-        (void)data->AddInt32("count", m_fragmentCount);
-        (void)data->AddString("separator", m_sepString.String());
-        (void)data->AddPointer("cancel", (const void*)&m_cancel);
+        (void)data->AddString("file", file_path.Path());
+        (void)data->AddString("folder", dir_path.Path());
+        (void)data->AddInt64("size", (int64)fragment_size_);
+        (void)data->AddInt32("count", fragment_count_);
+        (void)data->AddString("separator", sep_string_.String());
+        (void)data->AddPointer("cancel", (const void*)&cancel_);
         (void)data->AddMessenger("window", BMessenger(this));
-        thread_id thread = spawn_thread(_splitter, "_splitter",
-                                        B_NORMAL_PRIORITY, (void*)data);
+        thread_id thread =
+            spawn_thread(splitter, "_splitter", B_NORMAL_PRIORITY, (void*)data);
         if (thread < 0) {
           delete data;
           break;
         }
         resume_thread(thread);
-        m_splitBtn->SetLabel(str(S_CANCEL));
-        m_splitInProgress = true;
+        split_btn_->SetLabel(str(s_cancel));
+        split_in_progress_ = true;
         SetDefaultButton(nullptr);
       } else {
-        m_cancel = true;
-        m_splitBtn->SetEnabled(false);
+        cancel_ = true;
+        split_btn_->SetEnabled(false);
       }
       break;
     }
 
-    case M_ANSWER_FORCE_CLOSE: {
-      if (message->GetInt32("which", 0) == 1L && m_splitInProgress) {
-        m_cancel = true;
-        m_splitBtn->SetEnabled(false);
-      } else if (m_splitInProgress == false) {
+    case msg_answer_force_close: {
+      if (message->GetInt32("which", 0) == 1L && split_in_progress_) {
+        cancel_ = true;
+        split_btn_->SetEnabled(false);
+      } else if (split_in_progress_ == false) {
         (void)PostMessage(kQuitRequested);
       }
       break;
@@ -501,158 +511,159 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
     case BZR_UPDATE_PROGRESS: {
       float delta = message->GetFloat("delta", 0);
       int percent =
-          (int)std::ceil(100 * ((m_statusBar->CurrentValue() + delta) /
-                                m_statusBar->MaxValue()));
-      BString percentStr;
-      percentStr << percent << "%";
-      BString text = str(S_SPLITTING_FILE);
+          (int)std::ceil(100 * ((status_bar_->CurrentValue() + delta) /
+                                status_bar_->MaxValue()));
+      BString percent_str;
+      percent_str << percent << "%";
+      BString text = str(s_splitting_file);
       text << " " << std::string(message->GetString("text", "")).c_str();
-      m_statusBar->Update(delta, std::string_view(text.String()),
-                          std::string_view(percentStr.String()));
+      status_bar_->Update(delta, std::string_view(text.String()),
+                          std::string_view(percent_str.String()));
       (void)message->SendReply(BMessage('DUMB'));
       break;
     }
 
     case M_OPERATION_COMPLETE: {
-      m_splitInProgress = false;
-      m_splitBtn->SetEnabled(true);
-      SetDefaultButton(m_splitBtn);
-      status_t result = message->GetInt32(kResult, BZR_ERROR);
-      m_firstChunkName =
+      split_in_progress_ = false;
+      split_btn_->SetEnabled(true);
+      SetDefaultButton(split_btn_);
+      status_t result = message->GetInt32(result_field, BZR_ERROR);
+      first_chunk_name_ =
           std::string(message->GetString("first_chunk", "")).c_str();
-      ToggleWindowHeight(false);
-      m_statusBar->Reset();
+      toggle_window_height(false);
+      status_bar_->Reset();
 
       std::unique_ptr<BAlert> alert;
       if (result == BZR_DONE) {
         alert = std::make_unique<BAlert>(
-            "Done", str(S_SPLIT_SUCCESS), str(S_OK), "", "",
+            "Done", str(s_split_success), str(s_ok), "", "",
             BButtonWidth::AsUsual, BAlertType::Info);
       } else if (result == BZR_CANCEL) {
         alert = std::make_unique<BAlert>(
-            "Cancel", str(S_SPLIT_CANCEL), str(S_OK), "", "",
+            "Cancel", str(s_split_cancel), str(s_ok), "", "",
             BButtonWidth::AsUsual, BAlertType::Warning);
       } else {
-        alert = std::make_unique<BAlert>("Error", str(S_SPLIT_ERROR), str(S_OK),
+        alert = std::make_unique<BAlert>("Error", str(s_split_error), str(s_ok),
                                          "", "", BButtonWidth::AsUsual,
                                          BAlertType::Stop);
       }
 
-      if (result == BZR_DONE && m_createChk->Value() == kControlOn) {
-        CreateSelfJoiner();
+      if (result == BZR_DONE && create_chk_->Value() == kControlOn) {
+        create_self_joiner();
       }
 
       // In case of no-errors with input files and output dirs, save them to
       // recent lists
-      BEntry dirEntry;
-      m_destDir.GetEntry(&dirEntry);
-      BPath dirPath;
-      dirEntry.GetPath(&dirPath);
+      BEntry dir_entry;
+      dest_dir_.GetEntry(&dir_entry);
+      BPath dir_path;
+      dir_entry.GetPath(&dir_path);
       if (result == BZR_DONE || result == BZR_CANCEL) {
         BPath path;
-        m_fileEntry.GetPath(&path);
-        m_recentSplitFiles->AddPath(path.Path());
-        m_recentSplitDirs->AddPath(dirPath.Path());
-        UpdateRecentMenus();
+        file_entry_.GetPath(&path);
+        recent_split_files_->add_path(path.Path());
+        recent_split_dirs_->add_path(dir_path.Path());
+        update_recent_menus();
       }
 
-      m_splitBtn->SetLabel(str(S_SPLIT));
+      split_btn_->SetLabel(str(s_split));
       alert->SetShortcut(0L, keys::kEscape);
       (void)BAlert::Go(std::move(alert));
 
-      if (m_openDirChk->Value() == kControlOn) {
-        OpenFolder(dirPath.Path());
+      if (open_dir_chk_->Value() == kControlOn) {
+        open_folder(dir_path.Path());
       }
 
-      if (m_quitNow ||
-          (result == BZR_DONE && m_closeChk->Value() == kControlOn)) {
+      if (quit_now_ ||
+          (result == BZR_DONE && close_chk_->Value() == kControlOn)) {
         (void)PostMessage(kQuitRequested);
       }
       break;
     }
 
     case M_SELECT_SPLIT_FILE: {
-      if (m_filePanel == NULL) {
-        m_filePanel = std::make_unique<BFilePanel>(
+      if (file_panel_ == NULL) {
+        file_panel_ = std::make_unique<BFilePanel>(
             BFilePanelMode::Open, BMessenger(this), std::string_view(),
             BNodeFlavor::File, false,
             std::make_unique<BMessage>(M_SPLIT_FILE_SELECTED));
-        m_filePanel->SetTitle(str(S_SPLIT_FILE_SELECT_TITLE));
+        file_panel_->SetTitle(str(s_split_file_select_title));
       }
-      (void)m_filePanel->Show();
+      (void)file_panel_->Show();
       break;
     }
 
     case M_SPLIT_FILE_SELECTED:
-    case M_TOOLS_FILE_SPLITTER: {
+    case msg_tools_file_splitter: {
       std::string path(message->GetString("paths", ""));
       if (path.empty()) {
         break;
       }
 
-      m_filePathView->SetText(path);
-      BPath parentPath;
-      BPath(path.c_str()).GetParent(&parentPath);
-      m_folderPathView->SetText(parentPath.Path());
-      UpdateData();
-      if (message->what == M_TOOLS_FILE_SPLITTER &&
-          m_customSizeView->IsEnabled()) {
-        m_customSizeView->MakeFocus(true);
+      file_path_view_->SetText(path);
+      BPath parent_path;
+      BPath(path.c_str()).GetParent(&parent_path);
+      folder_path_view_->SetText(parent_path.Path());
+      update_data();
+      if (message->what == msg_tools_file_splitter &&
+          custom_size_view_->IsEnabled()) {
+        custom_size_view_->MakeFocus(true);
       }
       break;
     }
 
     case M_SELECT_SPLIT_FOLDER: {
-      if (m_dirPanel == NULL) {
-        m_dirPanel = std::make_unique<SelectDirPanel>(
+      if (dir_panel_ == NULL) {
+        dir_panel_ = std::make_unique<SelectDirPanel>(
             BMessenger(this), std::string_view(),
             std::make_unique<BMessage>(M_SPLIT_FOLDER_SELECTED));
-        m_dirPanel->SetButtonLabel(BFilePanelButton::Default,
-                                   str(S_SPLIT_FOLDER_SELECT));
-        m_dirPanel->SetTitle(str(S_SPLIT_FOLDER_SELECT_TITLE));
+        dir_panel_->SetButtonLabel(BFilePanelButton::Default,
+                                   str(s_split_folder_select));
+        dir_panel_->SetTitle(str(s_split_folder_select_title));
       }
-      (void)m_dirPanel->Show();
+      (void)dir_panel_->Show();
       break;
     }
 
     case M_SPLIT_FOLDER_SELECTED: {
       std::string path(message->GetString("paths", ""));
       if (path.empty() == false) {
-        m_folderPathView->SetText(path);
+        folder_path_view_->SetText(path);
       }
       break;
     }
 
     case M_CUSTOM_SIZE: {
-      m_customSizeView->SetEnabled(true);
-      m_prefixField->SetEnabled(true);
-      UpdateData();
+      custom_size_view_->SetEnabled(true);
+      prefix_field_->SetEnabled(true);
+      update_data();
       break;
     }
 
     case M_PREDEFINED_SIZE: {
-      m_customSizeView->SetText("");
-      m_customSizeView->SetEnabled(false);
-      m_prefixField->SetEnabled(false);
-      UpdateData();
+      custom_size_view_->SetText("");
+      custom_size_view_->SetEnabled(false);
+      prefix_field_->SetEnabled(false);
+      update_data();
       break;
     }
 
     case M_UPDATE_DATA:
     case M_SEPARATOR_CHANGED: {
-      UpdateData();
+      update_data();
       break;
     }
 
-    case M_RECENT_SPLIT_FILE: {
+    case msg_recent_split_file: {
       // the path the recent item has (not its label, which may show the name
       // only)
-      m_filePathView->SetText(message->GetString(kRecentSplitFile, ""));
+      file_path_view_->SetText(message->GetString(recent_split_file_field, ""));
       break;
     }
 
-    case M_RECENT_SPLIT_DIR: {
-      m_folderPathView->SetText(message->GetString(kRecentSplitDir, ""));
+    case msg_recent_split_dir: {
+      folder_path_view_->SetText(
+          message->GetString(recent_split_dir_field, ""));
       break;
     }
 
@@ -661,17 +672,17 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
       // "paths")
       std::string path(message->GetString("paths", ""));
       BEntry entry(path.c_str(), true);
-      BPath entryPath;
-      entry.GetPath(&entryPath);
+      BPath entry_path;
+      entry.GetPath(&entry_path);
       if (entry.IsFile()) {  // File is dropped
-        m_filePathView->SetText(entryPath.Path());
+        file_path_view_->SetText(entry_path.Path());
       } else if (entry.IsDirectory()) {  // Folder is dropped
-        m_folderPathView->SetText(entryPath.Path());
+        folder_path_view_->SetText(entry_path.Path());
       }
       break;
     }
 
-    case M_SWITCH_WINDOW: {
+    case msg_switch_window: {
       // NewGUI port: the application asks it to come to the front
       Activate(true);
       break;
@@ -683,42 +694,42 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
   }
 }
 
-void FileSplitterWindow::ToggleWindowHeight(bool expand) {
+void FileSplitterWindow::toggle_window_height(bool expand) {
   // NewGUI port: at once (Haiku's version animated it); the height is fixed by
   // the size limits
-  float height = expand ? m_showProgress : m_hideProgress;
-  SetSizeLimits(m_minWidth, kSizeUnlimited, height, height);
+  float height = expand ? show_progress_ : hide_progress_;
+  SetSizeLimits(min_width_, kSizeUnlimited, height, height);
   ResizeTo(Frame().Width(), height);
 }
 
-void FileSplitterWindow::UpdateData() {
+void FileSplitterWindow::update_data() {
   // Updates the filename entry, folder entry, size and number of pieces display
   // etc
-  m_fragmentCount = m_fragmentSize = 0;
-  m_fileEntry.SetTo(std::string(m_filePathView->Text()).c_str(), true);
-  m_destDir.SetTo(std::string(m_folderPathView->Text()).c_str());
-  m_sepString = std::string(m_separatorView->Text()).c_str();
-  if (m_sepString.Length() == 0) {
-    m_sepString = "_";
+  fragment_count_ = fragment_size_ = 0;
+  file_entry_.SetTo(std::string(file_path_view_->Text()).c_str(), true);
+  dest_dir_.SetTo(std::string(folder_path_view_->Text()).c_str());
+  sep_string_ = std::string(separator_view_->Text()).c_str();
+  if (sep_string_.Length() == 0) {
+    sep_string_ = "_";
   }
 
-  if (m_fileEntry.Exists() && m_fileEntry.IsFile()) {
+  if (file_entry_.Exists() && file_entry_.IsFile()) {
     off_t size;
-    m_fileEntry.GetSize(&size);
-    BString sizeStr = LocaleStringFromBytes(size);
+    file_entry_.GetSize(&size);
+    BString size_str = locale_string_from_bytes(size);
     if (size > 1024L) {
-      sizeStr << "  " << "(" << CommaFormatString(size) << " "
-              << str(S_PREFIX_BYTES) << ")";
+      size_str << "  " << "(" << comma_format_string(size) << " "
+               << str(s_prefix_bytes) << ")";
     }
-    m_sizeStr->SetText(sizeStr.String());
+    size_str_->SetText(size_str.String());
 
     // Determine the size of each piece that the user has selected in bytes
-    int64 fragmentSize = 0;
-    if (m_customSizeView->IsEnabled()) {
+    int64 fragment_size = 0;
+    if (custom_size_view_->IsEnabled()) {
       BString val;
-      val << std::string(m_customSizeView->Text()).c_str();
+      val << std::string(custom_size_view_->Text()).c_str();
       val << " ";
-      switch (m_prefixPopUp->FindMarkedIndex()) {
+      switch (prefix_pop_up_->FindMarkedIndex()) {
         case 0:
           val << "bytes";
           break;
@@ -734,74 +745,76 @@ void FileSplitterWindow::UpdateData() {
         default:
           break;
       }
-      fragmentSize = BytesFromString((char*)val.String());
+      fragment_size = bytes_from_string((char*)val.String());
     } else  // Predefined size
     {
-      BString sizeLabel = m_sizePopUp->FindMarked()->Label().c_str();
-      int32 index = sizeLabel.FindFirst("-");
-      sizeLabel.Truncate(index - 1);
-      fragmentSize = BytesFromString((char*)sizeLabel.String());
+      BString size_label = size_pop_up_->FindMarked()->Label().c_str();
+      int32 index = size_label.FindFirst("-");
+      size_label.Truncate(index - 1);
+      fragment_size = bytes_from_string((char*)size_label.String());
     }
-    m_fragmentSize = fragmentSize > 0 ? (uint64)fragmentSize : 0;
+    fragment_size_ = fragment_size > 0 ? (uint64)fragment_size : 0;
 
-    m_piecesStr->SetHighColor(K_BLACK_COLOR);
-    if (fragmentSize > 0) {
-      int64 noOfPieces = size / fragmentSize;
-      if (noOfPieces <= 0 &&
-          m_customSizeView->TextView()->Text().empty() == false) {
-        m_piecesStr->SetText(str(S_WRONG_SPLIT_SIZE));
-        m_piecesStr->SetHighColor(gfx::Color::FromRgba8(210, 0, 0, 255));
-      } else if (noOfPieces > kMaxFragmentCount) {
-        m_piecesStr->SetText(str(S_TOO_MANY_PIECES));
-        m_piecesStr->SetHighColor(gfx::Color::FromRgba8(0, 0, 210, 255));
+    pieces_str_->set_high_color(black_color);
+    if (fragment_size > 0) {
+      int64 no_of_pieces = size / fragment_size;
+      if (no_of_pieces <= 0 &&
+          custom_size_view_->TextView()->Text().empty() == false) {
+        pieces_str_->set_text(str(s_wrong_split_size));
+        pieces_str_->set_high_color(gfx::Color::FromRgba8(210, 0, 0, 255));
+      } else if (no_of_pieces > max_fragment_count_field) {
+        pieces_str_->set_text(str(s_too_many_pieces));
+        pieces_str_->set_high_color(gfx::Color::FromRgba8(0, 0, 210, 255));
       } else {
-        m_fragmentCount = (uint16)noOfPieces;
-        if ((int64)(m_fragmentCount * m_fragmentSize) < size) {
-          m_fragmentCount++;
+        fragment_count_ = (uint16)no_of_pieces;
+        if ((int64)(fragment_count_ * fragment_size_) < size) {
+          fragment_count_++;
         }
         BString temp;
-        temp << m_fragmentCount;
-        m_piecesStr->SetText(temp.String());
+        temp << fragment_count_;
+        pieces_str_->set_text(temp.String());
       }
-    } else if (fragmentSize < 0) {
-      m_piecesStr->SetText(str(S_WRONG_SPLIT_SIZE));
-      m_piecesStr->SetHighColor(gfx::Color::FromRgba8(210, 0, 0, 255));
+    } else if (fragment_size < 0) {
+      pieces_str_->set_text(str(s_wrong_split_size));
+      pieces_str_->set_high_color(gfx::Color::FromRgba8(210, 0, 0, 255));
     } else {
-      m_piecesStr->SetText("-");
+      pieces_str_->set_text("-");
     }
 
-    m_statusBar->SetMaxValue((float)size);
+    status_bar_->SetMaxValue((float)size);
   } else {
-    m_sizeStr->SetText("-");
-    m_piecesStr->SetText("-");
+    size_str_->SetText("-");
+    pieces_str_->set_text("-");
   }
 
-  m_splitBtn->SetEnabled(
-      m_splitInProgress ||
-      (m_fragmentCount > 0 && m_fragmentSize > 0 &&
-       m_destDir.InitCheck() == B_OK &&
-       m_separatorView->TextView()->Text().empty() == false));
+  split_btn_->SetEnabled(
+      split_in_progress_ ||
+      (fragment_count_ > 0 && fragment_size_ > 0 &&
+       dest_dir_.InitCheck() == B_OK &&
+       separator_view_->TextView()->Text().empty() == false));
 }
 
-void FileSplitterWindow::UpdateRecentMenus() {
-  m_recentSplitFiles->UpdateMenu(m_fileMenu, kRecentSplitFile, BMessenger());
-  m_recentSplitDirs->UpdateMenu(m_folderMenu, kRecentSplitDir, BMessenger());
+void FileSplitterWindow::update_recent_menus() {
+  recent_split_files_->update_menu(file_menu_, recent_split_file_field,
+                                   BMessenger());
+  recent_split_dirs_->update_menu(folder_menu_, recent_split_dir_field,
+                                  BMessenger());
 }
 
-void FileSplitterWindow::CreateSelfJoiner() {
+void FileSplitterWindow::create_self_joiner() {
   // NewGUI port: a shell script beside the pieces joins them (Haiku's version
   // copied its JoinerStub program there and gave it the name of the first piece
   // and the separator as resources)
-  BEntry dirEntry;
-  m_destDir.GetEntry(&dirEntry);
-  BPath dirPath;
-  dirEntry.GetPath(&dirPath);
-  BString firstChunk = dirPath.Path();
-  firstChunk << "/" << m_firstChunkName;
+  BEntry dir_entry;
+  dest_dir_.GetEntry(&dir_entry);
+  BPath dir_path;
+  dir_entry.GetPath(&dir_path);
+  BString first_chunk = dir_path.Path();
+  first_chunk << "/" << first_chunk_name_;
 
-  BString baseName;
+  BString base_name;
   std::vector<std::string> chunks =
-      ChunkPaths(firstChunk.String(), m_sepString.String(), &baseName);
+      chunk_paths(first_chunk.String(), sep_string_.String(), &base_name);
   if (chunks.empty()) {
     return;
   }
@@ -823,41 +836,41 @@ void FileSplitterWindow::CreateSelfJoiner() {
   for (const std::string& chunk : chunks) {
     script += " " + quote(chunk.substr(chunk.rfind('/') + 1));
   }
-  script += " > " + quote("./" + std::string(baseName.String())) + "\n";
+  script += " > " + quote("./" + std::string(base_name.String())) + "\n";
 
-  BString name = str(S_STUB_NAME);
-  name.IReplaceAll("%s", baseName.String());
-  BString scriptPath = dirPath.Path();
-  scriptPath << "/" << name;
-  BFile scriptFile(scriptPath.String(),
-                   B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
-  if (scriptFile.InitCheck() != B_OK) {
+  BString name = str(s_stub_name);
+  name.IReplaceAll("%s", base_name.String());
+  BString script_path = dir_path.Path();
+  script_path << "/" << name;
+  BFile script_file(script_path.String(),
+                    B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE);
+  if (script_file.InitCheck() != B_OK) {
     return;
   }
-  (void)scriptFile.Write(script.data(), script.size());
-  scriptFile.Unset();
-  chmod(scriptPath.String(), 0755);
+  (void)script_file.Write(script.data(), script.size());
+  script_file.Unset();
+  chmod(script_path.String(), 0755);
 }
 
-int32 FileSplitterWindow::_splitter(void* arg) {
+int32 FileSplitterWindow::splitter(void* arg) {
   // The thread that does controls the split process
   std::unique_ptr<BMessage> data(static_cast<BMessage*>(arg));
   BMessenger window = data->GetMessenger("window", BMessenger());
-  BEntry fileEntry(std::string(data->GetString("file", "")).c_str(), true);
-  BDirectory destDir(std::string(data->GetString("folder", "")).c_str());
+  BEntry file_entry(std::string(data->GetString("file", "")).c_str(), true);
+  BDirectory dest_dir(std::string(data->GetString("folder", "")).c_str());
   std::string separator(data->GetString("separator", "_"));
   volatile bool* cancel = static_cast<volatile bool*>(
       const_cast<void*>(data->GetPointer("cancel", NULL)));
 
-  BString firstChunkName;
-  status_t result = SplitFile(
-      &fileEntry, &destDir, &window, (uint64)data->GetInt64("size", 0),
+  BString first_chunk_name;
+  status_t result = split_file(
+      &file_entry, &dest_dir, &window, (uint64)data->GetInt64("size", 0),
       (uint16)data->GetInt32("count", 0), const_cast<char*>(separator.c_str()),
-      firstChunkName, cancel);
+      first_chunk_name, cancel);
 
-  BMessage completeMsg(M_OPERATION_COMPLETE);
-  (void)completeMsg.AddInt32(kResult, result);
-  (void)completeMsg.AddString("first_chunk", firstChunkName.String());
-  (void)window.SendMessage(completeMsg);
+  BMessage complete_msg(M_OPERATION_COMPLETE);
+  (void)complete_msg.AddInt32(result_field, result);
+  (void)complete_msg.AddString("first_chunk", first_chunk_name.String());
+  (void)window.SendMessage(complete_msg);
   return result;
 }

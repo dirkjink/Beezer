@@ -56,131 +56,132 @@ GZipArchiver::GZipArchiver() : TarArchiver(true) {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
   // files using this add-on
-  m_tarArk = true;
-  m_mimeList.AddItem(strdup("application/x-gzip"));
-  m_mimeList.AddItem(strdup("application/x-gunzip"));
-  m_mimeList.AddItem(strdup("application/gzip"));
-  m_mimeList.AddItem(strdup("application/gunzip"));
-  SetArchiveType("gzip");
-  SetArchiveExtension(".tar.gz");
+  tar_ark_ = true;
+  mime_list_.AddItem(strdup("application/x-gzip"));
+  mime_list_.AddItem(strdup("application/x-gunzip"));
+  mime_list_.AddItem(strdup("application/gzip"));
+  mime_list_.AddItem(strdup("application/gunzip"));
+  set_archive_type("gzip");
+  set_archive_extension(".tar.gz");
 
-  m_error = BZR_DONE;
-  if (IsBinaryFound(m_gzipPath, BZR_ARK) == false) {
-    m_error = BZR_BINARY_MISSING;
+  error_ = BZR_DONE;
+  if (is_binary_found(gzip_path_, BZR_ARK) == false) {
+    error_ = BZR_BINARY_MISSING;
     return;
   }
 }
 
-status_t GZipArchiver::ReadOpen(FILE* fp) {
+status_t GZipArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
-  char lineString[len], sizeStr[len], methodStr[len], packedStr[len],
-      ratioStr[len], dayStr[len], monthStr[len], hourStr[len], minuteStr[len],
-      dateStr[80], crcStr[len], pathStr[len];
+  char line_string[len], size_str[len], method_str[len], packed_str[len],
+      ratio_str[len], day_str[len], month_str[len], hour_str[len],
+      minute_str[len], date_str[80], crc_str[len], path_str[len];
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it
 
   // Skip first header line
-  if (fgets(lineString, len, fp) == NULL) {
+  if (fgets(line_string, len, fp) == NULL) {
     return BZR_DONE;
   }
 
-  while (fgets(lineString, len, fp)) {
-    StripNewline(lineString);
+  while (fgets(line_string, len, fp)) {
+    strip_newline(line_string);
 
-    ClearFields({sizeStr, methodStr, packedStr, ratioStr, dayStr, monthStr,
-                 hourStr, minuteStr, crcStr, pathStr});
-    sscanf(lineString,
+    clear_fields({size_str, method_str, packed_str, ratio_str, day_str,
+                  month_str, hour_str, minute_str, crc_str, path_str});
+    sscanf(line_string,
            "%[^ ] %[^ ] %[^ ] %[^ ] %[0-9]:%[0-9] %[0-9] %[0-9] %[^ ]%[^\n]",
-           methodStr, crcStr, monthStr, dayStr, hourStr, minuteStr, packedStr,
-           sizeStr, ratioStr, pathStr);
+           method_str, crc_str, month_str, day_str, hour_str, minute_str,
+           packed_str, size_str, ratio_str, path_str);
 
-    BString pathString = pathStr;
-    pathString.Remove(0, 1);
+    BString path_string = path_str;
+    path_string.Remove(0, 1);
 
     // Ugly cruft -- gzip does NOT report the file time of the compressed file
     // correctly - no year hard-to-read output format etc, so we take the last
     // modified time of the archive as the modified time of the file inside it -
     // this should be accurate
-    time_t modTime;
+    time_t mod_time;
     tm mod_tm;
-    BEntry archiveEntry(m_archivePath.Path(), true);
-    archiveEntry.GetModificationTime(&modTime);
-    localtime_r(&modTime, &mod_tm);
-    FormatDate(dateStr, 60, &mod_tm);
+    BEntry archive_entry(archive_path_.Path(), true);
+    archive_entry.GetModificationTime(&mod_time);
+    localtime_r(&mod_time, &mod_tm);
+    format_date(date_str, 60, &mod_tm);
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
     // file
-    int32 pathLength = pathString.Length() - 1;
-    if (pathLength >= 0 && pathString[pathLength] == '/') {
-      m_entriesList.AddItem(new ArchiveEntry(true, pathString.String(), sizeStr,
-                                             packedStr, dateStr, modTime,
-                                             methodStr, crcStr));
+    int32 path_length = path_string.Length() - 1;
+    if (path_length >= 0 && path_string[path_length] == '/') {
+      entries_list_.AddItem(new ArchiveEntry(true, path_string.String(),
+                                             size_str, packed_str, date_str,
+                                             mod_time, method_str, crc_str));
     } else {
-      m_entriesList.AddItem(new ArchiveEntry(false, pathString.String(),
-                                             sizeStr, packedStr, dateStr,
-                                             modTime, methodStr, crcStr));
+      entries_list_.AddItem(new ArchiveEntry(false, path_string.String(),
+                                             size_str, packed_str, date_str,
+                                             mod_time, method_str, crc_str));
     }
   }
 
   return BZR_DONE;
 }
 
-status_t GZipArchiver::Open(entry_ref* ref, BMessage* fileList) {
-  m_archiveRef = *ref;
-  m_archivePath.SetTo(ref);
+status_t GZipArchiver::open(entry_ref* ref, BMessage* file_list) {
+  archive_ref_ = *ref;
+  archive_path_.SetTo(ref);
 
-  BString destPath = InitTarFilePath(ref->name);
+  BString dest_path = init_tar_file_path(ref->name);
   // NewGUI port: the program's output goes into the file directly; Haiku's
   // version ran
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
   // turned into other commands
-  m_pipeMgr.FlushArgs();
-  m_pipeMgr << m_gzipPath << "-c" << "-d" << m_archivePath.Path();
-  m_pipeMgr.SetOutputFile(m_tarFilePath);
-  m_pipeMgr.Pipe();
+  pipe_mgr_.flush_args();
+  pipe_mgr_ << gzip_path_ << "-c" << "-d" << archive_path_.Path();
+  pipe_mgr_.set_output_file(tar_file_path_);
+  pipe_mgr_.pipe();
 
   // Now check if its a pure GZip file or a .tar.gz
   // NewGUI port: Haiku's version let update_mime_info() sniff the type; on
   // Linux the archiver looks for tar's magic itself
-  char mimeBuf[B_MIME_TYPE_LENGTH];
-  strcpy(mimeBuf,
-         TarArchiver::IsTarFile(destPath.String()) ? "application/x-tar" : "");
+  char mime_buf[B_MIME_TYPE_LENGTH];
+  strcpy(mime_buf, TarArchiver::is_tar_file(dest_path.String())
+                       ? "application/x-tar"
+                       : "");
 
   // 0.08 -- Check if extension is ".tar"
-  bool isTarExtension = false;
-  BString extensionStr = destPath.String();
-  int32 found = extensionStr.IFindLast(".tar");
-  if (found == extensionStr.Length() - 4) {
-    isTarExtension = true;
+  bool is_tar_extension = false;
+  BString extension_str = dest_path.String();
+  int32 found = extension_str.IFindLast(".tar");
+  if (found == extension_str.Length() - 4) {
+    is_tar_extension = true;
   }
 
-  m_tarArk = false;
-  if (strcmp(mimeBuf, "application/tar") == 0 ||
-      strcmp(mimeBuf, "application/x-tar") == 0 || isTarExtension == true) {
-    m_tarArk = true;
-    BEntry destEntry(destPath.String(), false);
-    entry_ref destRef;
-    destEntry.GetRef(&destRef);
-    status_t exitCode = TarArchiver::Open(&destRef, fileList);
+  tar_ark_ = false;
+  if (strcmp(mime_buf, "application/tar") == 0 ||
+      strcmp(mime_buf, "application/x-tar") == 0 || is_tar_extension == true) {
+    tar_ark_ = true;
+    BEntry dest_entry(dest_path.String(), false);
+    entry_ref dest_ref;
+    dest_entry.GetRef(&dest_ref);
+    status_t exit_code = TarArchiver::open(&dest_ref, file_list);
 
-    // Reset these as TarArchiver's Open() would have changed them
-    m_archivePath.SetTo(ref);
-    strcpy(m_arkFilePath, m_archivePath.Path());
-    m_archiveRef = *ref;
-    return exitCode;
+    // Reset these as TarArchiver's open() would have changed them
+    archive_path_.SetTo(ref);
+    strcpy(ark_file_path_, archive_path_.Path());
+    archive_ref_ = *ref;
+    return exit_code;
   } else  // its a pure GZip
   {
-    m_pipeMgr.FlushArgs();
-    m_pipeMgr << m_gzipPath << "-lv" << m_archivePath.Leaf();
+    pipe_mgr_.flush_args();
+    pipe_mgr_ << gzip_path_ << "-lv" << archive_path_.Leaf();
 
     FILE *out, *err;
     int outdes[2], errdes[2];
 
-    BPath parentPath;
-    m_archivePath.GetParent(&parentPath);
-    m_pipeMgr.SetWorkingDirectory(parentPath.Path());
-    thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
+    BPath parent_path;
+    archive_path_.GetParent(&parent_path);
+    pipe_mgr_.set_working_directory(parent_path.Path());
+    thread_id tid = pipe_mgr_.pipe(outdes, errdes);
 
     if (tid == B_ERROR || tid == B_NO_MEMORY) {
       return B_ERROR;  // Handle unloadable error here
@@ -193,255 +194,257 @@ status_t GZipArchiver::Open(entry_ref* ref, BMessage* fileList) {
 
     // As in Haiku's version, opening succeeds whatever the program said
     out = fdopen(outdes[0], "r");
-    (void)ReadOpen(out);
+    (void)read_open(out);
 
     fclose(out);
 
     err = fdopen(errdes[0], "r");
-    (void)Archiver::ReadErrStream(err, NULL);
+    (void)Archiver::read_err_stream(err, NULL);
     fclose(err);
   }
 
   return BZR_DONE;
 }
 
-status_t GZipArchiver::Extract(entry_ref* refToDir, BMessage* message,
+status_t GZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
                                BMessenger* progress, volatile bool* cancel) {
-  if (m_tarArk == false) {
-    BPath destPath(refToDir);
-    if (strcmp(destPath.Path(), TempDirectoryPath()) == 0) {
+  if (tar_ark_ == false) {
+    BPath dest_path(ref_to_dir);
+    if (strcmp(dest_path.Path(), temp_directory_path()) == 0) {
       return BZR_DONE;  // as we already have unpacked it in temp, don't repeat
     } else {
-      BString destFilePath = destPath.Path();
-      destFilePath << '/' << OutputFileName(m_archivePath.Leaf());
+      BString dest_file_path = dest_path.Path();
+      dest_file_path << '/' << output_file_name(archive_path_.Leaf());
 
       // NewGUI port: the program's output goes into the file directly; Haiku's
       // version ran
       // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a
       // name turned into other commands
-      m_pipeMgr.FlushArgs();
-      m_pipeMgr << m_gzipPath << "-c" << "-d" << m_archivePath.Path();
-      m_pipeMgr.SetOutputFile(destFilePath.String());
-      m_pipeMgr.Pipe();
+      pipe_mgr_.flush_args();
+      pipe_mgr_ << gzip_path_ << "-c" << "-d" << archive_path_.Path();
+      pipe_mgr_.set_output_file(dest_file_path.String());
+      pipe_mgr_.pipe();
 
       if (progress) {
-        SendProgressMessage(progress);
+        send_progress_message(progress);
       }
 
       return BZR_DONE;
     }
   } else {
-    m_archivePath = m_tarFilePath;
-    status_t exitCode =
-        TarArchiver::Extract(refToDir, message, progress, cancel);
-    m_archivePath = m_arkFilePath;
-    return exitCode;
+    archive_path_ = tar_file_path_;
+    status_t exit_code =
+        TarArchiver::extract(ref_to_dir, message, progress, cancel);
+    archive_path_ = ark_file_path_;
+    return exit_code;
   }
 }
 
-status_t GZipArchiver::Test(char*& outputStr, BMessenger* progress,
+status_t GZipArchiver::test(char*& output_str, BMessenger* progress,
                             volatile bool* /*cancel*/) {
   // Setup the archive testing process
-  BEntry archiveEntry(m_archivePath.Path(), true);
-  if (archiveEntry.Exists() == false) {
-    outputStr = NULL;
+  BEntry archive_entry(archive_path_.Path(), true);
+  if (archive_entry.Exists() == false) {
+    output_str = NULL;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
-  m_pipeMgr.FlushArgs();
-  m_pipeMgr << m_gzipPath << "-t" << m_archivePath.Path();
+  pipe_mgr_.flush_args();
+  pipe_mgr_ << gzip_path_ << "-t" << archive_path_.Path();
 
   FILE* err;
   int outdes[2], errdes[2];
-  thread_id tid = m_pipeMgr.Pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    outputStr = NULL;  // Handle unzip unloadable error here
+    output_str = NULL;  // Handle unzip unloadable error here
     return B_ERROR;
   }
 
   resume_thread(tid);
 
-  BString errorString;
+  BString error_string;
   close(outdes[1]);
   close(errdes[1]);
   err = fdopen(errdes[0], "r");
-  Archiver::ReadStream(err, errorString);
+  Archiver::read_stream(err, error_string);
   close(outdes[0]);
   fclose(err);
 
-  status_t exitCode = BZR_DONE;
-  if (errorString.Length() > 0) {
-    exitCode = BZR_ERRSTREAM_FOUND;
-    outputStr = new char[errorString.Length() + 1];
-    strcpy(outputStr, errorString.String());
+  status_t exit_code = BZR_DONE;
+  if (error_string.Length() > 0) {
+    exit_code = BZR_ERRSTREAM_FOUND;
+    output_str = new char[error_string.Length() + 1];
+    strcpy(output_str, error_string.String());
   }
 
-  SendProgressMessage(progress);
-  return exitCode;
+  send_progress_message(progress);
+  return exit_code;
 }
 
-status_t GZipArchiver::Add(bool createMode, const char* relativePath,
-                           BMessage* message, BMessage* addedPaths,
+status_t GZipArchiver::add(bool create_mode, const char* relative_path,
+                           BMessage* message, BMessage* added_paths,
                            BMessenger* progress, volatile bool* cancel) {
-  if (m_tarArk == true) {
-    m_archivePath = m_tarFilePath;
-    status_t exitCode = TarArchiver::Add(createMode, relativePath, message,
-                                         addedPaths, progress, cancel);
-    m_archivePath = m_arkFilePath;
+  if (tar_ark_ == true) {
+    archive_path_ = tar_file_path_;
+    status_t exit_code = TarArchiver::add(create_mode, relative_path, message,
+                                          added_paths, progress, cancel);
+    archive_path_ = ark_file_path_;
 
-    CompressFromTemp();
-    return exitCode;
+    compress_from_temp();
+    return exit_code;
   } else {
     return BZR_NOT_SUPPORTED;
   }
 }
 
-status_t GZipArchiver::Delete(char*& outputStr, BMessage* message,
-                              BMessenger* progress, volatile bool* cancel) {
-  if (m_tarArk == true) {
-    m_archivePath = m_tarFilePath;
-    status_t exitCode =
-        TarArchiver::Delete(outputStr, message, progress, cancel);
-    m_archivePath = m_arkFilePath;
+status_t GZipArchiver::delete_files(char*& output_str, BMessage* message,
+                                    BMessenger* progress,
+                                    volatile bool* cancel) {
+  if (tar_ark_ == true) {
+    archive_path_ = tar_file_path_;
+    status_t exit_code =
+        TarArchiver::delete_files(output_str, message, progress, cancel);
+    archive_path_ = ark_file_path_;
 
-    CompressFromTemp();
-    return exitCode;
+    compress_from_temp();
+    return exit_code;
   } else {
     return BZR_NOT_SUPPORTED;
   }
 }
 
-status_t GZipArchiver::Create(BPath* archivePath, const char* relPath,
-                              BMessage* fileList, BMessage* addedPaths,
+status_t GZipArchiver::create(BPath* archive_path, const char* rel_path,
+                              BMessage* file_list, BMessage* added_paths,
                               BMessenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
-  m_archivePath.SetTo(archivePath->Path(), NULL, true);
+  archive_path_.SetTo(archive_path->Path(), NULL, true);
 
   // We only support creation of .tar.gz not pure .gz
-  m_tarArk = true;
-  strcpy(m_arkFilePath, m_archivePath.Path());
-  InitTarFilePath((char*)archivePath->Leaf());
+  tar_ark_ = true;
+  strcpy(ark_file_path_, archive_path_.Path());
+  init_tar_file_path((char*)archive_path->Leaf());
 
-  status_t result = Add(true, relPath, fileList, addedPaths, progress, cancel);
+  status_t result =
+      add(true, rel_path, file_list, added_paths, progress, cancel);
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
   if (result == BZR_DONE) {
-    BEntry tempEntry(m_archivePath.Path(), true);
-    if (tempEntry.Exists()) {
-      tempEntry.GetRef(&m_archiveRef);
+    BEntry temp_entry(archive_path_.Path(), true);
+    if (temp_entry.Exists()) {
+      temp_entry.GetRef(&archive_ref_);
     }
   }
 
   return result;
 }
 
-bool GZipArchiver::NeedsTempDirectory() const { return true; }
+bool GZipArchiver::needs_temp_directory() const { return true; }
 
-void GZipArchiver::BuildDefaultMenu() {
-  SetSettingsMenu(std::make_unique<BMenu>(m_typeStr));
+void GZipArchiver::build_default_menu() {
+  set_settings_menu(std::make_unique<BMenu>(type_str_));
 
   // Build the compression-level sub-menu
-  auto ratioMenu = std::make_unique<BMenu>(kCompressionLevel);
-  ratioMenu->SetRadioMode(true);
+  auto ratio_menu = std::make_unique<BMenu>(compression_level_label);
+  ratio_menu->SetRadioMode(true);
 
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel1, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel2, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel3, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel4, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel5, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel6, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel7, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel8, nullptr));
-  ratioMenu->AddItem(std::make_unique<BMenuItem>(kLevel9, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level1_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level2_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level3_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level4_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level5_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level6_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level7_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level8_label, nullptr));
+  ratio_menu->AddItem(std::make_unique<BMenuItem>(level9_label, nullptr));
 
-  ratioMenu->FindItem(kLevel6)->SetMarked(true);
+  ratio_menu->FindItem(level6_label)->SetMarked(true);
 
   // Add sub-menus to settings menu
-  m_settingsMenu->AddItem(std::move(ratioMenu));
+  settings_menu_->AddItem(std::move(ratio_menu));
 }
 
-BString GZipArchiver::OutputFileName(const char* fullFileName) const {
+BString GZipArchiver::output_file_name(const char* full_file_name) const {
   // Given a full filename (with extension) this function removes
   // if the filename ends with one of the extensions in extns[], otherwise it
   // returns the full filename
-  BString outputFileName = fullFileName;
+  BString output_file_name = full_file_name;
 
-  int8 extnsCount = 2;
+  int8 extns_count = 2;
   const char* extns[] = {".gz", ".Z"};
 
   int32 found = -1;
-  for (int32 i = 0; i < extnsCount && found <= 0; i++) {
-    found = outputFileName.IFindLast(extns[i]);
+  for (int32 i = 0; i < extns_count && found <= 0; i++) {
+    found = output_file_name.IFindLast(extns[i]);
   }
 
   if (found > 0) {
-    outputFileName.Truncate(found);
+    output_file_name.Truncate(found);
   }
 
-  else if (int32 tarFound = outputFileName.IFindLast(".tgz");
-           tarFound > 0)  // special case
+  else if (int32 tar_found = output_file_name.IFindLast(".tgz");
+           tar_found > 0)  // special case
   {
-    outputFileName.Truncate(tarFound);
-    outputFileName += ".tar";
+    output_file_name.Truncate(tar_found);
+    output_file_name += ".tar";
   }
 
-  return outputFileName;
+  return output_file_name;
 }
 
-BList GZipArchiver::HiddenColumns(BList* columns) const {
-  if (m_tarArk == true) {
-    return TarArchiver::HiddenColumns(columns);
+BList GZipArchiver::hidden_columns(BList* columns) const {
+  if (tar_ark_ == true) {
+    return TarArchiver::hidden_columns(columns);
   } else {
-    BList noHiddenColumns;
-    return noHiddenColumns;
+    BList no_hidden_columns;
+    return no_hidden_columns;
   }
 }
 
-void GZipArchiver::CompressFromTemp() {
+void GZipArchiver::compress_from_temp() {
   // Get the compression ratio from the settings menu
   char level[16];
-  BMenu* ratioMenu = m_settingsMenu->FindItem(kLevel1)->Menu();
-  sprintf(level, "-%d", 1 + (int)ratioMenu->FindMarkedIndex());
+  BMenu* ratio_menu = settings_menu_->FindItem(level1_label)->Menu();
+  sprintf(level, "-%d", 1 + (int)ratio_menu->FindMarkedIndex());
 
   // Re-compress file, from .tar in temp to gzip
   // NewGUI port: the program's output goes into the file directly; Haiku's
   // version ran
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
   // turned into other commands
-  m_pipeMgr.FlushArgs();
-  m_pipeMgr << m_gzipPath << "-c" << level << m_tarFilePath;
-  m_pipeMgr.SetOutputFile(m_archivePath.Path());
-  m_pipeMgr.Pipe();
+  pipe_mgr_.flush_args();
+  pipe_mgr_ << gzip_path_ << "-c" << level << tar_file_path_;
+  pipe_mgr_.set_output_file(archive_path_.Path());
+  pipe_mgr_.pipe();
 }
 
-BString GZipArchiver::InitTarFilePath(char* leaf) {
-  BString destPath = TempDirectoryPath();
-  destPath << "/" << OutputFileName(leaf);
-  strcpy(m_tarFilePath, destPath.String());
-  return destPath;
+BString GZipArchiver::init_tar_file_path(char* leaf) {
+  BString dest_path = temp_directory_path();
+  dest_path << "/" << output_file_name(leaf);
+  strcpy(tar_file_path_, dest_path.String());
+  return dest_path;
 }
 
-void GZipArchiver::SendProgressMessage(BMessenger* progress) const {
+void GZipArchiver::send_progress_message(BMessenger* progress) const {
   // the bar moves one step, without a text
   if (progress == NULL) {
     return;
   }
 
-  BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-  (void)updateMessage.AddFloat("delta", 1.0f);
-  (void)progress->SendMessage(updateMessage, &reply);
+  BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+  (void)update_message.AddFloat("delta", 1.0f);
+  (void)progress->SendMessage(update_message, &reply);
 }
 
-bool GZipArchiver::CanAddFiles() const {
-  if (m_tarArk == false) {
+bool GZipArchiver::can_add_files() const {
+  if (tar_ark_ == false) {
     return false;
   } else {
-    return TarArchiver::CanAddFiles();
+    return TarArchiver::can_add_files();
   }
 }
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
-Archiver* NewGZipArchiver() { return new GZipArchiver(); }
+Archiver* new_gzip_archiver() { return new GZipArchiver(); }

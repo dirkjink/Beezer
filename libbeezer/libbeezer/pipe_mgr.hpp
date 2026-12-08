@@ -53,46 +53,46 @@ class LIBBEEZER_EXPORT PipeMgr {
 
   //! Removes the arguments, the working directory, the files and the
   //! environment variable.
-  void FlushArgs();
+  void flush_args();
   //! Adds an argument (copied); the first one names the program. B_OK, or
   //! B_ERROR.
-  status_t AddArg(const char* argv);
+  status_t add_arg(const char* argv);
   //! The directory the program runs in; empty for Beezer's.
-  void SetWorkingDirectory(const char* path);
+  void set_working_directory(const char* path);
   //! The file the program reads as its standard input (a shell's "<").
-  void SetInputFile(const char* path);
-  //! The file Pipe() without pipes writes the program's standard output into,
+  void set_input_file(const char* path);
+  //! The file pipe() without pipes writes the program's standard output into,
   //! created or emptied (a shell's ">").
-  void SetOutputFile(const char* path);
+  void set_output_file(const char* path);
   //! One environment variable the program gets in place of Beezer's (until
-  //! FlushArgs()), such as TZ=UTC for a program whose times are to be read as
+  //! flush_args()), such as TZ=UTC for a program whose times are to be read as
   //! UTC.
-  void SetEnvironment(const char* name, const char* value);
+  void set_environment(const char* name, const char* value);
   //! Runs the program to its end; its standard output goes into the output file
   //! or nowhere, its standard error nowhere.
-  void Pipe() const;
+  void pipe() const;
   //! Starts the program with its standard output into a new pipe: \a outdes
   //! receives the pipe's read and write end. Returns the process, or a negative
   //! error, in which case the pipe is closed again.
-  thread_id Pipe(int* outdes) const;
+  thread_id pipe(int* outdes) const;
   //! As Pipe(int*), with standard error into a second pipe \a errdes.
-  thread_id Pipe(int* outdes, int* errdes) const;
+  thread_id pipe(int* outdes, int* errdes) const;
   //! Prints the arguments to standard output, for debugging.
-  void PrintToStream() const;
+  void print_to_stream() const;
 
-  //! Adds an argument, as AddArg().
+  //! Adds an argument, as add_arg().
   PipeMgr& operator<<(const char* arg);
-  //! Adds an argument, as AddArg().
+  //! Adds an argument, as add_arg().
   PipeMgr& operator<<(const BString& arg);
 
  protected:
-  //! Starts the program with the given pipes (NULL: see Pipe()); the process or
+  //! Starts the program with the given pipes (NULL: see pipe()); the process or
   //! B_ERROR.
-  thread_id Spawn(int* outdes, int* errdes) const;
+  thread_id spawn(int* outdes, int* errdes) const;
 
-  BList m_argList;             //!< The arguments, strdup()ed.
-  BString m_workingDirectory,  //!< See SetWorkingDirectory().
-      m_inputFile,             //!< See SetInputFile().
-      m_outputFile,            //!< See SetOutputFile().
-      m_environment;           //!< "name=value" of SetEnvironment().
+  BList arg_list_;             //!< The arguments, strdup()ed.
+  BString working_directory_,  //!< See set_working_directory().
+      input_file_,             //!< See set_input_file().
+      output_file_,            //!< See set_output_file().
+      environment_;            //!< "name=value" of set_environment().
 };

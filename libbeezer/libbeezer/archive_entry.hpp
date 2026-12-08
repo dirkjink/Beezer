@@ -47,25 +47,25 @@ class LIBBEEZER_EXPORT ArchiveEntry {
   //! sizes as the program printed them, the date as shown and as \a timeValue,
   //! method and CRC (NULL for none). The name, the folder and the ratio follow
   //! from these.
-  ArchiveEntry(bool dir, const char* pathStr, const char* sizeStr,
-               const char* packedStr, const char* dateStr, time_t timeValue,
-               const char* methodStr, const char* crcStr);
+  ArchiveEntry(bool dir, const char* path, const char* size, const char* packed,
+               const char* date, time_t timestamp, const char* method,
+               const char* crc);
   ~ArchiveEntry();
 
   //! Sets m_ratioStr from the size and the packed size ("37.5%"; "0.0%" when
   //! packing gained nothing).
-  void RecalculateRatio();
+  void recalculate_ratio();
 
-  bool m_isDir;        //!< Whether it is a folder.
-  time_t m_timeValue;  //!< The time of the last change.
-  char *m_nameStr,     //!< The last component of the path.
-      *m_pathStr,      //!< The path in the archive.
-      *m_sizeStr,      //!< The size in bytes, as text.
-      *m_packedStr,    //!< The packed size in bytes, as text.
-      *m_ratioStr,     //!< How much packing saved, as text ("37.5%").
-      *m_dateStr,      //!< The date, as shown.
-      *m_methodStr,    //!< The packing method, or NULL.
-      *m_crcStr,       //!< The checksum, or NULL.
-      *m_dirStr;  //!< The folder of the entry with a trailing slash, or NULL at
-                  //!< the top.
+  bool is_dir;        //!< Whether it is a folder.
+  time_t time_value;  //!< The time of the last change.
+  char *name_str,     //!< The last component of the path.
+      *path_str,      //!< The path in the archive.
+      *size_str,      //!< The size in bytes, as text.
+      *packed_str,    //!< The packed size in bytes, as text.
+      *ratio_str,     //!< How much packing saved, as text ("37.5%").
+      *date_str,      //!< The date, as shown.
+      *method_str,    //!< The packing method, or NULL.
+      *crc_str,       //!< The checksum, or NULL.
+      *dir_str;  //!< The folder of the entry with a trailing slash, or NULL at
+                 //!< the top.
 };

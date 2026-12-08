@@ -50,92 +50,95 @@
 
 #include <chrono>
 
-ProgressWindow::ProgressWindow(const BMessenger& callerWindow,
-                               BMessage* actionMessage, volatile bool*& cancel)
+ProgressWindow::ProgressWindow(const BMessenger& caller_window,
+                               BMessage* action_message, volatile bool*& cancel)
     : BWindow(
           gfx::Rect{0, 0, 371, 1}, "", BWindowLook::Modal,
-          callerWindow.IsValid() ? BWindowFeel::ModalSubset
-                                 : BWindowFeel::Normal,
+          caller_window.IsValid() ? BWindowFeel::ModalSubset
+                                  : BWindowFeel::Normal,
           // NewGUI has no B_NOT_V_RESIZABLE; the layout keeps the height fixed
           BWindowFlag::NotZoomable | BWindowFlag::NotClosable |
               BWindowFlag::AutoUpdateSizeLimits),
-      m_progressCount(1L),
-      m_cancel(false) {
-  if (callerWindow.IsValid()) {
-    (void)AddToSubset(callerWindow);
+      progress_count_(1L),
+      cancel_(false) {
+  if (caller_window.IsValid()) {
+    (void)AddToSubset(caller_window);
   }
 
-  const char* iconName = NULL;
-  switch (actionMessage->what) {
-    case M_EXTRACT_TO:
-    case M_EXTRACT_SELECTED_TO:
-      iconName = "Img:ExtractStatus";
+  const char* icon_name = NULL;
+  switch (action_message->what) {
+    case msg_extract_to:
+    case msg_extract_selected_to:
+      icon_name = "Img:ExtractStatus";
       break;
 
-    case M_ACTIONS_DELETE:
-      iconName = "Img:DeleteStatus";
+    case msg_actions_delete:
+      icon_name = "Img:DeleteStatus";
       break;
 
-    case M_ACTIONS_TEST:
-      iconName = "Img:TestStatus";
+    case msg_actions_test:
+      icon_name = "Img:TestStatus";
       break;
 
-    case M_ACTIONS_ADD:
-      iconName = "Img:AddStatus";
+    case msg_actions_add:
+      icon_name = "Img:AddStatus";
       break;
     default:
       break;
   }
-  const int32 fileCount = actionMessage->GetInt32(kCount, 0);
-  const std::string action(actionMessage->GetString(kProgressAction, ""));
-  const std::string prepareString(actionMessage->GetString(kPreparing, ""));
+  const int32 file_count = action_message->GetInt32(count_field, 0);
+  const std::string action(
+      action_message->GetString(progress_action_field, ""));
+  const std::string prepare_string(
+      action_message->GetString(preparing_field, ""));
 
-  auto iconView = std::make_unique<StaticBitmapView>(
+  auto icon_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{0, 0, 32, 32}, "ProgressWindow:iconView",
-      iconName != NULL ? BitmapPool::LoadAppVector(iconName, 32, 32) : nullptr);
-  iconView->SetExplicitMinSize({32, 32});
-  iconView->SetExplicitMaxSize({32, 32});
-  auto strView = std::make_unique<HeadingView>(
-      "ProgressWindow:StringView", action.c_str(), K_STARTUP_MAIN_HEADING);
+      icon_name != NULL ? BitmapPool::load_app_vector(icon_name, 32, 32)
+                        : nullptr);
+  icon_view->SetExplicitMinSize({32, 32});
+  icon_view->SetExplicitMaxSize({32, 32});
+  auto str_view = std::make_unique<HeadingView>(
+      "ProgressWindow:StringView", action.c_str(), startup_main_heading);
 
-  auto statusBar = std::make_unique<BStatusBar>("ProgressWindow:StatusBar");
-  m_statusBar = statusBar.get();
-  m_statusBar->SetText(prepareString);
-  m_statusBar->SetBarHeight(K_PROGRESSBAR_HEIGHT);
-  m_statusBar->SetBarColor(K_PROGRESS_COLOR);
-  m_statusBar->SetMaxValue(static_cast<float>(fileCount));
-  m_fileCount = fileCount;
+  auto status_bar = std::make_unique<BStatusBar>("ProgressWindow:StatusBar");
+  status_bar_ = status_bar.get();
+  status_bar_->SetText(prepare_string);
+  status_bar_->SetBarHeight(progressbar_height);
+  status_bar_->SetBarColor(progress_color);
+  status_bar_->SetMaxValue(static_cast<float>(file_count));
+  file_count_ = file_count;
 
-  auto cancelButton = std::make_unique<BButton>(
-      "ProgressWindow:CancelButton", str(S_STOP_OPERATION),
-      std::make_unique<BMessage>(M_STOP_OPERATION));
-  m_cancelButton = cancelButton.get();
+  auto cancel_button = std::make_unique<BButton>(
+      "ProgressWindow:CancelButton", str(s_stop_operation),
+      std::make_unique<BMessage>(msg_stop_operation));
+  cancel_button_ = cancel_button.get();
 
   // FIXME? this doesn't show up unless the SetValue call is changed below
   // leaving it as is for now
-  auto barberPole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
-                                                 "ProgressWindow::BarberPole");
-  m_barberPole = barberPole.get();
+  auto barber_pole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
+                                                  "ProgressWindow::BarberPole");
+  barber_pole_ = barber_pole.get();
 
   BLayoutBuilder::Group<>(this, BOrientation::Vertical)
       .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(iconView), 0)
+      .Add(std::move(icon_view), 0)
       .AddGroup(BOrientation::Vertical, 0)
       .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(strView), 0)
+      .Add(std::move(str_view), 0)
       .AddGlue()
       .End()
       .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(barberPole), 0)
-      .Add(std::move(statusBar))
+      .Add(std::move(barber_pole), 0)
+      .Add(std::move(status_bar))
       .End()
       .End()
       .End()
       .AddGroup(BOrientation::Horizontal)
       .AddGlue()
-      .Add(std::move(cancelButton), 0)
+      .Add(std::move(cancel_button), 0)
       .End()
-      .SetInsets(4 * K_MARGIN, 2 * K_MARGIN, 4 * K_MARGIN, 2 * K_MARGIN);
+      .SetInsets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
 
   // Center window on-screen & set the constraints
   ResizeToPreferred();
@@ -144,8 +147,8 @@ ProgressWindow::ProgressWindow(const BMessenger& callerWindow,
   }
   CenterOnScreen();
 
-  cancel = &m_cancel;
-  m_barberPole->SetValue(false, false);
+  cancel = &cancel_;
+  barber_pole_->set_value(false, false);
   SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
 }
 
@@ -154,30 +157,30 @@ ProgressWindow::~ProgressWindow() {}
 void ProgressWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case BZR_UPDATE_PROGRESS: {
-      BString fileCountUpdateStr;
-      fileCountUpdateStr << m_progressCount++ << " of " << m_fileCount;
-      m_statusBar->Update(1.0f, message->GetString("text", ""),
-                          fileCountUpdateStr.String());
+      BString file_count_update_str;
+      file_count_update_str << progress_count_++ << " of " << file_count_;
+      status_bar_->Update(1.0f, message->GetString("text", ""),
+                          file_count_update_str.String());
       (void)message->SendReply(BMessage('repl'));
       break;
     }
 
-    case M_STOP_OPERATION: {
-      m_barberPole->SetValue(false, false);
-      m_cancel = true;
+    case msg_stop_operation: {
+      barber_pole_->set_value(false, false);
+      cancel_ = true;
       break;
     }
 
-    case M_CLOSE: {
+    case msg_close: {
       // The below fills the status bar fully - for example, gzip tests only 1
       // file even in a tar.gzip (which has many files) thus the status won't
       // fill fully hence, we do this for it - but maybe we shouldn't be doing
       // it ... don't know Hmm, we don't do it for canceled operations
-      if (m_cancel == false) {
-        float currentValue = m_statusBar->CurrentValue();
-        float maxValue = m_statusBar->MaxValue();
-        if (currentValue < maxValue) {
-          m_statusBar->Update(maxValue - currentValue);
+      if (cancel_ == false) {
+        float current_value = status_bar_->CurrentValue();
+        float max_value = status_bar_->MaxValue();
+        if (current_value < max_value) {
+          status_bar_->Update(max_value - current_value);
         }
 
         snooze(65000);
@@ -186,7 +189,7 @@ void ProgressWindow::MessageReceived(BMessage* message) {
       // Added minor time delay so that window doesn't close before progress bar
       // updates
       snooze(90000);
-      m_barberPole->SetValue(false, false);
+      barber_pole_->set_value(false, false);
       Quit();
       break;
     }

@@ -35,20 +35,21 @@
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 
-const int64 kHalfKBSize = 512;
-const int64 kKBSize = 1024;
-const int64 kMBSize = 1048576;
-const int64 kGBSize = 1073741824;
-const int64 kTBSize = kGBSize * kKBSize;
+const int64 half_kb_size = 512;
+const int64 kb_size = 1024;
+const int64 mb_size = 1048576;
+const int64 gb_size = 1073741824;
+const int64 tb_size = gb_size * kb_size;
 
 // NewGUI port: opening files and folders goes to the desktop (xdg-open) instead
 // of Haiku's roster and Tracker; "open with" asks the desktop's own chooser
 // where there is one (it is xdg-open as well elsewhere). The application's
 // resources (ResBitmap()) are files now (BitmapPool, ImageLoader).
-bool OpenEntry(const char* tempDirPath, const char* entryPath, bool openWith);
-void OpenWithDesktop(const char* path);
-void OpenFolder(const char* path);
-BString CommaFormatString(off_t num);
-BString LocaleStringFromBytes(int64 val);
-int64 BytesFromString(char* text);
-void SetTargetForMenuRecursive(BMenu* menu, const BMessenger& target);
+bool open_entry(const char* temp_dir_path, const char* entry_path,
+                bool open_with);
+void open_with_desktop(const char* path);
+void open_folder(const char* path);
+BString comma_format_string(off_t num);
+BString locale_string_from_bytes(int64 val);
+int64 bytes_from_string(char* text);
+void set_target_for_menu_recursive(BMenu* menu, const BMessenger& target);

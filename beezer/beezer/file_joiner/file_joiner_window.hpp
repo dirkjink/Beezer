@@ -66,34 +66,34 @@ class FileJoinerWindow : public BWindow {
 
  private:
   // Private threads
-  static int32 _calcsize(void* arg);
-  static int32 _joiner(void* arg);
+  static int32 calcsize(void* arg);
+  static int32 joiner(void* arg);
 
   // Private hooks
-  void UpdateData();
-  void UpdateRecentMenus();
-  void RefreshInfo();
-  void DeleteChunks(const char* firstChunkPathStr, const char* separator);
-  void ToggleWindowHeight(bool expand);
+  void update_data();
+  void update_recent_menus();
+  void refresh_info();
+  void delete_chunks(const char* first_chunk_path_str, const char* separator);
+  void toggle_window_height(bool expand);
 
   // Private members
-  BevelView *m_backView, *m_innerView;
-  BStringView *m_descStr, *m_descStr2, *m_sizeStr;
-  BeezerStringView* m_piecesStr;
-  BTextControl *m_filePathView, *m_folderPathView, *m_separatorView;
-  BMenu* m_folderMenu;
-  BMenuField* m_folderField;
-  BButton *m_selectFileBtn, *m_selectFolderBtn, *m_joinBtn, *m_refreshBtn;
-  std::unique_ptr<BFilePanel> m_filePanel;
-  std::unique_ptr<SelectDirPanel> m_dirPanel;
-  BCheckBox *m_openChk, *m_deleteChk, *m_closeChk;
-  bool m_joinInProgress, m_quitNow;
-  int32 m_calcGeneration;
-  volatile bool m_cancel;
-  BString m_separatorStr, m_chunkPathStr, m_dirPathStr;
-  int32 m_noOfPieces;
-  off_t m_totalSize;
-  BStatusBar* m_statusBar;
-  float m_hideProgress, m_showProgress, m_minWidth;
-  RecentMgr* m_recentSplitDirs;  // yes split is used for both !
+  BevelView *back_view_, *inner_view_;
+  BStringView *desc_str_, *desc_str2_, *size_str_;
+  BeezerStringView* pieces_str_;
+  BTextControl *file_path_view_, *folder_path_view_, *separator_view_;
+  BMenu* folder_menu_;
+  BMenuField* folder_field_;
+  BButton *select_file_btn_, *select_folder_btn_, *join_btn_, *refresh_btn_;
+  std::unique_ptr<BFilePanel> file_panel_;
+  std::unique_ptr<SelectDirPanel> dir_panel_;
+  BCheckBox *open_chk_, *delete_chk_, *close_chk_;
+  bool join_in_progress_, quit_now_;
+  int32 calc_generation_;
+  volatile bool cancel_;
+  BString separator_str_, chunk_path_str_, dir_path_str_;
+  int32 no_of_pieces_;
+  off_t total_size_;
+  BStatusBar* status_bar_;
+  float hide_progress_, show_progress_, min_width_;
+  RecentMgr* recent_split_dirs_;  // yes split is used for both !
 };

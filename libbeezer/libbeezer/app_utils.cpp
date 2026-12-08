@@ -38,7 +38,7 @@
 
 // Global object declares
 
-BString StringFromBytes(int64 v) {
+BString string_from_bytes(int64 v) {
   // Hacked from BeShare with minor changes -- many thanks to Jeremy Freisner,
   // Don't bother about holding calculated constants for 1024*1024.. etc. as it
   // will be optimized by the compiler
@@ -66,12 +66,12 @@ BString StringFromBytes(int64 v) {
   return str;
 }
 
-int32 LastOccurrence(const char* str, char whatChar) {
+int32 last_occurrence(const char* str, char what_char) {
   // Move "str" to the last occurrence of "whatChar" also count and return
   // number of occurrences
   int32 count = 0L;
   while (*str) {
-    if (*str == whatChar) {
+    if (*str == what_char) {
       count++;
     }
 
@@ -81,25 +81,25 @@ int32 LastOccurrence(const char* str, char whatChar) {
   return count;
 }
 
-int32 CountCharsInFront(char* str, char whatChar) {
+int32 count_chars_in_front(char* str, char what_char) {
   // Simply count "whatChar"s in the beginning of "str" without modifying "str"
   // pointer
   int32 count = 0;
-  while (str[count] == whatChar) {
+  while (str[count] == what_char) {
     count++;
   }
 
   return count;
 }
 
-const char* FinalPathComponent(const char* path) {
+const char* final_path_component(const char* path) {
   // Return the final path component be it a file or folder
   // Archivers like zip etc will use this function to spit out either the final
   // dir name or the final file name - LeafFromPath will return ONLY final
   // filename from a path and will return "" if the path is a folder, whereas
   // this function will return the final folder name even if the path is a
-  // folder and NOT "" We do NOT change LeafFromPath() as archiver.cpp uses
-  // LeafFromPath in its critical FillLists() function Only problem is this
+  // folder and NOT "" We do NOT change leaf_from_path() as archiver.cpp uses
+  // LeafFromPath in its critical fill_lists() function Only problem is this
   // function will return directory names with a trailing slash We don't want to
   // waste time by removing the trailing slash, if it was a leading slash we can
   // simply increment the pointer, but removing a trailing slash involves making
@@ -118,13 +118,13 @@ const char* FinalPathComponent(const char* path) {
     }
   }
 
-  const char* leafStr = path;
-  leafStr += len > 0 ? ++len : len;
+  const char* leaf_str = path;
+  leaf_str += len > 0 ? ++len : len;
 
-  return leafStr;
+  return leaf_str;
 }
 
-const char* LeafFromPath(const char* path) {
+const char* leaf_from_path(const char* path) {
   // Return the filename (pointer to where filename starts rather) from a full
   // path string
   int32 len = static_cast<int32>(strlen(path));
@@ -135,45 +135,45 @@ const char* LeafFromPath(const char* path) {
     }
   }
 
-  const char* leafStr = path;
-  leafStr +=
+  const char* leaf_str = path;
+  leaf_str +=
       len > 0 ? ++len : len;  // Workaround for no slashes ie root directory
 
-  return leafStr;
+  return leaf_str;
 }
 
-char* ParentPath(const char* pathStr, bool truncateSlash) {
+char* parent_path(const char* path_str, bool truncate_slash) {
   // Returns the parent path given a path,
   // e.g: "be/book" is passed, "be" will be returned
   //      if, "dir" is passed then "" will be returned and NOT NULL!
-  int32 parentLen =
-      static_cast<int32>(strlen(pathStr) - strlen(FinalPathComponent(pathStr)));
+  int32 parent_len = static_cast<int32>(strlen(path_str) -
+                                        strlen(final_path_component(path_str)));
   char* parent = NULL;
-  if (parentLen > 0) {
-    parent = (char*)malloc(parentLen + 1);
-    if (pathStr[parentLen - 1] == '/' && truncateSlash == true) {
-      parentLen--;
+  if (parent_len > 0) {
+    parent = (char*)malloc(parent_len + 1);
+    if (path_str[parent_len - 1] == '/' && truncate_slash == true) {
+      parent_len--;
     }
-    strncpy(parent, pathStr, parentLen);
+    strncpy(parent, path_str, parent_len);
   } else {
     parent = (char*)malloc(1);
   }
 
-  parent[parentLen] = 0;
+  parent[parent_len] = 0;
   return parent;
 }
 
-char* Extension(const char* fileName, int extLen) {
+char* extension(const char* file_name, int ext_len) {
   // Return the extension in lowercase, without '.' in front -- freeing left to
   // the caller. Only a dot among the last extLen + 1 characters counts, as
   // before; the extension is at most extLen characters long. NewGUI port:
   // Haiku's version read before the name when it had no dot, and extLen
   // characters after the dot even when the name ended earlier ("b.c"); it also
   // leaked its buffer when there was no extension
-  int32 len = static_cast<int32>(strlen(fileName));
+  int32 len = static_cast<int32>(strlen(file_name));
   int32 dot = -1;
-  for (int32 i = len - 1; i >= 0 && i >= len - extLen - 1; i--) {
-    if (fileName[i] == '.') {
+  for (int32 i = len - 1; i >= 0 && i >= len - ext_len - 1; i--) {
+    if (file_name[i] == '.') {
       dot = i;
       break;
     }
@@ -183,11 +183,11 @@ char* Extension(const char* fileName, int extLen) {
     return NULL;
   }
 
-  char* m = new char[extLen + 1];
+  char* m = new char[ext_len + 1];
   int32 i = 0L;
-  for (; i < extLen && fileName[dot + 1 + i] != '\0'; i++) {
+  for (; i < ext_len && file_name[dot + 1 + i] != '\0'; i++) {
     m[i] = static_cast<char>(
-        tolower(static_cast<unsigned char>(fileName[dot + 1 + i])));
+        tolower(static_cast<unsigned char>(file_name[dot + 1 + i])));
   }
 
   m[i] = 0;
@@ -195,14 +195,14 @@ char* Extension(const char* fileName, int extLen) {
   return m;
 }
 
-BString SupressWildcards(const char* str) {
+BString supress_wildcards(const char* str) {
   BString s = str;
   s.ReplaceAll("[", "\\[");
   s.ReplaceAll("*", "\\*");
   return s;
 }
 
-BString SupressWildcardSet(const char* str) {
+BString supress_wildcard_set(const char* str) {
   BString s = str;
   s.ReplaceAll("[", "\\[");
   return s;

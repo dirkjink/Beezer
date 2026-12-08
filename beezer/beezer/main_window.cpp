@@ -109,33 +109,34 @@ namespace {
 
 // NewGUI port: the fields and messages of the worker threads and of the
 // questions; the threads know the window by its messenger
-const char* const kWindowMessenger = "bzr:window";
-const char* const kPaths = "paths";  // paths of files (NewGUI: UTF-8 strings)
-const char* const kWhich = "which";  // the button of an alert
+const char* const window_messenger = "bzr:window";
+const char* const paths_field =
+    "paths";  // paths of files (NewGUI: UTF-8 strings)
+const char* const which_field = "which";  // the button of an alert
 
-const uint32 M_LOG_TEXT = 'lgtx';   // a thread's line for the log
-const uint32 M_VIEW_DONE = 'vwdn';  // _viewer is done
-const uint32 M_OPEN_SLOW =
+const uint32 msg_log_text = 'lgtx';   // a thread's line for the log
+const uint32 msg_view_done = 'vwdn';  // _viewer is done
+const uint32 msg_open_slow =
     'opsl';  // opening takes long: show the status window
-const uint32 M_ANSWER_OPEN_ERRORS = 'aoer';
-const uint32 M_ANSWER_VIEW_MANY = 'avmn';
-const uint32 M_ANSWER_ADD_SIZE = 'aads';
-const uint32 M_ANSWER_ADD_CONFIRM = 'aacf';
-const uint32 M_ANSWER_DELETE = 'adel';
-const uint32 M_ANSWER_TEST = 'atst';
-const uint32 M_ANSWER_FILE_DELETE = 'afdl';
-const uint32 M_ANSWER_SAVE_DEFAULT = 'asdf';
-const uint32 M_ANSWER_SAVE_ARCHIVE = 'asar';
-const uint32 M_ANSWER_SAVE_ARK_DEFAULT = 'asad';
-const uint32 M_ANSWER_SAVE_ARK_ARCHIVE = 'asaa';
-const uint32 M_ANSWER_CRITICAL = 'acrt';
-const uint32 M_ANSWER_DROP_ADD = 'adra';
-const uint32 M_ANSWER_PASSWORD = 'apwd';
-const uint32 M_ANSWER_SEARCH_ERROR = 'aser';
-const uint32 M_ANSWER_NEW_FOLDER = 'anfd';
-const uint32 M_ANSWER_PASSWORD_ERROR = 'apwe';
+const uint32 msg_answer_open_errors = 'aoer';
+const uint32 msg_answer_view_many = 'avmn';
+const uint32 msg_answer_add_size = 'aads';
+const uint32 msg_answer_add_confirm = 'aacf';
+const uint32 msg_answer_delete = 'adel';
+const uint32 msg_answer_test = 'atst';
+const uint32 msg_answer_file_delete = 'afdl';
+const uint32 msg_answer_save_default = 'asdf';
+const uint32 msg_answer_save_archive = 'asar';
+const uint32 msg_answer_save_ark_default = 'asad';
+const uint32 msg_answer_save_ark_archive = 'asaa';
+const uint32 msg_answer_critical = 'acrt';
+const uint32 msg_answer_drop_add = 'adra';
+const uint32 msg_answer_password = 'apwd';
+const uint32 msg_answer_search_error = 'aser';
+const uint32 msg_answer_new_folder = 'anfd';
+const uint32 msg_answer_password_error = 'apwe';
 
-std::unique_ptr<BAlert> MakeAlert(
+std::unique_ptr<BAlert> make_alert(
     const char* title, const char* text, const char* button1,
     const char* button2 = NULL, const char* button3 = NULL,
     BAlertType type = BAlertType::Info,
@@ -145,7 +146,7 @@ std::unique_ptr<BAlert> MakeAlert(
       button3 != NULL ? button3 : "", BButtonWidth::AsUsual, spacing, type);
 }
 
-int32 CountValues(const BMessage& message, const char* name) {
+int32 count_values(const BMessage& message, const char* name) {
   for (const BFieldInfo& info : message.Fields()) {
     if (info.name == name) {
       return info.count;
@@ -154,19 +155,19 @@ int32 CountValues(const BMessage& message, const char* name) {
   return 0;
 }
 
-BString StringAt(const BMessage& message, const char* name, int32 index) {
+BString string_at(const BMessage& message, const char* name, int32 index) {
   auto value = message.FindString(name, index);
   return value.has_value() ? BString(std::string(*value).c_str()) : BString();
 }
 
-BString LeafOf(const char* path) {
-  BPath bufPath(path);
-  return BString(bufPath.Leaf() != NULL ? bufPath.Leaf() : "");
+BString leaf_of(const char* path) {
+  BPath buf_path(path);
+  return BString(buf_path.Leaf() != NULL ? buf_path.Leaf() : "");
 }
 
 // Moves a file or folder to the desktop's trash (gio, as the file managers do);
 // false if that failed
-bool MoveToTrash(const char* path) {
+bool move_to_trash(const char* path) {
   const char* argv[] = {"gio", "trash", path, NULL};
   pid_t pid = -1;
   if (posix_spawnp(&pid, "gio", NULL, NULL, const_cast<char**>(argv),
@@ -183,128 +184,129 @@ bool MoveToTrash(const char* path) {
 
 // --- Inherited Hooks ---
 
-MainWindow::MainWindow(gfx::Rect frame, WindowMgr* windowMgr,
-                       RecentMgr* recentMgr, RecentMgr* extractMgr,
-                       RuleMgr* ruleMgr)
-    : BWindow(frame, str(S_UNTITLED), BWindowLook::Titled, BWindowFeel::Normal,
+MainWindow::MainWindow(gfx::Rect frame, WindowMgr* window_mgr,
+                       RecentMgr* recent_mgr, RecentMgr* extract_mgr,
+                       RuleMgr* rule_mgr)
+    : BWindow(frame, str(s_untitled), BWindowLook::Titled, BWindowFeel::Normal,
               {}),
-      m_mainMenu(NULL),
-      m_toolBar(NULL),
-      m_infoBar(NULL),
-      m_splitView(NULL),
-      m_outputBackView(NULL),
-      m_logTextView(NULL),
-      m_listView(NULL),
-      m_archiver(NULL),
-      m_logHidden(false),
-      m_badArchive(false),
-      m_createMode(false),
-      m_addStarted(false),
-      m_opening(false),
-      m_quitWhenDone(false),
-      m_tempDir(NULL),
-      m_fileList(NULL),
-      m_dirList(NULL),
-      m_windowMgr(windowMgr),
-      m_recentMgr(recentMgr),
-      m_extractMgr(extractMgr),
-      m_ruleMgr(ruleMgr),
-      m_archiveSize(0),
-      m_toolBarHeight(0),
-      m_infoBarHeight(0),
-      m_runningThreads(0),
-      m_publicThreadCancel(false),
-      m_addIndex(0),
-      m_addSkipped(0),
-      m_addIntoFolder(false),
-      m_dragCount(0) {
+      main_menu_(NULL),
+      tool_bar_(NULL),
+      info_bar_(NULL),
+      split_view_(NULL),
+      output_back_view_(NULL),
+      log_text_view_(NULL),
+      list_view_(NULL),
+      archiver_(NULL),
+      log_hidden_(false),
+      bad_archive_(false),
+      create_mode_(false),
+      add_started_(false),
+      opening_(false),
+      quit_when_done_(false),
+      temp_dir_(NULL),
+      file_list_(NULL),
+      dir_list_(NULL),
+      window_mgr_(window_mgr),
+      recent_mgr_(recent_mgr),
+      extract_mgr_(extract_mgr),
+      rule_mgr_(rule_mgr),
+      archive_size_(0),
+      tool_bar_height_(0),
+      info_bar_height_(0),
+      running_threads_(0),
+      public_thread_cancel_(false),
+      add_index_(0),
+      add_skipped_(0),
+      add_into_folder_(false),
+      drag_count_(0) {
   // NewGUI port: the views are placed by a layout, from top to bottom: the
   // menu, the tool bar, the info bar and the split view with the list and the
   // log (the order of construction is still the one Haiku's version needed)
-  auto mainMenu = std::make_unique<MainMenu>(Bounds());
-  m_mainMenu = mainMenu.get();
-  AddToolBar();
-  AddInfoBar();
-  AddListView();
-  AddLogTextView();
+  auto main_menu = std::make_unique<MainMenu>(Bounds());
+  main_menu_ = main_menu.get();
+  add_tool_bar();
+  add_info_bar();
+  add_list_view();
+  add_log_text_view();
 
-  auto splitView = std::make_unique<BSplitView>(BOrientation::Vertical, 0);
-  m_splitView = splitView.get();
-  m_splitView->SetViewColor(K_BACKGROUND_COLOR);
-  m_splitView->SetSplitterSize(8);
+  auto split_view = std::make_unique<BSplitView>(BOrientation::Vertical, 0);
+  split_view_ = split_view.get();
+  split_view_->SetViewColor(background_color);
+  split_view_->SetSplitterSize(8);
   BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
-      .Add(std::move(mainMenu))
-      .Add(std::unique_ptr<BView>(m_toolBar))
-      .Add(std::unique_ptr<BView>(m_infoBar))
-      .Add(std::move(splitView));
-  m_splitView->AddChild(std::unique_ptr<BView>(m_listView), 62);
-  m_splitView->AddChild(std::unique_ptr<BView>(m_outputBackView), 38);
-  m_splitView->SetCollapsible(0, false);
-  m_splitView->SetCollapsible(1, true);
-  m_logTextView->SetContextMenu(m_mainMenu->m_logContextMenu.get());
-  m_listView->SetDragHandler(
-      [this](gfx::Point where) { return DragSelection(where); });
+      .Add(std::move(main_menu))
+      .Add(std::unique_ptr<BView>(tool_bar_))
+      .Add(std::unique_ptr<BView>(info_bar_))
+      .Add(std::move(split_view));
+  split_view_->AddChild(std::unique_ptr<BView>(list_view_), 62);
+  split_view_->AddChild(std::unique_ptr<BView>(output_back_view_), 38);
+  split_view_->SetCollapsible(0, false);
+  split_view_->SetCollapsible(1, true);
+  log_text_view_->set_context_menu(main_menu_->log_context_menu.get());
+  list_view_->set_drag_handler(
+      [this](gfx::Point where) { return drag_selection(where); });
 
   // Disable things we need to like toolbar commands etc.
-  UpdateFileSelectNeeders(false);
-  UpdateSelectNeeders(false);
-  UpdateValidArchiveNeeders(false);
-  UpdateListItemNeeders(false);
+  update_file_select_needers(false);
+  update_select_needers(false);
+  update_valid_archive_needers(false);
+  update_list_item_needers(false);
 
   // Center window on-screen if its the first window
-  if (m_windowMgr->CountWindows() == 0) {
+  if (window_mgr_->count_windows() == 0) {
     CenterOnScreen();
   }
 
   // Constrain the width and height of the window
-  SetSizeLimits(m_toolBar->InnerFrame().x1 - 2, kSizeUnlimited,
-                m_mainMenu->Frame().Height() + m_toolBarHeight + 157,
+  SetSizeLimits(tool_bar_->inner_frame().x1 - 2, kSizeUnlimited,
+                main_menu_->Frame().Height() + tool_bar_height_ + 157,
                 kSizeUnlimited);
-  m_listView->MakeFocus(true);
+  list_view_->MakeFocus(true);
 }
 
 MainWindow::~MainWindow() {
   // Save interface state to archive if prefs allows it and it actually is an
   // archive
-  if (m_archiver && _prefs_state.FindBoolDef(kPfStoreUI, false) == true) {
-    SaveSettingsToArchive(NULL);
-  } else if (m_archiver &&
-             m_cachedUIState) {  // In case the attrs are blown away by add-on
-                                 // after an add/delete
-    SaveSettingsToArchive(m_cachedUIState.get());
+  if (archiver_ && prefs_state.find_bool_def(pf_store_ui, false) == true) {
+    save_settings_to_archive(NULL);
+  } else if (archiver_ &&
+             cached_ui_state_) {  // In case the attrs are blown away by add-on
+                                  // after an add/delete
+    save_settings_to_archive(cached_ui_state_.get());
   }
 
   // Save archiver settings if needed
-  if (m_archiver && _prefs_state.FindBoolDef(kPfStoreArk, false) == true) {
-    SaveArchiverToArchive(NULL);
-  } else if (m_archiver &&
-             m_cachedArkState) {  // In case the attrs are blown away by add-on
-                                  // after an add/delete
-    SaveArchiverToArchive(m_cachedArkState.get());
+  if (archiver_ && prefs_state.find_bool_def(pf_store_ark, false) == true) {
+    save_archiver_to_archive(NULL);
+  } else if (archiver_ &&
+             cached_ark_state_) {  // In case the attrs are blown away by add-on
+                                   // after an add/delete
+    save_archiver_to_archive(cached_ark_state_.get());
   }
 
-  if (m_progressWnd.IsValid()) {
-    (void)m_progressWnd.SendMessage(M_STOP_OPERATION);
+  if (progress_wnd_.IsValid()) {
+    (void)progress_wnd_.SendMessage(msg_stop_operation);
   }
-  if (m_statusWnd.IsValid()) {
-    (void)m_statusWnd.SendMessage(M_CLOSE);
+  if (status_wnd_.IsValid()) {
+    (void)status_wnd_.SendMessage(msg_close);
   }
-  if (m_searchWnd.IsValid()) {
-    (void)m_searchWnd.SendMessage(kQuitRequested);
+  if (search_wnd_.IsValid()) {
+    (void)search_wnd_.SendMessage(kQuitRequested);
   }
 
   // The search settings of the last search stay for the next window
-  if (m_searchSettingsMsg && _prefs_windows.FindBoolDef(kPfSearchWnd, false)) {
-    (void)_prefs_windows.RemoveName(kPfSearchWndFrame);
-    (void)_prefs_windows.AddMessage(kPfSearchWndFrame, *m_searchSettingsMsg);
+  if (search_settings_msg_ &&
+      prefs_windows.find_bool_def(pf_search_wnd, false)) {
+    (void)prefs_windows.RemoveName(pf_search_wnd_frame);
+    (void)prefs_windows.AddMessage(pf_search_wnd_frame, *search_settings_msg_);
   }
 
   // NewGUI port: the list owns the entries in it; those the archiver made that
   // never got into the list are deleted here (Haiku's version leaked them)
-  if (m_fileList != NULL && m_dirList != NULL) {
-    for (BList* list : {m_fileList, m_dirList}) {
+  if (file_list_ != NULL && dir_list_ != NULL) {
+    for (BList* list : {file_list_, dir_list_}) {
       for (int32 i = 0; i < list->CountItems(); i++) {
-        ListEntry* entry = ((HashEntry*)list->ItemAtFast(i))->m_clvItem;
+        ListEntry* entry = ((HashEntry*)list->ItemAtFast(i))->clv_item;
         if (entry != NULL && entry->m_added == false) {
           delete entry;
         }
@@ -314,17 +316,17 @@ MainWindow::~MainWindow() {
 
   // The rows are destroyed with the window's views; the archiver's table only
   // points to them
-  delete m_archiver;
-  m_archiver = NULL;
+  delete archiver_;
+  archiver_ = NULL;
 
-  UpdateWindowManager(true);
-  (void)AppMessenger().SendMessage(M_UNREG_WINDOW);
+  update_window_manager(true);
+  (void)AppMessenger().SendMessage(msg_unreg_window);
 
   // Do it in the destructor so that when LARGE temp dir exists, the window will
   // appear closed but (Deskbar entry will remain) we will clean up after that
-  if (m_tempDir) {
-    RemoveDirectory(m_tempDir);
-    delete m_tempDir;
+  if (temp_dir_) {
+    remove_directory(temp_dir_);
+    delete temp_dir_;
   }
 }
 
@@ -332,14 +334,14 @@ bool MainWindow::QuitRequested() {
   // NewGUI port: a worker thread uses the archiver and tells the window when it
   // is done, so the window stays until then: the threads are canceled and the
   // window closes after them
-  if (m_runningThreads > 0 || m_opening) {
-    m_quitWhenDone = true;
-    m_publicThreadCancel = true;
-    if (m_progressWnd.IsValid()) {
-      (void)m_progressWnd.SendMessage(M_STOP_OPERATION);
+  if (running_threads_ > 0 || opening_) {
+    quit_when_done_ = true;
+    public_thread_cancel_ = true;
+    if (progress_wnd_.IsValid()) {
+      (void)progress_wnd_.SendMessage(msg_stop_operation);
     }
-    if (m_statusWnd.IsValid()) {
-      (void)m_statusWnd.SendMessage(M_STOP_OPERATION);
+    if (status_wnd_.IsValid()) {
+      (void)status_wnd_.SendMessage(msg_stop_operation);
     }
     return false;
   }
@@ -347,158 +349,158 @@ bool MainWindow::QuitRequested() {
   return BWindow::QuitRequested();
 }
 
-const char* MainWindow::ArchivePath() const {
-  return m_archivePath.Path() != NULL ? m_archivePath.Path() : "";
+const char* MainWindow::archive_path() const {
+  return archive_path_.Path() != NULL ? archive_path_.Path() : "";
 }
 
-BeezerListView* MainWindow::ListView() const { return m_listView; }
+BeezerListView* MainWindow::list_view() const { return list_view_; }
 
-LogTextView* MainWindow::LogView() const { return m_logTextView; }
+LogTextView* MainWindow::log_view() const { return log_text_view_; }
 
-bool MainWindow::IsBusy() const { return m_runningThreads > 0 || m_opening; }
+bool MainWindow::is_busy() const { return running_threads_ > 0 || opening_; }
 
-void MainWindow::StartThread(thread_func function, const char* name,
-                             BMessage* data) {
-  (void)data->AddMessenger(kWindowMessenger, BMessenger(this));
+void MainWindow::start_thread(thread_func function, const char* name,
+                              BMessage* data) {
+  (void)data->AddMessenger(window_messenger, BMessenger(this));
   thread_id thread =
       spawn_thread(function, name, B_NORMAL_PRIORITY, (void*)data);
   if (thread < 0) {
     delete data;
     return;
   }
-  m_runningThreads++;
+  running_threads_++;
   resume_thread(thread);
 }
 
-bool MainWindow::ThreadFinished() {
+bool MainWindow::thread_finished() {
   // Called with each thread's last message; true if the window goes on (it
   // closes if it was asked to while the thread ran)
-  if (m_runningThreads > 0) {
-    m_runningThreads--;
+  if (running_threads_ > 0) {
+    running_threads_--;
   }
-  if (m_quitWhenDone && m_runningThreads == 0 && m_opening == false) {
+  if (quit_when_done_ && running_threads_ == 0 && opening_ == false) {
     (void)PostMessage(kQuitRequested);
     return false;
   }
   return true;
 }
 
-void MainWindow::Ask(std::unique_ptr<BAlert> alert, uint32 answerCommand,
+void MainWindow::ask(std::unique_ptr<BAlert> alert, uint32 answer_command,
                      const BMessage* context) {
   // NewGUI port: the alert does not wait; its answer comes as answerCommand
   // with the button in "which" (and the fields of context)
   auto answer =
       std::make_unique<BMessage>(context != NULL ? *context : BMessage());
-  answer->what = answerCommand;
+  answer->what = answer_command;
   (void)BAlert::Go(std::move(alert), std::make_unique<BInvoker>(
                                          std::move(answer), BMessenger(this)));
 }
 
-void MainWindow::Tell(std::unique_ptr<BAlert> alert) const {
+void MainWindow::tell(std::unique_ptr<BAlert> alert) const {
   (void)BAlert::Go(std::move(alert));
 }
 
-void MainWindow::Log(const char* text, bool newLine, bool capitalize,
+void MainWindow::log(const char* text, bool new_line, bool capitalize,
                      bool trim) const {
-  m_logTextView->AddText(text, newLine, capitalize, trim);
+  log_text_view_->add_text(text, new_line, capitalize, trim);
 }
 
 void MainWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_ADD_FOLDERS: {
-      int32 i, totalItems;
+    case msg_add_folders: {
+      int32 i, total_items;
       if (message->HasInt32("start_index") == false) {
         i = 0L;
-        m_archiver->FillLists();
-        m_archiver->GetLists(m_fileList, m_dirList);
+        archiver_->fill_lists();
+        archiver_->get_lists(file_list_, dir_list_);
       } else {
         i = message->GetInt32("start_index", 0);
       }
 
-      i = AddFoldersFromList(i, &totalItems);
+      i = add_folders_from_list(i, &total_items);
 
       // Bug-fix it should be < not <= -Bug was found when opening BeIDE.zip
-      if (i < totalItems) {
+      if (i < total_items) {
         (void)message->SetInt32("start_index", i);
         (void)PostMessage(*message);
       } else {
-        (void)PostMessage(M_ADD_ITEMS);
+        (void)PostMessage(msg_add_items);
       }
       break;
     }
 
-    case M_ADD_ITEMS: {
-      int32 totalItems;
+    case msg_add_items: {
+      int32 total_items;
       int32 i = message->GetInt32("start_index", 0);
-      i = AddItemsFromList(i, &totalItems);
+      i = add_items_from_list(i, &total_items);
 
       // Check if all items have been added
-      if (i < totalItems) {
+      if (i < total_items) {
         (void)message->SetInt32("start_index", i);
         (void)PostMessage(*message);
       } else {
         // Calculate the total size of the archive
-        for (int32 j = 0; j < totalItems; j++) {
-          ListEntry* item = ((HashEntry*)m_fileList->ItemAtFast(j))->m_clvItem;
+        for (int32 j = 0; j < total_items; j++) {
+          ListEntry* item = ((HashEntry*)file_list_->ItemAtFast(j))->clv_item;
           if (item) {
-            m_archiveSize += item->m_length;
+            archive_size_ += item->m_length;
           }
         }
 
-        m_infoBar->UpdateFilesDisplay(0L, totalItems + m_dirList->CountItems(),
-                                      true);
-        m_infoBar->UpdateBytesDisplay(0L, m_archiveSize, true);
-        SetBusyState(false);
-        (void)PostMessage(M_OPEN_FINISHED);
+        info_bar_->update_files_display(
+            0L, total_items + dir_list_->CountItems(), true);
+        info_bar_->update_bytes_display(0L, archive_size_, true);
+        set_busy_state(false);
+        (void)PostMessage(msg_open_finished);
       }
       break;
     }
 
-    case M_BROADCAST_STATUS: {
+    case msg_broadcast_status: {
       // Called from WindowMgr when some other windows modified
-      UpdateWindowsMenu();
+      update_windows_menu();
       break;
     }
 
-    case M_UPDATE_RECENT: {
+    case msg_update_recent: {
       // Called from WindowMgr (see OpenArchivePartTwo) when some file has been
       // opened and we need to add it to our recent file list or when
       // Preferences window is closed
-      UpdateRecentMenu();
-      if (m_archiver) {
-        UpdateExtractMenu();
+      update_recent_menu();
+      if (archiver_) {
+        update_extract_menu();
       }
       break;
     }
 
-    case M_UPDATE_INTERFACE: {
+    case msg_update_interface: {
       // Called from the application when prefs are closed
-      m_toolBar->Redraw();
-      m_infoBar->Redraw();
-      UpdateListView();
+      tool_bar_->redraw();
+      info_bar_->redraw();
+      update_list_view();
       break;
     }
 
-    case M_SWITCH_WINDOW: {
+    case msg_switch_window: {
       // NewGUI port: the item of the windows menu is sent to the window to
       // activate
       Activate(true);
       break;
     }
 
-    case M_OPEN_REQUESTED: {
+    case msg_open_requested: {
       // Open file notifications come here from the application
-      BString path = StringAt(*message, kPath, 0);
+      BString path = string_at(*message, path_field, 0);
       if (path.Length() == 0) {
         break;
       }
 
-      m_archivePath.SetTo(path.String());
-      m_archiveEntry.SetTo(path.String());
-      m_archiveEntry.GetRef(&m_archiveRef);
-      SetTitle(m_archivePath.Leaf());
-      OpenArchive();
-      if (m_archiver == NULL) {
+      archive_path_.SetTo(path.String());
+      archive_entry_.SetTo(path.String());
+      archive_entry_.GetRef(&archive_ref_);
+      SetTitle(archive_path_.Leaf());
+      open_archive();
+      if (archiver_ == NULL) {
         // NewGUI port: the application learns of the failed open from
         // M_UNREG_WINDOW
         (void)PostMessage(kQuitRequested);
@@ -506,364 +508,366 @@ void MainWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_CREATE_REQUESTED: {
+    case msg_create_requested: {
       // A new archive (from the application): the archiver of its type, then
       // the files to add; the archive comes into being with them
-      if (m_archiver != NULL) {
+      if (archiver_ != NULL) {
         break;
       }
 
       status_t result;
-      BString type = StringAt(*message, kText, 0);
-      m_archiver = NewArchiver(type.String(), false, &result);
-      if (m_archiver == NULL) {
+      BString type = string_at(*message, text_field, 0);
+      archiver_ = new_archiver(type.String(), false, &result);
+      if (archiver_ == NULL) {
         (void)PostMessage(kQuitRequested);
         break;
       }
 
-      m_createMode = true;
-      BPath path(StringAt(*message, "directory", 0).String(),
-                 StringAt(*message, "name", 0).String());
-      m_archivePath = path;
-      m_archiveEntry.SetTo(m_archivePath.Path());
-      m_archiveEntry.GetRef(&m_archiveRef);
-      SetTitle(m_archivePath.Leaf());
-      UpdateWindowManager();
-      InitArchiver();
-      (void)PostMessage(M_ACTIONS_ADD);
+      create_mode_ = true;
+      BPath path(string_at(*message, "directory", 0).String(),
+                 string_at(*message, "name", 0).String());
+      archive_path_ = path;
+      archive_entry_.SetTo(archive_path_.Path());
+      archive_entry_.GetRef(&archive_ref_);
+      SetTitle(archive_path_.Leaf());
+      update_window_manager();
+      init_archiver();
+      (void)PostMessage(msg_actions_add);
       break;
     }
 
-    case M_OPEN_SLOW: {
+    case msg_open_slow: {
       // Opening takes long: show the status window, which keeps the window from
       // closing under the thread (Haiku's version polled the thread for 1.6
       // seconds)
-      if (m_opening && m_openStatusWnd) {
-        m_openStatusWnd->Show();
-        if (auto messenger = BLooper::Run(std::move(m_openStatusWnd))) {
-          m_statusWnd = *messenger;
+      if (opening_ && open_status_wnd_) {
+        open_status_wnd_->Show();
+        if (auto messenger = BLooper::Run(std::move(open_status_wnd_))) {
+          status_wnd_ = *messenger;
         }
       }
-      m_openStatusWnd.reset();
+      open_status_wnd_.reset();
       break;
     }
 
-    case M_OPEN_PART_TWO: {
-      m_opening = false;
-      if (ThreadFinished() == false) {
+    case msg_open_part_two: {
+      opening_ = false;
+      if (thread_finished() == false) {
         break;
       }
-      OpenArchivePartTwo(message->GetInt32(kResult, BZR_DONE));
-      (void)PostMessage(M_ADD_FOLDERS);
+      open_archive_part_two(message->GetInt32(result_field, BZR_DONE));
+      (void)PostMessage(msg_add_folders);
       break;
     }
 
-    case M_OPEN_FINISHED: {
+    case msg_open_finished: {
       // Output that an error occurred while reading the archive
-      if (m_badArchive == true) {
+      if (bad_archive_ == true) {
         // Mimetypes are correct but archive is corrupted/buggy
-        BMessage* msg = m_archiver->ErrorMessage();
-        if (msg->HasString(kErrorString)) {
-          Log(str(S_LOADING_ERROR), false, false, false);
-          auto errAlert =
-              MakeAlert("Error", str(S_VIEW_ERRORS_NOW), str(S_VIEW_ERROR),
-                        str(S_CANCEL), NULL, BAlertType::Stop);
-          errAlert->SetShortcut(1L, keys::kEscape);
-          Ask(std::move(errAlert), M_ANSWER_OPEN_ERRORS);
+        BMessage* msg = archiver_->error_message();
+        if (msg->HasString(error_string_field)) {
+          log(str(s_loading_error), false, false, false);
+          auto err_alert =
+              make_alert("Error", str(s_view_errors_now), str(s_view_error),
+                         str(s_cancel), NULL, BAlertType::Stop);
+          err_alert->SetShortcut(1L, keys::kEscape);
+          ask(std::move(err_alert), msg_answer_open_errors);
         }
       } else {
-        Log(str(S_LOADING_DONE), false, false, false);
+        log(str(s_loading_done), false, false, false);
       }
 
-      if (m_archiver->SupportsPassword() && m_archiver->PasswordRequired()) {
-        Log(str(S_PASSWORD_FOUND), true, false, false);
+      if (archiver_->supports_password() && archiver_->password_required()) {
+        log(str(s_password_found), true, false, false);
       }
 
-      ActivateUIForValidArchive();
+      activate_ui_for_valid_archive();
 
       // NewGUI port: the window shows the comment itself (Haiku's application
       // asked it to after the open)
-      if (_prefs_misc.FindBoolDef(kPfShowCommentOnOpen, true)) {
-        EditComment(true);
+      if (prefs_misc.find_bool_def(pf_show_comment_on_open, true)) {
+        edit_comment(true);
       }
       break;
     }
 
-    case M_ANSWER_OPEN_ERRORS: {
-      if (message->GetInt32(kWhich, -1) == 0L) {
-        BString errWindowTitle = str(S_ERRORS_AND_WARNINGS);
-        errWindowTitle << Title().c_str();
-        BString errString =
-            StringAt(*m_archiver->ErrorMessage(), kErrorString, 0);
-        auto logWindow = std::make_unique<LogWindow>(
-            BMessenger(this), errWindowTitle.String(), errString.String());
-        logWindow->Show();
-        (void)BLooper::Run(std::move(logWindow));
+    case msg_answer_open_errors: {
+      if (message->GetInt32(which_field, -1) == 0L) {
+        BString err_window_title = str(s_errors_and_warnings);
+        err_window_title << Title().c_str();
+        BString err_string =
+            string_at(*archiver_->error_message(), error_string_field, 0);
+        auto log_window = std::make_unique<LogWindow>(
+            BMessenger(this), err_window_title.String(), err_string.String());
+        log_window->Show();
+        (void)BLooper::Run(std::move(log_window));
       }
       break;
     }
 
-    case M_ACTIONS_TEST: {
-      TestArchive();
+    case msg_actions_test: {
+      test_archive();
       break;
     }
 
-    case M_TEST_DONE: {
-      if (ThreadFinished()) {
-        TestDone(message);
+    case msg_test_done: {
+      if (thread_finished()) {
+        test_done(message);
       }
       break;
     }
 
-    case M_ANSWER_TEST: {
-      if (message->GetInt32(kWhich, -1) == 0L) {
-        status_t result = message->GetInt32(kResult, BZR_DONE);
+    case msg_answer_test: {
+      if (message->GetInt32(which_field, -1) == 0L) {
+        status_t result = message->GetInt32(result_field, BZR_DONE);
         BString title =
-            (result == BZR_ERRSTREAM_FOUND ? str(S_ERRORS_AND_WARNINGS)
-                                           : str(S_TEST_RESULTS));
+            (result == BZR_ERRSTREAM_FOUND ? str(s_errors_and_warnings)
+                                           : str(s_test_results));
         title << Title().c_str();
-        BString testResult = StringAt(*message, kText, 0);
-        auto logWindow = std::make_unique<LogWindow>(
-            BMessenger(this), title.String(), testResult.String());
-        logWindow->Show();
-        (void)BLooper::Run(std::move(logWindow));
+        BString test_result = string_at(*message, text_field, 0);
+        auto log_window = std::make_unique<LogWindow>(
+            BMessenger(this), title.String(), test_result.String());
+        log_window->Show();
+        (void)BLooper::Run(std::move(log_window));
       }
       break;
     }
 
-    case M_DELETE_DONE: {
-      if (ThreadFinished()) {
-        DeleteDone(message);
+    case msg_delete_done: {
+      if (thread_finished()) {
+        delete_done(message);
       }
       break;
     }
 
-    case M_TOGGLE_TOOLBAR: {
+    case msg_toggle_toolbar: {
       // User chose this menu item to show/hide the toolbar
-      ToggleToolBar();
+      toggle_tool_bar();
       break;
     }
 
-    case M_TOGGLE_INFOBAR: {
+    case msg_toggle_infobar: {
       // User chose this menu item to show/hide the infobar
-      ToggleInfoBar();
+      toggle_info_bar();
       break;
     }
 
-    case M_TOGGLE_LOG: {
-      ToggleActionLog();
+    case msg_toggle_log: {
+      toggle_action_log();
       break;
     }
 
-    case M_TOOLBAR_TOGGLED:
-    case M_INFOBAR_TOGGLED: {
+    case msg_toolbar_toggled:
+    case msg_infobar_toggled: {
       // User has hidden/unhidden the toolbar/infobar object which has sent us
       // this message
-      BarToggled(message);
+      bar_toggled(message);
       break;
     }
 
-    case M_SELECTION_CHANGED: {
-      UpdateUIAsPerSelection();
-      UpdateInfoBar(message->GetInt32(kCount, 0), message->GetInt64(kBytes, 0));
+    case msg_selection_changed: {
+      update_ui_as_per_selection();
+      update_info_bar(message->GetInt32(count_field, 0),
+                      message->GetInt64(bytes_field, 0));
       break;
     }
 
-    case M_ENTER:
-    case M_ACTIONS_VIEW:
-    case M_ACTIONS_OPEN_WITH: {
-      if (m_archiver == NULL) {
+    case msg_enter:
+    case msg_actions_view:
+    case msg_actions_open_with: {
+      if (archiver_ == NULL) {
         break;
       }
 
-      bool isSuper = message->GetBool(kSuperItem, false);
-      if (isSuper == true && message->what == M_ENTER) {
+      bool is_super = message->GetBool(super_item_field, false);
+      if (is_super == true && message->what == msg_enter) {
         break;
       }
 
-      BMessage viewMsg(message->what != M_ENTER ? message->what
-                                                : M_ACTIONS_VIEW);
-      int32 fileCount = 0L;
-      for (ListEntry* selEntry : m_listView->Selection()) {
-        if (!selEntry->IsSuperItem()) {
-          (void)viewMsg.AddString(kPath, selEntry->m_fullPath.String());
-          fileCount++;
+      BMessage view_msg(message->what != msg_enter ? message->what
+                                                   : msg_actions_view);
+      int32 file_count = 0L;
+      for (ListEntry* sel_entry : list_view_->selection()) {
+        if (!sel_entry->is_super_item()) {
+          (void)view_msg.AddString(path_field, sel_entry->full_path.String());
+          file_count++;
         }
       }
 
-      if (fileCount == 0) {
+      if (file_count == 0) {
         break;
       }
 
-      if (fileCount > 10) {
-        BString confirmStr;
-        confirmStr.SetToFormat(str(S_MANY_FILES_TO_VIEW), (int)fileCount);
-        auto confirmAlert =
-            MakeAlert("confirm", confirmStr.String(), str(S_YES_VIEW),
-                      str(S_NO), NULL, BAlertType::Warning);
-        confirmAlert->SetShortcut(1, keys::kEscape);
-        (void)viewMsg.AddInt32("bzr:what", (int32)viewMsg.what);
-        Ask(std::move(confirmAlert), M_ANSWER_VIEW_MANY, &viewMsg);
+      if (file_count > 10) {
+        BString confirm_str;
+        confirm_str.SetToFormat(str(s_many_files_to_view), (int)file_count);
+        auto confirm_alert =
+            make_alert("confirm", confirm_str.String(), str(s_yes_view),
+                       str(s_no), NULL, BAlertType::Warning);
+        confirm_alert->SetShortcut(1, keys::kEscape);
+        (void)view_msg.AddInt32("bzr:what", (int32)view_msg.what);
+        ask(std::move(confirm_alert), msg_answer_view_many, &view_msg);
         break;
       }
 
-      ViewFiles(viewMsg.what, viewMsg);
+      view_files(view_msg.what, view_msg);
       break;
     }
 
-    case M_ANSWER_VIEW_MANY: {
-      if (message->GetInt32(kWhich, 1) == 0) {
-        ViewFiles(message->GetInt32("bzr:what", M_ACTIONS_VIEW), *message);
+    case msg_answer_view_many: {
+      if (message->GetInt32(which_field, 1) == 0) {
+        view_files(message->GetInt32("bzr:what", msg_actions_view), *message);
       }
       break;
     }
 
-    case M_LOG_TEXT: {
+    case msg_log_text: {
       // A line from a thread
-      Log(std::string(message->GetString(kText, "")).c_str(),
+      log(std::string(message->GetString(text_field, "")).c_str(),
           message->GetBool("new_line", true), false, false);
       break;
     }
 
-    case M_VIEW_DONE: {
-      if (ThreadFinished() == false) {
+    case msg_view_done: {
+      if (thread_finished() == false) {
         break;
       }
-      if (message->GetInt32(kResult, BZR_DONE) == BZR_PASSWORD_ERROR) {
-        ExtractDone(message);
+      if (message->GetInt32(result_field, BZR_DONE) == BZR_PASSWORD_ERROR) {
+        extract_done(message);
       }
       break;
     }
 
-    case M_ACTIONS_EXTRACT: {
+    case msg_actions_extract: {
       // Get the extract path from prefs, if none call M_ACTIONS_EXTRACT_TO
-      BString extractDirPath;
-      if (_prefs_paths.HasBool(kPfUseArkDir)) {
-        if (_prefs_paths.GetBool(kPfUseArkDir, false) == true) {
-          BPath arkDirPath;
-          m_archivePath.GetParent(&arkDirPath);
-          extractDirPath = arkDirPath.Path();
+      BString extract_dir_path;
+      if (prefs_paths.HasBool(pf_use_ark_dir)) {
+        if (prefs_paths.GetBool(pf_use_ark_dir, false) == true) {
+          BPath ark_dir_path;
+          archive_path_.GetParent(&ark_dir_path);
+          extract_dir_path = ark_dir_path.Path();
         } else {
-          extractDirPath =
-              std::string(_prefs_paths.GetString(kPfDefExtractPath, ""))
+          extract_dir_path =
+              std::string(prefs_paths.GetString(pf_def_extract_path, ""))
                   .c_str();
         }
       }
 
-      if (extractDirPath.Length() == 0) {
-        (void)PostMessage(M_ACTIONS_EXTRACT_TO);
+      if (extract_dir_path.Length() == 0) {
+        (void)PostMessage(msg_actions_extract_to);
         break;
       }
 
-      if (IsExtractPathValid(extractDirPath.String(), true) == false) {
+      if (is_extract_path_valid(extract_dir_path.String(), true) == false) {
         break;
       }
 
-      BMessage extractMsg(M_EXTRACT_TO);
-      (void)extractMsg.AddString(kPaths, extractDirPath.String());
-      (void)extractMsg.AddBool(
-          kDynamic,
+      BMessage extract_msg(msg_extract_to);
+      (void)extract_msg.AddString(paths_field, extract_dir_path.String());
+      (void)extract_msg.AddBool(
+          dynamic_field,
           true);  // Prevent this path from being added to recent paths
-      (void)PostMessage(extractMsg);
+      (void)PostMessage(extract_msg);
       break;
     }
 
-    case M_ACTIONS_EXTRACT_TO:
-    case M_ACTIONS_EXTRACT_SELECTED: {
-      ShowExtractPanel(message->what);
+    case msg_actions_extract_to:
+    case msg_actions_extract_selected: {
+      show_extract_panel(message->what);
       break;
     }
 
-    case M_RECENT_EXTRACT_ITEM: {
+    case msg_recent_extract_item: {
       // NewGUI port: the item has its path (kPath) and whether it extracts all
       // (kAllFiles), Haiku's version looked at the item's label and its menu
-      BString path = StringAt(*message, kPath, 0);
-      bool allFiles = message->GetBool(kAllFiles, true);
+      BString path = string_at(*message, path_field, 0);
+      bool all_files = message->GetBool(all_files_field, true);
       if (path.Length() == 0 ||
-          IsExtractPathValid(path.String(), true) == false) {
+          is_extract_path_valid(path.String(), true) == false) {
         break;
       }
 
-      BMessage extractMsg(allFiles ? M_EXTRACT_TO : M_EXTRACT_SELECTED_TO);
-      (void)extractMsg.AddString(kPaths, path.String());
-      if (message->HasBool(kDynamic)) {
-        (void)extractMsg.AddBool(
-            kDynamic,
+      BMessage extract_msg(all_files ? msg_extract_to
+                                     : msg_extract_selected_to);
+      (void)extract_msg.AddString(paths_field, path.String());
+      if (message->HasBool(dynamic_field)) {
+        (void)extract_msg.AddBool(
+            dynamic_field,
             true);  // This prevents adding this to recent extract paths
       }
-      (void)PostMessage(extractMsg);
+      (void)PostMessage(extract_msg);
       break;
     }
 
-    case M_EXTRACT_TO:
-    case M_EXTRACT_SELECTED_TO: {
-      BString path = StringAt(*message, kPaths, 0);
+    case msg_extract_to:
+    case msg_extract_selected_to: {
+      BString path = string_at(*message, paths_field, 0);
       if (path.Length() == 0) {
         break;
       }
 
-      bool allFiles = message->what == M_EXTRACT_TO ? true : false;
-      if (message->HasBool(kDynamic) == false) {
-        m_extractMgr->AddPath(path.String());
-        UpdateExtractMenu();
-        m_windowMgr->UpdateFrom(BMessenger(this), BMessage(M_UPDATE_RECENT),
-                                true);
+      bool all_files = message->what == msg_extract_to ? true : false;
+      if (message->HasBool(dynamic_field) == false) {
+        extract_mgr_->add_path(path.String());
+        update_extract_menu();
+        window_mgr_->update_from(BMessenger(this), BMessage(msg_update_recent),
+                                 true);
       }
 
-      ExtractArchive(path.String(), allFiles);
+      extract_archive(path.String(), all_files);
       break;
     }
 
-    case M_EXTRACT_DONE: {
-      if (ThreadFinished()) {
-        ExtractDone(message);
+    case msg_extract_done: {
+      if (thread_finished()) {
+        extract_done(message);
       }
       break;
     }
 
-    case M_ACTIONS_ADD: {
-      if (m_archiver == NULL ||
-          (CanAddFiles() == false && m_createMode == false)) {
+    case msg_actions_add: {
+      if (archiver_ == NULL ||
+          (can_add_files() == false && create_mode_ == false)) {
         break;
       }
 
-      if (CanWriteArchive() == false) {
+      if (can_write_archive() == false) {
         break;
       }
 
       // NOTE: do NOT add check here to see if the archive exists or not because
       // it need not (eg: while creating archives)    -- bugfix 0.05
-      m_addStarted = false;
-      ShowAddPanel();
+      add_started_ = false;
+      show_add_panel();
       break;
     }
 
     case ngui::kCancel: {
-      if ((uint32)message->GetInt32("old_what", 0) == M_ADD &&
-          m_createMode == true && m_addStarted == false) {
-        (void)PostMessage(M_FILE_CLOSE);
+      if ((uint32)message->GetInt32("old_what", 0) == msg_add &&
+          create_mode_ == true && add_started_ == false) {
+        (void)PostMessage(msg_file_close);
       }
       break;
     }
 
-    case M_ADD: {
-      m_addStarted = true;
-      if (m_archiver == NULL || CountValues(*message, kPaths) == 0 ||
-          m_runningThreads > 0) {
+    case msg_add: {
+      add_started_ = true;
+      if (archiver_ == NULL || count_values(*message, paths_field) == 0 ||
+          running_threads_ > 0) {
         break;
       }
 
       // Entries dragged out of this archive are not added to it again
-      if (message->GetString(kDragArchive, "") ==
-          std::string_view(ArchivePath())) {
+      if (message->GetString(drag_archive_field, "") ==
+          std::string_view(archive_path())) {
         break;
       }
 
-      if (CanWriteArchive() == false) {
+      if (can_write_archive() == false) {
         break;
       }
 
-      if (CanAddFiles() == false && m_createMode == false) {
+      if (can_add_files() == false && create_mode_ == false) {
         break;
       }
 
@@ -871,376 +875,377 @@ void MainWindow::MessageReceived(BMessage* message) {
       // setup a blocker-status window so that it shows barber pole PLUS blocks
       // our MainWindow preventing the user from doing other operations (2-in-1)
       // ! Plus user can cancel the operation - (3-in-1) !! Yay!
-      m_publicThreadCancel = false;
-      auto statusWnd = std::make_unique<StatusWindow>(
-          str(S_PREPARING_FOR_ADD), BMessenger(this), str(S_GATHERING_INFO),
-          &m_publicThreadCancel);
-      statusWnd->Show();
-      if (auto messenger = BLooper::Run(std::move(statusWnd))) {
-        m_statusWnd = *messenger;
+      public_thread_cancel_ = false;
+      auto status_wnd = std::make_unique<StatusWindow>(
+          str(s_preparing_for_add), BMessenger(this), str(s_gathering_info),
+          &public_thread_cancel_);
+      status_wnd->Show();
+      if (auto messenger = BLooper::Run(std::move(status_wnd))) {
+        status_wnd_ = *messenger;
       }
 
-      BMessage* countMsg = new BMessage(*message);
-      (void)countMsg->AddPointer(::kCancel, (void*)(&m_publicThreadCancel));
-      (void)countMsg->AddMessenger(kStatusPtr, m_statusWnd);
-      StartThread(_counter, "_counter", countMsg);
+      BMessage* count_msg = new BMessage(*message);
+      (void)count_msg->AddPointer(::cancel_field,
+                                  (void*)(&public_thread_cancel_));
+      (void)count_msg->AddMessenger(status_ptr_field, status_wnd_);
+      start_thread(counter, "_counter", count_msg);
       break;
     }
 
-    case M_COUNT_COMPLETE: {
-      if (ThreadFinished()) {
-        CountComplete(message);
+    case msg_count_complete: {
+      if (thread_finished()) {
+        count_complete(message);
       }
       break;
     }
 
     case kSimpleData: {
       // Files dropped on the window, not on the list: added at the top
-      if (message->WasDropped() && message->HasString(kPaths)) {
+      if (message->WasDropped() && message->HasString(paths_field)) {
         BMessage add(*message);
-        add.what = M_ADD;
-        (void)add.SetString(kDropFolder, "");
+        add.what = msg_add;
+        (void)add.SetString(drop_folder_field, "");
         (void)PostMessage(add);
       }
       break;
     }
 
-    case M_ANSWER_DROP_ADD: {
-      if (message->GetInt32(kWhich, 1) == 0) {
-        CheckAddSize();
+    case msg_answer_drop_add: {
+      if (message->GetInt32(which_field, 1) == 0) {
+        check_add_size();
       } else {
-        m_addMessage.reset();
+        add_message_.reset();
       }
       break;
     }
 
-    case M_ANSWER_ADD_SIZE: {
-      if (message->GetInt32(kWhich, 1) == 1) {
-        m_addMessage.reset();
-        if (m_createMode == true) {
-          (void)PostMessage(M_FILE_CLOSE);
+    case msg_answer_add_size: {
+      if (message->GetInt32(which_field, 1) == 1) {
+        add_message_.reset();
+        if (create_mode_ == true) {
+          (void)PostMessage(msg_file_close);
         }
         break;
       }
-      PrepareAdd();
+      prepare_add();
       break;
     }
 
-    case M_ANSWER_ADD_CONFIRM: {
-      ConfirmAddAnswer(message->GetInt32(kWhich, 0));
+    case msg_answer_add_confirm: {
+      confirm_add_answer(message->GetInt32(which_field, 0));
       break;
     }
 
-    case M_READY_TO_ADD: {
-      // From _copier, or directly from StartAdd() when the files are added at
+    case msg_ready_to_add: {
+      // From _copier, or directly from start_add() when the files are added at
       // the top
       if (message->GetBool("bzr:direct", false) == false &&
-          ThreadFinished() == false) {
+          thread_finished() == false) {
         break;
       }
 
-      status_t result = message->GetInt32(kResult, BZR_DONE);
+      status_t result = message->GetInt32(result_field, BZR_DONE);
       if (result == BZR_CANCEL) {
-        Log(str(S_COPYING_CANCELLED), false, false, false);
+        log(str(s_copying_canceled), false, false, false);
         break;
       }
 
-      if (result != (int32)M_SKIPPED) {
-        Log(str(S_COPYING_DONE), false, false, false);
+      if (result != (int32)msg_skipped) {
+        log(str(s_copying_done), false, false, false);
       }
 
-      BMessage* addMsg = new BMessage(*message);
-      addMsg->what = M_ACTIONS_ADD;
-      (void)addMsg->SetString(kProgressAction, str(S_ADDING));
-      (void)addMsg->SetString(kPreparing, str(S_PREPARING_FOR_ADD));
-      (void)addMsg->RemoveName(kProgressMessenger);
-      (void)addMsg->RemoveName(::kCancel);
-      (void)addMsg->RemoveName(kWindowMessenger);
+      BMessage* add_msg = new BMessage(*message);
+      add_msg->what = msg_actions_add;
+      (void)add_msg->SetString(progress_action_field, str(s_adding));
+      (void)add_msg->SetString(preparing_field, str(s_preparing_for_add));
+      (void)add_msg->RemoveName(progress_messenger_field);
+      (void)add_msg->RemoveName(::cancel_field);
+      (void)add_msg->RemoveName(window_messenger);
 
       volatile bool* cancel = NULL;
-      auto progressWnd =
-          std::make_unique<ProgressWindow>(BMessenger(this), addMsg, cancel);
-      progressWnd->Show();
-      if (auto messenger = BLooper::Run(std::move(progressWnd))) {
-        m_progressWnd = *messenger;
+      auto progress_wnd =
+          std::make_unique<ProgressWindow>(BMessenger(this), add_msg, cancel);
+      progress_wnd->Show();
+      if (auto messenger = BLooper::Run(std::move(progress_wnd))) {
+        progress_wnd_ = *messenger;
       }
 
-      (void)addMsg->AddPointer(kArchiverPtr, (void*)m_archiver);
-      (void)addMsg->AddMessenger(kProgressMessenger, m_progressWnd);
-      (void)addMsg->AddPointer(::kCancel, (void*)cancel);
-      (void)addMsg->SetBool(kCreateMode, m_createMode);
-      (void)addMsg->SetString("bzr:archive_path", ArchivePath());
-      if (m_createMode == true) {
-        m_archiveEntry.Remove();  // Overwrite existing file if any
+      (void)add_msg->AddPointer(archiver_ptr_field, (void*)archiver_);
+      (void)add_msg->AddMessenger(progress_messenger_field, progress_wnd_);
+      (void)add_msg->AddPointer(::cancel_field, (void*)cancel);
+      (void)add_msg->SetBool(create_mode_field, create_mode_);
+      (void)add_msg->SetString("bzr:archive_path", archive_path());
+      if (create_mode_ == true) {
+        archive_entry_.Remove();  // Overwrite existing file if any
       }
 
-      SetTitle(m_archivePath.Leaf());
-      Log(str(S_ADDING), true, false, false);
-      Log(" ", false, false, false);
-      StartThread(_adder, "_adder", addMsg);
+      SetTitle(archive_path_.Leaf());
+      log(str(s_adding), true, false, false);
+      log(" ", false, false, false);
+      start_thread(adder, "_adder", add_msg);
       break;
     }
 
-    case M_ADD_DONE: {
-      // From _adder, or directly from CreateFolder()
+    case msg_add_done: {
+      // From _adder, or directly from create_folder()
       if (message->GetBool("bzr:direct", false) == false &&
-          ThreadFinished() == false) {
+          thread_finished() == false) {
         break;
       }
 
-      int32 result = message->GetInt32(kResult, BZR_DONE);
+      int32 result = message->GetInt32(result_field, BZR_DONE);
       if (result == BZR_CANCEL_ARCHIVER) {
-        Ask(MakeAlert("Error", str(S_CRITICAL_ERROR), str(S_OK), NULL, NULL,
-                      BAlertType::Stop),
-            M_ANSWER_CRITICAL);
+        ask(make_alert("Error", str(s_critical_error), str(s_ok), NULL, NULL,
+                       BAlertType::Stop),
+            msg_answer_critical);
         break;
       } else if (result == BZR_NOT_SUPPORTED) {
-        ShowOpNotSupported();
+        show_op_not_supported();
         break;
       } else if (result != BZR_DONE) {
-        Log(str(S_LOADING_ERROR), false, false, false);
-        if (m_archiver->CanPartiallyOpen() == false) {
+        log(str(s_loading_error), false, false, false);
+        if (archiver_->can_partially_open() == false) {
           break;
         }
       }
 
-      BMessage addedFiles =
-          message->FindMessage(kFileList).value_or(BMessage());
-      if (m_createMode) {
+      BMessage added_files =
+          message->FindMessage(file_list_field).value_or(BMessage());
+      if (create_mode_) {
         // the archive exists now
-        m_archiveEntry.SetTo(ArchivePath());
-        m_archiveEntry.GetRef(&m_archiveRef);
+        archive_entry_.SetTo(archive_path());
+        archive_entry_.GetRef(&archive_ref_);
       }
-      SetBusyState(true);
-      EmptyListViewIfNeeded();
-      m_archiver->Open(&m_archiveRef, &addedFiles);
-      (void)PostMessage(M_ADD_FOLDERS_LIST);
+      set_busy_state(true);
+      empty_list_view_if_needed();
+      archiver_->open(&archive_ref_, &added_files);
+      (void)PostMessage(msg_add_folders_list);
       break;
     }
 
-    case M_ANSWER_CRITICAL: {
-      (void)PostMessage(M_FILE_CLOSE);
+    case msg_answer_critical: {
+      (void)PostMessage(msg_file_close);
       break;
     }
 
-    case M_ADD_FOLDERS_LIST: {
+    case msg_add_folders_list: {
       int32 i;
       if (message->HasInt32("start_index") == false) {
         i = 0L;
-        m_archiver->FillLists(&m_addedFileList, &m_addedDirList);
-        if (m_createMode == true) {
-          m_archiver->GetLists(m_fileList, m_dirList);
+        archiver_->fill_lists(&added_file_list_, &added_dir_list_);
+        if (create_mode_ == true) {
+          archiver_->get_lists(file_list_, dir_list_);
         }
       } else {
         i = message->GetInt32("start_index", 0);
       }
 
-      i = AddFoldersFromList(&m_addedDirList, i);
-      if (i < m_addedDirList.CountItems()) {
+      i = add_folders_from_list(&added_dir_list_, i);
+      if (i < added_dir_list_.CountItems()) {
         (void)message->SetInt32("start_index", i);
         (void)PostMessage(*message);
       } else {
-        (void)PostMessage(M_ADD_ITEMS_LIST);
+        (void)PostMessage(msg_add_items_list);
       }
       break;
     }
 
-    case M_ADD_ITEMS_LIST: {
+    case msg_add_items_list: {
       int32 i = message->GetInt32("start_index", 0);
-      i = AddItemsFromList(&m_addedFileList, i);
+      i = add_items_from_list(&added_file_list_, i);
 
       // Check if all items have been added
-      if (i < m_addedFileList.CountItems()) {
+      if (i < added_file_list_.CountItems()) {
         (void)message->SetInt32("start_index", i);
         (void)PostMessage(*message);
       } else {
         // Calculate the total size of the archive (NewGUI port: the lists hold
         // hash entries, Haiku's version read them as list entries here)
-        for (int32 j = 0; j < m_addedFileList.CountItems(); j++) {
+        for (int32 j = 0; j < added_file_list_.CountItems(); j++) {
           ListEntry* item =
-              ((HashEntry*)m_addedFileList.ItemAtFast(j))->m_clvItem;
+              ((HashEntry*)added_file_list_.ItemAtFast(j))->clv_item;
           if (item) {
-            m_archiveSize += item->m_length;
+            archive_size_ += item->m_length;
           }
         }
 
-        m_addedFileList.MakeEmpty();
-        m_addedDirList.MakeEmpty();
-        m_infoBar->UpdateFilesDisplay(
-            0L, m_fileList->CountItems() + m_dirList->CountItems(), true);
-        m_infoBar->UpdateBytesDisplay(0L, m_archiveSize, true);
-        SetBusyState(false);
-        Log(str(S_ADDING_DONE), false, false, false);
-        if (m_createMode == true) {
-          ActivateUIForValidArchive();
+        added_file_list_.MakeEmpty();
+        added_dir_list_.MakeEmpty();
+        info_bar_->update_files_display(
+            0L, file_list_->CountItems() + dir_list_->CountItems(), true);
+        info_bar_->update_bytes_display(0L, archive_size_, true);
+        set_busy_state(false);
+        log(str(s_adding_done), false, false, false);
+        if (create_mode_ == true) {
+          activate_ui_for_valid_archive();
 
           // Now update the window manager and recent file manager, now that
           // creation is over
-          UpdateNewWindow();
-          m_createMode = false;
+          update_new_window();
+          create_mode_ = false;
         }
       }
       break;
     }
 
-    case M_ACTIONS_DELETE: {
-      DeleteFilesFromArchive();
+    case msg_actions_delete: {
+      delete_files_from_archive();
       break;
     }
 
-    case M_ANSWER_DELETE: {
-      if (message->GetInt32(kWhich, 1) == 0 && m_pendingDelete) {
-        StartDelete();
+    case msg_answer_delete: {
+      if (message->GetInt32(which_field, 1) == 0 && pending_delete_) {
+        start_delete();
       } else {
-        CancelDelete();
+        cancel_delete();
       }
       break;
     }
 
-    case M_FILE_NEW:
-    case M_FILE_OPEN:
-    case M_FILE_ABOUT:
-    case M_EDIT_PREFERENCES:
-    case M_FILE_HELP: {
+    case msg_file_new:
+    case msg_file_open:
+    case msg_file_about:
+    case msg_edit_preferences:
+    case msg_file_help: {
       (void)AppMessenger().SendMessage(*message);
       break;
     }
 
-    case M_TOOLS_FILE_SPLITTER:
-    case M_TOOLS_FILE_JOINER: {
-      BMessage toolMsg(*message);
-      (void)toolMsg.AddString(kPaths, ArchivePath());
-      (void)AppMessenger().SendMessage(toolMsg);
+    case msg_tools_file_splitter:
+    case msg_tools_file_joiner: {
+      BMessage tool_msg(*message);
+      (void)tool_msg.AddString(paths_field, archive_path());
+      (void)AppMessenger().SendMessage(tool_msg);
       break;
     }
 
-    case M_FILE_QUIT: {
+    case msg_file_quit: {
       (void)AppMessenger().SendMessage(kQuitRequested);
       break;
     }
 
-    case M_FILE_CLOSE: {
+    case msg_file_close: {
       (void)PostMessage(kQuitRequested);
       break;
     }
 
-    case M_ACTIONS_COMMENT: {
-      EditComment(message->GetBool(kFailOnNull, false));
+    case msg_actions_comment: {
+      edit_comment(message->GetBool(fail_on_null_field, false));
       break;
     }
 
-    case M_SAVE_COMMENT: {
-      if (m_archiver == NULL || m_runningThreads > 0) {
+    case msg_save_comment: {
+      if (archiver_ == NULL || running_threads_ > 0) {
         break;
       }
 
-      if (m_archiveEntry.Exists() == false) {
-        ShowArkPathError();
+      if (archive_entry_.Exists() == false) {
+        show_ark_path_error();
         break;
       }
 
-      if (CanWriteArchive() == false) {
+      if (can_write_archive() == false) {
         break;
       }
 
       // NewGUI port: the archiver writes it here at once (Haiku's version
       // showed a status window meanwhile, which could not draw while the
       // window's thread was busy)
-      std::string comment(message->GetString(kCommentContent, ""));
-      Log(str(S_SETTING_COMMENT), true, false, false);
-      m_archiver->SetComment(comment.data(), MakeTempDirectory());
+      std::string comment(message->GetString(comment_content_field, ""));
+      log(str(s_setting_comment), true, false, false);
+      archiver_->set_comment(comment.data(), make_temp_directory());
       break;
     }
 
-    case M_FILE_ARCHIVE_INFO: {
-      if (m_archiver == NULL) {
+    case msg_file_archive_info: {
+      if (archiver_ == NULL) {
         break;
       }
 
-      auto infoWnd = std::make_unique<ArkInfoWindow>(
-          BMessenger(this), m_archiver, &m_archiveEntry);
-      if (infoWnd->IsValid() == false) {
-        Tell(MakeAlert("error", str(S_ARCHIVE_MISSING), str(S_OK), NULL, NULL,
-                       BAlertType::Stop));
+      auto info_wnd = std::make_unique<ArkInfoWindow>(
+          BMessenger(this), archiver_, &archive_entry_);
+      if (info_wnd->is_valid() == false) {
+        tell(make_alert("error", str(s_archive_missing), str(s_ok), NULL, NULL,
+                        BAlertType::Stop));
         break;
       }
-      infoWnd->Show();
-      (void)BLooper::Run(std::move(infoWnd));
+      info_wnd->Show();
+      (void)BLooper::Run(std::move(info_wnd));
       break;
     }
 
-    case M_FILE_PASSWORD: {
-      if (!m_archiver) {
-        break;
-      }
-
-      auto passwordAlert = std::make_unique<InputAlert>(
-          str(S_PASSWORD_REQUEST), str(S_PASSWORD_PROMPT),
-          m_archiver->Password().String(), true, "Cancel", "Clear", "OK",
-          BMessenger(this), std::make_unique<BMessage>(M_ANSWER_PASSWORD));
-      passwordAlert->Show();
-      (void)BLooper::Run(std::move(passwordAlert));
-      break;
-    }
-
-    case M_ANSWER_PASSWORD: {
-      if (!m_archiver) {
+    case msg_file_password: {
+      if (!archiver_) {
         break;
       }
 
-      int32 buttonIndex = message->GetInt32(kButtonIndex, 0);
-      if (buttonIndex == 2L) {
-        m_archiver->SetPassword(
-            std::string(message->GetString(kInputText, "")).c_str());
-      }
-      if (buttonIndex == 1L) {
-        m_archiver->SetPassword("");
-      }
+      auto password_alert = std::make_unique<InputAlert>(
+          str(s_password_request), str(s_password_prompt),
+          archiver_->password().String(), true, "Cancel", "Clear", "OK",
+          BMessenger(this), std::make_unique<BMessage>(msg_answer_password));
+      password_alert->Show();
+      (void)BLooper::Run(std::move(password_alert));
       break;
     }
 
-    case M_ANSWER_PASSWORD_ERROR: {
-      if (message->GetInt32(kWhich, 0) == 1L) {
-        (void)PostMessage(M_FILE_PASSWORD);
-      }
-      break;
-    }
-
-    case M_ACTIONS_CREATE_FOLDER: {
-      AddNewFolder();
-      break;
-    }
-
-    case M_ANSWER_NEW_FOLDER: {
-      if (message->GetInt32(kButtonIndex, 0) == 1L) {
-        CreateFolder(message);
-      }
-      break;
-    }
-
-    case M_ACTIONS_SEARCH_ARCHIVE: {
-      if (m_archiver == NULL) {
+    case msg_answer_password: {
+      if (!archiver_) {
         break;
       }
 
-      if (m_searchWnd.IsValid()) {
-        (void)m_searchWnd.SendMessage(M_SWITCH_WINDOW);
+      int32 button_index = message->GetInt32(button_index_field, 0);
+      if (button_index == 2L) {
+        archiver_->set_password(
+            std::string(message->GetString(input_text_field, "")).c_str());
+      }
+      if (button_index == 1L) {
+        archiver_->set_password("");
+      }
+      break;
+    }
+
+    case msg_answer_password_error: {
+      if (message->GetInt32(which_field, 0) == 1L) {
+        (void)PostMessage(msg_file_password);
+      }
+      break;
+    }
+
+    case msg_actions_create_folder: {
+      add_new_folder();
+      break;
+    }
+
+    case msg_answer_new_folder: {
+      if (message->GetInt32(button_index_field, 0) == 1L) {
+        create_folder(message);
+      }
+      break;
+    }
+
+    case msg_actions_search_archive: {
+      if (archiver_ == NULL) {
         break;
       }
 
-      if (m_searchSettingsMsg == NULL &&
-          _prefs_windows.FindBoolDef(kPfSearchWnd, false)) {
-        if (auto saved = _prefs_windows.FindMessage(kPfSearchWndFrame)) {
-          m_searchSettingsMsg = std::make_unique<BMessage>(*saved);
+      if (search_wnd_.IsValid()) {
+        (void)search_wnd_.SendMessage(msg_switch_window);
+        break;
+      }
+
+      if (search_settings_msg_ == NULL &&
+          prefs_windows.find_bool_def(pf_search_wnd, false)) {
+        if (auto saved = prefs_windows.FindMessage(pf_search_wnd_frame)) {
+          search_settings_msg_ = std::make_unique<BMessage>(*saved);
         }
       }
 
-      auto searchWnd = std::make_unique<SearchWindow>(
-          BMessenger(this), m_searchSettingsMsg.get(), m_archivePath.Leaf(),
-          SearchableColumns());
-      searchWnd->Show();
-      if (auto messenger = BLooper::Run(std::move(searchWnd))) {
-        m_searchWnd = *messenger;
+      auto search_wnd = std::make_unique<SearchWindow>(
+          BMessenger(this), search_settings_msg_.get(), archive_path_.Leaf(),
+          searchable_columns());
+      search_wnd->Show();
+      if (auto messenger = BLooper::Run(std::move(search_wnd))) {
+        search_wnd_ = *messenger;
       }
       break;
     }
@@ -1248,229 +1253,229 @@ void MainWindow::MessageReceived(BMessage* message) {
     case M_SEARCH_CLOSED: {
       // Cache the search settings so we can pass it to the SearchWindow next
       // time
-      m_searchSettingsMsg = std::make_unique<BMessage>(*message);
-      m_searchWnd = BMessenger();
+      search_settings_msg_ = std::make_unique<BMessage>(*message);
+      search_wnd_ = BMessenger();
       break;
     }
 
-    case M_SEARCH: {
-      Search(message);
+    case msg_search: {
+      search(message);
       break;
     }
 
-    case M_ANSWER_SEARCH_ERROR: {
-      if (m_searchWnd.IsValid() == false) {
-        (void)PostMessage(M_ACTIONS_SEARCH_ARCHIVE);
+    case msg_answer_search_error: {
+      if (search_wnd_.IsValid() == false) {
+        (void)PostMessage(msg_actions_search_archive);
       }
       break;
     }
 
-    case M_LOG_CONTEXT_COPY: {
-      m_logTextView->Copy();
+    case msg_log_context_copy: {
+      log_text_view_->Copy();
       break;
     }
 
-    case M_EDIT_COPY: {
-      if (m_logTextView->IsFocus() == true) {
-        (void)PostMessage(M_LOG_CONTEXT_COPY);
+    case msg_edit_copy: {
+      if (log_text_view_->IsFocus() == true) {
+        (void)PostMessage(msg_log_context_copy);
       } else {
-        (void)PostMessage(M_CONTEXT_COPY);
+        (void)PostMessage(msg_context_copy);
       }
       break;
     }
 
-    case M_GOT_FOCUS: {
+    case msg_got_focus: {
       // Handle focus changed and selection
-      if (m_listView->IsFocus() == true ||
-          m_listView->ScrollView()->IsFocus() == true) {
-        UpdateFocusNeeders(m_listView->HasSelection());
-      } else if (m_logTextView->IsFocus() ==
+      if (list_view_->IsFocus() == true ||
+          list_view_->ScrollView()->IsFocus() == true) {
+        update_focus_needers(list_view_->has_selection());
+      } else if (log_text_view_->IsFocus() ==
                  true) {  // Because the menu can have focus too
-        UpdateFocusNeeders(true);
+        update_focus_needers(true);
       }
       break;
     }
 
-    case M_CONTEXT_COPY: {
-      m_listView->CopyToClipboard(';');
+    case msg_context_copy: {
+      list_view_->copy_to_clipboard(';');
       break;
     }
 
-    case M_EDIT_SELECT_ALL:
-      m_listView->SendSelectionMessage(true);
-      m_listView->SelectAll();
+    case msg_edit_select_all:
+      list_view_->send_selection_message(true);
+      list_view_->select_all();
       break;
-    case M_EDIT_SELECT_ALL_DIRS:
-      m_listView->SendSelectionMessage(true);
-      m_listView->SelectAllEx(true);
+    case msg_edit_select_all_dirs:
+      list_view_->send_selection_message(true);
+      list_view_->select_all_ex(true);
       break;
-    case M_EDIT_SELECT_ALL_FILES:
-      m_listView->SendSelectionMessage(true);
-      m_listView->SelectAllEx(false);
+    case msg_edit_select_all_files:
+      list_view_->send_selection_message(true);
+      list_view_->select_all_ex(false);
       break;
-    case M_EDIT_DESELECT_ALL:
-      m_listView->SendSelectionMessage(true);
-      m_listView->DeselectAll();
+    case msg_edit_deselect_all:
+      list_view_->send_selection_message(true);
+      list_view_->DeselectAll();
       break;
-    case M_EDIT_INVERT_SELECTION:
-      m_listView->SendSelectionMessage(true);
-      m_listView->InvertSelection();
+    case msg_edit_invert_selection:
+      list_view_->send_selection_message(true);
+      list_view_->invert_selection();
       break;
-    case M_EDIT_EXPAND_ALL:
-    case M_EDIT_COLLAPSE_ALL: {
-      m_listView->ToggleAllSuperItems(
-          message->what == M_EDIT_EXPAND_ALL ? true : false);
-      break;
-    }
-
-    case M_EDIT_EXPAND_SELECTED:
-    case M_EDIT_COLLAPSE_SELECTED: {
-      m_listView->ToggleSelectedSuperItems(
-          message->what == M_EDIT_EXPAND_SELECTED ? true : false);
+    case msg_edit_expand_all:
+    case msg_edit_collapse_all: {
+      list_view_->toggle_all_super_items(
+          message->what == msg_edit_expand_all ? true : false);
       break;
     }
 
-    case M_CONTEXT_SELECT: {
-      m_listView->SelectSubItemsOfSelection(true);
+    case msg_edit_expand_selected:
+    case msg_edit_collapse_selected: {
+      list_view_->toggle_selected_super_items(
+          message->what == msg_edit_expand_selected ? true : false);
       break;
     }
 
-    case M_CONTEXT_DESELECT: {
-      m_listView->SelectSubItemsOfSelection(false);
+    case msg_context_select: {
+      list_view_->select_sub_items_of_selection(true);
+      break;
+    }
+
+    case msg_context_deselect: {
+      list_view_->select_sub_items_of_selection(false);
       break;
     }
 
     case BZR_MENUITEM_SELECTED: {
       // An archiver's menu item has been toggled (we should toggle it to be
       // precise); the item must still be one of the archiver's menu
-      ToggleArchiverMenuItem(m_archiver, message);
+      toggle_archiver_menu_item(archiver_, message);
       break;
     }
 
-    case M_SAVE_AS_DEFAULT: {
-      auto alert = MakeAlert(K_APP_TITLE, str(S_SAVE_AS_DEFAULT_CONFIRM),
-                             str(S_DONT_SAVE), str(S_SAVE));
+    case msg_save_as_default: {
+      auto alert = make_alert(K_APP_TITLE, str(s_save_as_default_confirm),
+                              str(s_dont_save), str(s_save));
       alert->SetShortcut(0, keys::kEscape);
-      Ask(std::move(alert), M_ANSWER_SAVE_DEFAULT);
+      ask(std::move(alert), msg_answer_save_default);
       break;
     }
 
-    case M_ANSWER_SAVE_DEFAULT: {
-      if (message->GetInt32(kWhich, 0) == 1) {
-        SaveSettingsAsDefaults();
+    case msg_answer_save_default: {
+      if (message->GetInt32(which_field, 0) == 1) {
+        save_settings_as_defaults();
       }
       break;
     }
 
-    case M_SAVE_TO_ARCHIVE: {
-      auto alert = MakeAlert(K_APP_TITLE, str(S_SAVE_TO_ARCHIVE_CONFIRM),
-                             str(S_DONT_SAVE), str(S_SAVE));
+    case msg_save_to_archive: {
+      auto alert = make_alert(K_APP_TITLE, str(s_save_to_archive_confirm),
+                              str(s_dont_save), str(s_save));
       alert->SetShortcut(0, keys::kEscape);
-      Ask(std::move(alert), M_ANSWER_SAVE_ARCHIVE);
+      ask(std::move(alert), msg_answer_save_archive);
       break;
     }
 
-    case M_ANSWER_SAVE_ARCHIVE: {
-      if (message->GetInt32(kWhich, 0) == 1 && m_archiver) {
-        SaveSettingsToArchive(NULL);
+    case msg_answer_save_archive: {
+      if (message->GetInt32(which_field, 0) == 1 && archiver_) {
+        save_settings_to_archive(NULL);
       }
       break;
     }
 
-    case M_SAVE_ARK_AS_DEFAULT: {
-      if (!m_archiver) {
+    case msg_save_ark_as_default: {
+      if (!archiver_) {
         break;
       }
-      BString confirmStr;
-      confirmStr.SetToFormat(str(S_SAVE_ARK_AS_DEFAULT_CONFIRM),
-                             m_archiver->ArchiveType(),
-                             m_archiver->ArchiveType());
-      auto alert = MakeAlert(K_APP_TITLE, confirmStr.String(), str(S_DONT_SAVE),
-                             str(S_SAVE));
+      BString confirm_str;
+      confirm_str.SetToFormat(str(s_save_ark_as_default_confirm),
+                              archiver_->archive_type(),
+                              archiver_->archive_type());
+      auto alert = make_alert(K_APP_TITLE, confirm_str.String(),
+                              str(s_dont_save), str(s_save));
       alert->SetShortcut(0, keys::kEscape);
-      Ask(std::move(alert), M_ANSWER_SAVE_ARK_DEFAULT);
+      ask(std::move(alert), msg_answer_save_ark_default);
       break;
     }
 
-    case M_ANSWER_SAVE_ARK_DEFAULT: {
-      if (message->GetInt32(kWhich, 0) == 1 && m_archiver) {
-        m_archiver->SaveSettingsMenu();
+    case msg_answer_save_ark_default: {
+      if (message->GetInt32(which_field, 0) == 1 && archiver_) {
+        archiver_->save_settings_menu();
       }
       break;
     }
 
-    case M_SAVE_ARK_TO_ARCHIVE: {
-      if (!m_archiver) {
+    case msg_save_ark_to_archive: {
+      if (!archiver_) {
         break;
       }
-      BString confirmStr;
-      confirmStr.SetToFormat(str(S_SAVE_ARK_TO_ARCHIVE_CONFIRM),
-                             m_archiver->ArchiveType());
-      auto alert = MakeAlert(K_APP_TITLE, confirmStr.String(), str(S_DONT_SAVE),
-                             str(S_SAVE));
+      BString confirm_str;
+      confirm_str.SetToFormat(str(s_save_ark_to_archive_confirm),
+                              archiver_->archive_type());
+      auto alert = make_alert(K_APP_TITLE, confirm_str.String(),
+                              str(s_dont_save), str(s_save));
       alert->SetShortcut(0, keys::kEscape);
-      Ask(std::move(alert), M_ANSWER_SAVE_ARK_ARCHIVE);
+      ask(std::move(alert), msg_answer_save_ark_archive);
       break;
     }
 
-    case M_ANSWER_SAVE_ARK_ARCHIVE: {
-      if (message->GetInt32(kWhich, 0) == 1 && m_archiver) {
-        SaveArchiverToArchive(NULL);
+    case msg_answer_save_ark_archive: {
+      if (message->GetInt32(which_field, 0) == 1 && archiver_) {
+        save_archiver_to_archive(NULL);
       }
       break;
     }
 
-    case M_TOGGLE_COLUMN_SIZE:
-      ToggleColumn(kSizeField);
+    case msg_toggle_column_size:
+      toggle_column(field_size);
       break;
-    case M_TOGGLE_COLUMN_PACKED:
-      ToggleColumn(kPackedField);
+    case msg_toggle_column_packed:
+      toggle_column(field_packed);
       break;
-    case M_TOGGLE_COLUMN_RATIO:
-      ToggleColumn(kRatioField);
+    case msg_toggle_column_ratio:
+      toggle_column(field_ratio);
       break;
-    case M_TOGGLE_COLUMN_PATH:
-      ToggleColumn(kPathField);
+    case msg_toggle_column_path:
+      toggle_column(field_path);
       break;
-    case M_TOGGLE_COLUMN_DATE:
-      ToggleColumn(kDateField);
+    case msg_toggle_column_date:
+      toggle_column(field_date);
       break;
-    case M_TOGGLE_COLUMN_METHOD:
-      ToggleColumn(kMethodField);
+    case msg_toggle_column_method:
+      toggle_column(field_method);
       break;
-    case M_TOGGLE_COLUMN_CRC:
-      ToggleColumn(kCrcField);
+    case msg_toggle_column_crc:
+      toggle_column(field_crc);
       break;
 
-    case M_FILE_DELETE: {
+    case msg_file_delete: {
       auto confirm =
-          MakeAlert("", str(S_DELETE_ARCHIVE_WARNING), str(S_NO_DONT_DELETE),
-                    str(S_YES_DELETE), str(S_MOVE_TO_TRASH),
-                    BAlertType::Warning, BButtonSpacing::Offset);
+          make_alert("", str(s_delete_archive_warning), str(s_no_dont_delete),
+                     str(s_yes_delete), str(s_move_to_trash),
+                     BAlertType::Warning, BButtonSpacing::Offset);
       confirm->SetShortcut(0, keys::kEscape);
-      Ask(std::move(confirm), M_ANSWER_FILE_DELETE);
+      ask(std::move(confirm), msg_answer_file_delete);
       break;
     }
 
-    case M_ANSWER_FILE_DELETE: {
-      int32 index = message->GetInt32(kWhich, 0);
+    case msg_answer_file_delete: {
+      int32 index = message->GetInt32(which_field, 0);
       if (index == 2)  // Trash archive (NewGUI port: the desktop's trash)
       {
-        if (MoveToTrash(ArchivePath()) == false) {
+        if (move_to_trash(archive_path()) == false) {
           break;
         }
       } else if (index == 1) {  // Delete archive
-        m_archiveEntry.Remove();
+        archive_entry_.Remove();
       } else {  // Cancel
         break;
       }
 
-      (void)PostMessage(M_FILE_CLOSE);
+      (void)PostMessage(msg_file_close);
       break;
     }
 
-    case M_LOG_CONTEXT_CLEAR:
-      m_logTextView->SetText("");
+    case msg_log_context_clear:
+      log_text_view_->SetText("");
       break;
 
     default:
@@ -1480,603 +1485,605 @@ void MainWindow::MessageReceived(BMessage* message) {
 
 // --- Interface Functions ---
 
-void MainWindow::AddToolBar() {
-  gfx::Rect buttonRect{0, 0, K_TOOLBAR_WIDTH + 8, 0};
-  gfx::Color backColor = K_TOOLBAR_BACK_COLOR;
-  BitmapPool* _bmps = _glob_bitmap_pool;
+void MainWindow::add_tool_bar() {
+  gfx::Rect button_rect{0, 0, toolbar_width + 8, 0};
+  gfx::Color back_color = toolbar_back_color;
+  BitmapPool* bmps = glob_bitmap_pool;
 
   // Construct the toolbar buttons
-  auto newButton = std::make_unique<ImageButton>(
-      buttonRect, "MainWindow:New", str(S_TOOLBAR_NEW), _bmps->m_tbarNewBmp,
-      nullptr, std::make_unique<BMessage>(M_FILE_NEW), false, backColor,
-      kBelowIcon);
-  newButton->SetToolTip(str(S_TOOLBAR_NEW_BH));
+  auto new_button = std::make_unique<ImageButton>(
+      button_rect, "MainWindow:New", str(s_toolbar_new), bmps->tbar_new_bmp,
+      nullptr, std::make_unique<BMessage>(msg_file_new), false, back_color,
+      below_icon);
+  new_button->SetToolTip(str(s_toolbar_new_bh));
 
-  auto openButton = std::make_unique<ImageButton>(
-      buttonRect, "MainWindow:Open", str(S_TOOLBAR_OPEN), _bmps->m_tbarOpenBmp,
-      nullptr, std::make_unique<BMessage>(M_FILE_OPEN), true, backColor,
-      kBelowIcon);
-  openButton->SetToolTip(str(S_TOOLBAR_OPEN_BH));
+  auto open_button = std::make_unique<ImageButton>(
+      button_rect, "MainWindow:Open", str(s_toolbar_open), bmps->tbar_open_bmp,
+      nullptr, std::make_unique<BMessage>(msg_file_open), true, back_color,
+      below_icon);
+  open_button->SetToolTip(str(s_toolbar_open_bh));
 
-  auto searchButton = std::make_unique<ImageButton>(
-      buttonRect, "MainWindow:Search", str(S_TOOLBAR_SEARCH),
-      _bmps->m_tbarSearchBmp, _bmps->m_tbarSearchDisabledBmp,
-      std::make_unique<BMessage>(M_ACTIONS_SEARCH_ARCHIVE), false, backColor,
-      kBelowIcon);
-  searchButton->SetToolTip(str(S_TOOLBAR_SEARCH_BH));
+  auto search_button = std::make_unique<ImageButton>(
+      button_rect, "MainWindow:Search", str(s_toolbar_search),
+      bmps->tbar_search_bmp, bmps->tbar_search_disabled_bmp,
+      std::make_unique<BMessage>(msg_actions_search_archive), false, back_color,
+      below_icon);
+  search_button->SetToolTip(str(s_toolbar_search_bh));
 
-  auto extractButton = std::make_unique<ImageButton>(
-      buttonRect, "MainWindow:Extract", str(S_TOOLBAR_EXTRACT),
-      _bmps->m_tbarExtractBmp, _bmps->m_tbarExtractDisabledBmp,
-      std::make_unique<BMessage>(M_ACTIONS_EXTRACT), true, backColor,
-      kBelowIcon);
-  extractButton->SetEnabled(false);
-  extractButton->SetToolTip(str(S_TOOLBAR_EXTRACT_BH));
+  auto extract_button = std::make_unique<ImageButton>(
+      button_rect, "MainWindow:Extract", str(s_toolbar_extract),
+      bmps->tbar_extract_bmp, bmps->tbar_extract_disabled_bmp,
+      std::make_unique<BMessage>(msg_actions_extract), true, back_color,
+      below_icon);
+  extract_button->set_enabled(false);
+  extract_button->SetToolTip(str(s_toolbar_extract_bh));
 
-  auto viewButton = std::make_unique<ImageButton>(
-      buttonRect, "MainWindow:View", str(S_TOOLBAR_VIEW), _bmps->m_tbarViewBmp,
-      _bmps->m_tbarViewDisabledBmp, std::make_unique<BMessage>(M_ACTIONS_VIEW),
-      false, backColor, kBelowIcon);
-  viewButton->SetEnabled(false);
-  viewButton->SetToolTip(str(S_TOOLBAR_VIEW_BH));
+  auto view_button = std::make_unique<ImageButton>(
+      button_rect, "MainWindow:View", str(s_toolbar_view), bmps->tbar_view_bmp,
+      bmps->tbar_view_disabled_bmp,
+      std::make_unique<BMessage>(msg_actions_view), false, back_color,
+      below_icon);
+  view_button->set_enabled(false);
+  view_button->SetToolTip(str(s_toolbar_view_bh));
 
-  auto addButton = std::make_unique<ImageButton>(
-      buttonRect, "MainWindow:Add", str(S_TOOLBAR_ADD), _bmps->m_tbarAddBmp,
-      _bmps->m_tbarAddDisabledBmp, std::make_unique<BMessage>(M_ACTIONS_ADD),
-      false, backColor, kBelowIcon);
-  addButton->SetEnabled(false);
-  addButton->SetToolTip(str(S_TOOLBAR_ADD_BH));
+  auto add_button = std::make_unique<ImageButton>(
+      button_rect, "MainWindow:Add", str(s_toolbar_add), bmps->tbar_add_bmp,
+      bmps->tbar_add_disabled_bmp, std::make_unique<BMessage>(msg_actions_add),
+      false, back_color, below_icon);
+  add_button->set_enabled(false);
+  add_button->SetToolTip(str(s_toolbar_add_bh));
 
-  auto deleteButton = std::make_unique<ImageButton>(
-      buttonRect, "MainWindow:Delete", str(S_TOOLBAR_DELETE),
-      _bmps->m_tbarDeleteBmp, _bmps->m_tbarDeleteDisabledBmp,
-      std::make_unique<BMessage>(M_ACTIONS_DELETE), false, backColor,
-      kBelowIcon);
-  deleteButton->SetEnabled(false);
-  deleteButton->SetToolTip(str(S_TOOLBAR_DELETE_BH));
+  auto delete_button = std::make_unique<ImageButton>(
+      button_rect, "MainWindow:Delete", str(s_toolbar_delete),
+      bmps->tbar_delete_bmp, bmps->tbar_delete_disabled_bmp,
+      std::make_unique<BMessage>(msg_actions_delete), false, back_color,
+      below_icon);
+  delete_button->set_enabled(false);
+  delete_button->SetToolTip(str(s_toolbar_delete_bh));
 
   // Construct the toolbar object (NewGUI port: its place comes from the
   // window's layout, its height stays the one of Haiku's version)
-  float btnWidth, btnHeight;
-  newButton->GetPreferredSize(&btnWidth, &btnHeight);
-  m_toolBarHeight = btnHeight + 2 * ToolBar::mk_Border + 2;
-  m_toolBar = new ToolBar(gfx::Rect{0, 0, Bounds().Width(), m_toolBarHeight},
-                          "MainWindow:ToolBar", backColor);
-  m_toolBar->SetExplicitMinSize({kSizeUnset, m_toolBarHeight});
-  m_toolBar->SetExplicitMaxSize({kSizeUnlimited, m_toolBarHeight});
-  m_toolBar->SetExplicitPreferredSize({kSizeUnset, m_toolBarHeight});
+  float btn_width, btn_height;
+  new_button->GetPreferredSize(&btn_width, &btn_height);
+  tool_bar_height_ = btn_height + 2 * ToolBar::mk_border + 2;
+  tool_bar_ = new ToolBar(gfx::Rect{0, 0, Bounds().Width(), tool_bar_height_},
+                          "MainWindow:ToolBar", back_color);
+  tool_bar_->SetExplicitMinSize({kSizeUnset, tool_bar_height_});
+  tool_bar_->SetExplicitMaxSize({kSizeUnlimited, tool_bar_height_});
+  tool_bar_->SetExplicitPreferredSize({kSizeUnset, tool_bar_height_});
 
   // Add toolbar buttons to the toolbar object (NewGUI port: they take their
   // size here, Haiku's took it when attached, as the toolbar was in the window
   // before them)
   for (ImageButton* button :
-       {newButton.get(), openButton.get(), searchButton.get(),
-        extractButton.get(), viewButton.get(), addButton.get(),
-        deleteButton.get()}) {
+       {new_button.get(), open_button.get(), search_button.get(),
+        extract_button.get(), view_button.get(), add_button.get(),
+        delete_button.get()}) {
     button->ResizeToPreferred();
   }
-  m_newButton = m_toolBar->AddItem(std::move(newButton));
-  m_openButton = m_toolBar->AddItem(std::move(openButton));
-  m_toolBar->AddSeparatorItem();
-  m_searchButton = m_toolBar->AddItem(std::move(searchButton));
-  m_extractButton = m_toolBar->AddItem(std::move(extractButton));
-  m_viewButton = m_toolBar->AddItem(std::move(viewButton));
-  m_addButton = m_toolBar->AddItem(std::move(addButton));
-  m_deleteButton = m_toolBar->AddItem(std::move(deleteButton));
-  m_toolBar->AddSeparatorItem(true);
+  new_button_ = tool_bar_->add_item(std::move(new_button));
+  open_button_ = tool_bar_->add_item(std::move(open_button));
+  tool_bar_->add_separator_item();
+  search_button_ = tool_bar_->add_item(std::move(search_button));
+  extract_button_ = tool_bar_->add_item(std::move(extract_button));
+  view_button_ = tool_bar_->add_item(std::move(view_button));
+  add_button_ = tool_bar_->add_item(std::move(add_button));
+  delete_button_ = tool_bar_->add_item(std::move(delete_button));
+  tool_bar_->add_separator_item(true);
 }
 
-void MainWindow::AddInfoBar() {
-  m_infoBarHeight = K_INFOBAR_HEIGHT + 1;
-  m_infoBar = new InfoBar(gfx::Rect{0, 0, Bounds().Width(), m_infoBarHeight},
-                          "MainWindow:InfoBar", K_TOOLBAR_BACK_COLOR);
-  m_infoBar->SetExplicitMinSize({kSizeUnset, m_infoBarHeight});
-  m_infoBar->SetExplicitMaxSize({kSizeUnlimited, m_infoBarHeight});
-  m_infoBar->SetExplicitPreferredSize({kSizeUnset, m_infoBarHeight});
+void MainWindow::add_info_bar() {
+  info_bar_height_ = infobar_height + 1;
+  info_bar_ = new InfoBar(gfx::Rect{0, 0, Bounds().Width(), info_bar_height_},
+                          "MainWindow:InfoBar", toolbar_back_color);
+  info_bar_->SetExplicitMinSize({kSizeUnset, info_bar_height_});
+  info_bar_->SetExplicitMaxSize({kSizeUnlimited, info_bar_height_});
+  info_bar_->SetExplicitPreferredSize({kSizeUnset, info_bar_height_});
 }
 
-void MainWindow::AddListView() {
+void MainWindow::add_list_view() {
   // The list of the archive's entries with its columns (NewGUI port: NewGUI's
   // BColumnListView, which has the scroll bars and the expanders itself)
-  m_listView = new BeezerListView("MainWindow:ListView");
-  m_listView->AddColumns();
-  m_listView->SetExplicitMinSize(
-      {m_listView->ColumnFor(kNameField)->Width() + 36.0f + 14 + 8, 80});
-  UpdateListView();
+  list_view_ = new BeezerListView("MainWindow:ListView");
+  list_view_->add_columns();
+  list_view_->SetExplicitMinSize(
+      {list_view_->column_for(field_name)->Width() + 36.0f + 14 + 8, 80});
+  update_list_view();
 }
 
-void MainWindow::AddLogTextView() {
+void MainWindow::add_log_text_view() {
   // Setup the output text view's background (parent) view (the split view takes
   // it)
   gfx::Rect frame{0, 0, 400, 150};
-  m_outputBackView = new BevelView(frame, "MainWindow:OutputBackView", btOutset,
-                                   kFollowAll, BViewFlag::WillDraw);
-  m_outputBackView->SetViewColor(K_BACKGROUND_COLOR);
-  m_outputBackView->SetExplicitMinSize({kSizeUnset, 40});
+  output_back_view_ = new BevelView(frame, "MainWindow:OutputBackView",
+                                    bt_outset, kFollowAll, BViewFlag::WillDraw);
+  output_back_view_->SetViewColor(background_color);
+  output_back_view_->SetExplicitMinSize({kSizeUnset, 40});
 
   // Create an inset view just for looks
-  auto insetView = std::make_unique<BevelView>(
-      frame.InsetByCopy(K_MARGIN, K_MARGIN), "MainWindow:InnerLogBackView",
-      btInset, kFollowAll, BViewFlag::WillDraw);
-  float edge = insetView->EdgeThickness();
-  gfx::Rect insetBounds = insetView->Bounds();
+  auto inset_view = std::make_unique<BevelView>(
+      frame.InsetByCopy(ui_margin, ui_margin), "MainWindow:InnerLogBackView",
+      bt_inset, kFollowAll, BViewFlag::WillDraw);
+  float edge = inset_view->edge_thickness();
+  gfx::Rect inset_bounds = inset_view->Bounds();
 
   // Setup the LogTextView with scrolling
-  auto logTextView = std::make_unique<LogTextView>(
+  auto log_text_view = std::make_unique<LogTextView>(
       gfx::Rect{0, 0, 100, 100}, "MainWindow:LogTextView", kFollowAll,
       BViewFlag::WillDraw);
-  m_logTextView = logTextView.get();
-  auto scrollView = std::make_unique<BScrollView>(
-      "MainWindow:LogScrollView", std::move(logTextView), kFollowAll,
+  log_text_view_ = log_text_view.get();
+  auto scroll_view = std::make_unique<BScrollView>(
+      "MainWindow:LogScrollView", std::move(log_text_view), kFollowAll,
       BViewFlag::WillDraw, false, true, BBorderStyle::None);
-  scrollView->MoveTo({edge, edge});
-  scrollView->ResizeTo(insetBounds.Width() - 2 * edge,
-                       insetBounds.Height() - 2 * edge);
-  insetView->AddChild(std::move(scrollView));
-  m_outputBackView->AddChild(std::move(insetView));
+  scroll_view->MoveTo({edge, edge});
+  scroll_view->ResizeTo(inset_bounds.Width() - 2 * edge,
+                        inset_bounds.Height() - 2 * edge);
+  inset_view->AddChild(std::move(scroll_view));
+  output_back_view_->AddChild(std::move(inset_view));
 }
 
-void MainWindow::ToggleColumn(int32 field) {
+void MainWindow::toggle_column(int32 field) {
   // Toggle the column & menu item
-  BColumn* column = m_listView->ColumnFor(field);
+  BColumn* column = list_view_->column_for(field);
   if (column == NULL) {
     return;
   }
 
   column->SetVisible(!column->IsVisible());
-  if (BMenuItem* item = m_mainMenu->m_columnsSubMenu->ItemAt(field)) {
+  if (BMenuItem* item = main_menu_->columns_sub_menu->ItemAt(field)) {
     item->SetMarked(column->IsVisible());
   }
 }
 
-void MainWindow::ToggleToolBar() {
-  m_mainMenu->m_settingsMenu->FindItem(M_TOGGLE_TOOLBAR)
-      ->SetMarked(!(m_toolBar->IsShown()));
-  m_toolBar->Toggle();
+void MainWindow::toggle_tool_bar() {
+  main_menu_->settings_menu->FindItem(msg_toggle_toolbar)
+      ->SetMarked(!(tool_bar_->is_shown()));
+  tool_bar_->toggle();
 }
 
-void MainWindow::ToggleInfoBar() {
-  m_mainMenu->m_settingsMenu->FindItem(M_TOGGLE_INFOBAR)
-      ->SetMarked(!(m_infoBar->IsShown()));
-  m_infoBar->Toggle();
+void MainWindow::toggle_info_bar() {
+  main_menu_->settings_menu->FindItem(msg_toggle_infobar)
+      ->SetMarked(!(info_bar_->is_shown()));
+  info_bar_->toggle();
 }
 
-void MainWindow::BarToggled(BMessage* message) {
+void MainWindow::bar_toggled(BMessage* message) {
   // NewGUI port: the bar resized itself, the layout keeps it so (Haiku's
   // version moved and resized the views below it)
-  bool isHidden = message->GetBool(kHidden, false);
-  float barHeight = message->GetFloat(kBarHeight, 0);
-  BView* bar = message->what == M_TOOLBAR_TOGGLED ? (BView*)m_toolBar
-                                                  : (BView*)m_infoBar;
-  float fullHeight =
-      message->what == M_TOOLBAR_TOGGLED ? m_toolBarHeight : m_infoBarHeight;
-  float height = isHidden ? fullHeight - barHeight : fullHeight;
+  bool is_hidden = message->GetBool(hidden_field, false);
+  float bar_height = message->GetFloat(bar_height_field, 0);
+  BView* bar = message->what == msg_toolbar_toggled ? (BView*)tool_bar_
+                                                    : (BView*)info_bar_;
+  float full_height = message->what == msg_toolbar_toggled ? tool_bar_height_
+                                                           : info_bar_height_;
+  float height = is_hidden ? full_height - bar_height : full_height;
   bar->SetExplicitMinSize({kSizeUnset, height});
   bar->SetExplicitMaxSize({kSizeUnlimited, height});
   bar->SetExplicitPreferredSize({kSizeUnset, height});
 
-  if (message->what == M_TOOLBAR_TOGGLED) {
-    m_mainMenu->m_settingsMenu->FindItem(M_TOGGLE_TOOLBAR)
-        ->SetMarked(!isHidden);
+  if (message->what == msg_toolbar_toggled) {
+    main_menu_->settings_menu->FindItem(msg_toggle_toolbar)
+        ->SetMarked(!is_hidden);
   } else {
-    m_mainMenu->m_settingsMenu->FindItem(M_TOGGLE_INFOBAR)
-        ->SetMarked(!isHidden);
+    main_menu_->settings_menu->FindItem(msg_toggle_infobar)
+        ->SetMarked(!is_hidden);
   }
 }
 
-void MainWindow::ToggleActionLog() {
+void MainWindow::toggle_action_log() {
   // Toggle the activity log (NewGUI port: by collapsing it in the split view)
-  m_logHidden = !m_logHidden;
-  m_splitView->SetItemCollapsed(1, m_logHidden);
-  m_mainMenu->m_settingsMenu->FindItem(M_TOGGLE_LOG)->SetMarked(!m_logHidden);
+  log_hidden_ = !log_hidden_;
+  split_view_->SetItemCollapsed(1, log_hidden_);
+  main_menu_->settings_menu->FindItem(msg_toggle_log)->SetMarked(!log_hidden_);
 }
 
-void MainWindow::AdjustColumns() {
+void MainWindow::adjust_columns() {
   // Hide columns that the archiver doesn't have info about (NewGUI port: the
   // archiver gets the field numbers in place of Haiku's column pointers and
   // returns those to hide)
-  BList columnList;
-  for (intptr_t field = kNameField; field <= kCrcField; field++) {
+  BList column_list;
+  for (intptr_t field = field_name; field <= field_crc; field++) {
     // BList holds the numbers
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    columnList.AddItem((void*)field);
+    column_list.AddItem((void*)field);
   }
 
-  BList hiddenList = m_archiver->HiddenColumns(&columnList);
-  for (int32 i = 0; i < hiddenList.CountItems(); i++) {
-    int32 field = (int32)(intptr_t)hiddenList.ItemAtFast(i);
-    BColumn* column = m_listView->ColumnFor(field);
+  BList hidden_list = archiver_->hidden_columns(&column_list);
+  for (int32 i = 0; i < hidden_list.CountItems(); i++) {
+    int32 field = (int32)(intptr_t)hidden_list.ItemAtFast(i);
+    BColumn* column = list_view_->column_for(field);
     if (column != NULL && column->IsVisible()) {
-      ToggleColumn(field);
+      toggle_column(field);
     }
   }
 }
 
-std::vector<std::pair<int32, std::string>> MainWindow::SearchableColumns()
+std::vector<std::pair<int32, std::string>> MainWindow::searchable_columns()
     const {
   // The columns the archiver has information for, by their fields (NewGUI port:
   // Haiku's search window got the column pointers and asked the archiver
   // itself)
-  BList columnList;
-  for (intptr_t field = kNameField; field <= kCrcField; field++) {
+  BList column_list;
+  for (intptr_t field = field_name; field <= field_crc; field++) {
     // BList holds the numbers
     // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    columnList.AddItem((void*)field);
+    column_list.AddItem((void*)field);
   }
-  BList hiddenList = m_archiver->HiddenColumns(&columnList);
+  BList hidden_list = archiver_->hidden_columns(&column_list);
 
   std::vector<std::pair<int32, std::string>> columns;
-  for (int32 field = kNameField; field <= kCrcField; field++) {
+  for (int32 field = field_name; field <= field_crc; field++) {
     // NOLINTNEXTLINE(performance-no-int-to-ptr): as above
-    if (hiddenList.HasItem((void*)(intptr_t)field)) {
+    if (hidden_list.HasItem((void*)(intptr_t)field)) {
       continue;
     }
     std::string title;
-    m_listView->ColumnFor(field)->GetColumnName(&title);
+    list_view_->column_for(field)->GetColumnName(&title);
     columns.emplace_back(field, title);
   }
   return columns;
 }
 
-void MainWindow::Search(BMessage* message) {
+void MainWindow::search(BMessage* message) {
   // Cache the search settings so we can pass it to the SearchWindow the next
   // time
-  m_searchSettingsMsg = std::make_unique<BMessage>(*message);
-  m_searchSettingsMsg->what = M_SEARCH_CLOSED;
+  search_settings_msg_ = std::make_unique<BMessage>(*message);
+  search_settings_msg_->what = M_SEARCH_CLOSED;
 
   // Add logtext view descriptive text
-  BString searchText = str(S_SEARCHING_FOR);
-  searchText << " ";
-  searchText.ReplaceFirst("%s",
-                          std::string(message->GetString(kExpr, "")).c_str());
-  Log(searchText.String(), true, true, false);
+  BString search_text = str(s_searching_for);
+  search_text << " ";
+  search_text.ReplaceFirst(
+      "%s", std::string(message->GetString(expr_field, "")).c_str());
+  log(search_text.String(), true, true, false);
 
-  std::string errorString;
-  int32 foundCount = m_listView->Search(message, errorString);
+  std::string error_string;
+  int32 found_count = list_view_->search(message, error_string);
 
   // Add logtext number of entries
-  if (foundCount >= 0) {
-    BString numberOfEntries;
-    if (foundCount == 1) {
-      numberOfEntries = str(S_SEARCHING_ENTRY);
+  if (found_count >= 0) {
+    BString number_of_entries;
+    if (found_count == 1) {
+      number_of_entries = str(s_searching_entry);
     } else {
-      numberOfEntries = str(S_SEARCHING_ENTRIES);
-      numberOfEntries << " ";
+      number_of_entries = str(s_searching_entries);
+      number_of_entries << " ";
       BString count;
-      count << foundCount;
-      numberOfEntries.ReplaceFirst("%d", count.String());
+      count << found_count;
+      number_of_entries.ReplaceFirst("%d", count.String());
     }
-    Log(numberOfEntries.String(), false, false, false);
+    log(number_of_entries.String(), false, false, false);
   }
-  Log(str(S_SEARCHING_DONE), false, false, false);
+  log(str(s_searching_done), false, false, false);
 
-  if (foundCount == -1) {
+  if (found_count == -1) {
     // The search window comes back after the alert when it closed after the
     // search
-    BString errorStr = str(S_ERROR_IN_REGEXP);
-    errorStr << "\n\n'" << errorString.c_str() << "'";
-    Ask(MakeAlert("Error", errorStr.String(), str(S_OK), NULL, NULL,
-                  BAlertType::Stop),
-        M_ANSWER_SEARCH_ERROR);
+    BString error_str = str(s_error_in_regexp);
+    error_str << "\n\n'" << error_string.c_str() << "'";
+    ask(make_alert("Error", error_str.String(), str(s_ok), NULL, NULL,
+                   BAlertType::Stop),
+        msg_answer_search_error);
   }
 }
 
 // --- Update Functions ---
 
-void MainWindow::UpdateListView() {
-  gfx::Color actFore =
-      _prefs_interface.FindColorDef(kPfActFore, K_ACTIVE_FORE_COLOR);
-  gfx::Color actBack =
-      _prefs_interface.FindColorDef(kPfActBack, K_ACTIVE_SELECT_COLOR);
-  m_listView->SetColor(BColumnListViewColor::SelectionText, actFore);
-  m_listView->SetColor(BColumnListViewColor::Selection, actBack);
-  m_listView->SetColor(BColumnListViewColor::NonFocusSelection, actBack);
+void MainWindow::update_list_view() {
+  gfx::Color act_fore =
+      prefs_interface.find_color_def(pf_act_fore, active_fore_color);
+  gfx::Color act_back =
+      prefs_interface.find_color_def(pf_act_back, active_select_color);
+  list_view_->SetColor(BColumnListViewColor::SelectionText, act_fore);
+  list_view_->SetColor(BColumnListViewColor::Selection, act_back);
+  list_view_->SetColor(BColumnListViewColor::NonFocusSelection, act_back);
 }
 
-void MainWindow::UpdateFileSelectNeeders(bool enable) {
+void MainWindow::update_file_select_needers(bool enable) {
   // Items that should be enabled when file items are selected, disabled
   // otherwise
-  m_viewButton->SetEnabled(enable);
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_VIEW)->SetEnabled(enable);
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_OPEN_WITH)->SetEnabled(enable);
+  view_button_->set_enabled(enable);
+  main_menu_->actions_menu->FindItem(msg_actions_view)->SetEnabled(enable);
+  main_menu_->actions_menu->FindItem(msg_actions_open_with)->SetEnabled(enable);
 }
 
-void MainWindow::UpdateFocusNeeders(bool enable) {
+void MainWindow::update_focus_needers(bool enable) {
   // When listview has focus- enable/disable according to selection - otherwise
   // enable
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_COPY)->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_copy)->SetEnabled(enable);
 }
 
-void MainWindow::UpdateSelectNeeders(bool enable) {
+void MainWindow::update_select_needers(bool enable) {
   // Items that should be enabled when any item is selected, disabled when no
   // selection
-  m_mainMenu->m_actionsMenu->FindItem(str(S_EXTRACT_SELECTED))
+  main_menu_->actions_menu->FindItem(str(s_extract_selected))
       ->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_COPY)->SetEnabled(enable);
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_DELETE)->SetEnabled(enable);
-  m_deleteButton->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_copy)->SetEnabled(enable);
+  main_menu_->actions_menu->FindItem(msg_actions_delete)->SetEnabled(enable);
+  delete_button_->set_enabled(enable);
 }
 
-void MainWindow::UpdateListItemNeeders(bool enable) {
+void MainWindow::update_list_item_needers(bool enable) {
   // Items that should be disabled when no items are there in the list, enabled
   // otherwise
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_EXPAND_SELECTED)->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_COLLAPSE_SELECTED)
+  main_menu_->edit_menu->FindItem(msg_edit_expand_selected)->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_collapse_selected)
       ->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_EXPAND_ALL)->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_COLLAPSE_ALL)->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(str(S_SELECT_ALL))->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_DESELECT_ALL)->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_INVERT_SELECTION)->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_expand_all)->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_collapse_all)->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(str(s_select_all))->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_deselect_all)->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_invert_selection)
+      ->SetEnabled(enable);
 }
 
-void MainWindow::UpdateFolderSelectNeeders(bool enable) {
+void MainWindow::update_folder_select_needers(bool enable) {
   // Items that should enabled when folder items are selected, disabled
   // otherwise
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_EXPAND_SELECTED)->SetEnabled(enable);
-  m_mainMenu->m_editMenu->FindItem(M_EDIT_COLLAPSE_SELECTED)
+  main_menu_->edit_menu->FindItem(msg_edit_expand_selected)->SetEnabled(enable);
+  main_menu_->edit_menu->FindItem(msg_edit_collapse_selected)
       ->SetEnabled(enable);
 }
 
-void MainWindow::UpdateValidArchiveNeeders(bool enable) {
+void MainWindow::update_valid_archive_needers(bool enable) {
   // Here the commands that need a valid archive like "Extract" commands etc.
   // are disabled/enabled
-  m_addButton->SetEnabled(enable);
-  m_extractButton->SetEnabled(enable);
-  m_searchButton->SetEnabled(enable);
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_SEARCH_ARCHIVE)
+  add_button_->set_enabled(enable);
+  extract_button_->set_enabled(enable);
+  search_button_->set_enabled(enable);
+  main_menu_->actions_menu->FindItem(msg_actions_search_archive)
       ->SetEnabled(enable);
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_EXTRACT)->SetEnabled(enable);
-  m_mainMenu->m_actionsMenu->FindItem(str(S_EXTRACT_TO))->SetEnabled(enable);
+  main_menu_->actions_menu->FindItem(msg_actions_extract)->SetEnabled(enable);
+  main_menu_->actions_menu->FindItem(str(s_extract_to))->SetEnabled(enable);
   if (enable == true) {
-    m_mainMenu->m_actionsMenu->FindItem(str(S_EXTRACT_SELECTED))
-        ->SetEnabled(m_listView->HasSelection());
+    main_menu_->actions_menu->FindItem(str(s_extract_selected))
+        ->SetEnabled(list_view_->has_selection());
   } else {
-    m_mainMenu->m_actionsMenu->FindItem(str(S_EXTRACT_SELECTED))
+    main_menu_->actions_menu->FindItem(str(s_extract_selected))
         ->SetEnabled(false);
   }
 
   // Comments-alone we will handle it differently - first the format must
   // support comments,
-  BMenuItem* item = m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_COMMENT);
-  if (item && !m_badArchive) {
+  BMenuItem* item = main_menu_->actions_menu->FindItem(msg_actions_comment);
+  if (item && !bad_archive_) {
     item->SetEnabled(enable);
   }
 
   // We handle archive passwords differently
-  item = m_mainMenu->m_fileMenu->FindItem(M_FILE_PASSWORD);
+  item = main_menu_->file_menu->FindItem(msg_file_password);
   if (item) {
     item->SetEnabled(enable);
   }
 
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_TEST)->SetEnabled(enable);
-  m_mainMenu->m_fileMenu->FindItem(M_FILE_DELETE)->SetEnabled(enable);
-  m_mainMenu->m_fileMenu->FindItem(M_FILE_ARCHIVE_INFO)->SetEnabled(enable);
-  if (m_badArchive) {
+  main_menu_->actions_menu->FindItem(msg_actions_test)->SetEnabled(enable);
+  main_menu_->file_menu->FindItem(msg_file_delete)->SetEnabled(enable);
+  main_menu_->file_menu->FindItem(msg_file_archive_info)->SetEnabled(enable);
+  if (bad_archive_) {
     enable = false;
   }
 
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_ADD)->SetEnabled(enable);
-  m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_CREATE_FOLDER)
+  main_menu_->actions_menu->FindItem(msg_actions_add)->SetEnabled(enable);
+  main_menu_->actions_menu->FindItem(msg_actions_create_folder)
       ->SetEnabled(enable);
 }
 
-void MainWindow::UpdateInfoBar(int32 count, int64 bytes) const {
+void MainWindow::update_info_bar(int32 count, int64 bytes) const {
   // The below "false" indicate NOT to change the total count/bytes
-  m_infoBar->UpdateFilesDisplay(count, 0, false);
-  m_infoBar->UpdateBytesDisplay(bytes, 0, false);
+  info_bar_->update_files_display(count, 0, false);
+  info_bar_->update_bytes_display(bytes, 0, false);
 }
 
-void MainWindow::UpdateUIAsPerSelection() {
+void MainWindow::update_ui_as_per_selection() {
   bool enable = false;
-  bool allDirs = true;
-  bool atLeastOneSelection = false;
-  for (ListEntry* item : m_listView->Selection()) {
-    atLeastOneSelection = true;
-    if (item->IsSuperItem() == false) {
+  bool all_dirs = true;
+  bool at_least_one_selection = false;
+  for (ListEntry* item : list_view_->selection()) {
+    at_least_one_selection = true;
+    if (item->is_super_item() == false) {
       enable = true;
-      allDirs = false;
+      all_dirs = false;
       break;
     }
   }
 
-  UpdateFileSelectNeeders(enable);
+  update_file_select_needers(enable);
 
   // Because we have allDirs initially to true we need to check for no selection
   // case
-  UpdateSelectNeeders(atLeastOneSelection);
-  if (atLeastOneSelection == true) {
-    UpdateFolderSelectNeeders(allDirs);
+  update_select_needers(at_least_one_selection);
+  if (at_least_one_selection == true) {
+    update_folder_select_needers(all_dirs);
   } else {
-    UpdateFolderSelectNeeders(false);
+    update_folder_select_needers(false);
   }
 }
 
-void MainWindow::UpdateWindowManager(bool isClosing) {
-  if (isClosing) {
-    m_windowMgr->RemoveWindow(BMessenger(this));
+void MainWindow::update_window_manager(bool is_closing) {
+  if (is_closing) {
+    window_mgr_->remove_window(BMessenger(this));
   } else {
-    m_windowMgr->SetTitle(BMessenger(this), Title());
-    UpdateWindowsMenu();
-    m_windowMgr->UpdateFrom(BMessenger(this), false);
+    window_mgr_->set_title(BMessenger(this), Title());
+    update_windows_menu();
+    window_mgr_->update_from(BMessenger(this), false);
   }
 }
 
-void MainWindow::ActivateUIForValidArchive() {
+void MainWindow::activate_ui_for_valid_archive() {
   // Bad archive may mean corrupted or a non-archive acting like an archive, we
   // can't differentiate as both come from err stream, so give benefit of doubt
   // and enable things as tho valid archive
-  UpdateValidArchiveNeeders(true);
-  if (m_fileList->CountItems() > 0L || m_dirList->CountItems() > 0L) {
-    UpdateListItemNeeders(true);
+  update_valid_archive_needers(true);
+  if (file_list_->CountItems() > 0L || dir_list_->CountItems() > 0L) {
+    update_list_item_needers(true);
   }
 
   // Allow context-menu to be invoked from this point on, its safe now as
   // loading is complete
-  m_listView->SetContextMenu(m_mainMenu->m_archiveContextMenu.get());
+  list_view_->set_context_menu(main_menu_->archive_context_menu.get());
 }
 
-void MainWindow::UpdateNewWindow() {
-  m_recentMgr->AddPath(ArchivePath());
-  m_windowMgr->UpdateFrom(BMessenger(this), BMessage(M_UPDATE_RECENT), true);
-  UpdateRecentMenu();
-  UpdateExtractMenu();
-  UpdateWindowManager();
+void MainWindow::update_new_window() {
+  recent_mgr_->add_path(archive_path());
+  window_mgr_->update_from(BMessenger(this), BMessage(msg_update_recent), true);
+  update_recent_menu();
+  update_extract_menu();
+  update_window_manager();
 }
 
-void MainWindow::UpdateRecentMenu() {
-  m_mainMenu->SetRecentMenu(
-      m_recentMgr->BuildMenu(str(S_OPEN), "refs", AppMessenger()));
-  m_openButton->SetContextMenu(
-      m_recentMgr->BuildPopUpMenu(NULL, "refs", AppMessenger()));
+void MainWindow::update_recent_menu() {
+  main_menu_->set_recent_menu(
+      recent_mgr_->build_menu(str(s_open), "refs", AppMessenger()));
+  open_button_->set_context_menu(
+      recent_mgr_->build_pop_up_menu(NULL, "refs", AppMessenger()));
 }
 
-void MainWindow::UpdateExtractMenu() {
+void MainWindow::update_extract_menu() {
   // NewGUI port: the items have the path and whether they extract all files in
   // their messages (Haiku's version read the item's label and its menu), so
   // "Extract to" and "Extract selected" get a menu each
-  auto build = [this](BMenu* menu, bool allFiles) {
+  auto build = [this](BMenu* menu, bool all_files) {
     for (int32 i = 0; i < menu->CountItems(); i++) {
       if (BMessage* message = menu->ItemAt(i)->Message()) {
-        (void)message->SetBool(kAllFiles, allFiles);
+        (void)message->SetBool(all_files_field, all_files);
       }
     }
-    AddFavouriteExtractPaths(menu, allFiles);
-    AddDynamicExtractPaths(menu, allFiles);
+    add_favorite_extract_paths(menu, all_files);
+    add_dynamic_extract_paths(menu, all_files);
     menu->SetTargetForItems(BMessenger(this));
   };
 
   BMessenger self(this);
-  std::unique_ptr<BMenu> extractTo =
-      m_extractMgr->BuildMenu(str(S_EXTRACT_TO), kPath, self);
-  std::unique_ptr<BMenu> extractSelected =
-      m_extractMgr->BuildMenu(str(S_EXTRACT_SELECTED), kPath, self);
-  build(extractTo.get(), true);
-  build(extractSelected.get(), false);
-  m_mainMenu->SetExtractPathsMenus(std::move(extractTo),
-                                   std::move(extractSelected));
+  std::unique_ptr<BMenu> extract_to =
+      extract_mgr_->build_menu(str(s_extract_to), path_field, self);
+  std::unique_ptr<BMenu> extract_selected =
+      extract_mgr_->build_menu(str(s_extract_selected), path_field, self);
+  build(extract_to.get(), true);
+  build(extract_selected.get(), false);
+  main_menu_->set_extract_paths_menus(std::move(extract_to),
+                                      std::move(extract_selected));
 
-  std::unique_ptr<BPopUpMenu> popupMenu =
-      m_extractMgr->BuildPopUpMenu(NULL, kPath, self);
-  build(popupMenu.get(), true);
-  m_extractButton->SetContextMenu(std::move(popupMenu));
+  std::unique_ptr<BPopUpMenu> popup_menu =
+      extract_mgr_->build_pop_up_menu(NULL, path_field, self);
+  build(popup_menu.get(), true);
+  extract_button_->set_context_menu(std::move(popup_menu));
 }
 
-void MainWindow::UpdateWindowsMenu() {
+void MainWindow::update_windows_menu() {
   // Need to reconstruct the window list as something changed - new/close/title
   // change happened (NewGUI port: each item goes to its window, which activates
   // itself)
-  BMenu* wndMenu = m_mainMenu->m_windowsMenu;
-  (void)wndMenu->RemoveItems(0L, wndMenu->CountItems());
-  std::vector<WindowMgr::Window> windows = m_windowMgr->Windows();
+  BMenu* wnd_menu = main_menu_->windows_menu;
+  (void)wnd_menu->RemoveItems(0L, wnd_menu->CountItems());
+  std::vector<WindowMgr::Window> windows = window_mgr_->windows();
   BMessenger self(this);
   for (size_t i = 0; i < windows.size(); i++) {
-    auto menuItem = std::make_unique<BMenuItem>(
-        windows[i].title, std::make_unique<BMessage>(M_SWITCH_WINDOW),
+    auto menu_item = std::make_unique<BMenuItem>(
+        windows[i].title, std::make_unique<BMessage>(msg_switch_window),
         i < 10 ? (char)('0' + i) : 0);
-    menuItem->SetTarget(windows[i].messenger);
+    menu_item->SetTarget(windows[i].messenger);
     if (windows[i].messenger == self) {
-      menuItem->SetMarked(true);
+      menu_item->SetMarked(true);
     }
-    (void)wndMenu->AddItem(std::move(menuItem));
+    (void)wnd_menu->AddItem(std::move(menu_item));
   }
 }
 
-void MainWindow::SetBusyState(bool on) const {
+void MainWindow::set_busy_state(bool on) const {
   // Note - the BarberPole() will NOT adjust pulse when it stops animating
   // as we will be passing false to the "adjustPulse" parameter
-  m_infoBar->LoadIndicator()->SetValue(on, on);
+  info_bar_->load_indicator()->set_value(on, on);
 }
 
 // --- Delete Functions ----
 
-void MainWindow::ClearDeleteLists() {
-  m_deleteFileList.clear();
-  m_deleteDirList.clear();
-  m_pendingDelete.reset();
+void MainWindow::clear_delete_lists() {
+  delete_file_list_.clear();
+  delete_dir_list_.clear();
+  pending_delete_.reset();
 }
 
-void MainWindow::DeleteFilesFromArchive() {
-  if (m_archiver == NULL || m_runningThreads > 0) {
+void MainWindow::delete_files_from_archive() {
+  if (archiver_ == NULL || running_threads_ > 0) {
     return;
   }
 
   // Check if archive is NOT readonly
-  if (CanWriteArchive() == false) {
+  if (can_write_archive() == false) {
     return;
   }
 
   // 0.06: Check if the archiver supports deleting of files
-  if (m_archiver->CanDeleteFiles() == false) {
-    ShowOpNotSupported();
+  if (archiver_->can_delete_files() == false) {
+    show_op_not_supported();
     return;
   }
 
   // Setup deletion process (NewGUI port: without the status window of Haiku's
   // version, as the window's thread is busy gathering anyway)
-  ClearDeleteLists();
-  auto msg = std::make_unique<BMessage>(M_ACTIONS_DELETE);
-  m_listView->SendSelectionMessage(false);
-  m_publicThreadCancel = false;  // Reset this
+  clear_delete_lists();
+  auto msg = std::make_unique<BMessage>(msg_actions_delete);
+  list_view_->send_selection_message(false);
+  public_thread_cancel_ = false;  // Reset this
 
-  BList fileList, dirList;
-  std::vector<ListEntry*> hackEntryList;
+  BList file_list, dir_list;
+  std::vector<ListEntry*> hack_entry_list;
   int32 count = 0L;
 
   // The selection is walked as it grows: expanded folders get their entries
   // selected along, which are visible rows after them
-  for (ListEntry* selEntry : m_listView->VisibleEntries()) {
-    if (selEntry->IsSelected() == false) {
+  for (ListEntry* sel_entry : list_view_->visible_entries()) {
+    if (sel_entry->IsSelected() == false) {
       continue;
     }
 
     // Addition of files to the list of files to remove
-    if (selEntry->IsSuperItem() == false) {
+    if (sel_entry->is_super_item() == false) {
       // Don't add file entries if the folder entry has been added (SELECTED)
       // but add files that are at the root i.e. no parent folder (BUG-FIX)
-      ListEntry* superItem = m_listView->Superitem(selEntry);
-      if (superItem == NULL || superItem->IsSelected() == false) {
-        BString buf = selEntry->m_fullPath.String();
+      ListEntry* super_item = list_view_->superitem(sel_entry);
+      if (super_item == NULL || super_item->IsSelected() == false) {
+        BString buf = sel_entry->full_path.String();
         buf.ReplaceAll("*", "\\*");
-        (void)msg->AddString(kPath, buf.String());
+        (void)msg->AddString(path_field, buf.String());
       }
 
-      fileList.AddItem(selEntry);
+      file_list.AddItem(sel_entry);
       count++;
     } else  // Addition of folders
     {
       // For add-ons that SupportFolderEntity() == false (like zip) if we simply
       // pass the folder name it won't delete files inside it, we need to pass
       // folder/* but before this we need to escape * with \\* from the path
-      if (m_archiver->SupportsFolderEntity() == false) {
-        BString buf = selEntry->m_fullPath.String();
+      if (archiver_->supports_folder_entity() == false) {
+        BString buf = sel_entry->full_path.String();
         buf.ReplaceAll(
             "*", "\\*");    // escape name manually, then add the real wildcard
         buf << '/' << '*';  // so that names with * are escaped and finally * is
                             // appended
-        (void)msg->AddString(kPath, buf.String());
+        (void)msg->AddString(path_field, buf.String());
 
         // If a folder is collapsed and selected add all its subitems to our
         // message, else select its subitems this is critical as we rely on
         // selection (as mentioned above)
-        if (selEntry->IsExpanded() == false) {
-          count += AddFolderToMessage(selEntry, msg.get(), false, &fileList,
-                                      &dirList, true);
+        if (sel_entry->IsExpanded() == false) {
+          count += add_folder_to_message(sel_entry, msg.get(), false,
+                                         &file_list, &dir_list, true);
         } else {
-          m_listView->SelectSubItems(
-              selEntry);  // alter selection so items under this dir are
-                          // included in the loop
+          list_view_->select_sub_items(
+              sel_entry);  // alter selection so items under this dir are
+                           // included in the loop
         }
-        dirList.AddItem(selEntry);
+        dir_list.AddItem(sel_entry);
         count++;
       } else {
-        if (selEntry->IsExpanded() == true) {
-          hackEntryList.push_back(selEntry);
+        if (sel_entry->IsExpanded() == true) {
+          hack_entry_list.push_back(sel_entry);
         }
 
-        count += m_archiver->Table()->FindUnder(msg.get(), kPath,
-                                                selEntry->m_fullPath.String(),
-                                                &fileList, &dirList);
+        count += archiver_->table()->find_under(msg.get(), path_field,
+                                                sel_entry->full_path.String(),
+                                                &file_list, &dir_list);
         // Don't select any sub-items here as what happens is (since this main
         // loop loops selected items we re-add items that are selected, so don't
         // change selection here)
@@ -2085,139 +2092,139 @@ void MainWindow::DeleteFilesFromArchive() {
   }
 
   // Change selection if needed (for hackentries)
-  for (ListEntry* hackEntry : hackEntryList) {
-    m_listView->SelectSubItems(hackEntry);
+  for (ListEntry* hack_entry : hack_entry_list) {
+    list_view_->select_sub_items(hack_entry);
   }
 
-  for (int32 i = 0; i < fileList.CountItems(); i++) {
-    m_deleteFileList.push_back((ListEntry*)fileList.ItemAtFast(i));
+  for (int32 i = 0; i < file_list.CountItems(); i++) {
+    delete_file_list_.push_back((ListEntry*)file_list.ItemAtFast(i));
   }
-  for (int32 i = 0; i < dirList.CountItems(); i++) {
-    m_deleteDirList.push_back((ListEntry*)dirList.ItemAtFast(i));
+  for (int32 i = 0; i < dir_list.CountItems(); i++) {
+    delete_dir_list_.push_back((ListEntry*)dir_list.ItemAtFast(i));
   }
 
   if (count == 0L) {
-    CancelDelete();
+    cancel_delete();
     return;
   }
 
-  (void)msg->AddInt32(kCount, count);
-  (void)msg->AddString(kPreparing, str(S_PREPARING_FOR_DELETE));
-  (void)msg->AddString(kProgressAction, str(S_DELETING));
-  m_pendingDelete = std::move(msg);
+  (void)msg->AddInt32(count_field, count);
+  (void)msg->AddString(preparing_field, str(s_preparing_for_delete));
+  (void)msg->AddString(progress_action_field, str(s_deleting));
+  pending_delete_ = std::move(msg);
 
   // Don't update infobar - as it will result in recount of items, bytes which
   // will further slow down the process while deleting LARGE number of files
   // (like BeBookmarks.zip) Ask confirmation!!
-  auto warnAlert =
-      MakeAlert("Warning", str(S_DELETE_WARNING), str(S_YES_DELETE),
-                str(S_NO_DONT_DELETE), NULL, BAlertType::Warning);
-  warnAlert->SetShortcut(1L, keys::kEscape);
-  Ask(std::move(warnAlert), M_ANSWER_DELETE);
+  auto warn_alert =
+      make_alert("Warning", str(s_delete_warning), str(s_yes_delete),
+                 str(s_no_dont_delete), NULL, BAlertType::Warning);
+  warn_alert->SetShortcut(1L, keys::kEscape);
+  ask(std::move(warn_alert), msg_answer_delete);
 }
 
-void MainWindow::StartDelete() {
+void MainWindow::start_delete() {
   // Proceed to remove files
-  std::unique_ptr<BMessage> msg = std::move(m_pendingDelete);
+  std::unique_ptr<BMessage> msg = std::move(pending_delete_);
   volatile bool* cancel = NULL;
-  auto progressWnd =
+  auto progress_wnd =
       std::make_unique<ProgressWindow>(BMessenger(this), msg.get(), cancel);
-  progressWnd->Show();
-  if (auto messenger = BLooper::Run(std::move(progressWnd))) {
-    m_progressWnd = *messenger;
+  progress_wnd->Show();
+  if (auto messenger = BLooper::Run(std::move(progress_wnd))) {
+    progress_wnd_ = *messenger;
   }
 
-  BMessage* threadInfo = new BMessage('inf_');
-  (void)threadInfo->AddMessenger(kProgressMessenger, m_progressWnd);
-  (void)threadInfo->AddPointer(kArchiverPtr, (void*)m_archiver);
-  (void)threadInfo->AddPointer(::kCancel, (void*)cancel);
-  (void)threadInfo->AddMessage(kFileList, *msg);
+  BMessage* thread_args = new BMessage('inf_');
+  (void)thread_args->AddMessenger(progress_messenger_field, progress_wnd_);
+  (void)thread_args->AddPointer(archiver_ptr_field, (void*)archiver_);
+  (void)thread_args->AddPointer(::cancel_field, (void*)cancel);
+  (void)thread_args->AddMessage(file_list_field, *msg);
 
-  Log(str(S_DELETING), true, false, false);
-  StartThread(_deletor, "_deletor", threadInfo);
+  log(str(s_deleting), true, false, false);
+  start_thread(deletor, "_deletor", thread_args);
 }
 
-void MainWindow::CancelDelete() {
-  ClearDeleteLists();
-  m_listView->SendSelectionMessage(true);
-  m_listView->SelectionChanged();
+void MainWindow::cancel_delete() {
+  clear_delete_lists();
+  list_view_->send_selection_message(true);
+  list_view_->SelectionChanged();
 }
 
-void MainWindow::DeleteDone(BMessage* message) {
-  status_t result = message->GetInt32(kResult, B_ERROR);
+void MainWindow::delete_done(BMessage* message) {
+  status_t result = message->GetInt32(result_field, B_ERROR);
   switch (result) {
     case BZR_CANCEL_ARCHIVER: {
       // Canceling a delete is painful
-      ClearDeleteLists();
-      Ask(MakeAlert("Error", str(S_CRITICAL_ERROR), str(S_OK), NULL, NULL,
-                    BAlertType::Stop),
-          M_ANSWER_CRITICAL);
+      clear_delete_lists();
+      ask(make_alert("Error", str(s_critical_error), str(s_ok), NULL, NULL,
+                     BAlertType::Stop),
+          msg_answer_critical);
       break;
     }
 
     case BZR_DONE:
     case BZR_ERRSTREAM_FOUND: {
       if (result == BZR_DONE) {
-        Log(str(S_DELETING_DONE), false, false, false);
-        DeleteUpdate();
+        log(str(s_deleting_done), false, false, false);
+        delete_update();
       } else {
-        Log(str(S_DELETING_ERROR), false, false, false);
-        CancelDelete();
+        log(str(s_deleting_error), false, false, false);
+        cancel_delete();
       }
       break;
     }
 
     case BZR_ARCHIVE_PATH_INIT_ERROR:
-      ShowArkPathError();
-      CancelDelete();
+      show_ark_path_error();
+      cancel_delete();
       break;
 
     default:
-      CancelDelete();
+      cancel_delete();
       break;
   }
 }
 
-void MainWindow::RemoveEntry(ListEntry* entry, size_t& bytesRemoved) {
+void MainWindow::remove_entry(ListEntry* entry, size_t& bytes_removed) {
   // NewGUI port: a row leaves the list with its subrows, so the entries below
   // it leave the archiver's table and lists as well (they are deleted with it)
-  (void)bytesRemoved;
-  for (ListEntry* subItem : m_listView->SubItems(entry, true)) {
-    HashEntry* hashEntry =
-        m_archiver->Table()->Find(subItem->m_fullPath.String());
-    if (hashEntry != NULL && hashEntry->m_clvItem == subItem) {
-      (void)(subItem->IsSuperItem() ? m_dirList : m_fileList)
-          ->RemoveItem(hashEntry);
-      m_archiver->Table()->Delete(hashEntry);
+  (void)bytes_removed;
+  for (ListEntry* sub_item : list_view_->sub_items(entry, true)) {
+    HashEntry* hash_entry =
+        archiver_->table()->find(sub_item->full_path.String());
+    if (hash_entry != NULL && hash_entry->clv_item == sub_item) {
+      (void)(sub_item->is_super_item() ? dir_list_ : file_list_)
+          ->RemoveItem(hash_entry);
+      archiver_->table()->remove(hash_entry);
     }
   }
 
-  std::unique_ptr<BRow> removed = m_listView->RemoveRow(entry);
+  std::unique_ptr<BRow> removed = list_view_->RemoveRow(entry);
 }
 
-void MainWindow::DeleteUpdate() {
+void MainWindow::delete_update() {
   // Update all hash items, list view of the deleted items
-  size_t bytesRemoved = 0;
-  m_listView->SendSelectionMessage(false);
+  size_t bytes_removed = 0;
+  list_view_->send_selection_message(false);
   std::set<ListEntry*> doomed;
 
   // Delete file items by looking it up from the hashtable
-  for (ListEntry* selEntry : m_deleteFileList) {
-    BString path = selEntry->m_fullPath;
+  for (ListEntry* sel_entry : delete_file_list_) {
+    BString path = sel_entry->full_path;
 
     // We put this in a while loop so that archivers like tar delete all
     // occurrences of the file if there are duplicate files
     HashEntry* entry(NULL);
-    while ((entry = m_archiver->Table()->Find(path.String())) != NULL) {
-      if (entry->m_clvItem != NULL && doomed.insert(entry->m_clvItem).second) {
-        bytesRemoved += entry->m_clvItem->m_length;
+    while ((entry = archiver_->table()->find(path.String())) != NULL) {
+      if (entry->clv_item != NULL && doomed.insert(entry->clv_item).second) {
+        bytes_removed += entry->clv_item->m_length;
       }
-      m_fileList->RemoveItem(entry);
-      m_archiver->Table()->Delete(entry);
+      file_list_->RemoveItem(entry);
+      archiver_->table()->remove(entry);
 
       // No need to waste time Find()ing selEntry again if the archiver has only
       // unique files
-      if (m_archiver->CanReplaceFiles() == true) {
+      if (archiver_->can_replace_files() == true) {
         break;
       }
     }
@@ -2225,110 +2232,110 @@ void MainWindow::DeleteUpdate() {
 
   // Delete folder items -- we look-up the hashtable and find the CLVItem we
   // need from the list of HashTable folder items
-  for (ListEntry* selEntry : m_deleteDirList) {
-    HashEntry* entry = m_archiver->Table()->Find(selEntry->m_fullPath.String());
+  for (ListEntry* sel_entry : delete_dir_list_) {
+    HashEntry* entry = archiver_->table()->find(sel_entry->full_path.String());
     if (entry) {
-      bytesRemoved += selEntry->m_length;
-      m_dirList->RemoveItem(entry);
-      m_archiver->Table()->Delete(entry);  // Bug fixed
-      doomed.insert(selEntry);
+      bytes_removed += sel_entry->m_length;
+      dir_list_->RemoveItem(entry);
+      archiver_->table()->remove(entry);  // Bug fixed
+      doomed.insert(sel_entry);
     }
   }
 
   // Remove the rows from the list: only those whose folder stays, the others go
   // with it; they are all found before the first goes
-  std::vector<ListEntry*> topEntries;
+  std::vector<ListEntry*> top_entries;
   for (ListEntry* entry : doomed) {
-    bool folderGoes = false;
-    for (ListEntry* parent = m_listView->Superitem(entry); parent != NULL;
-         parent = m_listView->Superitem(parent)) {
+    bool folder_goes = false;
+    for (ListEntry* parent = list_view_->superitem(entry); parent != NULL;
+         parent = list_view_->superitem(parent)) {
       if (doomed.count(parent) > 0) {
-        folderGoes = true;
+        folder_goes = true;
         break;
       }
     }
-    if (folderGoes == false) {
-      topEntries.push_back(entry);
+    if (folder_goes == false) {
+      top_entries.push_back(entry);
     }
   }
-  for (ListEntry* entry : topEntries) {
-    RemoveEntry(entry, bytesRemoved);
+  for (ListEntry* entry : top_entries) {
+    remove_entry(entry, bytes_removed);
   }
 
   // Update archive size, displays
-  m_archiveSize -= static_cast<off_t>(bytesRemoved);
-  m_infoBar->UpdateFilesDisplay(
-      0L, m_fileList->CountItems() + m_dirList->CountItems(), true);
-  m_infoBar->UpdateBytesDisplay(0L, m_archiveSize, true);
-  m_listView->SendSelectionMessage(true);
-  m_listView->SelectionChanged();
-  ClearDeleteLists();
+  archive_size_ -= static_cast<off_t>(bytes_removed);
+  info_bar_->update_files_display(
+      0L, file_list_->CountItems() + dir_list_->CountItems(), true);
+  info_bar_->update_bytes_display(0L, archive_size_, true);
+  list_view_->send_selection_message(true);
+  list_view_->SelectionChanged();
+  clear_delete_lists();
 }
 
 // --- Test Functions ---
 
-void MainWindow::TestArchive() {
-  if (m_archiver == NULL || m_runningThreads > 0) {
+void MainWindow::test_archive() {
+  if (archiver_ == NULL || running_threads_ > 0) {
     return;
   }
 
   // Setup test process
-  BMessage msg(M_ACTIONS_TEST);
+  BMessage msg(msg_actions_test);
   volatile bool* cancel = NULL;
-  (void)msg.AddInt32(kCount, m_fileList->CountItems());
-  (void)msg.AddString(kPreparing, str(S_PREPARING_FOR_TEST));
-  (void)msg.AddString(kProgressAction, str(S_TESTING_ARCHIVE));
-  auto progressWnd =
+  (void)msg.AddInt32(count_field, file_list_->CountItems());
+  (void)msg.AddString(preparing_field, str(s_preparing_for_test));
+  (void)msg.AddString(progress_action_field, str(s_testing_archive));
+  auto progress_wnd =
       std::make_unique<ProgressWindow>(BMessenger(this), &msg, cancel);
-  progressWnd->Show();
-  if (auto messenger = BLooper::Run(std::move(progressWnd))) {
-    m_progressWnd = *messenger;
+  progress_wnd->Show();
+  if (auto messenger = BLooper::Run(std::move(progress_wnd))) {
+    progress_wnd_ = *messenger;
   }
 
-  BMessage* threadInfo = new BMessage('inf_');
-  (void)threadInfo->AddMessenger(kProgressMessenger, m_progressWnd);
-  (void)threadInfo->AddPointer(kArchiverPtr, (void*)m_archiver);
-  (void)threadInfo->AddPointer(::kCancel, (void*)cancel);
+  BMessage* thread_args = new BMessage('inf_');
+  (void)thread_args->AddMessenger(progress_messenger_field, progress_wnd_);
+  (void)thread_args->AddPointer(archiver_ptr_field, (void*)archiver_);
+  (void)thread_args->AddPointer(::cancel_field, (void*)cancel);
 
-  Log(str(S_TESTING_ARCHIVE));
-  StartThread(_tester, "_tester", threadInfo);
+  log(str(s_testing_archive));
+  start_thread(tester, "_tester", thread_args);
 }
 
-void MainWindow::TestDone(BMessage* message) {
-  status_t result = message->GetInt32(kResult, B_ERROR);
+void MainWindow::test_done(BMessage* message) {
+  status_t result = message->GetInt32(result_field, B_ERROR);
   switch (result) {
     case BZR_CANCEL_ARCHIVER:
-      Log(str(S_TESTING_CANCELLED), false, false, false);
+      log(str(s_testing_canceled), false, false, false);
       break;
 
     case BZR_DONE:
     case BZR_ERRSTREAM_FOUND: {
-      Log(result == BZR_DONE ? str(S_TESTING_DONE) : str(S_TESTING_ERROR),
+      log(result == BZR_DONE ? str(s_testing_done) : str(s_testing_error),
           false, false, false);
-      if (message->HasString(kText)) {
-        std::unique_ptr<BAlert> errAlert;
+      if (message->HasString(text_field)) {
+        std::unique_ptr<BAlert> err_alert;
         if (result == BZR_ERRSTREAM_FOUND) {
-          errAlert =
-              MakeAlert("Error", str(S_TESTING_ERRORWARNING), str(S_VIEW_ERROR),
-                        str(S_CANCEL), NULL, BAlertType::Stop);
+          err_alert = make_alert("Error", str(s_testing_errorwarning),
+                                 str(s_view_error), str(s_cancel), NULL,
+                                 BAlertType::Stop);
         } else {
-          errAlert =
-              MakeAlert("Result", str(S_TESTING_NOERRORFOUND),
-                        str(S_VIEW_ERROR), str(S_OK), NULL, BAlertType::Info);
+          err_alert =
+              make_alert("Result", str(s_testing_noerrorfound),
+                         str(s_view_error), str(s_ok), NULL, BAlertType::Info);
         }
 
-        errAlert->SetShortcut(1L, keys::kEscape);
-        Ask(std::move(errAlert), M_ANSWER_TEST, message);
+        err_alert->SetShortcut(1L, keys::kEscape);
+        ask(std::move(err_alert), msg_answer_test, message);
       }
       break;
     }
 
     case BZR_ARCHIVE_PATH_INIT_ERROR:
-      ShowArkPathError();
+      show_ark_path_error();
       break;
 
     case BZR_NOT_SUPPORTED:
-      ShowOpNotSupported();
+      show_op_not_supported();
       break;
     default:
       break;
@@ -2337,93 +2344,94 @@ void MainWindow::TestDone(BMessage* message) {
 
 // --- Extract Functions ---
 
-void MainWindow::ExtractDone(BMessage* message) {
-  status_t result = message->GetInt32(kResult, B_ERROR);
-  BString dirPath = StringAt(*message, kPaths, 0);
+void MainWindow::extract_done(BMessage* message) {
+  status_t result = message->GetInt32(result_field, B_ERROR);
+  BString dir_path = string_at(*message, paths_field, 0);
   switch (result) {
     case BZR_CANCEL_ARCHIVER: {
-      Log(str(S_EXTRACTION_CANCELLED), true, true, true);
-      if (_prefs_extract.FindBoolDef(kPfOpen, true)) {
-        OpenFolder(dirPath.String());
+      log(str(s_extraction_canceled), true, true, true);
+      if (prefs_extract.find_bool_def(pf_open, true)) {
+        open_folder(dir_path.String());
       }
       break;
     }
 
     case BZR_PASSWORD_ERROR: {
-      Log(str(S_PASSWORD_ERROR), true, true, true);
-      if (message->HasBool(kFailOnNull) == false) {
-        Ask(MakeAlert("Error", str(S_PASSWORD_ERROR_DESC), str(S_CANCEL),
-                      str(S_PASSWORD_SET), NULL, BAlertType::Stop),
-            M_ANSWER_PASSWORD_ERROR);
+      log(str(s_password_error), true, true, true);
+      if (message->HasBool(fail_on_null_field) == false) {
+        ask(make_alert("Error", str(s_password_error_desc), str(s_cancel),
+                       str(s_password_set), NULL, BAlertType::Stop),
+            msg_answer_password_error);
       }
       break;
     }
 
     case BZR_DONE: {
-      Log(str(S_EXTRACTING_DONE), true, true, true);
-      if (_prefs_extract.FindBoolDef(kPfOpen, true)) {
-        OpenFolder(dirPath.String());
+      log(str(s_extracting_done), true, true, true);
+      if (prefs_extract.find_bool_def(pf_open, true)) {
+        open_folder(dir_path.String());
       }
 
-      if (_prefs_extract.FindBoolDef(kPfQuit, false)) {
-        (void)PostMessage(M_FILE_QUIT);
-      } else if (_prefs_extract.FindBoolDef(kPfClose, false)) {
-        (void)PostMessage(M_FILE_CLOSE);
+      if (prefs_extract.find_bool_def(pf_quit, false)) {
+        (void)PostMessage(msg_file_quit);
+      } else if (prefs_extract.find_bool_def(pf_close, false)) {
+        (void)PostMessage(msg_file_close);
       }
       break;
     }
 
     case BZR_EXTRACT_DIR_INIT_ERROR: {
-      Log(str(S_EXTRACT_DIR_ERROR), true, true, true);
+      log(str(s_extract_dir_error), true, true, true);
       break;
     }
 
     case BZR_ARCHIVE_PATH_INIT_ERROR: {
-      ShowArkPathError();
+      show_ark_path_error();
       break;
     }
 
     default: {
-      Log(str(S_UNKNOWN_ERROR), true, true, true);
+      log(str(s_unknown_error), true, true, true);
       break;
     }
   }
 }
 
-void MainWindow::ExtractArchive(const char* dirPath, bool fullArchive) {
-  if (m_archiver == NULL || m_runningThreads > 0) {
+void MainWindow::extract_archive(const char* dir_path, bool full_archive) {
+  if (archiver_ == NULL || running_threads_ > 0) {
     return;
   }
 
   // Setup extraction process (NewGUI port: the window does not close while the
   // thread runs, which Haiku's version ensured with m_criticalSection for "Quit
   // after extract")
-  m_publicThreadCancel =
+  public_thread_cancel_ =
       false;  // Reset this in case some previous public thread was canceled
-              // as it will be checked in AddFolderToMessage()
-  BMessage msg(fullArchive == true ? M_EXTRACT_TO : M_EXTRACT_SELECTED_TO);
-  (void)msg.AddString(kPaths, dirPath);
+              // as it will be checked in add_folder_to_message()
+  BMessage msg(full_archive == true ? msg_extract_to : msg_extract_selected_to);
+  (void)msg.AddString(paths_field, dir_path);
 
   // Don't include folder to the items to be extracted simply because archivers
   // won't include a progress-bar update for folder entries
-  if (fullArchive == true) {
-    (void)msg.AddInt32(kCount, m_fileList->CountItems());
+  if (full_archive == true) {
+    (void)msg.AddInt32(count_field, file_list_->CountItems());
   } else {
-    int32 fileCount = 0L;
-    for (ListEntry* selEntry : m_listView->VisibleEntries()) {
-      if (selEntry->IsSelected() == false) {
+    int32 file_count = 0L;
+    for (ListEntry* sel_entry : list_view_->visible_entries()) {
+      if (sel_entry->IsSelected() == false) {
         continue;
       }
-      if (selEntry->IsSuperItem() == false)  // File - no problems just add it!
+      if (sel_entry->is_super_item() ==
+          false)  // File - no problems just add it!
       {
-        (void)msg.AddString(kPath, selEntry->m_fullPath.String());
-        fileCount++;
+        (void)msg.AddString(path_field, sel_entry->full_path.String());
+        file_count++;
       } else {
         // If a folder is collapsed and selected add all its subitems to our
         // message
-        if (selEntry->IsExpanded() ==
+        if (sel_entry->IsExpanded() ==
             false) {  // Count only file entries not folder entries
-          fileCount += AddFolderToMessage(selEntry, &msg, true);
+          file_count += add_folder_to_message(sel_entry, &msg, true);
         } else {
           // For expanded+selected folders just select all its sub-items
           // This is because for add-ons that DOES support folder entry instead
@@ -2431,55 +2439,55 @@ void MainWindow::ExtractArchive(const char* dirPath, bool fullArchive) {
           // extract WITH the contents So what we do is: Whether the add-on
           // supports folders or NOT we always extract the contents of a
           // expanded+selected folder by selecting its subitems
-          m_listView->SelectSubItems(selEntry);
+          list_view_->select_sub_items(sel_entry);
         }
       }
     }
 
     // fileCount shouldn't be zero due to disabling/enabling of the menuitem
-    (void)msg.AddInt32(kCount, fileCount);
+    (void)msg.AddInt32(count_field, file_count);
   }
 
-  (void)msg.AddString(kPreparing, str(S_PREPARING_FOR_EXTRACT));
-  (void)msg.AddString(kProgressAction, str(S_EXTRACTING));
+  (void)msg.AddString(preparing_field, str(s_preparing_for_extract));
+  (void)msg.AddString(progress_action_field, str(s_extracting));
 
   volatile bool* cancel = NULL;
-  auto progressWnd =
+  auto progress_wnd =
       std::make_unique<ProgressWindow>(BMessenger(this), &msg, cancel);
-  progressWnd->Show();
-  if (auto messenger = BLooper::Run(std::move(progressWnd))) {
-    m_progressWnd = *messenger;
+  progress_wnd->Show();
+  if (auto messenger = BLooper::Run(std::move(progress_wnd))) {
+    progress_wnd_ = *messenger;
   }
 
-  BMessage* threadInfo = new BMessage('inf_');
-  (void)threadInfo->AddString(kPaths, dirPath);
-  (void)threadInfo->AddMessenger(kProgressMessenger, m_progressWnd);
-  (void)threadInfo->AddPointer(kArchiverPtr, (void*)m_archiver);
-  (void)threadInfo->AddBool(kAllFiles, fullArchive);
-  (void)threadInfo->AddPointer(::kCancel, (void*)cancel);
-  if (!fullArchive) {
-    (void)threadInfo->AddMessage(kFileList, msg);
+  BMessage* thread_args = new BMessage('inf_');
+  (void)thread_args->AddString(paths_field, dir_path);
+  (void)thread_args->AddMessenger(progress_messenger_field, progress_wnd_);
+  (void)thread_args->AddPointer(archiver_ptr_field, (void*)archiver_);
+  (void)thread_args->AddBool(all_files_field, full_archive);
+  (void)thread_args->AddPointer(::cancel_field, (void*)cancel);
+  if (!full_archive) {
+    (void)thread_args->AddMessage(file_list_field, msg);
   }
 
-  Log(str(S_EXTRACTING_TO));
-  Log(dirPath, false, false, false);
-  StartThread(_extractor, "_extractor", threadInfo);
+  log(str(s_extracting_to));
+  log(dir_path, false, false, false);
+  start_thread(extractor, "_extractor", thread_args);
 }
 
-bool MainWindow::IsExtractPathValid(const char* path,
-                                    bool throwAlertErrorIfAny) const {
-  BEntry dirEntry(path, true);
-  if (dirEntry.Exists() == false) {
+bool MainWindow::is_extract_path_valid(const char* path,
+                                       bool throw_alert_error_if_any) const {
+  BEntry dir_entry(path, true);
+  if (dir_entry.Exists() == false) {
     create_directory(path, 0777);
-    dirEntry.SetTo(path, true);
+    dir_entry.SetTo(path, true);
   }
 
-  if (dirEntry.IsDirectory() == false) {
-    if (throwAlertErrorIfAny) {
-      auto errAlert =
-          MakeAlert("error", str(S_FOLDER_CREATION_FAILED), str(S_OK));
-      errAlert->SetShortcut(0L, keys::kEscape);
-      Tell(std::move(errAlert));
+  if (dir_entry.IsDirectory() == false) {
+    if (throw_alert_error_if_any) {
+      auto err_alert =
+          make_alert("error", str(s_folder_creation_failed), str(s_ok));
+      err_alert->SetShortcut(0L, keys::kEscape);
+      tell(std::move(err_alert));
     }
 
     return false;
@@ -2488,366 +2496,368 @@ bool MainWindow::IsExtractPathValid(const char* path,
   return true;
 }
 
-void MainWindow::ShowExtractPanel(uint32 what) {
+void MainWindow::show_extract_panel(uint32 what) {
   // NewGUI port: the system's dialog for folders; Haiku's panel had a button
   // for the current folder
-  if (m_extractToPanel == NULL) {
-    m_extractToPanel = std::make_unique<SelectDirPanel>(
+  if (extract_to_panel_ == NULL) {
+    extract_to_panel_ = std::make_unique<SelectDirPanel>(
         BMessenger(this), std::string_view(),
-        std::make_unique<BMessage>(M_EXTRACT_TO));
-    m_extractToPanel->SetButtonLabel(BFilePanelButton::Default,
-                                     str(S_EXTRACT_SELECT_BUTTON));
+        std::make_unique<BMessage>(msg_extract_to));
+    extract_to_panel_->SetButtonLabel(BFilePanelButton::Default,
+                                      str(s_extract_select_button));
   }
 
   // Set the title for the BFilePanel
-  BString titleStr = what == M_ACTIONS_EXTRACT_TO
-                         ? str(S_SELECT_EXTRACT_TO_PATH)
-                         : str(S_SELECT_EXTRACT_SELECTED_TO_PATH);
-  titleStr << Title().c_str() << ":";
-  m_extractToPanel->SetTitle(titleStr.String());
+  BString title_str = what == msg_actions_extract_to
+                          ? str(s_select_extract_to_path)
+                          : str(s_select_extract_selected_to_path);
+  title_str << Title().c_str() << ":";
+  extract_to_panel_->SetTitle(title_str.String());
 
   // Reset the message of the BFilePanel
-  m_extractToPanel->SetMessage(std::make_unique<BMessage>(
-      what == M_ACTIONS_EXTRACT_TO ? M_EXTRACT_TO : M_EXTRACT_SELECTED_TO));
-  (void)m_extractToPanel->Show();
+  extract_to_panel_->SetMessage(std::make_unique<BMessage>(
+      what == msg_actions_extract_to ? msg_extract_to
+                                     : msg_extract_selected_to));
+  (void)extract_to_panel_->Show();
 }
 
 // --- Open Functions ---
 
-int32 MainWindow::AddFolderToMessage(ListEntry* item, BMessage* message,
-                                     bool countOnlyFiles, BList* fileList,
-                                     BList* dirList, bool skipFiles) {
+int32 MainWindow::add_folder_to_message(ListEntry* item, BMessage* message,
+                                        bool count_only_files, BList* file_list,
+                                        BList* dir_list, bool skip_files) {
   // The following code gets all subitems of an item both for
   // expanded/unexpanded items
-  int32 count = 0L, folderCount = 0L;
-  for (ListEntry* subItem : m_listView->SubItems(item, true)) {
-    if (m_publicThreadCancel == true) {
+  int32 count = 0L, folder_count = 0L;
+  for (ListEntry* sub_item : list_view_->sub_items(item, true)) {
+    if (public_thread_cancel_ == true) {
       break;
     }
 
     count++;
-    if (subItem->IsSuperItem() == false)  // File
+    if (sub_item->is_super_item() == false)  // File
     {
-      if (fileList) {
-        fileList->AddItem(subItem);
+      if (file_list) {
+        file_list->AddItem(sub_item);
       }
 
-      if (skipFiles == false) {
-        (void)message->AddString(kPath, subItem->m_fullPath.String());
+      if (skip_files == false) {
+        (void)message->AddString(path_field, sub_item->full_path.String());
       }
     } else  // Folder
     {
-      folderCount++;
-      BString pathWithTrailingSlash = subItem->m_fullPath.String();
-      pathWithTrailingSlash << '/';
-      if (dirList) {
-        dirList->AddItem(subItem);
+      folder_count++;
+      BString path_with_trailing_slash = sub_item->full_path.String();
+      path_with_trailing_slash << '/';
+      if (dir_list) {
+        dir_list->AddItem(sub_item);
       }
 
-      if (skipFiles == true) {
-        pathWithTrailingSlash << '*';
+      if (skip_files == true) {
+        path_with_trailing_slash << '*';
       }
 
-      (void)message->AddString(kPath, pathWithTrailingSlash.String());
+      (void)message->AddString(path_field, path_with_trailing_slash.String());
     }
   }
 
-  return countOnlyFiles == true ? count - folderCount : count;
+  return count_only_files == true ? count - folder_count : count;
 }
 
-void MainWindow::AddListEntry(ListEntry* entry) {
+void MainWindow::add_list_entry(ListEntry* entry) {
   // NewGUI port: the list takes the entry (it owns its rows); a folder is
   // expanded as the archiver said before it is added
-  HashEntry* parent = m_archiver->Table()->Find(entry->m_dirPath.String());
-  ListEntry* parentEntry = parent != NULL ? parent->m_clvItem : NULL;
-  if (parentEntry != NULL &&
-      (parentEntry->m_added == false || parentEntry == entry)) {
-    parentEntry = NULL;
+  HashEntry* parent = archiver_->table()->find(entry->dir_path.String());
+  ListEntry* parent_entry = parent != NULL ? parent->clv_item : NULL;
+  if (parent_entry != NULL &&
+      (parent_entry->m_added == false || parent_entry == entry)) {
+    parent_entry = NULL;
   }
 
-  if (entry->IsSuperItem()) {
-    m_listView->ExpandOrCollapse(entry, entry->StartsExpanded());
+  if (entry->is_super_item()) {
+    list_view_->ExpandOrCollapse(entry, entry->starts_expanded());
   }
 
   entry->m_added = true;
-  (void)m_listView->AddRow(std::unique_ptr<BRow>(entry), parentEntry);
+  (void)list_view_->AddRow(std::unique_ptr<BRow>(entry), parent_entry);
 }
 
-int32 MainWindow::AddFoldersFromList(int32 index, int32* totalItems) {
+int32 MainWindow::add_folders_from_list(int32 index, int32* total_items) {
   // Add split folders at a time, then we will be called again
   // (MessageReceived:M_ADD_ITEMS), Any messages in between can be processed
   // this way -- for smaller archives (< split folders) add all at once
-  int32 count = m_dirList->CountItems();
-  *totalItems = count;
+  int32 count = dir_list_->CountItems();
+  *total_items = count;
   int32 limit = count, split = 60;
   if (count >= split * 2) {
     limit = std::min(count, index + (count / split));
   }
 
   for (; index < limit; index++) {
-    ListEntry* dirEntry = ((HashEntry*)m_dirList->ItemAtFast(index))->m_clvItem;
-    if (dirEntry != NULL && dirEntry->m_added == false) {
-      AddListEntry(dirEntry);
+    ListEntry* dir_entry = ((HashEntry*)dir_list_->ItemAtFast(index))->clv_item;
+    if (dir_entry != NULL && dir_entry->m_added == false) {
+      add_list_entry(dir_entry);
     }
   }
 
   return index;
 }
 
-int32 MainWindow::AddItemsFromList(int32 index, int32* totalItems) {
+int32 MainWindow::add_items_from_list(int32 index, int32* total_items) {
   // Add split files at a time, then we will be called again
   // (MessageReceived:M_ADD_ITEMS), Any messages in between can be processed
   // this way -- for smaller archives (< split files) add all at once
-  int32 count = m_fileList->CountItems();
-  *totalItems = count;
+  int32 count = file_list_->CountItems();
+  *total_items = count;
   int32 limit = count, split = 300;
   if (count >= split * 2) {
     limit = std::min(count, index + (count / split));
   }
 
   for (; index < limit; index++) {
-    ListEntry* item = ((HashEntry*)m_fileList->ItemAtFast(index))->m_clvItem;
+    ListEntry* item = ((HashEntry*)file_list_->ItemAtFast(index))->clv_item;
     if (item != NULL && item->m_added == false) {
-      AddListEntry(item);
+      add_list_entry(item);
     }
   }
 
   return index;
 }
 
-bool MainWindow::SetupArchiver(const char* mimeString) {
+bool MainWindow::setup_archiver(const char* mime_string) {
   // Initialize archiver based on the passed-in mimeString, else on the type of
   // the file
-  Log(str(S_DETECTING), true, false, false);
+  log(str(s_detecting), true, false, false);
   BString type;
-  if (mimeString) {
-    type = mimeString;
+  if (mime_string) {
+    type = mime_string;
   } else {
-    BNode node(&m_archiveEntry);
-    BNodeInfo nodeInfo(&node);
+    BNode node(&archive_entry_);
+    BNodeInfo node_info(&node);
     char buffer[B_MIME_TYPE_LENGTH];
-    if (nodeInfo.GetType(buffer) == B_OK) {
+    if (node_info.GetType(buffer) == B_OK) {
       type = buffer;
     }
   }
 
-  m_archiver = type.Length() > 0 ? ArchiverForMime(type.String()) : NULL;
-  if (m_archiver == NULL)  // Handle unsupported types
+  archiver_ = type.Length() > 0 ? archiver_for_mime(type.String()) : NULL;
+  if (archiver_ == NULL)  // Handle unsupported types
   {
-    Log(str(S_DETECTING_FAILED), false, false, false);
-    BString errStr;
-    errStr.SetToFormat(str(S_BAD_MIME_TYPE), m_archivePath.Leaf());
-    Tell(MakeAlert("error", errStr.String(), str(S_OK)));
+    log(str(s_detecting_failed), false, false, false);
+    BString err_str;
+    err_str.SetToFormat(str(s_bad_mime_type), archive_path_.Leaf());
+    tell(make_alert("error", err_str.String(), str(s_ok)));
     return false;
   }
 
-  Log(str(S_LOADING_DONE), false, false, false);
-  Log(str(S_VERIFYING_ARCHIVER), true, false, false);
-  status_t errCode = m_archiver->InitCheck();
-  if (errCode !=
+  log(str(s_loading_done), false, false, false);
+  log(str(s_verifying_archiver), true, false, false);
+  status_t err_code = archiver_->init_check();
+  if (err_code !=
       BZR_DONE)  // Type is supported, but add-on has error initializing
   {
-    switch (errCode) {
+    switch (err_code) {
       case BZR_BINARY_MISSING:  // Add-on couldn't trace its binary
       {
-        Log(str(S_DETECTING_FAILED), false, false, false);
-        ShowArchiverErrors(errCode);
+        log(str(s_detecting_failed), false, false, false);
+        show_archiver_errors(err_code);
         return false;
       }
 
       case BZR_OPTIONAL_BINARY_MISSING:  // Add-on couldn't find a non-critical
                                          // binary (optional)
       {
-        Log(str(S_DETECTING_PARTIALLY_FAILED), false, false, false);
-        ShowArchiverErrors(errCode);
+        log(str(s_detecting_partially_failed), false, false, false);
+        show_archiver_errors(err_code);
         break;
       }
       default:
         break;
     }
   } else {
-    Log(str(S_SUCESS), false, false, false);
+    log(str(s_sucess), false, false, false);
   }
 
-  InitArchiver();
+  init_archiver();
   return true;
 }
 
-void MainWindow::InitArchiver() {
+void MainWindow::init_archiver() {
   // NewGUI port: the folding comes from the menu (Haiku's version took it from
   // the saved state only)
-  int32 folding = m_mainMenu->m_foldingMenu->FindMarkedIndex();
-  m_archiver->SetFoldingLevel((int8)(folding >= 0 ? folding : 3));
-  m_archiver->SetIconList(_glob_bitmap_pool->m_iconList);
-  m_archiver->SetSettingsDirectoryPath(SettingsDirectory());
-  if (m_archiver->NeedsTempDirectory()) {
-    m_archiver->SetTempDirectoryPath(MakeTempDirectory());
+  int32 folding = main_menu_->folding_menu->FindMarkedIndex();
+  archiver_->set_folding_level((int8)(folding >= 0 ? folding : 3));
+  archiver_->set_icon_list(glob_bitmap_pool->icon_list);
+  archiver_->set_settings_directory_path(settings_directory());
+  if (archiver_->needs_temp_directory()) {
+    archiver_->set_temp_directory_path(make_temp_directory());
   }
 
   // Remove the "Comments" menu-item if the Archiver's format doesn't support
   // comments
-  if (m_archiver->SupportsComment() == false) {
+  if (archiver_->supports_comment() == false) {
     if (BMenuItem* item =
-            m_mainMenu->m_actionsMenu->FindItem(M_ACTIONS_COMMENT)) {
-      (void)m_mainMenu->m_actionsMenu->RemoveItem(item);
+            main_menu_->actions_menu->FindItem(msg_actions_comment)) {
+      (void)main_menu_->actions_menu->RemoveItem(item);
     }
   }
 
-  if (m_archiver->SupportsPassword() == false) {
-    if (BMenuItem* item = m_mainMenu->m_fileMenu->FindItem(M_FILE_PASSWORD)) {
-      (void)m_mainMenu->m_fileMenu->RemoveItem(item);
+  if (archiver_->supports_password() == false) {
+    if (BMenuItem* item = main_menu_->file_menu->FindItem(msg_file_password)) {
+      (void)main_menu_->file_menu->RemoveItem(item);
       // Remove separator item at the end
-      (void)m_mainMenu->m_fileMenu->RemoveItems(
-          m_mainMenu->m_fileMenu->CountItems() - 1, 1);
+      (void)main_menu_->file_menu->RemoveItems(
+          main_menu_->file_menu->CountItems() - 1, 1);
     }
   }
 
   // The settings of the archiver: its defaults, then those kept with the
   // archive
-  m_archiver->LoadSettingsMenu();
-  BMessage arkState;
-  if (m_createMode == false && LoadArchiverFromArchive(arkState) &&
-      _prefs_state.FindBoolDef(kPfRestoreArk, true) == true) {
-    m_archiver->SetSettingsState(arkState);
+  archiver_->load_settings_menu();
+  BMessage ark_state;
+  if (create_mode_ == false && load_archiver_from_archive(ark_state) &&
+      prefs_state.find_bool_def(pf_restore_ark, true) == true) {
+    archiver_->set_settings_state(ark_state);
   }
 
   // NewGUI port: also while creating (Haiku's version put the menu into the add
   // panel then)
-  if (m_archiver->SettingsMenu() != NULL) {
-    AddArchiverMenu();
+  if (archiver_->settings_menu() != NULL) {
+    add_archiver_menu();
   }
 }
 
-void MainWindow::AddArchiverMenu() {
-  if (m_archiver->SettingsMenu() == NULL) {
+void MainWindow::add_archiver_menu() {
+  if (archiver_->settings_menu() == NULL) {
     return;
   }
 
   // NewGUI port: the window's menu bar takes the archiver's menu (a menu owns
   // its submenus)
-  std::unique_ptr<BMenu> settingsMenu = m_archiver->ReleaseSettingsMenu();
-  if (settingsMenu == NULL) {
+  std::unique_ptr<BMenu> settings_menu = archiver_->release_settings_menu();
+  if (settings_menu == NULL) {
     return;
   }
 
-  settingsMenu->AddItem(std::make_unique<BMenuItem>(
-                            str(S_SAVE_AS_DEFAULT),
-                            std::make_unique<BMessage>(M_SAVE_ARK_AS_DEFAULT)),
-                        0);
-  settingsMenu->AddItem(std::make_unique<BMenuItem>(
-                            str(S_SAVE_TO_ARCHIVE),
-                            std::make_unique<BMessage>(M_SAVE_ARK_TO_ARCHIVE)),
-                        1);
-  settingsMenu->AddItem(std::make_unique<BSeparatorItem>(), 2);
-  (void)m_mainMenu->AddItem(
-      std::move(settingsMenu),
-      m_mainMenu->IndexOf(m_mainMenu->m_settingsMenu) + 1);
+  settings_menu->AddItem(
+      std::make_unique<BMenuItem>(
+          str(s_save_as_default),
+          std::make_unique<BMessage>(msg_save_ark_as_default)),
+      0);
+  settings_menu->AddItem(
+      std::make_unique<BMenuItem>(
+          str(s_save_to_archive),
+          std::make_unique<BMessage>(msg_save_ark_to_archive)),
+      1);
+  settings_menu->AddItem(std::make_unique<BSeparatorItem>(), 2);
+  (void)main_menu_->AddItem(std::move(settings_menu),
+                            main_menu_->IndexOf(main_menu_->settings_menu) + 1);
 }
 
-void MainWindow::OpenArchive() {
+void MainWindow::open_archive() {
   // Setup the archiver and get mime from ValidateFileType (NULL if its
   // available in the BNodeInfo or
   //     NULL if no mime string or extension was recognized, if no mimestring
   //     but extension, then
   //  a mime string from the rules would be returned
-  char* mime = m_ruleMgr->ValidateFileType(&m_archivePath);
-  bool ready = SetupArchiver(mime);
+  char* mime = rule_mgr_->validate_file_type(&archive_path_);
+  bool ready = setup_archiver(mime);
   delete[] mime;
   if (ready == false) {
-    delete m_archiver;
-    m_archiver = NULL;
+    delete archiver_;
+    archiver_ = NULL;
     return;
   }
 
-  Log(str(S_LOADING_ARCHIVE));
+  log(str(s_loading_archive));
 
-  BMessage* openMsg = new BMessage('open');
-  (void)openMsg->AddPointer(kArchiverPtr, (void*)m_archiver);
-  (void)openMsg->AddString(kPath, ArchivePath());
+  BMessage* open_msg = new BMessage('open');
+  (void)open_msg->AddPointer(archiver_ptr_field, (void*)archiver_);
+  (void)open_msg->AddString(path_field, archive_path());
 
   // NewGUI port: if the thread runs longer than 1.6 seconds, the status window
   // comes up (Haiku's version polled the thread for that long); the window does
   // not close before the thread is done
-  m_opening = true;
-  m_openStatusWnd = std::make_unique<StatusWindow>(
-      str(S_PREPARING_FOR_OPEN), BMessenger(this), str(S_PLEASE_WAIT), nullptr);
-  m_openTimer = std::make_unique<BMessageRunner>(
-      BMessenger(this), BMessage(M_OPEN_SLOW), Clock::Time(1600000), 1);
-  StartThread(_opener, "_opener", openMsg);
+  opening_ = true;
+  open_status_wnd_ = std::make_unique<StatusWindow>(
+      str(s_preparing_for_open), BMessenger(this), str(s_please_wait), nullptr);
+  open_timer_ = std::make_unique<BMessageRunner>(
+      BMessenger(this), BMessage(msg_open_slow), Clock::Time(1600000), 1);
+  start_thread(opener, "_opener", open_msg);
 }
 
-void MainWindow::OpenArchivePartTwo(status_t result) {
-  m_openTimer.reset();
-  m_openStatusWnd.reset();
-  if (m_statusWnd.IsValid()) {
-    (void)m_statusWnd.SendMessage(M_CLOSE);
+void MainWindow::open_archive_part_two(status_t result) {
+  open_timer_.reset();
+  open_status_wnd_.reset();
+  if (status_wnd_.IsValid()) {
+    (void)status_wnd_.SendMessage(msg_close);
   }
 
-  SetBusyState(true);
-  AdjustColumns();
+  set_busy_state(true);
+  adjust_columns();
   if (result == BZR_ERRSTREAM_FOUND) {
-    m_badArchive = true;
+    bad_archive_ = true;
   }
 
-  UpdateNewWindow();
+  update_new_window();
 }
 
 // -- Add Functions ---
 
-int32 MainWindow::AddFoldersFromList(BList* folderList, int32 index) {
+int32 MainWindow::add_folders_from_list(BList* folder_list, int32 index) {
   // CALLED ONLY WHEN ADDING FOLDERS TO EXISTING ARCHIVE -- a part at a time for
   // big lists (NewGUI port: returns the index to go on with; Haiku's version
   // returned a count of the added)
-  int32 count = folderList->CountItems();
+  int32 count = folder_list->CountItems();
   int32 limit = count, split = 60;
   if (count >= split * 2) {
     limit = std::min(count, index + (count / split));
   }
 
   for (; index < limit; index++) {
-    ListEntry* dirEntry =
-        ((HashEntry*)folderList->ItemAtFast(index))->m_clvItem;
-    if (dirEntry != NULL && dirEntry->m_added == false) {
-      AddListEntry(dirEntry);
+    ListEntry* dir_entry =
+        ((HashEntry*)folder_list->ItemAtFast(index))->clv_item;
+    if (dir_entry != NULL && dir_entry->m_added == false) {
+      add_list_entry(dir_entry);
     }
   }
 
   return index;
 }
 
-int32 MainWindow::AddItemsFromList(BList* fileList, int32 index) {
+int32 MainWindow::add_items_from_list(BList* file_list, int32 index) {
   // CALLED ONLY WHEN ADDING FILES TO EXISTING ARCHIVE -- a part at a time for
   // big lists
-  int32 count = fileList->CountItems();
+  int32 count = file_list->CountItems();
   int32 limit = count, split = 300;
   if (count >= split * 2) {
     limit = std::min(count, index + (count / split));
   }
 
   for (; index < limit; index++) {
-    ListEntry* item = ((HashEntry*)fileList->ItemAtFast(index))->m_clvItem;
+    ListEntry* item = ((HashEntry*)file_list->ItemAtFast(index))->clv_item;
     if (item != NULL && item->m_added == false) {
-      AddListEntry(item);
+      add_list_entry(item);
     }
   }
 
   return index;
 }
 
-bool MainWindow::DragSelection(gfx::Point where) {
+bool MainWindow::drag_selection(gfx::Point where) {
   // NewGUI port: the entries are extracted to a temporary folder at once and
   // the files there are dragged, to other programs as file:// URLs (Haiku's
   // version dragged a message that Tracker answered with the folder of the
   // drop, then extracted there)
-  if (m_archiver == NULL || m_runningThreads > 0 || m_opening) {
+  if (archiver_ == NULL || running_threads_ > 0 || opening_) {
     return false;
   }
 
-  std::vector<ListEntry*> selection = m_listView->Selection();
+  std::vector<ListEntry*> selection = list_view_->selection();
   std::set<ListEntry*> selected(selection.begin(), selection.end());
-  auto folderSelected = [this, &selected](ListEntry* entry) {
-    for (ListEntry* parent = m_listView->Superitem(entry); parent != NULL;
-         parent = m_listView->Superitem(parent)) {
+  auto folder_selected = [this, &selected](ListEntry* entry) {
+    for (ListEntry* parent = list_view_->superitem(entry); parent != NULL;
+         parent = list_view_->superitem(parent)) {
       if (selected.count(parent) > 0) {
         return true;
       }
@@ -2860,50 +2870,50 @@ bool MainWindow::DragSelection(gfx::Point where) {
   BMessage files('drag');
   std::vector<ListEntry*> dragged;
   for (ListEntry* entry : selection) {
-    if (folderSelected(entry)) {
+    if (folder_selected(entry)) {
       continue;
     }
 
     dragged.push_back(entry);
-    if (entry->IsSuperItem()) {
-      AddFolderToMessage(entry, &files, true);
+    if (entry->is_super_item()) {
+      add_folder_to_message(entry, &files, true);
     } else {
-      (void)files.AddString(kPath, entry->m_fullPath.String());
+      (void)files.AddString(path_field, entry->full_path.String());
     }
   }
   if (dragged.empty()) {
     return false;
   }
 
-  BString dirPath = MakeTempDirectory();
-  dirPath << "/drag-" << ++m_dragCount;
-  if (create_directory(dirPath.String(), 0777) != B_OK) {
+  BString dir_path = make_temp_directory();
+  dir_path << "/drag-" << ++drag_count_;
+  if (create_directory(dir_path.String(), 0777) != B_OK) {
     return false;
   }
 
-  entry_ref dirRef;
-  BEntry(dirPath.String()).GetRef(&dirRef);
-  m_publicThreadCancel = false;
-  if (CountValues(files, kPath) > 0 &&
-      m_archiver->Extract(&dirRef, &files, NULL, &m_publicThreadCancel) !=
+  entry_ref dir_ref;
+  BEntry(dir_path.String()).GetRef(&dir_ref);
+  public_thread_cancel_ = false;
+  if (count_values(files, path_field) > 0 &&
+      archiver_->extract(&dir_ref, &files, NULL, &public_thread_cancel_) !=
           BZR_DONE) {
-    Log(str(S_UNKNOWN_ERROR), true, true, true);
+    log(str(s_unknown_error), true, true, true);
     return false;
   }
 
   // What is dragged: the entries, or with "full paths" (kPfDrag) the top
   // folders they are in
   std::set<std::string> paths;
-  bool fullPaths = _prefs_extract.FindBoolDef(kPfDrag, true);
+  bool full_paths = prefs_extract.find_bool_def(pf_drag, true);
   for (ListEntry* entry : dragged) {
-    BString path = entry->m_fullPath;
-    if (fullPaths && path.FindFirst('/') > 0) {
+    BString path = entry->full_path;
+    if (full_paths && path.FindFirst('/') > 0) {
       path.Truncate(path.FindFirst('/'));
     }
-    BString full = dirPath;
+    BString full = dir_path;
     full << "/" << path;
     // folders without files come along too
-    if (entry->IsSuperItem()) {
+    if (entry->is_super_item()) {
       create_directory(full.String(), 0777);
     }
     paths.insert(full.String());
@@ -2911,111 +2921,113 @@ bool MainWindow::DragSelection(gfx::Point where) {
 
   BMessage drag(kSimpleData);
   for (const std::string& path : paths) {
-    (void)drag.AddString(kPaths, path);
+    (void)drag.AddString(paths_field, path);
   }
-  (void)drag.AddString(kDragArchive, ArchivePath());
+  (void)drag.AddString(drag_archive_field, archive_path());
 
-  gfx::Rect rowRect;
-  if (m_listView->GetRowRect(m_listView->RowAt(where), &rowRect) == false) {
-    rowRect = gfx::Rect{where.x, where.y, where.x + 1, where.y + 1};
+  gfx::Rect row_rect;
+  if (list_view_->GetRowRect(list_view_->RowAt(where), &row_rect) == false) {
+    row_rect = gfx::Rect{where.x, where.y, where.x + 1, where.y + 1};
   }
-  m_listView->ScrollView()->DragMessage(drag, rowRect);
+  list_view_->ScrollView()->DragMessage(drag, row_rect);
   return true;
 }
 
-void MainWindow::CountComplete(BMessage* message) {
+void MainWindow::count_complete(BMessage* message) {
   // Now we really get down to business...
   if (message->GetBool("bzr:canceled", false) ||
-      message->HasInt32(kFiles) == false) {
-    if (m_createMode == true) {
-      (void)PostMessage(M_FILE_CLOSE);
+      message->HasInt32(test_files) == false) {
+    if (create_mode_ == true) {
+      (void)PostMessage(msg_file_close);
     }
     return;
   }
 
-  m_addMessage = std::make_unique<BMessage>(*message);
+  add_message_ = std::make_unique<BMessage>(*message);
 
   // If drag and drop must be confirmed -- do it
-  if (message->HasString(kDropFolder) &&
-      _prefs_add.FindBoolDef(kPfConfirmDropAdd, true)) {
-    auto confirmAlert = MakeAlert("confirm", str(S_CONFIRM_DROP_ADD),
-                                  str(S_YES_ADD), str(S_NO));
-    confirmAlert->SetShortcut(1, keys::kEscape);
-    Ask(std::move(confirmAlert), M_ANSWER_DROP_ADD);
+  if (message->HasString(drop_folder_field) &&
+      prefs_add.find_bool_def(pf_confirm_drop_add, true)) {
+    auto confirm_alert = make_alert("confirm", str(s_confirm_drop_add),
+                                    str(s_yes_add), str(s_no));
+    confirm_alert->SetShortcut(1, keys::kEscape);
+    ask(std::move(confirm_alert), msg_answer_drop_add);
     return;
   }
 
-  CheckAddSize();
+  check_add_size();
 }
 
-void MainWindow::CheckAddSize() {
-  if (m_addMessage == NULL) {
+void MainWindow::check_add_size() {
+  if (add_message_ == NULL) {
     return;
   }
 
-  off_t totalSize = m_addMessage->GetInt64(kSize, 0);
-  if (_prefs_add.FindBoolDef(kPfWarnBeforeAdd, true)) {
+  off_t total_size = add_message_->GetInt64(size_field, 0);
+  if (prefs_add.find_bool_def(pf_warn_before_add, true)) {
     // if more than "n" MB is being added, warn, get "n" from prefs or default
     // to 100 MB
-    if (totalSize >
-        (off_t)_prefs_add.FindInt16Def(kPfWarnAmount, 100) * 1024 * 1024) {
-      BString confirmStr;
-      confirmStr.SetToFormat(str(S_MANY_FILES_TO_ADD),
-                             LocaleStringFromBytes(totalSize).String());
-      auto confirmAlert =
-          MakeAlert("confirm", confirmStr.String(), str(S_YES_ADD), str(S_NO),
-                    NULL, BAlertType::Warning);
-      confirmAlert->SetShortcut(1, keys::kEscape);
-      Ask(std::move(confirmAlert), M_ANSWER_ADD_SIZE);
+    if (total_size >
+        (off_t)prefs_add.find_int16_def(pf_warn_amount, 100) * 1024 * 1024) {
+      BString confirm_str;
+      confirm_str.SetToFormat(str(s_many_files_to_add),
+                              locale_string_from_bytes(total_size).String());
+      auto confirm_alert =
+          make_alert("confirm", confirm_str.String(), str(s_yes_add), str(s_no),
+                     NULL, BAlertType::Warning);
+      confirm_alert->SetShortcut(1, keys::kEscape);
+      ask(std::move(confirm_alert), msg_answer_add_size);
       return;
     }
   }
 
-  PrepareAdd();
+  prepare_add();
 }
 
-void MainWindow::PrepareAdd() {
-  if (m_addMessage == NULL) {
+void MainWindow::prepare_add() {
+  if (add_message_ == NULL) {
     return;
   }
 
   // Add common fields applicable to both "adding at root" or "adding at sub-dir
   // or archive"
-  (void)m_addMessage->SetInt32(kCount, m_addMessage->GetInt32(kFiles, 0));
+  (void)add_message_->SetInt32(count_field,
+                               add_message_->GetInt32(test_files, 0));
 
   // Into the folder dropped on, else that of the selection
   BString folder;
-  if (m_addMessage->HasString(kDropFolder)) {
-    folder = std::string(m_addMessage->GetString(kDropFolder, "")).c_str();
-  } else if (ListEntry* selectedItem = m_listView->FirstSelected()) {
+  if (add_message_->HasString(drop_folder_field)) {
+    folder =
+        std::string(add_message_->GetString(drop_folder_field, "")).c_str();
+  } else if (ListEntry* selected_item = list_view_->first_selected()) {
     // If a folder item is selected, add files inside it otherwise add files
     // inside the directory of the selected file item
-    if (selectedItem->IsSuperItem()) {
-      folder = selectedItem->m_fullPath;
-    } else if (selectedItem->OutlineLevel() > 0) {
-      folder = selectedItem->m_dirPath;
+    if (selected_item->is_super_item()) {
+      folder = selected_item->full_path;
+    } else if (selected_item->outline_level() > 0) {
+      folder = selected_item->dir_path;
     }
   }
-  bool addingAtRoot = folder.Length() == 0;
+  bool adding_at_root = folder.Length() == 0;
 
-  m_addPaths.clear();
-  for (int32 i = 0; i < CountValues(*m_addMessage, kPaths); i++) {
-    m_addPaths.push_back(StringAt(*m_addMessage, kPaths, i).String());
+  add_paths_.clear();
+  for (int32 i = 0; i < count_values(*add_message_, paths_field); i++) {
+    add_paths_.push_back(string_at(*add_message_, paths_field, i).String());
   }
-  m_addIndex = 0;
-  m_addSkipped = 0;
-  m_addIntoFolder = !addingAtRoot;
-  m_addParentPath = folder;
+  add_index_ = 0;
+  add_skipped_ = 0;
+  add_into_folder_ = !adding_at_root;
+  add_parent_path_ = folder;
 
-  if (addingAtRoot && m_createMode == true) {
-    StartAdd();
+  if (adding_at_root && create_mode_ == true) {
+    start_add();
     return;
   }
 
-  ConfirmNextAdd();
+  confirm_next_add();
 }
 
-void MainWindow::ConfirmNextAdd() {
+void MainWindow::confirm_next_add() {
   // Confirms overwriting of files/folders, prevents overwriting of
   // file-with-folder and folder-with-file; if all files are skipped
   // (overwriting skipped) nothing is added (NewGUI port: Haiku's
@@ -3024,86 +3036,86 @@ void MainWindow::ConfirmNextAdd() {
   //            1 = Ask before replace
   //            2 = Replace without asking
   //            3 = If file being added has newer modified timestamp
-  int8 warnType = _prefs_add.FindInt8Def(kPfReplaceFiles, 1);
-  BString parentPath;
-  if (m_addParentPath.Length() > 0) {
-    parentPath << m_addParentPath << "/";
+  int8 warn_type = prefs_add.find_int8_def(pf_replace_files, 1);
+  BString parent_path;
+  if (add_parent_path_.Length() > 0) {
+    parent_path << add_parent_path_ << "/";
   }
 
-  while (m_addIndex < m_addPaths.size()) {
-    const char* path = m_addPaths[m_addIndex].c_str();
-    BString nameBuf = LeafOf(path);
-    BString buf = parentPath;
-    buf << nameBuf;
-    HashEntry* hashEntry = m_archiver->Table()->Find(buf.String());
-    if (hashEntry == NULL || hashEntry->m_clvItem == NULL) {
-      m_addIndex++;
+  while (add_index_ < add_paths_.size()) {
+    const char* path = add_paths_[add_index_].c_str();
+    BString name_buf = leaf_of(path);
+    BString buf = parent_path;
+    buf << name_buf;
+    HashEntry* hash_entry = archiver_->table()->find(buf.String());
+    if (hash_entry == NULL || hash_entry->clv_item == NULL) {
+      add_index_++;
       continue;
     }
 
     BEntry entry(path, false);
-    ListEntry* existing = hashEntry->m_clvItem;
-    bool existingEntrySuper = existing->IsSuperItem();
-    bool addingEntrySuper = entry.IsDirectory();
+    ListEntry* existing = hash_entry->clv_item;
+    bool existing_entry_super = existing->is_super_item();
+    bool adding_entry_super = entry.IsDirectory();
     auto skip = [this]() {
-      m_addPaths.erase(m_addPaths.begin() +
-                       static_cast<std::ptrdiff_t>(m_addIndex));
-      m_addSkipped++;
+      add_paths_.erase(add_paths_.begin() +
+                       static_cast<std::ptrdiff_t>(add_index_));
+      add_skipped_++;
     };
 
-    if (existingEntrySuper != addingEntrySuper) {
+    if (existing_entry_super != adding_entry_super) {
       // Trying to add file in place of folder or folder in place of file
-      BString errorStr = existingEntrySuper ? str(S_CANNOT_ADD_FILE)
-                                            : str(S_CANNOT_ADD_FOLDER);
-      errorStr.ReplaceAll("%s", nameBuf.String());
-      Tell(MakeAlert("Error", errorStr.String(), str(S_OK), NULL, NULL,
-                     BAlertType::Stop));
-      m_addMessage.reset();
+      BString error_str = existing_entry_super ? str(s_cannot_add_file)
+                                               : str(s_cannot_add_folder);
+      error_str.ReplaceAll("%s", name_buf.String());
+      tell(make_alert("Error", error_str.String(), str(s_ok), NULL, NULL,
+                      BAlertType::Stop));
+      add_message_.reset();
       return;
     }
 
-    BString confirmBufStr;
-    const char* lastButton = str(S_REPLACE);
-    if (existingEntrySuper)  // Replacement of folder
+    BString confirm_buf_str;
+    const char* last_button = str(s_replace);
+    if (existing_entry_super)  // Replacement of folder
     {
-      if (warnType ==
+      if (warn_type ==
           0)  // Never replace folders that already exist, so skip them
       {
         skip();
         continue;
-      } else if (warnType == 2 || warnType == 3) {
+      } else if (warn_type == 2 || warn_type == 3) {
         // Replace without asking (2), for (3) we don't compare time-stamp of
         // folders so automatically replace as well
-        m_addIndex++;
+        add_index_++;
         continue;
       }
 
       // The warnType left is (1) i.e. to ask the user
-      confirmBufStr = str(S_REPLACEDIR_CONFIRM);
-      BPath leaf(existing->m_fullPath.String());
-      confirmBufStr.ReplaceAll("%s", leaf.Leaf());
+      confirm_buf_str = str(s_replacedir_confirm);
+      BPath leaf(existing->full_path.String());
+      confirm_buf_str.ReplaceAll("%s", leaf.Leaf());
     } else  // Replacement of file
     {
-      if (warnType ==
+      if (warn_type ==
           0)  // Never replace files that already exist, so skip them
       {
         skip();
         continue;
-      } else if (warnType == 2)  // Replace without asking
+      } else if (warn_type == 2)  // Replace without asking
       {
-        m_addIndex++;
+        add_index_++;
         continue;
       }
 
-      time_t existingEntryTime = existing->m_timeValue;
-      time_t modTime = 0;
+      time_t existing_entry_time = existing->time_value;
+      time_t mod_time = 0;
       off_t size = 0;
-      entry.GetModificationTime(&modTime);
+      entry.GetModificationTime(&mod_time);
       entry.GetSize(&size);
-      if (warnType == 3)  // Auto-replace if modTime > existingEntryTime
+      if (warn_type == 3)  // Auto-replace if modTime > existingEntryTime
       {
-        if (modTime > existingEntryTime) {  // means existingFile is older
-          m_addIndex++;
+        if (mod_time > existing_entry_time) {  // means existingFile is older
+          add_index_++;
         } else {  // means existingFile is newer, so skip new file
           skip();
         }
@@ -3112,182 +3124,184 @@ void MainWindow::ConfirmNextAdd() {
 
       // warnType left is (1) i.e. to ask user
       tm mod_tm;
-      tm existingTime;
-      localtime_r(&modTime, &mod_tm);
-      localtime_r(&existingEntryTime, &existingTime);
-      char dateTimeBuf[256];
-      char existingTimeBuf[256];
-      strftime(dateTimeBuf, 256, "%b %d %Y, %I:%M:%S %p", &mod_tm);
-      strftime(existingTimeBuf, 256, "%b %d %Y, %I:%M:%S %p", &existingTime);
+      tm existing_time;
+      localtime_r(&mod_time, &mod_tm);
+      localtime_r(&existing_entry_time, &existing_time);
+      char date_time_buf[256];
+      char existing_time_buf[256];
+      strftime(date_time_buf, 256, "%b %d %Y, %I:%M:%S %p", &mod_tm);
+      strftime(existing_time_buf, 256, "%b %d %Y, %I:%M:%S %p", &existing_time);
 
-      if (m_archiver->CanReplaceFiles() == true) {
-        confirmBufStr = str(S_OVERWRITE_CONFIRM);
+      if (archiver_->can_replace_files() == true) {
+        confirm_buf_str = str(s_overwrite_confirm);
       } else {
-        confirmBufStr = str(S_APPEND_CONFIRM);
-        lastButton = str(S_APPEND);
+        confirm_buf_str = str(s_append_confirm);
+        last_button = str(s_append);
       }
 
-      BPath existingLeaf(existing->m_fullPath.String());
-      confirmBufStr.ReplaceAll("\t", "    ");
-      confirmBufStr.ReplaceAll("%s1", existingLeaf.Leaf());
-      confirmBufStr.ReplaceAll(
-          "%z1", LocaleStringFromBytes(existing->m_length).String());
-      confirmBufStr.ReplaceAll("%d1", existingTimeBuf);
-      confirmBufStr.ReplaceAll("%s2", nameBuf.String());
-      confirmBufStr.ReplaceAll("%z2", LocaleStringFromBytes(size).String());
-      confirmBufStr.ReplaceAll("%d2", dateTimeBuf);
+      BPath existing_leaf(existing->full_path.String());
+      confirm_buf_str.ReplaceAll("\t", "    ");
+      confirm_buf_str.ReplaceAll("%s1", existing_leaf.Leaf());
+      confirm_buf_str.ReplaceAll(
+          "%z1", locale_string_from_bytes(existing->m_length).String());
+      confirm_buf_str.ReplaceAll("%d1", existing_time_buf);
+      confirm_buf_str.ReplaceAll("%s2", name_buf.String());
+      confirm_buf_str.ReplaceAll("%z2",
+                                 locale_string_from_bytes(size).String());
+      confirm_buf_str.ReplaceAll("%d2", date_time_buf);
     }
 
-    Ask(MakeAlert("Confirm", confirmBufStr.String(), str(S_CANCEL), str(S_SKIP),
-                  lastButton),
-        M_ANSWER_ADD_CONFIRM);
+    ask(make_alert("Confirm", confirm_buf_str.String(), str(s_cancel),
+                   str(s_skip), last_button),
+        msg_answer_add_confirm);
     return;
   }
 
-  if (m_addPaths.empty()) {
-    m_addMessage.reset();
+  if (add_paths_.empty()) {
+    add_message_.reset();
     return;
   }
 
-  StartAdd();
+  start_add();
 }
 
-void MainWindow::ConfirmAddAnswer(int32 which) {
-  if (m_addMessage == NULL || m_addIndex >= m_addPaths.size()) {
+void MainWindow::confirm_add_answer(int32 which) {
+  if (add_message_ == NULL || add_index_ >= add_paths_.size()) {
     return;
   }
 
   if (which == 0L)  // Cancel
   {
-    m_addMessage.reset();
+    add_message_.reset();
     return;
   } else if (which == 1L)  // Skip
   {
-    m_addPaths.erase(m_addPaths.begin() +
-                     static_cast<std::ptrdiff_t>(m_addIndex));
-    m_addSkipped++;
+    add_paths_.erase(add_paths_.begin() +
+                     static_cast<std::ptrdiff_t>(add_index_));
+    add_skipped_++;
   } else {  // Replace or append
-    m_addIndex++;
+    add_index_++;
   }
 
-  ConfirmNextAdd();
+  confirm_next_add();
 }
 
-void MainWindow::StartAdd() {
-  std::unique_ptr<BMessage> copyMsg = std::move(m_addMessage);
-  if (copyMsg == NULL) {
+void MainWindow::start_add() {
+  std::unique_ptr<BMessage> copy_msg = std::move(add_message_);
+  if (copy_msg == NULL) {
     return;
   }
 
-  (void)copyMsg->RemoveName(kPaths);
-  for (const std::string& path : m_addPaths) {
-    (void)copyMsg->AddString(kPaths, path);
+  (void)copy_msg->RemoveName(paths_field);
+  for (const std::string& path : add_paths_) {
+    (void)copy_msg->AddString(paths_field, path);
   }
-  (void)copyMsg->RemoveName(kWindowMessenger);
-  (void)copyMsg->RemoveName(kStatusPtr);
-  (void)copyMsg->RemoveName(::kCancel);
-  (void)copyMsg->RemoveName(kDropFolder);
+  (void)copy_msg->RemoveName(window_messenger);
+  (void)copy_msg->RemoveName(status_ptr_field);
+  (void)copy_msg->RemoveName(::cancel_field);
+  (void)copy_msg->RemoveName(drop_folder_field);
 
-  if (m_addIntoFolder) {
+  if (add_into_folder_) {
     // Adding inside a folder of the archive: the files are copied to the same
     // folder in the temporary directory first, from where the archiver adds
     // them
-    const char* itemPath = m_addParentPath.String();
-    copyMsg->what = M_ACTIONS_ADD;
-    MakeTempDirectory();
-    BString copyToDir = m_tempDirPath;
-    copyToDir << "/" << itemPath;
-    create_directory(copyToDir.String(), 0777);
+    const char* item_path = add_parent_path_.String();
+    copy_msg->what = msg_actions_add;
+    make_temp_directory();
+    BString copy_to_dir = temp_dir_path_;
+    copy_to_dir << "/" << item_path;
+    create_directory(copy_to_dir.String(), 0777);
 
-    (void)copyMsg->AddString(kTempPath, copyToDir.String());
-    (void)copyMsg->AddString(kLaunchDir, m_tempDirPath.String());
-    (void)copyMsg->SetString(kProgressAction, str(S_COPYING));
-    (void)copyMsg->SetString(kPreparing, str(S_PREPARING_FOR_ADD));
-    (void)copyMsg->AddString(kSuperItemPath,
-                             itemPath);  // Will be used in _copier
+    (void)copy_msg->AddString(temp_path_field, copy_to_dir.String());
+    (void)copy_msg->AddString(launch_dir_field, temp_dir_path_.String());
+    (void)copy_msg->SetString(progress_action_field, str(s_copying));
+    (void)copy_msg->SetString(preparing_field, str(s_preparing_for_add));
+    (void)copy_msg->AddString(super_item_path_field,
+                              item_path);  // Will be used in _copier
 
     volatile bool* cancel = NULL;
-    auto progressWnd = std::make_unique<ProgressWindow>(BMessenger(this),
-                                                        copyMsg.get(), cancel);
-    progressWnd->Show();
-    if (auto messenger = BLooper::Run(std::move(progressWnd))) {
-      m_progressWnd = *messenger;
+    auto progress_wnd = std::make_unique<ProgressWindow>(
+        BMessenger(this), copy_msg.get(), cancel);
+    progress_wnd->Show();
+    if (auto messenger = BLooper::Run(std::move(progress_wnd))) {
+      progress_wnd_ = *messenger;
     }
 
-    (void)copyMsg->AddMessenger(kProgressMessenger, m_progressWnd);
-    (void)copyMsg->AddPointer(::kCancel, (void*)cancel);
-    Log(str(S_PREPARING_FOR_ADD), true, false, false);
-    Log(" ", false, false, false);
-    StartThread(_copier, "_copier", copyMsg.release());
+    (void)copy_msg->AddMessenger(progress_messenger_field, progress_wnd_);
+    (void)copy_msg->AddPointer(::cancel_field, (void*)cancel);
+    log(str(s_preparing_for_add), true, false, false);
+    log(" ", false, false, false);
+    start_thread(copier, "_copier", copy_msg.release());
   } else  // user is adding at the root of the archive so DON'T copy files to
           // temp
   {
-    copyMsg->what = M_READY_TO_ADD;
-    (void)copyMsg->AddInt32(
-        kResult,
-        M_SKIPPED);  // Tell READY_TO_ADD we skipped the copying of files
-    (void)copyMsg->AddBool("bzr:direct",
-                           true);  // and that no thread was started
+    copy_msg->what = msg_ready_to_add;
+    (void)copy_msg->AddInt32(
+        result_field,
+        msg_skipped);  // Tell READY_TO_ADD we skipped the copying of files
+    (void)copy_msg->AddBool("bzr:direct",
+                            true);  // and that no thread was started
 
     // The launching directory is the folder of the files (NewGUI port: the file
     // panel's folder)
-    BPath launchPath(m_addPaths.front().c_str());
+    BPath launch_path(add_paths_.front().c_str());
     BPath parent;
-    launchPath.GetParent(&parent);
-    (void)copyMsg->AddString(kLaunchDir, parent.Path());
-    for (size_t i = m_addPaths.size(); i-- > 0;) {
-      (void)copyMsg->AddString(kPath, LeafOf(m_addPaths[i].c_str()).String());
+    launch_path.GetParent(&parent);
+    (void)copy_msg->AddString(launch_dir_field, parent.Path());
+    for (size_t i = add_paths_.size(); i-- > 0;) {
+      (void)copy_msg->AddString(path_field,
+                                leaf_of(add_paths_[i].c_str()).String());
     }
 
-    (void)PostMessage(*copyMsg);
+    (void)PostMessage(*copy_msg);
   }
 }
 
-void MainWindow::ShowAddPanel() {
+void MainWindow::show_add_panel() {
   // NewGUI port: the system's dialog picks files and folders; the password
   // field and the archiver's menu of Haiku's panel are not ported yet
-  if (m_addPanel == NULL) {
-    m_addPanel = std::make_unique<BFilePanel>(
+  if (add_panel_ == NULL) {
+    add_panel_ = std::make_unique<BFilePanel>(
         BFilePanelMode::Open, BMessenger(this),
-        _prefs_paths.GetString(kPfDefAddPath, ""),
+        prefs_paths.GetString(pf_def_add_path, ""),
         BNodeFlavor::File | BNodeFlavor::Directory | BNodeFlavor::Symlink, true,
-        std::make_unique<BMessage>(M_ADD));
-    m_addPanel->SetButtonLabel(BFilePanelButton::Default, str(S_ADD_BUTTON));
+        std::make_unique<BMessage>(msg_add));
+    add_panel_->SetButtonLabel(BFilePanelButton::Default, str(s_add_button));
   }
 
-  BString titleStr = str(S_ADD_PANEL_TITLE);
-  titleStr << " " << m_archivePath.Leaf();
-  m_addPanel->SetTitle(titleStr.String());
-  (void)m_addPanel->Show();
+  BString title_str = str(s_add_panel_title);
+  title_str << " " << archive_path_.Leaf();
+  add_panel_->SetTitle(title_str.String());
+  (void)add_panel_->Show();
 }
 
 // --- Settings Functions ---
 
-void MainWindow::SaveSettingsAsDefaults() const {
+void MainWindow::save_settings_as_defaults() const {
   // Save interface, folding state to settings file
   BMessage msg('bezr');
-  GetState(msg);
+  get_state(msg);
   auto flattened = msg.Flatten();
   if (!flattened) {
     return;
   }
 
-  BString path = SettingsDirectory();
+  BString path = settings_directory();
   path << "/" << K_SETTINGS_MAINWINDOW;
   BFile file(path.String(), B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
   (void)file.Write(flattened->data(), flattened->size());
 }
 
-void MainWindow::SaveSettingsToArchive(const BMessage* message) {
+void MainWindow::save_settings_to_archive(const BMessage* message) {
   // Save interface, folding state to the archive as an attribute
   BMessage msg('bezr');
 
   // If no "message" is provided, save the current state
   if (!message) {
-    GetState(msg);
+    get_state(msg);
 
     // Cache the UI state -- see the destructor for why
-    CacheState(m_cachedUIState, msg);
+    cache_state(cached_ui_state_, msg);
   } else {  // save the state that is passed in "message"
     msg = *message;
   }
@@ -3299,15 +3313,15 @@ void MainWindow::SaveSettingsToArchive(const BMessage* message) {
     return;
   }
 
-  BNode archiveNode(&m_archiveEntry);
-  (void)archiveNode.WriteAttr(K_UI_ATTRIBUTE, B_MESSAGE_TYPE, 0,
-                              flattened->data(), flattened->size());
+  BNode archive_node(&archive_entry_);
+  (void)archive_node.WriteAttr(K_UI_ATTRIBUTE, B_MESSAGE_TYPE, 0,
+                               flattened->data(), flattened->size());
 }
 
-void MainWindow::SaveArchiverToArchive(const BMessage* message) {
+void MainWindow::save_archiver_to_archive(const BMessage* message) {
   // Save archiver menu to archive (NewGUI port: which of its items are marked;
   // Haiku's version archived the whole menu)
-  if (m_archiver->SettingsMenu() == NULL) {
+  if (archiver_->settings_menu() == NULL) {
     return;
   }
 
@@ -3315,10 +3329,10 @@ void MainWindow::SaveArchiverToArchive(const BMessage* message) {
 
   // If no "message" is passed save the current archiver menu
   if (!message) {
-    m_archiver->GetSettingsState(msg);
+    archiver_->get_settings_state(msg);
 
     // Cache the archiver state
-    CacheState(m_cachedArkState, msg);
+    cache_state(cached_ark_state_, msg);
   } else {  // else save the state in "message" that is passed
     msg = *message;
   }
@@ -3328,21 +3342,22 @@ void MainWindow::SaveArchiverToArchive(const BMessage* message) {
     return;
   }
 
-  BNode archiveNode(&m_archiveEntry);
-  (void)archiveNode.WriteAttr(K_ARK_ATTRIBUTE, B_MESSAGE_TYPE, 0,
-                              flattened->data(), flattened->size());
+  BNode archive_node(&archive_entry_);
+  (void)archive_node.WriteAttr(K_ARK_ATTRIBUTE, B_MESSAGE_TYPE, 0,
+                               flattened->data(), flattened->size());
 }
 
-static bool ReadMessageAttribute(const BEntry& entry, const char* name,
-                                 BMessage& message) {
+static bool read_message_attribute(const BEntry& entry, const char* name,
+                                   BMessage& message) {
   BNode node(&entry);
-  attr_info attribInfo;
-  if (node.InitCheck() != B_OK || node.GetAttrInfo(name, &attribInfo) != B_OK ||
-      attribInfo.size <= 0 || attribInfo.size > 1024L * 1024L) {
+  attr_info attrib_info;
+  if (node.InitCheck() != B_OK ||
+      node.GetAttrInfo(name, &attrib_info) != B_OK || attrib_info.size <= 0 ||
+      attrib_info.size > 1024L * 1024L) {
     return false;
   }
 
-  std::vector<std::byte> buffer((size_t)attribInfo.size);
+  std::vector<std::byte> buffer((size_t)attrib_info.size);
   if (node.ReadAttr(name, B_MESSAGE_TYPE, 0, buffer.data(), buffer.size()) !=
       (ssize_t)buffer.size()) {
     return false;
@@ -3351,36 +3366,36 @@ static bool ReadMessageAttribute(const BEntry& entry, const char* name,
   return message.Unflatten(buffer).has_value();
 }
 
-bool MainWindow::LoadArchiverFromArchive(BMessage& state) {
+bool MainWindow::load_archiver_from_archive(BMessage& state) {
   // Load archiver settings from archive's attribute
-  if (ReadMessageAttribute(m_archiveEntry, K_ARK_ATTRIBUTE, state) == false) {
+  if (read_message_attribute(archive_entry_, K_ARK_ATTRIBUTE, state) == false) {
     return false;
   }
 
   // Cache the archiver state
-  CacheState(m_cachedArkState, state);
+  cache_state(cached_ark_state_, state);
   return true;
 }
 
-void MainWindow::LoadSettingsFromArchive(const char* path) {
+void MainWindow::load_settings_from_archive(const char* path) {
   // This function is usually called even before the window's Show()
   // So that it won't look ugly (resizing the window after showing it)
   BMessage msg;
   BEntry entry(path);
-  if (_prefs_state.FindBoolDef(kPfRestoreUI, true) == true &&
-      ReadMessageAttribute(entry, K_UI_ATTRIBUTE, msg)) {
+  if (prefs_state.find_bool_def(pf_restore_ui, true) == true &&
+      read_message_attribute(entry, K_UI_ATTRIBUTE, msg)) {
     // Cache the UI state
-    CacheState(m_cachedUIState, msg);
-    SetState(msg);
+    cache_state(cached_ui_state_, msg);
+    set_state(msg);
   } else {
-    LoadDefaultSettings();
+    load_default_settings();
   }
 }
 
-void MainWindow::LoadDefaultSettings() {
+void MainWindow::load_default_settings() {
   // Public function as it is called from the application
   // Load UI settings file
-  BString path = SettingsDirectory();
+  BString path = settings_directory();
   path << "/" << K_SETTINGS_MAINWINDOW;
   BFile file(path.String(), B_READ_ONLY);
   off_t size = 0;
@@ -3396,12 +3411,12 @@ void MainWindow::LoadDefaultSettings() {
 
   BMessage msg;
   if (msg.Unflatten(data).has_value()) {
-    SetState(msg);
+    set_state(msg);
   }
 }
 
-void MainWindow::CacheState(std::unique_ptr<BMessage>& cache,
-                            const BMessage& msg) {
+void MainWindow::cache_state(std::unique_ptr<BMessage>& cache,
+                             const BMessage& msg) {
   // Cache the UI state message in a cached member variable
   // The reason why we cache states is because when the user saves the state
   // (UI/archiver) and then does an operation like Add, the saved state
@@ -3410,75 +3425,75 @@ void MainWindow::CacheState(std::unique_ptr<BMessage>& cache,
   cache = std::make_unique<BMessage>(msg);
 }
 
-void MainWindow::SetState(const BMessage& msg) {
+void MainWindow::set_state(const BMessage& msg) {
   // Restore window size
-  if (auto rect = msg.FindRect(kWindowSize);
+  if (auto rect = msg.FindRect(window_size_field);
       rect.has_value() && rect->Width() > 0 && rect->Height() > 0) {
     MoveTo({rect->x0, rect->y0});
     ResizeTo(rect->Width(), rect->Height());
   }
 
   // Restore toolbar, infobar and action-log visibility
-  if (msg.GetBool(kToolBar, true) == false && m_toolBar->IsShown()) {
-    ToggleToolBar();
+  if (msg.GetBool(tool_bar_field, true) == false && tool_bar_->is_shown()) {
+    toggle_tool_bar();
   }
-  if (msg.GetBool(kInfoBar, true) == false && m_infoBar->IsShown()) {
-    ToggleInfoBar();
+  if (msg.GetBool(info_bar_field, true) == false && info_bar_->is_shown()) {
+    toggle_info_bar();
   }
-  if (msg.GetBool(kSplitter, true) == false && m_logHidden == false) {
-    ToggleActionLog();
+  if (msg.GetBool(splitter_field, true) == false && log_hidden_ == false) {
+    toggle_action_log();
   }
 
   // Restore folding options
-  if (msg.HasInt8(kFolding)) {
+  if (msg.HasInt8(folding_field)) {
     if (BMenuItem* item =
-            m_mainMenu->m_foldingMenu->ItemAt(msg.GetInt8(kFolding, 3))) {
+            main_menu_->folding_menu->ItemAt(msg.GetInt8(folding_field, 3))) {
       item->SetMarked(true);
     }
   }
 
   // Restore listview state
-  if (auto listState = msg.FindMessage(kListViewState)) {
-    m_listView->SetState(&*listState);
+  if (auto list_state = msg.FindMessage(list_view_state_field)) {
+    list_view_->set_state(&*list_state);
   }
 
   // Restore the sizes of the list and the log (NewGUI port: the weights of the
   // split view)
-  if (auto splitterState = msg.FindMessage(kSplitterState)) {
-    float listWeight = splitterState->GetFloat("weight0", 0);
-    float logWeight = splitterState->GetFloat("weight1", 0);
-    if (listWeight > 0 && logWeight > 0) {
-      m_splitView->SetItemWeight(0, listWeight, false);
-      m_splitView->SetItemWeight(1, logWeight, true);
+  if (auto splitter_state = msg.FindMessage(splitter_state_field)) {
+    float list_weight = splitter_state->GetFloat("weight0", 0);
+    float log_weight = splitter_state->GetFloat("weight1", 0);
+    if (list_weight > 0 && log_weight > 0) {
+      split_view_->SetItemWeight(0, list_weight, false);
+      split_view_->SetItemWeight(1, log_weight, true);
     }
   }
 
   // Restore menu-items to match listview state (the name column is never
   // hidden)
-  for (int32 field = kSizeField; field <= kCrcField; field++) {
-    if (BMenuItem* item = m_mainMenu->m_columnsSubMenu->ItemAt(field)) {
-      item->SetMarked(m_listView->ColumnFor(field)->IsVisible());
+  for (int32 field = field_size; field <= field_crc; field++) {
+    if (BMenuItem* item = main_menu_->columns_sub_menu->ItemAt(field)) {
+      item->SetMarked(list_view_->column_for(field)->IsVisible());
     }
   }
 }
 
-void MainWindow::GetState(BMessage& msg) const {
+void MainWindow::get_state(BMessage& msg) const {
   // Store interface state, folding state to message
-  (void)msg.AddBool(kToolBar, m_toolBar->IsShown());
-  (void)msg.AddBool(kInfoBar, m_infoBar->IsShown());
-  (void)msg.AddBool(kSplitter, !m_logHidden);
-  (void)msg.AddRect(kWindowSize, Frame());
-  (void)msg.AddInt8(kFolding,
-                    (int8)m_mainMenu->m_foldingMenu->FindMarkedIndex());
+  (void)msg.AddBool(tool_bar_field, tool_bar_->is_shown());
+  (void)msg.AddBool(info_bar_field, info_bar_->is_shown());
+  (void)msg.AddBool(splitter_field, !log_hidden_);
+  (void)msg.AddRect(window_size_field, Frame());
+  (void)msg.AddInt8(folding_field,
+                    (int8)main_menu_->folding_menu->FindMarkedIndex());
 
-  BMessage splitterMsg('spst');
-  (void)splitterMsg.AddFloat("weight0", m_splitView->ItemWeight(0));
-  (void)splitterMsg.AddFloat("weight1", m_splitView->ItemWeight(1));
-  (void)msg.AddMessage(kSplitterState, splitterMsg);
+  BMessage splitter_msg('spst');
+  (void)splitter_msg.AddFloat("weight0", split_view_->ItemWeight(0));
+  (void)splitter_msg.AddFloat("weight1", split_view_->ItemWeight(1));
+  (void)msg.AddMessage(splitter_state_field, splitter_msg);
 
-  BMessage listMsg('list');
-  m_listView->GetState(listMsg);
-  (void)msg.AddMessage(kListViewState, listMsg);
+  BMessage list_msg('list');
+  list_view_->get_state(list_msg);
+  (void)msg.AddMessage(list_view_state_field, list_msg);
 }
 
 // -- Thread Functions ---
@@ -3486,481 +3501,489 @@ void MainWindow::GetState(BMessage& msg) const {
 // NewGUI port: the threads get the window's messenger (kWindowMessenger) and
 // send it their results; Haiku's version locked the window and called it
 
-static Archiver* ArchiverOf(const BMessage* message) {
+static Archiver* archiver_of(const BMessage* message) {
   return static_cast<Archiver*>(
-      const_cast<void*>(message->GetPointer(kArchiverPtr, NULL)));
+      const_cast<void*>(message->GetPointer(archiver_ptr_field, NULL)));
 }
 
-static volatile bool* CancelOf(const BMessage* message) {
+static volatile bool* cancel_of(const BMessage* message) {
   return static_cast<volatile bool*>(
-      const_cast<void*>(message->GetPointer(::kCancel, NULL)));
+      const_cast<void*>(message->GetPointer(::cancel_field, NULL)));
 }
 
-int32 MainWindow::_viewer(void* arg) {
+int32 MainWindow::viewer(void* arg) {
   std::unique_ptr<BMessage> message(reinterpret_cast<BMessage*>(arg));
-  Archiver* ark = ArchiverOf(message.get());
-  volatile bool* cancel = CancelOf(message.get());
-  BMessenger window = message->GetMessenger(kWindowMessenger, BMessenger());
-  BMessenger statusWnd = message->GetMessenger(kStatusPtr, BMessenger());
-  BString tempPath = StringAt(*message, kTempPath, 0);
-  entry_ref tempDirRef;
-  BEntry(tempPath.String()).GetRef(&tempDirRef);
+  Archiver* ark = archiver_of(message.get());
+  volatile bool* cancel = cancel_of(message.get());
+  BMessenger window = message->GetMessenger(window_messenger, BMessenger());
+  BMessenger status_wnd = message->GetMessenger(status_ptr_field, BMessenger());
+  BString temp_path = string_at(*message, temp_path_field, 0);
+  entry_ref temp_dir_ref;
+  BEntry(temp_path.String()).GetRef(&temp_dir_ref);
 
   // Extract all files in this message to temp and view/open with them
-  status_t lastResult = BZR_DONE;
-  int32 count = CountValues(*message, kPath);
+  status_t last_result = BZR_DONE;
+  int32 count = count_values(*message, path_field);
   for (int32 i = count - 1; i >= 0; i--) {
     if (*cancel == true) {
       break;
     }
 
-    BString entryPath = StringAt(*message, kPath, i);
+    BString entry_path = string_at(*message, path_field, i);
     BMessage msg('msg_');
-    (void)msg.AddString(kPath, entryPath.String());
+    (void)msg.AddString(path_field, entry_path.String());
 
-    BMessage logMsg(M_LOG_TEXT);
-    (void)logMsg.AddString(kText, str(S_VIEWING));
-    (void)window.SendMessage(logMsg);
-    (void)logMsg.ReplaceString(kText, entryPath.String());
-    (void)logMsg.AddBool("new_line", false);
-    (void)window.SendMessage(logMsg);
+    BMessage log_msg(msg_log_text);
+    (void)log_msg.AddString(text_field, str(s_viewing));
+    (void)window.SendMessage(log_msg);
+    (void)log_msg.ReplaceString(text_field, entry_path.String());
+    (void)log_msg.AddBool("new_line", false);
+    (void)window.SendMessage(log_msg);
 
-    status_t result = ark->Extract(&tempDirRef, &msg, NULL, cancel);
-    bool fileWasExtracted = false;
+    status_t result = ark->extract(&temp_dir_ref, &msg, NULL, cancel);
+    bool file_was_extracted = false;
     if (*cancel == false && result == BZR_DONE) {
-      fileWasExtracted =
-          OpenEntry(tempPath.String(), entryPath.String(),
-                    message->what == M_ACTIONS_OPEN_WITH ? true : false);
+      file_was_extracted =
+          open_entry(temp_path.String(), entry_path.String(),
+                     message->what == msg_actions_open_with ? true : false);
     }
 
     // Possibly a password error, report it to the MainWindow
-    if (fileWasExtracted == false && ark->SupportsPassword() == true &&
+    if (file_was_extracted == false && ark->supports_password() == true &&
         result == BZR_PASSWORD_ERROR) {
-      lastResult = BZR_PASSWORD_ERROR;
+      last_result = BZR_PASSWORD_ERROR;
     }
   }
 
-  (void)statusWnd.SendMessage(M_CLOSE);
-  BMessage doneMsg(M_VIEW_DONE);
-  (void)doneMsg.AddInt32(kResult, lastResult);
-  (void)doneMsg.AddBool(kFailOnNull, true);
-  (void)window.SendMessage(doneMsg);
+  (void)status_wnd.SendMessage(msg_close);
+  BMessage done_msg(msg_view_done);
+  (void)done_msg.AddInt32(result_field, last_result);
+  (void)done_msg.AddBool(fail_on_null_field, true);
+  (void)window.SendMessage(done_msg);
   return BZR_DONE;
 }
 
-int32 MainWindow::_counter(void* arg) {
+int32 MainWindow::counter(void* arg) {
   // Thread that does getting information about a directory
   // such as number of files, folders and size of directory etc.
   // We have put this up in a thread so that for large directories on slower
   // system it will keep the interface responsive
   std::unique_ptr<BMessage> message(reinterpret_cast<BMessage*>(arg));
-  volatile bool* cancel = CancelOf(message.get());
-  BMessenger window = message->GetMessenger(kWindowMessenger, BMessenger());
-  BMessenger statusWnd = message->GetMessenger(kStatusPtr, BMessenger());
+  volatile bool* cancel = cancel_of(message.get());
+  BMessenger window = message->GetMessenger(window_messenger, BMessenger());
+  BMessenger status_wnd = message->GetMessenger(status_ptr_field, BMessenger());
 
-  int32 fileCount(0), folderCount(0);
-  off_t totalSize(0);
-  int32 count = CountValues(*message, kPaths);
+  int32 file_count(0), folder_count(0);
+  off_t total_size(0);
+  int32 count = count_values(*message, paths_field);
   for (int32 i = count - 1; i >= 0; i--) {
-    BString path = StringAt(*message, kPaths, i);
+    BString path = string_at(*message, paths_field, i);
     BEntry entry(path.String(), false);  // Do NOT traverse links
     if (entry.IsDirectory() == true) {
-      GetDirectoryInfo(&entry, fileCount, folderCount, totalSize, cancel);
+      get_directory_info(&entry, file_count, folder_count, total_size, cancel);
     } else {
       off_t size = 0;
       entry.GetSize(&size);
-      totalSize += size;
-      fileCount++;
+      total_size += size;
+      file_count++;
     }
   }
 
   // See we are reusing the message
-  message->what = M_COUNT_COMPLETE;
-  (void)message->RemoveName(::kCancel);
+  message->what = msg_count_complete;
+  (void)message->RemoveName(::cancel_field);
   (void)message->AddInt32(
-      kFiles, fileCount);  // Add the critical fields as that is what
-  (void)message->AddInt32(kFolders,
-                          folderCount);  // we are here for in the first place
-  (void)message->AddInt64(kSize, totalSize);
+      test_files, file_count);  // Add the critical fields as that is what
+  (void)message->AddInt32(folders_field,
+                          folder_count);  // we are here for in the first place
+  (void)message->AddInt64(size_field, total_size);
   (void)message->AddBool("bzr:canceled", *cancel);
 
-  (void)statusWnd.SendMessage(M_CLOSE);
+  (void)status_wnd.SendMessage(msg_close);
   (void)window.SendMessage(*message);
   return BZR_DONE;
 }
 
-int32 MainWindow::_copier(void* arg) {
+int32 MainWindow::copier(void* arg) {
   // Copies files to kLaunchDir directory before adding to the archive
   // This is done so that files/folder can be added to any dir inside the
   // archive as we will be launching archive from kLaunchDir
   std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
   status_t result = BZR_DONE;
-  volatile bool* cancel = CancelOf(msg.get());
-  BMessenger window = msg->GetMessenger(kWindowMessenger, BMessenger());
-  BMessenger messenger = msg->GetMessenger(kProgressMessenger, BMessenger());
-  BString dirInArchive = StringAt(*msg, kSuperItemPath, 0);
-  BString tempDir = StringAt(*msg, kTempPath, 0);
+  volatile bool* cancel = cancel_of(msg.get());
+  BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
+  BMessenger messenger =
+      msg->GetMessenger(progress_messenger_field, BMessenger());
+  BString dir_in_archive = string_at(*msg, super_item_path_field, 0);
+  BString temp_dir = string_at(*msg, temp_path_field, 0);
 
   // Now we must copy the paths to the launchDir folder
-  BDirectory destDir(tempDir.String());
-  int32 count = CountValues(*msg, kPaths);
+  BDirectory dest_dir(temp_dir.String());
+  int32 count = count_values(*msg, paths_field);
   for (int32 i = count - 1; i >= 0; i--) {
     if (cancel && *cancel) {
       break;
     }
 
-    BString path = StringAt(*msg, kPaths, i);
+    BString path = string_at(*msg, paths_field, i);
     BEntry entry(path.String(), false);  // Do NOT TRAVERSE LINKS
     if (entry.IsDirectory() == true) {
-      result = CopyDirectory(&entry, &destDir, &messenger, cancel);
+      result = copy_directory(&entry, &dest_dir, &messenger, cancel);
     } else {
-      result = CopyFile(&entry, &destDir, &messenger, cancel);
+      result = copy_file(&entry, &dest_dir, &messenger, cancel);
     }
 
     // Make message have new relative paths as THOSE are the refs that will
     // be added to the archive as they are copied now to a temp dir
-    BString relPath = dirInArchive;
-    relPath << '/' << LeafOf(path.String());
-    (void)msg->AddString(kPath, relPath.String());
+    BString rel_path = dir_in_archive;
+    rel_path << '/' << leaf_of(path.String());
+    (void)msg->AddString(path_field, rel_path.String());
   }
 
-  (void)messenger.SendMessage(M_CLOSE);
+  (void)messenger.SendMessage(msg_close);
 
   // Don't delete kLaunchDir as M_READY_TO_ADD of MessageReceived needs it
-  (void)msg->RemoveName(kProgressMessenger);
-  (void)msg->RemoveName(::kCancel);
-  msg->what = M_READY_TO_ADD;
-  (void)msg->SetInt32(kResult, result);
+  (void)msg->RemoveName(progress_messenger_field);
+  (void)msg->RemoveName(::cancel_field);
+  msg->what = msg_ready_to_add;
+  (void)msg->SetInt32(result_field, result);
   (void)window.SendMessage(*msg);
   return B_OK;
 }
 
-int32 MainWindow::_extractor(void* arg) {
+int32 MainWindow::extractor(void* arg) {
   // Thread that does extraction
   std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
-  Archiver* ark = ArchiverOf(msg.get());
-  volatile bool* cancel = CancelOf(msg.get());
-  BMessenger window = msg->GetMessenger(kWindowMessenger, BMessenger());
-  BMessenger messenger = msg->GetMessenger(kProgressMessenger, BMessenger());
-  BString dirPath = StringAt(*msg, kPaths, 0);
-  entry_ref refToDir;
-  BEntry(dirPath.String()).GetRef(&refToDir);
+  Archiver* ark = archiver_of(msg.get());
+  volatile bool* cancel = cancel_of(msg.get());
+  BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
+  BMessenger messenger =
+      msg->GetMessenger(progress_messenger_field, BMessenger());
+  BString dir_path = string_at(*msg, paths_field, 0);
+  entry_ref ref_to_dir;
+  BEntry(dir_path.String()).GetRef(&ref_to_dir);
 
   status_t result;
-  if (msg->GetBool(kAllFiles, true) == false) {
-    BMessage selection = msg->FindMessage(kFileList).value_or(BMessage());
-    result = ark->Extract(&refToDir, &selection, &messenger, cancel);
+  if (msg->GetBool(all_files_field, true) == false) {
+    BMessage selection = msg->FindMessage(file_list_field).value_or(BMessage());
+    result = ark->extract(&ref_to_dir, &selection, &messenger, cancel);
   } else {
-    result = ark->Extract(&refToDir, NULL, &messenger, cancel);
+    result = ark->extract(&ref_to_dir, NULL, &messenger, cancel);
   }
 
-  (void)messenger.SendMessage(M_CLOSE);
-  BMessage backMessage(M_EXTRACT_DONE);
-  (void)backMessage.AddInt32(kResult, result);
-  (void)backMessage.AddString(kPaths, dirPath.String());
-  (void)window.SendMessage(backMessage);
+  (void)messenger.SendMessage(msg_close);
+  BMessage back_message(msg_extract_done);
+  (void)back_message.AddInt32(result_field, result);
+  (void)back_message.AddString(paths_field, dir_path.String());
+  (void)window.SendMessage(back_message);
   return result;
 }
 
-int32 MainWindow::_adder(void* arg) {
+int32 MainWindow::adder(void* arg) {
   // Thread that does adding of files to archive
   std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
-  Archiver* ark = ArchiverOf(msg.get());
-  volatile bool* cancel = CancelOf(msg.get());
-  BMessenger window = msg->GetMessenger(kWindowMessenger, BMessenger());
-  BMessenger messenger = msg->GetMessenger(kProgressMessenger, BMessenger());
-  BString relativePath = StringAt(*msg, kLaunchDir, 0);
-  bool createMode = msg->GetBool(kCreateMode, false);
+  Archiver* ark = archiver_of(msg.get());
+  volatile bool* cancel = cancel_of(msg.get());
+  BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
+  BMessenger messenger =
+      msg->GetMessenger(progress_messenger_field, BMessenger());
+  BString relative_path = string_at(*msg, launch_dir_field, 0);
+  bool create_mode = msg->GetBool(create_mode_field, false);
 
   status_t result;
-  BMessage newlyAddedPaths;
-  if (createMode == true) {
-    BPath archivePath(StringAt(*msg, "bzr:archive_path", 0).String());
-    result = ark->Create(&archivePath, relativePath.String(), msg.get(),
-                         &newlyAddedPaths, &messenger, cancel);
+  BMessage newly_added_paths;
+  if (create_mode == true) {
+    BPath archive_path(string_at(*msg, "bzr:archive_path", 0).String());
+    result = ark->create(&archive_path, relative_path.String(), msg.get(),
+                         &newly_added_paths, &messenger, cancel);
   } else {
-    result = ark->Add(false, relativePath.String(), msg.get(), &newlyAddedPaths,
-                      &messenger, cancel);
+    result = ark->add(false, relative_path.String(), msg.get(),
+                      &newly_added_paths, &messenger, cancel);
   }
 
-  (void)messenger.SendMessage(M_CLOSE);
-  BMessage backMessage(M_ADD_DONE);
-  (void)backMessage.AddInt32(kResult, result);
-  (void)backMessage.AddMessage(kFileList, newlyAddedPaths);
-  (void)window.SendMessage(backMessage);
+  (void)messenger.SendMessage(msg_close);
+  BMessage back_message(msg_add_done);
+  (void)back_message.AddInt32(result_field, result);
+  (void)back_message.AddMessage(file_list_field, newly_added_paths);
+  (void)window.SendMessage(back_message);
   return result;
 }
 
-int32 MainWindow::_deletor(void* arg) {
+int32 MainWindow::deletor(void* arg) {
   // Thread that does the deleting of files from archive
   std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
-  Archiver* ark = ArchiverOf(msg.get());
-  volatile bool* cancel = CancelOf(msg.get());
-  BMessenger window = msg->GetMessenger(kWindowMessenger, BMessenger());
-  BMessenger messenger = msg->GetMessenger(kProgressMessenger, BMessenger());
-  BMessage selection = msg->FindMessage(kFileList).value_or(BMessage());
+  Archiver* ark = archiver_of(msg.get());
+  volatile bool* cancel = cancel_of(msg.get());
+  BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
+  BMessenger messenger =
+      msg->GetMessenger(progress_messenger_field, BMessenger());
+  BMessage selection = msg->FindMessage(file_list_field).value_or(BMessage());
 
-  char* outputStr = NULL;
-  status_t result = ark->Delete(outputStr, &selection, &messenger, cancel);
-  (void)messenger.SendMessage(M_CLOSE);
+  char* output_str = NULL;
+  status_t result =
+      ark->delete_files(output_str, &selection, &messenger, cancel);
+  (void)messenger.SendMessage(msg_close);
 
-  BMessage backMessage(M_DELETE_DONE);
-  (void)backMessage.AddInt32(kResult, result);
-  if (outputStr) {
-    (void)backMessage.AddString(kText, outputStr);
-    delete[] outputStr;
+  BMessage back_message(msg_delete_done);
+  (void)back_message.AddInt32(result_field, result);
+  if (output_str) {
+    (void)back_message.AddString(text_field, output_str);
+    delete[] output_str;
   }
-  (void)window.SendMessage(backMessage);
+  (void)window.SendMessage(back_message);
   return result;
 }
 
-int32 MainWindow::_tester(void* arg) {
+int32 MainWindow::tester(void* arg) {
   // Thread that does the testing
   std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
-  Archiver* ark = ArchiverOf(msg.get());
-  volatile bool* cancel = CancelOf(msg.get());
-  BMessenger window = msg->GetMessenger(kWindowMessenger, BMessenger());
-  BMessenger messenger = msg->GetMessenger(kProgressMessenger, BMessenger());
+  Archiver* ark = archiver_of(msg.get());
+  volatile bool* cancel = cancel_of(msg.get());
+  BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
+  BMessenger messenger =
+      msg->GetMessenger(progress_messenger_field, BMessenger());
 
-  char* outputStr = NULL;
-  status_t result = ark->Test(outputStr, &messenger, cancel);
-  (void)messenger.SendMessage(M_CLOSE);
+  char* output_str = NULL;
+  status_t result = ark->test(output_str, &messenger, cancel);
+  (void)messenger.SendMessage(msg_close);
 
-  BMessage backMessage(M_TEST_DONE);
-  (void)backMessage.AddInt32(kResult, result);
-  if (outputStr) {
-    (void)backMessage.AddString(kText, outputStr);
-    delete[] outputStr;
+  BMessage back_message(msg_test_done);
+  (void)back_message.AddInt32(result_field, result);
+  if (output_str) {
+    (void)back_message.AddString(text_field, output_str);
+    delete[] output_str;
   }
-  (void)window.SendMessage(backMessage);
+  (void)window.SendMessage(back_message);
   return result;
 }
 
-int32 MainWindow::_opener(void* arg) {
+int32 MainWindow::opener(void* arg) {
   // Thread that does the opening
   std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
-  Archiver* ark = ArchiverOf(msg.get());
-  BMessenger window = msg->GetMessenger(kWindowMessenger, BMessenger());
+  Archiver* ark = archiver_of(msg.get());
+  BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
   entry_ref ref;
-  BEntry(StringAt(*msg, kPath, 0).String()).GetRef(&ref);
+  BEntry(string_at(*msg, path_field, 0).String()).GetRef(&ref);
 
-  status_t result = ark->Open(&ref);
-  BMessage backMessage(M_OPEN_PART_TWO);
-  (void)backMessage.AddInt32(kResult, result);
-  (void)window.SendMessage(backMessage);
+  status_t result = ark->open(&ref);
+  BMessage back_message(msg_open_part_two);
+  (void)back_message.AddInt32(result_field, result);
+  (void)window.SendMessage(back_message);
   return result;
 }
 
 // --- Miscellaneous ---
 
-void MainWindow::AddNewFolder() {
+void MainWindow::add_new_folder() {
   // Create a new blank folder and add it to the archive
-  if (m_archiver == NULL || m_runningThreads > 0) {
+  if (archiver_ == NULL || running_threads_ > 0) {
     return;
   }
 
-  if (m_archiveEntry.Exists() == false) {
-    ShowArkPathError();
+  if (archive_entry_.Exists() == false) {
+    show_ark_path_error();
     return;
   }
 
   // Check if archiver can add files
-  if (CanAddFiles() == false) {
+  if (can_add_files() == false) {
     return;
   }
 
   // 0.06: Check if the archiver can add empty folders
-  if (m_archiver->CanAddEmptyFolders() == false) {
-    ShowOpNotSupported();
+  if (archiver_->can_add_empty_folders() == false) {
+    show_op_not_supported();
     return;
   }
 
   // Check if archive is on writable partition
-  if (CanWriteArchive() == false) {
+  if (can_write_archive() == false) {
     return;
   }
 
-  ListEntry* selectedItem = m_listView->FirstSelected();
-  const bool addingAtRoot =
-      !selectedItem || (selectedItem->IsSuperItem() == false &&
-                        selectedItem->OutlineLevel() == 0L);
+  ListEntry* selected_item = list_view_->first_selected();
+  const bool adding_at_root =
+      !selected_item || (selected_item->is_super_item() == false &&
+                         selected_item->outline_level() == 0L);
 
-  BString parentPath;
-  if (addingAtRoot == false) {
-    parentPath = selectedItem->IsSuperItem() ? selectedItem->m_fullPath
-                                             : selectedItem->m_dirPath;
+  BString parent_path;
+  if (adding_at_root == false) {
+    parent_path = selected_item->is_super_item() ? selected_item->full_path
+                                                 : selected_item->dir_path;
   }
 
-  BString createDirStr = str(S_CREATE_DIRECTORY_UNDER);
-  createDirStr.ReplaceAll("%s",
-                          addingAtRoot ? str(S_ROOT) : parentPath.String());
+  BString create_dir_str = str(s_create_directory_under);
+  create_dir_str.ReplaceAll(
+      "%s", adding_at_root ? str(s_root) : parent_path.String());
 
   // NewGUI port: the name comes back as M_ANSWER_NEW_FOLDER (Haiku's GetInput()
   // waited for it)
-  auto answer = std::make_unique<BMessage>(M_ANSWER_NEW_FOLDER);
-  (void)answer->AddString(kSuperItemPath, parentPath.String());
-  auto dirAlert = std::make_unique<InputAlert>(
-      createDirStr.String(), str(S_DIRECTORY_NAME), "", false, str(S_CANCEL),
-      str(S_CREATE), nullptr, BMessenger(this), std::move(answer));
-  BTextView* textView = dirAlert->TextControl()->TextView();
+  auto answer = std::make_unique<BMessage>(msg_answer_new_folder);
+  (void)answer->AddString(super_item_path_field, parent_path.String());
+  auto dir_alert = std::make_unique<InputAlert>(
+      create_dir_str.String(), str(s_directory_name), "", false, str(s_cancel),
+      str(s_create), nullptr, BMessenger(this), std::move(answer));
+  BTextView* text_view = dir_alert->text_control()->TextView();
   for (char character : {':', '*', '/', '\\'}) {
-    textView->DisallowChar(character);
+    text_view->DisallowChar(character);
   }
-  textView->SetMaxBytes(B_FILE_NAME_LENGTH);
-  dirAlert->Show();
-  (void)BLooper::Run(std::move(dirAlert));
+  text_view->SetMaxBytes(B_FILE_NAME_LENGTH);
+  dir_alert->Show();
+  (void)BLooper::Run(std::move(dir_alert));
 }
 
-void MainWindow::CreateFolder(BMessage* message) {
-  // The answer of AddNewFolder(): the folder is made in the temporary folder
+void MainWindow::create_folder(BMessage* message) {
+  // The answer of add_new_folder(): the folder is made in the temporary folder
   // and added from there
-  std::string folderName(message->GetString(kInputText, ""));
-  BString parentPath(
-      std::string(message->GetString(kSuperItemPath, "")).c_str());
-  if (m_archiver == NULL || folderName.empty() || m_runningThreads > 0) {
+  std::string folder_name(message->GetString(input_text_field, ""));
+  BString parent_path(
+      std::string(message->GetString(super_item_path_field, "")).c_str());
+  if (archiver_ == NULL || folder_name.empty() || running_threads_ > 0) {
     return;
   }
 
-  MakeTempDirectory();
-  BString mkdirPath = m_tempDirPath;
-  mkdirPath << "/";
-  BString folderPath;
-  if (parentPath.Length() > 0) {
-    mkdirPath << parentPath << "/";
-    folderPath << parentPath << "/";
+  make_temp_directory();
+  BString mkdir_path = temp_dir_path_;
+  mkdir_path << "/";
+  BString folder_path;
+  if (parent_path.Length() > 0) {
+    mkdir_path << parent_path << "/";
+    folder_path << parent_path << "/";
   }
-  folderPath << folderName.c_str();
-  mkdirPath << folderName.c_str();
+  folder_path << folder_name.c_str();
+  mkdir_path << folder_name.c_str();
 
   // Make sure folderPath is unique
-  if (m_archiver->Table()->Find(folderPath.String()) != NULL) {
-    Tell(MakeAlert("Error", str(S_FOLDER_ALREADY_EXISTS), str(S_OK)));
+  if (archiver_->table()->find(folder_path.String()) != NULL) {
+    tell(make_alert("Error", str(s_folder_already_exists), str(s_ok)));
     return;
   }
 
-  Log(str(S_CREATING_FOLDER), true, false, false);
-  Log(" ", false, false, false);
+  log(str(s_creating_folder), true, false, false);
+  log(" ", false, false, false);
 
   // NewGUI port: the archiver adds it here at once (Haiku's version showed a
   // status window meanwhile, which could not draw while the window's thread was
   // busy)
-  create_directory(mkdirPath.String(), 0777);
-  BMessage addMsg;
-  (void)addMsg.AddString(kPath, folderPath.String());
-  BMessage newlyAddedPaths;
-  status_t result = m_archiver->Add(false, m_tempDirPath.String(), &addMsg,
-                                    &newlyAddedPaths, NULL, NULL);
+  create_directory(mkdir_path.String(), 0777);
+  BMessage add_msg;
+  (void)add_msg.AddString(path_field, folder_path.String());
+  BMessage newly_added_paths;
+  status_t result = archiver_->add(false, temp_dir_path_.String(), &add_msg,
+                                   &newly_added_paths, NULL, NULL);
 
-  BMessage doneMsg(M_ADD_DONE);
-  (void)doneMsg.AddInt32(kResult, result);
-  (void)doneMsg.AddMessage(kFileList, newlyAddedPaths);
-  (void)doneMsg.AddBool("bzr:direct", true);
-  (void)PostMessage(doneMsg);
+  BMessage done_msg(msg_add_done);
+  (void)done_msg.AddInt32(result_field, result);
+  (void)done_msg.AddMessage(file_list_field, newly_added_paths);
+  (void)done_msg.AddBool("bzr:direct", true);
+  (void)PostMessage(done_msg);
 }
 
-void MainWindow::EditComment(bool failIfNoComment) {
-  if (m_archiver && m_archiver->SupportsComment() == true) {
-    char* commentStr = NULL;
-    m_archiver->GetComment(commentStr);
-    if (failIfNoComment == false || (commentStr && strlen(commentStr) > 0L)) {
-      auto commentWnd = std::make_unique<CommentWindow>(
-          BMessenger(this), Title().c_str(), commentStr, nullptr);
-      commentWnd->Show();
-      (void)BLooper::Run(std::move(commentWnd));
+void MainWindow::edit_comment(bool fail_if_no_comment) {
+  if (archiver_ && archiver_->supports_comment() == true) {
+    char* comment_str = NULL;
+    archiver_->get_comment(comment_str);
+    if (fail_if_no_comment == false ||
+        (comment_str && strlen(comment_str) > 0L)) {
+      auto comment_wnd = std::make_unique<CommentWindow>(
+          BMessenger(this), Title().c_str(), comment_str, nullptr);
+      comment_wnd->Show();
+      (void)BLooper::Run(std::move(comment_wnd));
     }
-    delete[] commentStr;
+    delete[] comment_str;
   }
 }
 
-const char* MainWindow::MakeTempDirectory() {
-  if (m_tempDir == NULL) {
-    m_tempDirPath = CreateTempDirectory(NULL, &m_tempDir, true);
+const char* MainWindow::make_temp_directory() {
+  if (temp_dir_ == NULL) {
+    temp_dir_path_ = create_temp_directory(NULL, &temp_dir_, true);
   }
 
-  return m_tempDirPath.String();
+  return temp_dir_path_.String();
 }
 
-void MainWindow::ViewFiles(uint32 what, const BMessage& files) {
-  if (m_runningThreads > 0) {
+void MainWindow::view_files(uint32 what, const BMessage& files) {
+  if (running_threads_ > 0) {
     return;
   }
 
   // Create temp directory if needed
-  MakeTempDirectory();
-  m_publicThreadCancel = false;
-  auto statusWnd =
-      std::make_unique<StatusWindow>(str(S_EXTRACTING), BMessenger(this),
-                                     str(S_PLEASE_WAIT), &m_publicThreadCancel);
-  statusWnd->Show();
-  if (auto messenger = BLooper::Run(std::move(statusWnd))) {
-    m_statusWnd = *messenger;
+  make_temp_directory();
+  public_thread_cancel_ = false;
+  auto status_wnd = std::make_unique<StatusWindow>(
+      str(s_extracting), BMessenger(this), str(s_please_wait),
+      &public_thread_cancel_);
+  status_wnd->Show();
+  if (auto messenger = BLooper::Run(std::move(status_wnd))) {
+    status_wnd_ = *messenger;
   }
 
-  BMessage* viewMsg = new BMessage(what);
-  for (int32 i = 0; i < CountValues(files, kPath); i++) {
-    (void)viewMsg->AddString(kPath, StringAt(files, kPath, i).String());
+  BMessage* view_msg = new BMessage(what);
+  for (int32 i = 0; i < count_values(files, path_field); i++) {
+    (void)view_msg->AddString(path_field,
+                              string_at(files, path_field, i).String());
   }
-  (void)viewMsg->AddPointer(kArchiverPtr, (void*)m_archiver);
-  (void)viewMsg->AddPointer(::kCancel, (void*)(&m_publicThreadCancel));
-  (void)viewMsg->AddMessenger(kStatusPtr, m_statusWnd);
-  (void)viewMsg->AddString(kTempPath, m_tempDirPath.String());
+  (void)view_msg->AddPointer(archiver_ptr_field, (void*)archiver_);
+  (void)view_msg->AddPointer(::cancel_field, (void*)(&public_thread_cancel_));
+  (void)view_msg->AddMessenger(status_ptr_field, status_wnd_);
+  (void)view_msg->AddString(temp_path_field, temp_dir_path_.String());
 
   // Make extraction (viewing) on separate thread as it will not freeze the
   // interface while extracting large files
-  StartThread(_viewer, "_viewer", viewMsg);
+  start_thread(viewer, "_viewer", view_msg);
 }
 
-void MainWindow::EmptyListViewIfNeeded() {
+void MainWindow::empty_list_view_if_needed() {
   // An archiver that cannot open a part reads the whole archive again: the list
   // starts anew (NewGUI port: the table's entries forget the rows first, the
   // archiver deletes the table)
-  if (m_archiver->CanPartiallyOpen() == false) {
-    for (BList* list : {m_fileList, m_dirList}) {
+  if (archiver_->can_partially_open() == false) {
+    for (BList* list : {file_list_, dir_list_}) {
       for (int32 i = 0; list != NULL && i < list->CountItems(); i++) {
-        ((HashEntry*)list->ItemAtFast(i))->m_clvItem = NULL;
+        ((HashEntry*)list->ItemAtFast(i))->clv_item = NULL;
       }
     }
-    m_listView->Clear();
-    m_archiveSize = 0;
+    list_view_->Clear();
+    archive_size_ = 0;
   }
 }
 
-void MainWindow::ShowArkPathError() const {
-  Log(str(S_ARCHIVE_PATH_ERROR), true, true, true);
-  Tell(MakeAlert("Error", str(S_ARCHIVE_PATH_ERROR_LONG), str(S_OK), NULL, NULL,
-                 BAlertType::Stop));
+void MainWindow::show_ark_path_error() const {
+  log(str(s_archive_path_error), true, true, true);
+  tell(make_alert("Error", str(s_archive_path_error_long), str(s_ok), NULL,
+                  NULL, BAlertType::Stop));
 }
 
-void MainWindow::ShowOpNotSupported() const {
-  Log(str(S_OP_FAILED), true, false, false);
-  Tell(MakeAlert("Cannot operate", str(S_NOT_SUPPORTED), str(S_OK), NULL, NULL,
-                 BAlertType::Stop));
+void MainWindow::show_op_not_supported() const {
+  log(str(s_op_failed), true, false, false);
+  tell(make_alert("Cannot operate", str(s_not_supported), str(s_ok), NULL, NULL,
+                  BAlertType::Stop));
 }
 
-void MainWindow::ShowReadOnlyError() const {
-  Tell(MakeAlert("Cannot operate", str(S_READ_ONLY_ERROR), str(S_OK), NULL,
-                 NULL, BAlertType::Stop));
+void MainWindow::show_read_only_error() const {
+  tell(make_alert("Cannot operate", str(s_read_only_error), str(s_ok), NULL,
+                  NULL, BAlertType::Stop));
 }
 
-bool MainWindow::CanAddFiles() const {
+bool MainWindow::can_add_files() const {
   // Return true if the archiver supports adding of files (eg: not possible for
   // pure gzip, bzip2)
-  if (m_archiver && m_archiver->CanAddFiles() == false) {
-    ShowOpNotSupported();
+  if (archiver_ && archiver_->can_add_files() == false) {
+    show_op_not_supported();
     return false;
   }
 
   return true;
 }
 
-bool MainWindow::CanWriteArchive() const {
+bool MainWindow::can_write_archive() const {
   // Since this is ALSO called while creating, don't flag error if archive
   // doesn't exist (NewGUI port: the file system of the archive is asked whether
   // it is read-only)
-  if (m_archiveEntry.Exists() == true) {
+  if (archive_entry_.Exists() == true) {
     struct statvfs info;
-    if (statvfs(ArchivePath(), &info) == 0 && (info.f_flag & ST_RDONLY) != 0) {
-      ShowReadOnlyError();
+    if (statvfs(archive_path(), &info) == 0 && (info.f_flag & ST_RDONLY) != 0) {
+      show_read_only_error();
       return false;
     }
   }
@@ -3968,113 +3991,114 @@ bool MainWindow::CanWriteArchive() const {
   return true;
 }
 
-void MainWindow::AddDynamicExtractPaths(BMenu* menu, bool allFiles) const {
-  if (!m_archiver) {
+void MainWindow::add_dynamic_extract_paths(BMenu* menu, bool all_files) const {
+  if (!archiver_) {
     return;
   }
 
-  int32 addedCount = 0L;
-  BPath bufPath(ArchivePath());
-  bufPath.GetParent(&bufPath);
-  BString bufStr = bufPath.Path();
+  int32 added_count = 0L;
+  BPath buf_path(archive_path());
+  buf_path.GetParent(&buf_path);
+  BString buf_str = buf_path.Path();
 
-  BMessage msg(M_RECENT_EXTRACT_ITEM);
+  BMessage msg(msg_recent_extract_item);
   (void)msg.AddBool(
-      kDynamic,
+      dynamic_field,
       true);  // dynamic prevents it from going to recent-extract-paths
-  (void)msg.AddBool(kAllFiles, allFiles);
+  (void)msg.AddBool(all_files_field, all_files);
 
-  BMessage parentMsg(msg);
-  (void)parentMsg.AddString(kPath, bufStr.String());
+  BMessage parent_msg(msg);
+  (void)parent_msg.AddString(path_field, buf_str.String());
   menu->AddItem(std::make_unique<BMenuItem>(
-                    bufStr.String(), std::make_unique<BMessage>(parentMsg)),
+                    buf_str.String(), std::make_unique<BMessage>(parent_msg)),
                 0);
-  addedCount++;
+  added_count++;
 
-  bufStr << '/' << StrippedArchiveName();
-  BMessage folderMsg(msg);
-  (void)folderMsg.AddString(kPath, bufStr.String());
+  buf_str << '/' << stripped_archive_name();
+  BMessage folder_msg(msg);
+  (void)folder_msg.AddString(path_field, buf_str.String());
   menu->AddItem(std::make_unique<BMenuItem>(
-                    bufStr.String(), std::make_unique<BMessage>(folderMsg)),
+                    buf_str.String(), std::make_unique<BMessage>(folder_msg)),
                 1);
-  addedCount++;
+  added_count++;
 
-  if (menu->CountItems() > addedCount) {
-    menu->AddItem(std::make_unique<BSeparatorItem>(), addedCount);
+  if (menu->CountItems() > added_count) {
+    menu->AddItem(std::make_unique<BSeparatorItem>(), added_count);
   }
 }
 
-void MainWindow::AddFavouriteExtractPaths(BMenu* menu, bool allFiles) const {
-  bool genPath = _prefs_paths.FindBoolDef(kPfGenPath, true);
-  BString archiveName;
-  if (genPath) {
-    archiveName = StrippedArchiveName();
+void MainWindow::add_favorite_extract_paths(BMenu* menu, bool all_files) const {
+  bool gen_path = prefs_paths.find_bool_def(pf_gen_path, true);
+  BString archive_name;
+  if (gen_path) {
+    archive_name = stripped_archive_name();
   }
 
-  auto favPathMsg = _prefs_paths.FindMessage(kPfFavPathsMsg);
-  if (!favPathMsg) {
+  auto fav_path_msg = prefs_paths.FindMessage(pf_fav_paths_msg);
+  if (!fav_path_msg) {
     return;
   }
 
-  int32 addedCount = 0L, addIndex = 0L;
-  auto addItem = [&](const BString& path) {
-    auto msg = std::make_unique<BMessage>(M_RECENT_EXTRACT_ITEM);
+  int32 added_count = 0L, add_index = 0L;
+  auto add_item = [&](const BString& path) {
+    auto msg = std::make_unique<BMessage>(msg_recent_extract_item);
     (void)msg->AddBool(
-        kDynamic,
+        dynamic_field,
         true);  // dynamic prevents it from going to recent-extract-paths
-    (void)msg->AddBool(kAllFiles, allFiles);
-    (void)msg->AddString(kPath, path.String());
+    (void)msg->AddBool(all_files_field, all_files);
+    (void)msg->AddString(path_field, path.String());
     menu->AddItem(std::make_unique<BMenuItem>(path.String(), std::move(msg)),
-                  addIndex++);
-    addedCount++;
+                  add_index++);
+    added_count++;
   };
 
-  for (int32 i = 0; i < CountValues(*favPathMsg, kPath); i++) {
-    BString foundPath = StringAt(*favPathMsg, kPath, i);
-    addItem(foundPath);
-    if (genPath == true && archiveName.Length() > 0) {
-      BString bufStr = foundPath;
-      bufStr << '/' << archiveName;
-      addItem(bufStr);
+  for (int32 i = 0; i < count_values(*fav_path_msg, path_field); i++) {
+    BString found_path = string_at(*fav_path_msg, path_field, i);
+    add_item(found_path);
+    if (gen_path == true && archive_name.Length() > 0) {
+      BString buf_str = found_path;
+      buf_str << '/' << archive_name;
+      add_item(buf_str);
     }
   }
 
-  if (addedCount > 0 && menu->CountItems() > addedCount) {
-    menu->AddItem(std::make_unique<BSeparatorItem>(), addedCount);
+  if (added_count > 0 && menu->CountItems() > added_count) {
+    menu->AddItem(std::make_unique<BSeparatorItem>(), added_count);
   }
 }
 
-BString MainWindow::StrippedArchiveName() const {
+BString MainWindow::stripped_archive_name() const {
   // Returns the name of the archive without extension
-  BString archiveName = m_archivePath.Leaf();
-  if (m_archiver->ArchiveExtension() != NULL &&
-      archiveName.IFindLast(m_archiver->ArchiveExtension()) > 0) {
-    archiveName.RemoveLast(m_archiver->ArchiveExtension());
+  BString archive_name = archive_path_.Leaf();
+  if (archiver_->archive_extension() != NULL &&
+      archive_name.IFindLast(archiver_->archive_extension()) > 0) {
+    archive_name.RemoveLast(archiver_->archive_extension());
   }
 
   // NewGUI port: Haiku's version took the extensions of the archive types
   // Beezer handles from the MIME database; these are the extensions of Beezer's
   // rules
-  const char* const archiveExtensions[] = {".tar", ".zip", ".7z",  ".rar",
-                                           ".lha", ".lzh", ".gz",  ".bz2",
-                                           ".xz",  ".zst", ".zoo", ".arj"};
-  for (const char* extension : archiveExtensions) {
-    int32 found = archiveName.IFindLast(extension);
-    if (found > 1 && found + (int32)strlen(extension) == archiveName.Length()) {
-      archiveName.Remove(found, static_cast<int32>(strlen(extension)));
+  const char* const archive_extensions[] = {".tar", ".zip", ".7z",  ".rar",
+                                            ".lha", ".lzh", ".gz",  ".bz2",
+                                            ".xz",  ".zst", ".zoo", ".arj"};
+  for (const char* extension : archive_extensions) {
+    int32 found = archive_name.IFindLast(extension);
+    if (found > 1 &&
+        found + (int32)strlen(extension) == archive_name.Length()) {
+      archive_name.Remove(found, static_cast<int32>(strlen(extension)));
       break;
     }
   }
 
   // Some generic hardcoded extensions -- grr!! System don't define these
   // neither do the archivers
-  const char* const extraExts[] = {".pkg", ".jar", ".tgz", ".tbz", ".tbz2"};
-  for (const char* extension : extraExts) {
-    int32 found = archiveName.IFindLast(extension);
+  const char* const extra_exts[] = {".pkg", ".jar", ".tgz", ".tbz", ".tbz2"};
+  for (const char* extension : extra_exts) {
+    int32 found = archive_name.IFindLast(extension);
     if (found > 1) {
-      archiveName.Remove(found, static_cast<int32>(strlen(extension)));
+      archive_name.Remove(found, static_cast<int32>(strlen(extension)));
     }
   }
 
-  return archiveName;
+  return archive_name;
 }

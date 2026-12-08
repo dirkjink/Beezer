@@ -40,28 +40,28 @@
 #include <libngui/ScrollView.hpp>
 #include <libngui/TextView.hpp>
 
-LogWindow::LogWindow(const BMessenger& callerWindow, const char* title,
-                     const char* logText, const BFont* displayFont)
+LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
+                     const char* log_text, const BFont* display_font)
     : BWindow(gfx::Rect{80, 140, 606, 356}, title, BWindowLook::Floating,
-              callerWindow.IsValid() ? BWindowFeel::ModalSubset
-                                     : BWindowFeel::ModalApp,
+              caller_window.IsValid() ? BWindowFeel::ModalSubset
+                                      : BWindowFeel::ModalApp,
               BWindowFlag::AutoUpdateSizeLimits) {
-  if (callerWindow.IsValid()) {
-    (void)AddToSubset(callerWindow);
+  if (caller_window.IsValid()) {
+    (void)AddToSubset(caller_window);
   }
 
-  auto textView =
-      std::make_unique<BTextView>("LogWindow:TextView", displayFont, nullptr,
+  auto text_view =
+      std::make_unique<BTextView>("LogWindow:TextView", display_font, nullptr,
                                   BViewFlag::WillDraw | BViewFlag::FrameEvents);
-  BTextView* text = textView.get();
-  text->SetText(logText != NULL ? logText : "");
+  BTextView* text = text_view.get();
+  text->SetText(log_text != NULL ? log_text : "");
   text->SetWordWrap(false);
   text->MakeEditable(false);
-  auto scrollView = std::make_unique<BScrollView>(
-      "LogWindow:ScrollView", std::move(textView), BViewFlag::WillDraw, true,
+  auto scroll_view = std::make_unique<BScrollView>(
+      "LogWindow:ScrollView", std::move(text_view), BViewFlag::WillDraw, true,
       true, BBorderStyle::Plain);
   BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-      .Add(std::move(scrollView));
+      .Add(std::move(scroll_view));
 
   AddShortcut('w', BModifier::Command,
               std::make_unique<BMessage>(kQuitRequested));
@@ -70,8 +70,8 @@ LogWindow::LogWindow(const BMessenger& callerWindow, const char* title,
   CenterOnScreen();
 
   // Load from prefs if it allows
-  if (_prefs_windows.FindBoolDef(kPfLogWnd, true)) {
-    if (auto frame = _prefs_windows.FindRect(kPfLogWndFrame)) {
+  if (prefs_windows.find_bool_def(pf_log_wnd, true)) {
+    if (auto frame = prefs_windows.FindRect(pf_log_wnd_frame)) {
       MoveTo({frame->x0, frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
@@ -79,8 +79,8 @@ LogWindow::LogWindow(const BMessenger& callerWindow, const char* title,
 }
 
 bool LogWindow::QuitRequested() {
-  if (_prefs_windows.FindBoolDef(kPfLogWnd, true)) {
-    (void)_prefs_windows.SetRect(kPfLogWndFrame, Frame());
+  if (prefs_windows.find_bool_def(pf_log_wnd, true)) {
+    (void)prefs_windows.SetRect(pf_log_wnd_frame, Frame());
   }
 
   return BWindow::QuitRequested();

@@ -43,24 +43,24 @@ class Archiver;
 // caller's thread); the archive's entry is a copy.
 class ArkInfoWindow : public BWindow {
  public:
-  ArkInfoWindow(const BMessenger& callerWindow, Archiver* archiver,
-                const BEntry* archiveEntry);
+  ArkInfoWindow(const BMessenger& caller_window, Archiver* archiver,
+                const BEntry* archive_entry);
 
   // Inherited hooks
   bool QuitRequested() override;
 
   // Whether the archive was there to show (else the caller tells so)
-  bool IsValid() const;
+  bool is_valid() const;
 
  private:
   // Private hooks
-  void FillDetails(Archiver* archiver);
+  void fill_details(Archiver* archiver);
 
   // Private members
-  BEntry m_entry;
-  bool m_valid;
-  BStatusBar* m_compressRatioBar;
-  BStringView *m_fileNameStr, *m_compressedSizeStr, *m_originalSizeStr,
-      *m_fileCountStr, *m_folderCountStr, *m_totalCountStr, *m_typeStr,
-      *m_pathStr, *m_createdStr, *m_modifiedStr;
+  BEntry entry_;
+  bool valid_;
+  BStatusBar* compress_ratio_bar_;
+  BStringView *file_name_str_, *compressed_size_str_, *original_size_str_,
+      *file_count_str_, *folder_count_str_, *total_count_str_, *type_str_,
+      *path_str_, *created_str_, *modified_str_;
 };

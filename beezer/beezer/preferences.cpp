@@ -39,49 +39,49 @@
 #include <cmath>
 #include <vector>
 
-Preferences _prefs_colors, _prefs_paths, _prefs_extract, _prefs_add,
-    _prefs_state, _prefs_windows, _prefs_recent, _prefs_lang, _prefs_misc,
-    _prefs_recent_archives, _prefs_recent_extract, _prefs_interface,
-    _prefs_recent_splitfiles, _prefs_recent_splitdirs;
+Preferences prefs_colors, prefs_paths, prefs_extract, prefs_add, prefs_state,
+    prefs_windows, prefs_recent, prefs_lang, prefs_misc, prefs_recent_archives,
+    prefs_recent_extract, prefs_interface, prefs_recent_splitfiles,
+    prefs_recent_splitdirs;
 
-Preferences::Preferences(const char* dir, const char* file) { Init(dir, file); }
+Preferences::Preferences(const char* dir, const char* file) { init(dir, file); }
 
 Preferences::Preferences() {}
 
 Preferences::~Preferences() {
   // Write settings to the file before dying
-  WritePrefs();
+  write_prefs();
 }
 
-void Preferences::Init(const char* dir, const char* file) {
-  BString locationStr = dir;
-  locationStr << '/' << file;
-  locationStr.ReplaceAll("//", "/");  // BugFix: In case of invalid paths
-  SetLocation(locationStr.String());
-  ReadPrefs();
+void Preferences::init(const char* dir, const char* file) {
+  BString location_str = dir;
+  location_str << '/' << file;
+  location_str.ReplaceAll("//", "/");  // BugFix: In case of invalid paths
+  set_location(location_str.String());
+  read_prefs();
 }
 
-void Preferences::SetLocation(const char* path) { m_prefsPathStr = path; }
+void Preferences::set_location(const char* path) { prefs_path_str_ = path; }
 
-const char* Preferences::Location() const {
-  return m_prefsPathStr.Length() > 0 ? m_prefsPathStr.String() : NULL;
+const char* Preferences::location() const {
+  return prefs_path_str_.Length() > 0 ? prefs_path_str_.String() : NULL;
 }
 
-void Preferences::Close() {
-  WritePrefs();
-  m_prefsPathStr = "";
+void Preferences::close() {
+  write_prefs();
+  prefs_path_str_ = "";
 }
 
-void Preferences::WritePrefs() {
+void Preferences::write_prefs() {
   // Serialize contents of "prefs" to a file on disk
-  if (m_prefsPathStr.Length() > 0 && IsEmpty() == false) {
+  if (prefs_path_str_.Length() > 0 && IsEmpty() == false) {
     // Create settings directory if need be
-    BPath filePath(m_prefsPathStr.String());
-    BPath settingsDirPath;
-    filePath.GetParent(&settingsDirPath);
-    BEntry settingsDirEntry(settingsDirPath.Path(), true);
-    if (settingsDirEntry.Exists() == false) {
-      create_directory(settingsDirPath.Path(), 0777);
+    BPath file_path(prefs_path_str_.String());
+    BPath settings_dir_path;
+    file_path.GetParent(&settings_dir_path);
+    BEntry settings_dir_entry(settings_dir_path.Path(), true);
+    if (settings_dir_entry.Exists() == false) {
+      create_directory(settings_dir_path.Path(), 0777);
     }
 
     // NewGUI port: NewGUI's BMessage flattens into bytes (its own format, not
@@ -90,7 +90,7 @@ void Preferences::WritePrefs() {
     if (!flattened) {
       return;
     }
-    BFile file(m_prefsPathStr.String(),
+    BFile file(prefs_path_str_.String(),
                B_CREATE_FILE | B_ERASE_FILE | B_WRITE_ONLY);
     if (file.InitCheck() == B_OK) {
       file.Write(flattened->data(), flattened->size());
@@ -98,13 +98,13 @@ void Preferences::WritePrefs() {
   }
 }
 
-void Preferences::ReadPrefs() {
+void Preferences::read_prefs() {
   // Load "prefs" from the preferences file
-  if (m_prefsPathStr.Length() == 0) {
+  if (prefs_path_str_.Length() == 0) {
     return;
   }
 
-  BFile file(m_prefsPathStr.String(), B_READ_ONLY);
+  BFile file(prefs_path_str_.String(), B_READ_ONLY);
   off_t size = 0;
   if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size <= 0 ||
       size > 16L * 1024L * 1024L) {
@@ -127,23 +127,23 @@ void Preferences::SetColor(const char* name, const gfx::Color& color) {
                     (component(color.b) << 8) | component(color.a)));
 }
 
-bool Preferences::FindBoolDef(const char* name, bool defaultValue) const {
-  return GetBool(name, defaultValue);
+bool Preferences::find_bool_def(const char* name, bool default_value) const {
+  return GetBool(name, default_value);
 }
 
-int8 Preferences::FindInt8Def(const char* name, int8 defaultValue) const {
-  return GetInt8(name, defaultValue);
+int8 Preferences::find_int8_def(const char* name, int8 default_value) const {
+  return GetInt8(name, default_value);
 }
 
-int16 Preferences::FindInt16Def(const char* name, int16 defaultValue) const {
-  return GetInt16(name, defaultValue);
+int16 Preferences::find_int16_def(const char* name, int16 default_value) const {
+  return GetInt16(name, default_value);
 }
 
-gfx::Color Preferences::FindColorDef(const char* name,
-                                     const gfx::Color& defaultValue) const {
+gfx::Color Preferences::find_color_def(const char* name,
+                                       const gfx::Color& default_value) const {
   auto value = FindInt32(name);
   if (!value) {
-    return defaultValue;
+    return default_value;
   }
 
   const uint32 val = (uint32)*value;
@@ -151,10 +151,10 @@ gfx::Color Preferences::FindColorDef(const char* name,
                                (uint8)(val >> 8), (uint8)val);
 }
 
-static BString sSettingsDirectory;
+static BString cached_settings_directory;
 
-void SetSettingsDirectory(const char* path) {
-  sSettingsDirectory = path != NULL ? path : "";
+void set_settings_directory(const char* path) {
+  cached_settings_directory = path != NULL ? path : "";
 }
 
-const char* SettingsDirectory() { return sSettingsDirectory.String(); }
+const char* settings_directory() { return cached_settings_directory.String(); }

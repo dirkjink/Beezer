@@ -16,12 +16,12 @@
 
 namespace {
 
-std::mutex sDirectoryLock;
-std::filesystem::path sDirectory;
+std::mutex directory_lock;
+std::filesystem::path cached_image_directory;
 
 }  // namespace
 
-std::shared_ptr<BBitmap> LoadPng(const std::filesystem::path& path) {
+std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
   png_image image;
   std::memset(&image, 0, sizeof(image));
   image.version = PNG_IMAGE_VERSION;
@@ -47,16 +47,16 @@ std::shared_ptr<BBitmap> LoadPng(const std::filesystem::path& path) {
   return bitmap;
 }
 
-std::filesystem::path ImageDirectory() {
-  std::lock_guard<std::mutex> locker(sDirectoryLock);
-  if (sDirectory.empty()) {
-    sDirectory =
-        BitmapPool::IconDirectory().parent_path().parent_path() / "images";
+std::filesystem::path image_directory() {
+  std::lock_guard<std::mutex> locker(directory_lock);
+  if (cached_image_directory.empty()) {
+    cached_image_directory =
+        BitmapPool::icon_directory().parent_path().parent_path() / "images";
   }
-  return sDirectory;
+  return cached_image_directory;
 }
 
-void SetImageDirectory(const std::filesystem::path& directory) {
-  std::lock_guard<std::mutex> locker(sDirectoryLock);
-  sDirectory = directory;
+void set_image_directory(const std::filesystem::path& directory) {
+  std::lock_guard<std::mutex> locker(directory_lock);
+  cached_image_directory = directory;
 }

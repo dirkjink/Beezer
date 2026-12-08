@@ -17,32 +17,32 @@
 
 namespace {
 
-void AddToolItems(BMenu* menu) {
-  BString buf = str(S_FILE_SPLITTER_TITLE);
+void add_tool_items(BMenu* menu) {
+  BString buf = str(s_file_splitter_title);
   buf << B_UTF8_ELLIPSIS;
   auto item = std::make_unique<BMenuItem>(
-      buf.String(), std::make_unique<BMessage>(M_TOOLS_FILE_SPLITTER));
+      buf.String(), std::make_unique<BMessage>(msg_tools_file_splitter));
   item->SetTarget(AppMessenger());
   menu->AddItem(std::move(item));
 
-  buf = str(S_FILE_JOINER_TITLE);
+  buf = str(s_file_joiner_title);
   buf << B_UTF8_ELLIPSIS;
   item = std::make_unique<BMenuItem>(
-      buf.String(), std::make_unique<BMessage>(M_TOOLS_FILE_JOINER));
+      buf.String(), std::make_unique<BMessage>(msg_tools_file_joiner));
   item->SetTarget(AppMessenger());
   menu->AddItem(std::move(item));
 }
 
 }  // namespace
 
-std::unique_ptr<BMenu> BuildToolsMenu() {
-  auto menu = std::make_unique<BMenu>(str(S_TOOLS));
-  AddToolItems(menu.get());
+std::unique_ptr<BMenu> build_tools_menu() {
+  auto menu = std::make_unique<BMenu>(str(s_tools));
+  add_tool_items(menu.get());
   return menu;
 }
 
-std::unique_ptr<BPopUpMenu> BuildToolsPopUpMenu() {
+std::unique_ptr<BPopUpMenu> build_tools_pop_up_menu() {
   auto menu = std::make_unique<BPopUpMenu>("", false, false);
-  AddToolItems(menu.get());
+  add_tool_items(menu.get());
   return menu;
 }

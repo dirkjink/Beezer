@@ -38,14 +38,14 @@
 class StaticBitmapView : public BView {
  public:
   StaticBitmapView(gfx::Rect frame, const char* name, SharedBitmap bmp,
-                   BResizingMode resizeMask = kFollowLeftTop,
+                   BResizingMode resize_mask = kFollowLeftTop,
                    BViewFlags flags = BViewFlag::WillDraw);
-  virtual ~StaticBitmapView();
+  ~StaticBitmapView() override;
 
   // Inherited hooks
   void Draw(DrawContext& context) override;
   void GetPreferredSize(float* width, float* height) override;
 
  private:
-  SharedBitmap m_bitmap;
+  SharedBitmap bitmap_;
 };

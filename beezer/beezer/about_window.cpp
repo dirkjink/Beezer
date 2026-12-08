@@ -46,16 +46,16 @@
 #include <chrono>
 #include <cmath>
 
-MarqueeView::MarqueeView(gfx::Rect frame, const char* name, gfx::Rect textRect,
-                         BResizingMode resizeMask, BViewFlags flags)
-    : BTextView(frame, name, textRect, resizeMask, flags) {}
+MarqueeView::MarqueeView(gfx::Rect frame, const char* name, gfx::Rect text_rect,
+                         BResizingMode resize_mask, BViewFlags flags)
+    : BTextView(frame, name, text_rect, resize_mask, flags) {}
 
 void MarqueeView::Draw(DrawContext& context) {
   BTextView::Draw(context);
 
   // The text fades in at the top: from the background color to transparent
   const gfx::Rect bounds = Bounds();
-  const gfx::Color background = ViewColor().value_or(K_WHITE_COLOR);
+  const gfx::Color background = ViewColor().value_or(white_color);
   gfx::Color clear = background;
   clear.a = 0;
   const gfx::GradientStop stops[] = {{0.0f, background}, {1.0f, clear}};
@@ -70,126 +70,128 @@ void MarqueeView::Draw(DrawContext& context) {
                           fade);
 }
 
-AboutWindow::AboutWindow(const std::string& compileTimeStr)
-    : BWindow(gfx::Rect{0, 0, 320, 375}, str(S_ABOUT_TITLE), BWindowLook::Modal,
+AboutWindow::AboutWindow(const std::string& compile_time_str)
+    : BWindow(gfx::Rect{0, 0, 320, 375}, str(s_about_title), BWindowLook::Modal,
               BWindowFeel::ModalApp,
               // NewGUI has no B_NOT_MINIMIZABLE (a modal window has no minimize
               // button anyway)
               BWindowFlag::NotZoomable | BWindowFlag::NotResizable),
-      m_backView(NULL),
-      m_textView(NULL),
-      m_endY(0) {
+      back_view_(NULL),
+      text_view_(NULL),
+      end_y_(0) {
   const gfx::Rect bounds(Bounds());
-  auto backView = std::make_unique<BView>(bounds, "AboutWindow:BackView",
-                                          kFollowAll, BViewFlag::WillDraw);
-  m_backView = backView.get();
-  AddChild(std::move(backView));
+  auto back_view = std::make_unique<BView>(bounds, "AboutWindow:BackView",
+                                           kFollowAll, BViewFlag::WillDraw);
+  back_view_ = back_view.get();
+  AddChild(std::move(back_view));
 
   // NewGUI port: the picture is a file (data/images, Haiku's version had it as
   // a resource); without it the credits scroll on the panel's color (Haiku's
   // version told the user and closed)
-  if (std::shared_ptr<BBitmap> titleBmp =
-          LoadPng(ImageDirectory() / "AboutBox.png")) {
-    m_backView->SetViewColor(K_WHITE_COLOR);
-    m_backView->SetViewBitmap(*titleBmp);
+  if (std::shared_ptr<BBitmap> title_bmp =
+          load_png(image_directory() / "AboutBox.png")) {
+    back_view_->SetViewColor(white_color);
+    back_view_->SetViewBitmap(*title_bmp);
   } else {
-    m_backView->SetViewUIColor(BColorWhich::PanelBackground);
+    back_view_->SetViewUIColor(BColorWhich::PanelBackground);
   }
 
-  auto textView = std::make_unique<MarqueeView>(
+  auto text_view = std::make_unique<MarqueeView>(
       gfx::Rect{15, 130, bounds.x1 - 15, bounds.y1 - 45},
       "AboutWindow:CreditsView", gfx::Rect{0, 0, bounds.x1 - 2 * 15 - 5, 0},
       kFollowLeftTop);
-  m_textView = textView.get();
-  m_backView->AddChild(std::move(textView));
+  text_view_ = text_view.get();
+  back_view_->AddChild(std::move(text_view));
 
-  m_textView->SetStylable(true);
-  m_textView->MakeSelectable(false);
-  m_textView->MakeEditable(false);
-  m_textView->SetAlignment(BHorizontalAlignment::Center);
-  m_textView->SetViewColor(m_backView->ViewColor().value_or(K_WHITE_COLOR));
+  text_view_->SetStylable(true);
+  text_view_->MakeSelectable(false);
+  text_view_->MakeEditable(false);
+  text_view_->SetAlignment(BHorizontalAlignment::Center);
+  text_view_->SetViewColor(back_view_->ViewColor().value_or(white_color));
   const BFont plain = BFont::Plain();
-  m_textView->SetFontAndColor(&plain, kFontAll, &K_BLACK_COLOR);
+  text_view_->SetFontAndColor(&plain, kFontAll, &black_color);
 
   // Calculate no of '\n's to leave to make the text go to the bottom, calculate
   // the no. of lines
-  FontHeight fntHt;
-  m_textView->GetFontHeight(&fntHt);
-  int32 noOfLines = (int32)(m_textView->Frame().Height() /
-                            (fntHt.ascent + fntHt.descent + fntHt.leading));
-  for (int32 i = 0; i < (int32)noOfLines; i++) {
-    m_lineFeeds << "\n";
+  FontHeight fnt_ht;
+  text_view_->GetFontHeight(&fnt_ht);
+  int32 no_of_lines =
+      (int32)(text_view_->Frame().Height() /
+              (fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading));
+  for (int32 i = 0; i < (int32)no_of_lines; i++) {
+    line_feeds_ << "\n";
   }
 
-  BString formatStr = str(S_ABOUT_STRING);
+  BString format_str = str(s_about_string);
 #ifdef DEBUG
   formatStr.ReplaceAll("$DEBUG_BUILD$", str(S_DEBUG_RELEASE));
 #else
-  formatStr.ReplaceAll("$DEBUG_BUILD$", str(S_PUBLIC_RELEASE));
+  format_str.ReplaceAll("$DEBUG_BUILD$", str(s_public_release));
 #endif
-  formatStr.ReplaceAll("$BUILD_DATE$", compileTimeStr.c_str());
-  formatStr.ReplaceAll("$S_PROGRAMMING$", str(S_ABOUT_PROGRAMMING));
-  formatStr.ReplaceAll("$S_CREDITS$", str(S_ABOUT_CREDITS));
-  formatStr.ReplaceAll("$S_COLUMN_LIST_VIEW$", str(S_ABOUT_COLUMN_LIST_VIEW));
-  formatStr.ReplaceAll("$S_SPLITPANE$", str(S_ABOUT_SPLITPANE));
-  formatStr.ReplaceAll("$S_URLVIEW$", str(S_ABOUT_URLVIEW));
-  formatStr.ReplaceAll("$S_BESHARE$", str(S_ABOUT_BESHARE));
-  formatStr.ReplaceAll("$S_7ZIP$", str(S_ABOUT_7ZIP));
-  formatStr.ReplaceAll("$S_DOC_UPDATES$", str(S_ABOUT_DOC_UPDATES));
-  formatStr.ReplaceAll("$S_LEGAL_MUMBO_JUMBO$", str(S_ABOUT_LEGAL_MUMBO_JUMBO));
-  formatStr.ReplaceAll("$S_DISCLAIMER$", str(S_ABOUT_DISCLAIMER));
-  formatStr.ReplaceAll("$S_SPECIAL_THANKS$", str(S_ABOUT_SPECIAL_THANKS));
+  format_str.ReplaceAll("$BUILD_DATE$", compile_time_str.c_str());
+  format_str.ReplaceAll("$S_PROGRAMMING$", str(s_about_programming));
+  format_str.ReplaceAll("$S_CREDITS$", str(s_about_credits));
+  format_str.ReplaceAll("$S_COLUMN_LIST_VIEW$", str(s_about_column_list_view));
+  format_str.ReplaceAll("$S_SPLITPANE$", str(s_about_splitpane));
+  format_str.ReplaceAll("$S_URLVIEW$", str(s_about_urlview));
+  format_str.ReplaceAll("$S_BESHARE$", str(s_about_beshare));
+  format_str.ReplaceAll("$S_7ZIP$", str(s_about_7_zip));
+  format_str.ReplaceAll("$S_DOC_UPDATES$", str(s_about_doc_updates));
+  format_str.ReplaceAll("$S_LEGAL_MUMBO_JUMBO$",
+                        str(s_about_legal_mumbo_jumbo));
+  format_str.ReplaceAll("$S_DISCLAIMER$", str(s_about_disclaimer));
+  format_str.ReplaceAll("$S_SPECIAL_THANKS$", str(s_about_special_thanks));
 
-  m_textView->SetText(m_lineFeeds.String());
-  m_textView->Insert(m_lineFeeds.Length(), formatStr.String());
+  text_view_->SetText(line_feeds_.String());
+  text_view_->Insert(line_feeds_.Length(), format_str.String());
 
-  const char* subHeadings[] = {
-      str(S_ABOUT_PROGRAMMING), str(S_ABOUT_COLUMN_LIST_VIEW),
-      str(S_ABOUT_SPLITPANE),   str(S_ABOUT_URLVIEW),
-      str(S_ABOUT_BESHARE),     str(S_ABOUT_7ZIP),
-      str(S_ABOUT_DOC_UPDATES), str(S_ABOUT_DISCLAIMER)};
-  const char* mainHeadings[] = {str(S_ABOUT_CREDITS),
-                                str(S_ABOUT_LEGAL_MUMBO_JUMBO),
-                                str(S_ABOUT_SPECIAL_THANKS)};
+  const char* sub_headings[] = {
+      str(s_about_programming), str(s_about_column_list_view),
+      str(s_about_splitpane),   str(s_about_urlview),
+      str(s_about_beshare),     str(s_about_7_zip),
+      str(s_about_doc_updates), str(s_about_disclaimer)};
+  const char* main_headings[] = {str(s_about_credits),
+                                 str(s_about_legal_mumbo_jumbo),
+                                 str(s_about_special_thanks)};
 
   // Search and color sub headings, then main headings
-  BString temp(m_textView->Text().data(),
-               static_cast<int32>(m_textView->Text().size()));
-  for (const char* heading : subHeadings) {
+  BString temp(text_view_->Text().data(),
+               static_cast<int32>(text_view_->Text().size()));
+  for (const char* heading : sub_headings) {
     if (int32 strt = temp.FindFirst(heading); strt != B_ERROR) {
-      m_textView->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
-                                  kFontAll, &K_ABOUT_SUB_HEADING);
+      text_view_->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
+                                  kFontAll, &about_sub_heading);
     }
   }
-  for (const char* heading : mainHeadings) {
+  for (const char* heading : main_headings) {
     if (int32 strt = temp.FindFirst(heading); strt != B_ERROR) {
-      m_textView->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
-                                  kFontAll, &K_ABOUT_MAIN_HEADING);
+      text_view_->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
+                                  kFontAll, &about_main_heading);
     }
   }
 
   // The credits start again when their end has scrolled past the window's
   // bottom
-  m_endY =
-      m_textView->PointAt(m_textView->TextLength() - 1).y + bounds.Height();
+  end_y_ =
+      text_view_->PointAt(text_view_->TextLength() - 1).y + bounds.Height();
 
   // Center window on-screen
   CenterOnScreen();
 
-  m_scroller = std::make_unique<BMessageRunner>(
+  scroller_ = std::make_unique<BMessageRunner>(
       BMessenger(this), BMessage(M_SCROLL_CREDITS),
       std::chrono::microseconds(K_SCROLL_DELAY));
 }
 
 AboutWindow::~AboutWindow() {
-  m_scroller.reset();
+  scroller_.reset();
   (void)AppMessenger().SendMessage(M_CLOSE_ABOUT);
 }
 
-MarqueeView* AboutWindow::CreditsView() const { return m_textView; }
+MarqueeView* AboutWindow::credits_view() const { return text_view_; }
 
 void AboutWindow::MessageReceived(BMessage* message) {
-  if (message->what == M_SWITCH_WINDOW) {
+  if (message->what == msg_switch_window) {
     // NewGUI port: the application asks it to come to the front
     Activate(true);
     return;
@@ -201,9 +203,9 @@ void AboutWindow::MessageReceived(BMessage* message) {
   }
 
   // Control the scrolling view
-  m_textView->ScrollBy(0, 1);
-  if (m_textView->Bounds().y1 > m_endY) {
-    m_textView->ScrollTo({0, 0});
+  text_view_->ScrollBy(0, 1);
+  if (text_view_->Bounds().y1 > end_y_) {
+    text_view_->ScrollTo({0, 0});
   }
 }
 

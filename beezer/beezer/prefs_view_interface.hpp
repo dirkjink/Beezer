@@ -39,22 +39,23 @@ class PrefsViewInterface : public PrefsView {
   PrefsViewInterface(gfx::Rect frame);
 
   // Inherited hooks
-  void Render() override;
-  void Save() override;
-  void Load() override;
+  void render() override;
+  void save() override;
+  void load() override;
   void AttachedToWindow() override;
   void MessageReceived(BMessage* message) override;
 
  private:
   // Private hooks
-  void UpdateColorWell();
-  void UpdateColorControl(BMenuItem* item);
+  void update_color_well();
+  void update_color_control(BMenuItem* item);
 
   // Private members
-  BCheckBox *m_fullLengthBarsChk, *m_toolbarChk, *m_infobarChk, *m_actionLogChk;
-  BView* m_colorWell;
-  BPopUpMenu *m_colorPopUp, *m_foldingPopUp;
-  BMenuField *m_colorField, *m_foldingField;
-  BColorControl* m_colorControl;
-  gfx::Color m_actFore, m_actBack;
+  BCheckBox *full_length_bars_chk_, *toolbar_chk_, *infobar_chk_,
+      *action_log_chk_;
+  BView* color_well_;
+  BPopUpMenu *color_pop_up_, *folding_pop_up_;
+  BMenuField *color_field_, *folding_field_;
+  BColorControl* color_control_;
+  gfx::Color act_fore_, act_back_;
 };

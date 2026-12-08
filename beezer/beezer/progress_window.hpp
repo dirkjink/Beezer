@@ -43,18 +43,18 @@ class BarberPole;
 // it ends before the window gets M_CLOSE.
 class ProgressWindow : public BWindow {
  public:
-  ProgressWindow(const BMessenger& callerWindow, BMessage* actionMessage,
+  ProgressWindow(const BMessenger& caller_window, BMessage* action_message,
                  volatile bool*& cancel);
-  virtual ~ProgressWindow();
+  ~ProgressWindow() override;
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;
 
  protected:
   // Protected members
-  BarberPole* m_barberPole;
-  BStatusBar* m_statusBar;
-  BButton* m_cancelButton;
-  int32 m_fileCount, m_progressCount;
-  volatile bool m_cancel;
+  BarberPole* barber_pole_;
+  BStatusBar* status_bar_;
+  BButton* cancel_button_;
+  int32 file_count_, progress_count_;
+  volatile bool cancel_;
 };

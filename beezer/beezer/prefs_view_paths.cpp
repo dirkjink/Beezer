@@ -65,43 +65,44 @@
 
 // NewGUI port: which control the chosen folder goes to (Haiku's version had
 // pointers in the panel's message): the command that asked for it
-const char* const kPathTarget = "bzr:path_target";
+const char* const path_target = "bzr:path_target";
 
 PrefsViewPaths::PrefsViewPaths(gfx::Rect frame)
-    : PrefsView(frame, str(S_PREFS_TITLE_PATHS), str(S_PREFS_DESC_PATHS)) {
-  SetBitmap(
-      BitmapPool::LoadSystemVector("application/x-vnd.Be-directory", 20, 20));
-  Render();
+    : PrefsView(frame, str(s_prefs_title_paths), str(s_prefs_desc_paths)) {
+  set_bitmap(
+      BitmapPool::load_system_vector("application/x-vnd.Be-directory", 20, 20));
+  render();
 }
 
 PrefsViewPaths::~PrefsViewPaths() {}
 
-void PrefsViewPaths::Render() {
+void PrefsViewPaths::render() {
   float right = Bounds().x1;
   auto section = [this](float left, float top, const char* text) {
     auto view = std::make_unique<BStringView>(
         gfx::Rect{left, top, left + 1, top + 1}, "", text);
-    view->SetFont(m_sectionFont);
+    view->SetFont(section_font_);
     view->ResizeToPreferred();
-    return Add(std::move(view));
+    return add(std::move(view));
   };
 
-  BStringView* defaultStrView =
-      section(m_margin, m_margin, str(S_PREFS_PATHS_DEFAULT));
+  BStringView* default_str_view =
+      section(margin_, margin_, str(s_prefs_paths_default));
 
-  float divider = std::max({StringWidth(str(S_PREFS_PATHS_OPEN)),
-                            StringWidth(str(S_PREFS_PATHS_ADD)),
-                            StringWidth(str(S_PREFS_PATHS_EXTRACT))}) +
+  float divider = std::max({StringWidth(str(s_prefs_paths_open)),
+                            StringWidth(str(s_prefs_paths_add)),
+                            StringWidth(str(s_prefs_paths_extract))}) +
                   8;
-  BString buttonText = str(S_PREFS_PATHS_SELECT);
-  buttonText << "...";
-  float fieldRight = right - (2 * m_margin) - K_BUTTON_WIDTH;
+  BString button_text = str(s_prefs_paths_select);
+  button_text << "...";
+  float field_right = right - (2 * margin_) - button_width;
 
   // A text field for a folder with its "Select..." button
-  auto pathField = [&](float left, float top, const char* name,
-                       const char* label, uint32 command, BButton** button) {
+  auto make_path_field = [&](float left, float top, const char* name,
+                             const char* label, uint32 command,
+                             BButton** button) {
     auto control = std::make_unique<BTextControl>(
-        gfx::Rect{left, top, fieldRight, top + 1}, name,
+        gfx::Rect{left, top, field_right, top + 1}, name,
         label != NULL ? label : "", "", nullptr);
     if (label != NULL) {
       control->SetDivider(divider);
@@ -111,160 +112,163 @@ void PrefsViewPaths::Render() {
       control->SetDivider(0);
     }
     control->TextView()->DisallowChar(keys::kInsert);
-    BTextControl* added = Add(std::move(control));
+    BTextControl* added = add(std::move(control));
     gfx::Rect frame = added->Frame();
-    *button = Add(std::make_unique<BButton>(
-        gfx::Rect{frame.x1 + m_margin, frame.y0 - 4,
-                  frame.x1 + m_margin + K_BUTTON_WIDTH,
-                  frame.y0 - 4 + K_BUTTON_HEIGHT},
-        std::string(name) + "Btn", buttonText.String(),
+    *button = add(std::make_unique<BButton>(
+        gfx::Rect{frame.x1 + margin_, frame.y0 - 4,
+                  frame.x1 + margin_ + button_width,
+                  frame.y0 - 4 + button_height},
+        std::string(name) + "Btn", button_text.String(),
         std::make_unique<BMessage>(command)));
     return added;
   };
 
-  m_openPathView =
-      pathField(3 * m_margin, defaultStrView->Frame().y1 + m_vGap + 6,
-                "PrefsViewPaths:openPathView", str(S_PREFS_PATHS_OPEN),
-                M_SELECT_OPEN_PATH, &m_openPathBtn);
-  m_addPathView =
-      pathField(3 * m_margin, m_openPathView->Frame().y1 + m_vGap + 6,
-                "PrefsViewPaths:addPathView", str(S_PREFS_PATHS_ADD),
-                M_SELECT_ADD_PATH, &m_addPathBtn);
+  open_path_view_ =
+      make_path_field(3 * margin_, default_str_view->Frame().y1 + v_gap_ + 6,
+                      "PrefsViewPaths:openPathView", str(s_prefs_paths_open),
+                      M_SELECT_OPEN_PATH, &open_path_btn_);
+  add_path_view_ =
+      make_path_field(3 * margin_, open_path_view_->Frame().y1 + v_gap_ + 6,
+                      "PrefsViewPaths:addPathView", str(s_prefs_paths_add),
+                      M_SELECT_ADD_PATH, &add_path_btn_);
 
   // Where to extract: beside the archive or in a folder
-  float top = m_addPathView->Frame().y1 + 2 * m_vGap + 10;
-  auto extractStrView = std::make_unique<BStringView>(
-      gfx::Rect{3 * m_margin, top, 3 * m_margin + 1, top + 1},
-      "PrefsViewPaths:extractStrView", str(S_PREFS_PATHS_EXTRACT));
-  extractStrView->ResizeToPreferred();
-  BStringView* extractStr = Add(std::move(extractStrView));
+  float top = add_path_view_->Frame().y1 + 2 * v_gap_ + 10;
+  auto extract_str_view = std::make_unique<BStringView>(
+      gfx::Rect{3 * margin_, top, 3 * margin_ + 1, top + 1},
+      "PrefsViewPaths:extractStrView", str(s_prefs_paths_extract));
+  extract_str_view->ResizeToPreferred();
+  BStringView* extract_str = add(std::move(extract_str_view));
 
-  top = extractStr->Frame().y1 + m_vGap;
-  float left = extractStr->Frame().x0 + 3 * m_margin;
-  auto arkDirOpt = std::make_unique<BRadioButton>(
+  top = extract_str->Frame().y1 + v_gap_;
+  float left = extract_str->Frame().x0 + 3 * margin_;
+  auto ark_dir_opt = std::make_unique<BRadioButton>(
       gfx::Rect{left, top, left + 1, top + 1}, "PrefsViewPaths:arkDirOpt",
-      str(S_PREFS_PATHS_ARKDIR), std::make_unique<BMessage>(M_ARK_DIR));
-  arkDirOpt->ResizeToPreferred();
-  m_arkDirOpt = Add(std::move(arkDirOpt));
-  top = m_arkDirOpt->Frame().y1 + m_vGap + 1;
-  auto useDirOpt = std::make_unique<BRadioButton>(
+      str(s_prefs_paths_arkdir), std::make_unique<BMessage>(M_ARK_DIR));
+  ark_dir_opt->ResizeToPreferred();
+  ark_dir_opt_ = add(std::move(ark_dir_opt));
+  top = ark_dir_opt_->Frame().y1 + v_gap_ + 1;
+  auto use_dir_opt = std::make_unique<BRadioButton>(
       gfx::Rect{left, top, left + 1, top + 1}, "PrefsViewPaths:useDirOpt",
-      str(S_PREFS_PATHS_USEDIR), std::make_unique<BMessage>(M_USE_DIR));
-  useDirOpt->ResizeToPreferred();
-  m_useDirOpt = Add(std::move(useDirOpt));
-  m_useDirOpt->SetValue(kControlOn);
+      str(s_prefs_paths_usedir), std::make_unique<BMessage>(M_USE_DIR));
+  use_dir_opt->ResizeToPreferred();
+  use_dir_opt_ = add(std::move(use_dir_opt));
+  use_dir_opt_->SetValue(kControlOn);
 
-  float extractLeft =
-      std::max(m_useDirOpt->Frame().x1 + 4, 3 * m_margin + divider);
-  m_extractPathView = pathField(extractLeft, m_useDirOpt->Frame().y0,
-                                "PrefsViewPaths:extractPathView", NULL,
-                                M_SELECT_EXTRACT_PATH, &m_extractPathBtn);
+  float extract_left =
+      std::max(use_dir_opt_->Frame().x1 + 4, 3 * margin_ + divider);
+  extract_path_view_ = make_path_field(
+      extract_left, use_dir_opt_->Frame().y0, "PrefsViewPaths:extractPathView",
+      NULL, M_SELECT_EXTRACT_PATH, &extract_path_btn_);
 
   // The favorite paths
-  BStringView* favStrView =
-      section(defaultStrView->Frame().x0,
-              std::max(m_extractPathView->Frame().y1, m_useDirOpt->Frame().y1) +
-                  m_margin + m_vGap + 8,
-              str(S_PREFS_PATHS_FAVOURITE));
+  BStringView* fav_str_view = section(
+      default_str_view->Frame().x0,
+      std::max(extract_path_view_->Frame().y1, use_dir_opt_->Frame().y1) +
+          margin_ + v_gap_ + 8,
+      str(s_prefs_paths_favorite));
 
-  auto genChk = std::make_unique<BCheckBox>(
-      gfx::Rect{3 * m_margin, 0, 3 * m_margin + 1, 1}, "PrefsViewPaths:genChk",
-      str(S_PREFS_PATHS_GENERATE), nullptr);
-  genChk->ResizeToPreferred();
-  float genHeight = genChk->Frame().Height();
+  auto gen_chk = std::make_unique<BCheckBox>(
+      gfx::Rect{3 * margin_, 0, 3 * margin_ + 1, 1}, "PrefsViewPaths:genChk",
+      str(s_prefs_paths_generate), nullptr);
+  gen_chk->ResizeToPreferred();
+  float gen_height = gen_chk->Frame().Height();
 
-  const float scrollBar = 14;
-  float listTop = favStrView->Frame().y1 + m_vGap + m_margin;
-  float listBottom = Bounds().y1 - m_margin - scrollBar - genHeight - 6;
-  auto favListView = std::make_unique<BListView>(
-      gfx::Rect{5 * m_margin, listTop, fieldRight - scrollBar - m_margin,
-                std::max(listBottom, listTop + 20)},
+  const float scroll_bar = 14;
+  float list_top = fav_str_view->Frame().y1 + v_gap_ + margin_;
+  float list_bottom = Bounds().y1 - margin_ - scroll_bar - gen_height - 6;
+  auto fav_list_view = std::make_unique<BListView>(
+      gfx::Rect{5 * margin_, list_top, field_right - scroll_bar - margin_,
+                std::max(list_bottom, list_top + 20)},
       "PrefsViewPaths:favListView", BListViewType::SingleSelection,
       kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::Navigable | BViewFlag::FrameEvents);
-  m_favListView = favListView.get();
-  auto scrollView = std::make_unique<BScrollView>(
-      "PrefsViewPaths:scrollView", std::move(favListView), kFollowLeftTop,
+  fav_list_view_ = fav_list_view.get();
+  auto scroll_view = std::make_unique<BScrollView>(
+      "PrefsViewPaths:scrollView", std::move(fav_list_view), kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::FrameEvents, true, true,
       BBorderStyle::Fancy);
-  gfx::Rect scrollFrame = scrollView->Frame();
-  Add(std::move(scrollView));
+  gfx::Rect scroll_frame = scroll_view->Frame();
+  add(std::move(scroll_view));
 
-  genChk->MoveTo({genChk->Frame().x0, scrollFrame.y1 + m_vGap + 4});
-  m_genChk = Add(std::move(genChk));
+  gen_chk->MoveTo({gen_chk->Frame().x0, scroll_frame.y1 + v_gap_ + 4});
+  gen_chk_ = add(std::move(gen_chk));
 
   // Adding and removing favorites
-  auto addBtn = std::make_unique<ImageButton>(
-      gfx::Rect{scrollFrame.x1 + m_margin, scrollFrame.y0 + 1,
-                scrollFrame.x1 + m_margin + 21, scrollFrame.y0 + 22},
+  auto add_btn = std::make_unique<ImageButton>(
+      gfx::Rect{scroll_frame.x1 + margin_, scroll_frame.y0 + 1,
+                scroll_frame.x1 + margin_ + 21, scroll_frame.y0 + 22},
       "PrefsViewPaths:addBnt", nullptr,
-      BitmapPool::LoadAppVector("Img:PlusSign", 20, 20), nullptr,
+      BitmapPool::load_app_vector("Img:PlusSign", 20, 20), nullptr,
       std::make_unique<BMessage>(M_ADD_CLICKED), false,
-      ViewColor().value_or(K_BACKGROUND_COLOR), kBelowIcon, true, true, true);
-  m_addBtn = Add(std::move(addBtn));
-  gfx::Rect addFrame = m_addBtn->Frame();
-  auto removeBtn = std::make_unique<ImageButton>(
-      gfx::Rect{addFrame.x0, addFrame.y1 + 2 * m_margin - 3, addFrame.x1,
-                addFrame.y1 + 2 * m_margin - 3 + 21},
+      ViewColor().value_or(background_color), below_icon, true, true, true);
+  add_btn_ = add(std::move(add_btn));
+  gfx::Rect add_frame = add_btn_->Frame();
+  auto remove_btn = std::make_unique<ImageButton>(
+      gfx::Rect{add_frame.x0, add_frame.y1 + 2 * margin_ - 3, add_frame.x1,
+                add_frame.y1 + 2 * margin_ - 3 + 21},
       "PrefsViewPaths:removeBtn", nullptr,
-      BitmapPool::LoadAppVector("Img:MinusSign", 20, 20), nullptr,
+      BitmapPool::load_app_vector("Img:MinusSign", 20, 20), nullptr,
       std::make_unique<BMessage>(M_REMOVE_CLICKED), false,
-      ViewColor().value_or(K_BACKGROUND_COLOR), kBelowIcon, true, true, true);
-  m_removeBtn = Add(std::move(removeBtn));
-  AddRevertButton();
+      ViewColor().value_or(background_color), below_icon, true, true, true);
+  remove_btn_ = add(std::move(remove_btn));
+  add_revert_button();
 }
 
-void PrefsViewPaths::Save() {
-  (void)_prefs_paths.SetString(kPfDefOpenPath, m_openPathView->Text());
-  (void)_prefs_paths.SetString(kPfDefAddPath, m_addPathView->Text());
-  (void)_prefs_paths.SetString(kPfDefExtractPath, m_extractPathView->Text());
-  (void)_prefs_paths.SetBool(kPfUseArkDir, m_arkDirOpt->Value() == kControlOn);
+void PrefsViewPaths::save() {
+  (void)prefs_paths.SetString(pf_def_open_path, open_path_view_->Text());
+  (void)prefs_paths.SetString(pf_def_add_path, add_path_view_->Text());
+  (void)prefs_paths.SetString(pf_def_extract_path, extract_path_view_->Text());
+  (void)prefs_paths.SetBool(pf_use_ark_dir,
+                            ark_dir_opt_->Value() == kControlOn);
 
-  BMessage favPathMsg('fav!');
-  for (int32 i = 0; i < m_favListView->CountItems(); i++) {
-    (void)favPathMsg.AddString(
-        kPath, static_cast<BStringItem*>(m_favListView->ItemAt(i))->Text());
+  BMessage fav_path_msg('fav!');
+  for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {
+    (void)fav_path_msg.AddString(
+        path_field,
+        static_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text());
   }
-  (void)_prefs_paths.RemoveName(kPfFavPathsMsg);
-  (void)_prefs_paths.AddMessage(kPfFavPathsMsg, favPathMsg);
-  (void)_prefs_paths.SetBool(kPfGenPath, IsChecked(m_genChk));
-  _prefs_paths.WritePrefs();
+  (void)prefs_paths.RemoveName(pf_fav_paths_msg);
+  (void)prefs_paths.AddMessage(pf_fav_paths_msg, fav_path_msg);
+  (void)prefs_paths.SetBool(pf_gen_path, is_checked(gen_chk_));
+  prefs_paths.write_prefs();
 }
 
-void PrefsViewPaths::Load() {
-  m_openPathView->SetText(_prefs_paths.GetString(kPfDefOpenPath, ""));
-  m_addPathView->SetText(_prefs_paths.GetString(kPfDefAddPath, ""));
-  m_extractPathView->SetText(_prefs_paths.GetString(kPfDefExtractPath, ""));
+void PrefsViewPaths::load() {
+  open_path_view_->SetText(prefs_paths.GetString(pf_def_open_path, ""));
+  add_path_view_->SetText(prefs_paths.GetString(pf_def_add_path, ""));
+  extract_path_view_->SetText(prefs_paths.GetString(pf_def_extract_path, ""));
 
-  if (_prefs_paths.HasBool(kPfUseArkDir)) {
-    bool useArkDir = _prefs_paths.GetBool(kPfUseArkDir, false);
-    if (useArkDir == true) {
-      m_arkDirOpt->SetValue(kControlOn);
+  if (prefs_paths.HasBool(pf_use_ark_dir)) {
+    bool use_ark_dir = prefs_paths.GetBool(pf_use_ark_dir, false);
+    if (use_ark_dir == true) {
+      ark_dir_opt_->SetValue(kControlOn);
     } else {
-      m_useDirOpt->SetValue(kControlOn);
+      use_dir_opt_->SetValue(kControlOn);
     }
-    ToggleExtractPathView(!useArkDir);
+    toggle_extract_path_view(!use_ark_dir);
   }
 
-  if (auto favPathMsg = _prefs_paths.FindMessage(kPfFavPathsMsg)) {
-    m_favListView->MakeEmpty();
-    for (int32 i = 0; auto path = favPathMsg->FindString(kPath, i); i++) {
-      m_favListView->AddItem(std::make_unique<BStringItem>(*path));
+  if (auto fav_path_msg = prefs_paths.FindMessage(pf_fav_paths_msg)) {
+    fav_list_view_->MakeEmpty();
+    for (int32 i = 0; auto path = fav_path_msg->FindString(path_field, i);
+         i++) {
+      fav_list_view_->AddItem(std::make_unique<BStringItem>(*path));
     }
   }
 
-  m_genChk->SetValue(_prefs_paths.FindBoolDef(kPfGenPath, true));
+  gen_chk_->SetValue(prefs_paths.find_bool_def(pf_gen_path, true));
 }
 
 void PrefsViewPaths::AttachedToWindow() {
   BMessenger self(this);
-  m_openPathBtn->SetTarget(self);
-  m_addPathBtn->SetTarget(self);
-  m_extractPathBtn->SetTarget(self);
-  m_arkDirOpt->SetTarget(self);
-  m_useDirOpt->SetTarget(self);
-  m_addBtn->SetTarget(this);
-  m_removeBtn->SetTarget(this);
+  open_path_btn_->SetTarget(self);
+  add_path_btn_->SetTarget(self);
+  extract_path_btn_->SetTarget(self);
+  ark_dir_opt_->SetTarget(self);
+  use_dir_opt_->SetTarget(self);
+  add_btn_->set_target(this);
+  remove_btn_->set_target(this);
   PrefsView::AttachedToWindow();
 }
 
@@ -275,28 +279,28 @@ void PrefsViewPaths::MessageReceived(BMessage* message) {
     case M_SELECT_EXTRACT_PATH:
     case M_ADD_CLICKED: {
       // NewGUI port: the system's folder dialog
-      if (m_openPanel == NULL) {
-        m_openPanel = std::make_unique<BFilePanel>(
+      if (open_panel_ == NULL) {
+        open_panel_ = std::make_unique<BFilePanel>(
             BFilePanelMode::Open, BMessenger(this), std::string_view(),
             BNodeFlavor::Directory, false);
-        m_openPanel->SetButtonLabel(BFilePanelButton::Default,
-                                    str(S_PREFS_PATHS_SELECT));
+        open_panel_->SetButtonLabel(BFilePanelButton::Default,
+                                    str(s_prefs_paths_select));
       }
 
-      const char* title = str(S_PREFS_PATHS_FAV_TITLE);
+      const char* title = str(s_prefs_paths_fav_title);
       if (message->what == M_SELECT_OPEN_PATH) {
-        title = str(S_PREFS_PATHS_OPEN_TITLE);
+        title = str(s_prefs_paths_open_title);
       } else if (message->what == M_SELECT_ADD_PATH) {
-        title = str(S_PREFS_PATHS_ADD_TITLE);
+        title = str(s_prefs_paths_add_title);
       } else if (message->what == M_SELECT_EXTRACT_PATH) {
-        title = str(S_PREFS_PATHS_EXTRACT_TITLE);
+        title = str(s_prefs_paths_extract_title);
       }
 
-      auto panelMessage = std::make_unique<BMessage>(M_PATH_SELECTED);
-      (void)panelMessage->AddInt32(kPathTarget, (int32)message->what);
-      m_openPanel->SetMessage(std::move(panelMessage));
-      m_openPanel->SetTitle(title);
-      (void)m_openPanel->Show();
+      auto panel_message = std::make_unique<BMessage>(M_PATH_SELECTED);
+      (void)panel_message->AddInt32(path_target, (int32)message->what);
+      open_panel_->SetMessage(std::move(panel_message));
+      open_panel_->SetTitle(title);
+      (void)open_panel_->Show();
       break;
     }
 
@@ -306,38 +310,38 @@ void PrefsViewPaths::MessageReceived(BMessage* message) {
         break;
       }
 
-      switch ((uint32)message->GetInt32(kPathTarget, 0)) {
+      switch ((uint32)message->GetInt32(path_target, 0)) {
         case M_SELECT_OPEN_PATH:
-          m_openPathView->SetText(path);
+          open_path_view_->SetText(path);
           break;
         case M_SELECT_ADD_PATH:
-          m_addPathView->SetText(path);
+          add_path_view_->SetText(path);
           break;
         case M_SELECT_EXTRACT_PATH:
-          m_extractPathView->SetText(path);
+          extract_path_view_->SetText(path);
           break;
         case M_ADD_CLICKED: {
           // check if the path is already not there in the list, only then add
           // it
-          for (int32 i = 0; i < m_favListView->CountItems(); i++) {
-            if (static_cast<BStringItem*>(m_favListView->ItemAt(i))->Text() ==
+          for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {
+            if (static_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text() ==
                 path) {
-              BString errString = str(S_PREFS_PATHS_NOT_UNIQUE);
-              errString.ReplaceAll("%s", path.c_str());
-              auto errAlert = std::make_unique<BAlert>(
-                  "error", errString.String(), str(S_OK));
-              errAlert->SetShortcut(0L, keys::kEscape);
-              (void)BAlert::Go(std::move(errAlert));
+              BString err_string = str(s_prefs_paths_not_unique);
+              err_string.ReplaceAll("%s", path.c_str());
+              auto err_alert = std::make_unique<BAlert>(
+                  "error", err_string.String(), str(s_ok));
+              err_alert->SetShortcut(0L, keys::kEscape);
+              (void)BAlert::Go(std::move(err_alert));
               return;
             }
           }
 
-          int32 selIndex = m_favListView->CurrentSelection(0L);
-          if (selIndex >= 0) {
-            m_favListView->AddItem(std::make_unique<BStringItem>(path),
-                                   selIndex);
+          int32 sel_index = fav_list_view_->CurrentSelection(0L);
+          if (sel_index >= 0) {
+            fav_list_view_->AddItem(std::make_unique<BStringItem>(path),
+                                    sel_index);
           } else {
-            m_favListView->AddItem(std::make_unique<BStringItem>(path));
+            fav_list_view_->AddItem(std::make_unique<BStringItem>(path));
           }
           break;
         }
@@ -348,23 +352,23 @@ void PrefsViewPaths::MessageReceived(BMessage* message) {
     }
 
     case M_USE_DIR: {
-      ToggleExtractPathView(true);
+      toggle_extract_path_view(true);
       break;
     }
 
     case M_ARK_DIR: {
-      ToggleExtractPathView(false);
+      toggle_extract_path_view(false);
       break;
     }
 
     case M_REMOVE_CLICKED: {
-      int32 selIndex = m_favListView->CurrentSelection(0L);
-      if (selIndex >= 0L) {
-        (void)m_favListView->RemoveItem(selIndex);
-        if (m_favListView->CountItems() - 1 >= selIndex) {
-          m_favListView->Select(selIndex, false);
-        } else if (m_favListView->CountItems() > 0) {
-          m_favListView->Select(m_favListView->CountItems() - 1, false);
+      int32 sel_index = fav_list_view_->CurrentSelection(0L);
+      if (sel_index >= 0L) {
+        (void)fav_list_view_->RemoveItem(sel_index);
+        if (fav_list_view_->CountItems() - 1 >= sel_index) {
+          fav_list_view_->Select(sel_index, false);
+        } else if (fav_list_view_->CountItems() > 0) {
+          fav_list_view_->Select(fav_list_view_->CountItems() - 1, false);
         }
       }
       break;
@@ -376,7 +380,7 @@ void PrefsViewPaths::MessageReceived(BMessage* message) {
   }
 }
 
-void PrefsViewPaths::ToggleExtractPathView(bool enable) {
-  m_extractPathView->SetEnabled(enable);
-  m_extractPathBtn->SetEnabled(enable);
+void PrefsViewPaths::toggle_extract_path_view(bool enable) {
+  extract_path_view_->SetEnabled(enable);
+  extract_path_btn_->SetEnabled(enable);
 }

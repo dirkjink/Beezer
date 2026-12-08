@@ -42,42 +42,43 @@ class ZipArchiver : public Archiver {
   ZipArchiver();
 
   // Overridables
-  void BuildDefaultMenu();
+  void build_default_menu() override;
 
   // Abstract Implementations & overridables
-  status_t Open(entry_ref* ref, BMessage* fileList);
-  status_t ReadOpen(FILE* fp);
+  status_t open(entry_ref* ref, BMessage* file_list) override;
+  status_t read_open(FILE* fp);
 
-  status_t ReadExtract(FILE* fp, BMessenger* progress, volatile bool* cancel);
-  status_t Extract(entry_ref* dir, BMessage* list, BMessenger* progress,
-                   volatile bool* cancel);
+  status_t read_extract(FILE* fp, BMessenger* progress, volatile bool* cancel);
+  status_t extract(entry_ref* dir, BMessage* list, BMessenger* progress,
+                   volatile bool* cancel) override;
 
-  status_t Test(char*& outputStr, BMessenger* progress, volatile bool* cancel);
-  status_t ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
+  status_t test(char*& output_str, BMessenger* progress,
+                volatile bool* cancel) override;
+  status_t read_test(FILE* fp, char*& output_str, BMessenger* progress,
+                     volatile bool* cancel);
+
+  status_t read_add(FILE* fp, BMessage* added_paths, BMessenger* progress,
                     volatile bool* cancel);
+  status_t add(bool create_mode, const char* rel_path, BMessage* list,
+               BMessage* added_paths, BMessenger* progress,
+               volatile bool* cancel) override;
 
-  status_t ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progress,
-                   volatile bool* cancel);
-  status_t Add(bool createMode, const char* relPath, BMessage* list,
-               BMessage* addedPaths, BMessenger* progress,
-               volatile bool* cancel);
+  status_t create(BPath* archive_path, const char* rel_path,
+                  BMessage* file_list, BMessage* added_paths,
+                  BMessenger* progress, volatile bool* cancel) override;
 
-  status_t Create(BPath* archivePath, const char* relPath, BMessage* fileList,
-                  BMessage* addedPaths, BMessenger* progress,
-                  volatile bool* cancel);
+  status_t delete_files(char*& output_str, BMessage* list, BMessenger* progress,
+                        volatile bool* cancel) override;
+  status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
+                       volatile bool* cancel);
 
-  status_t Delete(char*& outputStr, BMessage* list, BMessenger* progress,
-                  volatile bool* cancel);
-  status_t ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress,
-                      volatile bool* cancel);
-
-  status_t GetComment(char*& commentStr);
-  status_t SetComment(char* commentStr, const char* tempDirPath);
-  bool SupportsComment() const;
-  bool SupportsFolderEntity() const;
+  status_t get_comment(char*& comment_str) override;
+  status_t set_comment(char* comment_str, const char* temp_dir_path) override;
+  bool supports_comment() const override;
+  bool supports_folder_entity() const override;
 
  private:
-  char m_unzipPath[B_PATH_NAME_LENGTH];
-  char m_zipPath[B_PATH_NAME_LENGTH];
-  char m_zipnotePath[B_PATH_NAME_LENGTH];
+  char unzip_path_[B_PATH_NAME_LENGTH];
+  char zip_path_[B_PATH_NAME_LENGTH];
+  char zipnote_path_[B_PATH_NAME_LENGTH];
 };

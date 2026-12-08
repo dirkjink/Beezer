@@ -29,8 +29,6 @@
 
 #pragma once
 
-#define _FS_IMPEXP
-
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
 
@@ -39,25 +37,23 @@ class BDirectory;
 class BNode;
 class BString;
 
-_FS_IMPEXP status_t CopyDirectory(BEntry* srcDir, BDirectory* destDir,
-                                  BMessenger* progress, volatile bool* cancel);
+status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
+                        BMessenger* progress, volatile bool* cancel);
 
-_FS_IMPEXP status_t CopyFile(BEntry* src, BDirectory* destDir,
-                             BMessenger* progress, volatile bool* cancel);
+status_t copy_file(BEntry* src, BDirectory* dest_dir, BMessenger* progress,
+                   volatile bool* cancel);
 
-_FS_IMPEXP void GetDirectoryInfo(BEntry* srcDir, int32& fileCount,
-                                 int32& folderCount, off_t& totalSize,
-                                 volatile bool* cancel);
+void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
+                        off_t& total_size, volatile bool* cancel);
 
-_FS_IMPEXP BString CreateTempDirectory(const char* prefix,
-                                       BDirectory** createdDir, bool createNow);
+BString create_temp_directory(const char* prefix, BDirectory** created_dir,
+                              bool create_now);
 
-_FS_IMPEXP void CopyAttributes(BNode* srcNode, BNode* destNode, void* buffer,
-                               size_t bufSize);
+void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
+                     size_t buf_size);
 
-_FS_IMPEXP void RemoveDirectory(BDirectory* dir);
+void remove_directory(BDirectory* dir);
 
-_FS_IMPEXP status_t SplitFile(BEntry* src, BDirectory* destDir,
-                              BMessenger* progress, uint64 fragmentSize,
-                              uint16 fragmentCount, char* sepChar,
-                              BString& firstChunkName, volatile bool* cancel);
+status_t split_file(BEntry* src, BDirectory* dest_dir, BMessenger* progress,
+                    uint64 fragment_size, uint16 fragment_count, char* sep_char,
+                    BString& first_chunk_name, volatile bool* cancel);

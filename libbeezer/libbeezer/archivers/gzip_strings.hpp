@@ -29,13 +29,13 @@
 
 #pragma once
 
-const char* const kCompressionLevel = "Compression level";
-const char* const kLevel1 = "1 (fastest)";
-const char* const kLevel2 = "2";
-const char* const kLevel3 = "3";
-const char* const kLevel4 = "4";
-const char* const kLevel5 = "5";
-const char* const kLevel6 = "6 (default)";
-const char* const kLevel7 = "7";
-const char* const kLevel8 = "8";
-const char* const kLevel9 = "9 (best)";
+const char* const compression_level_label = "Compression level";
+const char* const level1_label = "1 (fastest)";
+const char* const level2_label = "2";
+const char* const level3_label = "3";
+const char* const level4_label = "4";
+const char* const level5_label = "5";
+const char* const level6_label = "6 (default)";
+const char* const level7_label = "7";
+const char* const level8_label = "8";
+const char* const level9_label = "9 (best)";

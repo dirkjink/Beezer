@@ -33,13 +33,13 @@
 #include <libngui/Message.hpp>
 
 SelectDirPanel::SelectDirPanel(BMessenger target,
-                               std::string_view startDirectory,
+                               std::string_view start_directory,
                                std::unique_ptr<BMessage> message)
-    : BFilePanel(BFilePanelMode::Open, std::move(target), startDirectory,
+    : BFilePanel(BFilePanelMode::Open, std::move(target), start_directory,
                  BNodeFlavor::Directory, false, std::move(message)) {}
 
 SelectDirPanel::~SelectDirPanel() {}
 
-void SelectDirPanel::SetCurrentDirButton(const char* label) {
+void SelectDirPanel::set_current_dir_button(const char* label) {
   SetButtonLabel(BFilePanelButton::Default, label);
 }

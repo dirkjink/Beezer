@@ -68,39 +68,39 @@ class AddOnWindow : public BWindow {
   void MessageReceived(BMessage* message) override;
 
   // The archive the window will create
-  std::string ArchivePath() const;
+  std::string archive_path() const;
 
  private:
   // Private hooks
-  bool ReplaceExtensionWith(const char* newExt);
-  void UpdateStatus(const char* text);
-  void ValidateData();
-  void CreateArchiverAndMenus();
-  void EnableControls(bool enable);
-  void SetPaths(const std::vector<std::string>& paths);
-  void StartCreating();
-  void CreateDone(const BMessage* message);
+  bool replace_extension_with(const char* new_ext);
+  void update_status(const char* text);
+  void validate_data();
+  void create_archiver_and_menus();
+  void enable_controls(bool enable);
+  void set_paths(const std::vector<std::string>& paths);
+  void start_creating();
+  void create_done(const BMessage* message);
 
   // Thread functions
-  static int32 _creator(void* arg);
+  static int32 creator(void* arg);
 
   // Private members
-  BevelView *m_backView, *m_backViewMain, *m_backViewAlt, *m_addView;
-  BTextControl *m_fileName, *m_password;
-  BMenuField *m_arkTypeField, *m_arkSettingsMenuField;
-  BPopUpMenu* m_arkTypePopUp;
-  std::vector<std::pair<std::string, std::string>> m_arkTypes;
-  BButton *m_helpBtn, *m_createBtn;
-  BeezerStringView* m_statusStr;
-  BStringView* m_addingFileStr;
-  BarberPole* m_barberPole;
-  BString m_archiveDirPath;
-  std::unique_ptr<Archiver> m_archiver;
-  BDirectory* m_tempDir;
-  BString m_tempDirPath;
-  std::vector<std::string> m_paths;
+  BevelView *back_view_, *back_view_main_, *back_view_alt_, *add_view_;
+  BTextControl *file_name_, *password_;
+  BMenuField *ark_type_field_, *ark_settings_menu_field_;
+  BPopUpMenu* ark_type_pop_up_;
+  std::vector<std::pair<std::string, std::string>> ark_types_;
+  BButton *help_btn_, *create_btn_;
+  BeezerStringView* status_str_;
+  BStringView* adding_file_str_;
+  BarberPole* barber_pole_;
+  BString archive_dir_path_;
+  std::unique_ptr<Archiver> archiver_;
+  BDirectory* temp_dir_;
+  BString temp_dir_path_;
+  std::vector<std::string> paths_;
 
-  bool m_readyMode, m_inProgress, m_quitNow;
-  volatile bool m_cancel;
-  float m_strWidthOfArkTypes;
+  bool ready_mode_, in_progress_, quit_now_;
+  volatile bool cancel_;
+  float str_width_of_ark_types_;
 };

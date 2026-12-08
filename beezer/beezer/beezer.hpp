@@ -63,35 +63,35 @@ class Beezer : public BApplication {
   bool QuitRequested() override;
 
   // Additional hooks
-  BMessenger RegisterWindow(const char* path = NULL);
-  void UnRegisterWindow();
-  int32 CountMainWindows() const;
-  BMessenger WindowForPath(const char* path) const;
+  BMessenger register_window(const char* path = NULL);
+  void un_register_window();
+  int32 count_main_windows() const;
+  BMessenger window_for_path(const char* path) const;
 
  private:
   // Private members
-  void InitPaths();
-  void InitPrefs();
-  void ClosePrefs();
-  BMessenger CreateWindow(const char* path);
-  void ShowStartupWindow(bool startup);
-  void ShowOpenPanel();
-  void ShowCreatePanel();
-  void CreateArchive(const BMessage* message);
-  void OpenPaths(const BMessage* message, const char* field);
-  void ShowAddOnWindow(const std::vector<std::string>& paths);
+  void init_paths();
+  void init_prefs();
+  void close_prefs();
+  BMessenger create_window(const char* path);
+  void show_startup_window(bool startup);
+  void show_open_panel();
+  void show_create_panel();
+  void create_archive(const BMessage* message);
+  void open_paths(const BMessage* message, const char* field);
+  void show_add_on_window(const std::vector<std::string>& paths);
 
-  BMessenger m_aboutWnd, m_startupWnd, m_prefsWnd, m_splitWnd, m_joinWnd,
-      m_addOnWnd;
-  uint32 m_nWindows;
-  bool m_quitting;
-  gfx::Rect m_defaultWindowRect, m_newWindowRect;
-  std::string m_settingsPath, m_docsPath;
-  std::unique_ptr<BFilePanel> m_openFilePanel, m_createFilePanel;
-  std::unique_ptr<BitmapPool> m_bitmapPool;
-  std::unique_ptr<WindowMgr> m_windowMgr;
-  std::unique_ptr<RecentMgr> m_recentMgr, m_extractMgr, m_splitFilesMgr,
-      m_splitDirsMgr;
-  std::unique_ptr<RuleMgr> m_ruleMgr;
-  std::map<std::string, BMessenger> m_windowPaths;
+  BMessenger about_wnd_, startup_wnd_, prefs_wnd_, split_wnd_, join_wnd_,
+      add_on_wnd_;
+  uint32 n_windows_;
+  bool quitting_;
+  gfx::Rect default_window_rect_, new_window_rect_;
+  std::string settings_path_, docs_path_;
+  std::unique_ptr<BFilePanel> open_file_panel_, create_file_panel_;
+  std::unique_ptr<BitmapPool> bitmap_pool_;
+  std::unique_ptr<WindowMgr> window_mgr_;
+  std::unique_ptr<RecentMgr> recent_mgr_, extract_mgr_, split_files_mgr_,
+      split_dirs_mgr_;
+  std::unique_ptr<RuleMgr> rule_mgr_;
+  std::map<std::string, BMessenger> window_paths_;
 };

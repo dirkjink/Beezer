@@ -55,8 +55,8 @@
 
 #define M_LAUNCH_TRACKER_ADDON 'ltad'
 
-const char* const kPath = "path";
-const int64 kMaxFragmentCount = 32767;
+const char* const path_field = "path";
+const int64 max_fragment_count_field = 32767;
 
 #define K_TRACKER_SIGNATURE "application/x-vnd.Be-TRAK"
 #define K_APP_SIGNATURE "application/x-vnd.Ram-Beezer"

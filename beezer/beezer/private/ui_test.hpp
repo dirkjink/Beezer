@@ -22,16 +22,16 @@ namespace beezer_test {
 
 // The snapshot options of Beezer's windows: Be's look, drawn by Skia, with the
 // tolerance for text
-ngui::test::SnapshotOptions WindowSnapshot();
+ngui::test::SnapshotOptions window_snapshot();
 
 // Waits until \a window has closed: the driver's WaitForIdle() returns once the
 // window's loop has ended, while its platform window closes at the end of
 // BWindow's destructor.
-bool WaitUntilClosed(const ngui::test::WindowRef& window);
+bool wait_until_closed(const ngui::test::WindowRef& window);
 
 // Sets NewGUI up once per process as Beezer's main() does (for a test with
 // Beezer's application, which makes the bitmap pool itself).
-void SetUpNewGui();
+void set_up_new_gui();
 
 // Sets NewGUI up once per process and makes the global bitmap pool for the
 // test.
@@ -44,7 +44,7 @@ class UiEnvironment {
   UiEnvironment& operator=(const UiEnvironment&) = delete;
 
  private:
-  ngui::test::TestEnvironment fEnvironment;
+  ngui::test::TestEnvironment environment_;
 };
 
 // An application that keeps the commands of the messages sent to it.
@@ -54,12 +54,12 @@ class RecordingApp : public ngui::BApplication {
 
   void MessageReceived(ngui::BMessage* message) override;
 
-  std::vector<std::uint32_t> Commands() const;
-  std::vector<ngui::BMessage> Messages() const;
+  std::vector<std::uint32_t> commands() const;
+  std::vector<ngui::BMessage> messages() const;
 
  private:
-  mutable std::mutex fLock;
-  std::vector<ngui::BMessage> fMessages;
+  mutable std::mutex lock_;
+  std::vector<ngui::BMessage> messages_;
 };
 
 }  // namespace beezer_test

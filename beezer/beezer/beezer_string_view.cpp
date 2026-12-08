@@ -40,25 +40,25 @@ BeezerStringView::BeezerStringView(gfx::Rect frame, const char* name,
                                    const char* label, BResizingMode rmask,
                                    BViewFlags flags)
     : BView(frame, name, rmask, flags | BViewFlag::WillDraw),
-      m_mouseTargetView(NULL),
-      m_text(label != NULL ? label : ""),
-      m_foreground(K_BLACK_COLOR) {}
+      mouse_target_view_(NULL),
+      text_(label != NULL ? label : ""),
+      foreground_(black_color) {}
 
 BeezerStringView::~BeezerStringView() {}
 
 void BeezerStringView::Draw(DrawContext& context) {
   // The baseline three pixels above the bottom, three right of the left edge
   const gfx::Rect bounds = Bounds();
-  Look().DrawLabel(context, m_text, ViewColor().value_or(K_BACKGROUND_COLOR),
-                   {}, gfx::Point{3, bounds.y1 - 1 - 3}, &m_foreground);
+  Look().DrawLabel(context, text_, ViewColor().value_or(background_color), {},
+                   gfx::Point{3, bounds.y1 - 1 - 3}, &foreground_);
 }
 
-void BeezerStringView::SetText(const char* text) {
-  m_text = text != NULL ? text : "";
+void BeezerStringView::set_text(const char* text) {
+  text_ = text != NULL ? text : "";
   Invalidate();
 }
 
-const char* BeezerStringView::Text() const { return m_text.c_str(); }
+const char* BeezerStringView::text() const { return text_.c_str(); }
 
 void BeezerStringView::AttachedToWindow() {
   // The background of the parent
@@ -69,25 +69,25 @@ void BeezerStringView::AttachedToWindow() {
   BView::AttachedToWindow();
 }
 
-void BeezerStringView::SetHighColor(const gfx::Color& color) {
-  m_foreground = color;
+void BeezerStringView::set_high_color(const gfx::Color& color) {
+  foreground_ = color;
   Invalidate();
 }
 
 void BeezerStringView::GetPreferredSize(float* width, float* height) {
-  FontHeight fntHt;
-  GetFontHeight(&fntHt);
-  *height = std::ceil(6 + fntHt.ascent + fntHt.descent) + 1;
-  *width = std::ceil(6 + StringWidth(m_text)) + 1;
+  FontHeight fnt_ht;
+  GetFontHeight(&fnt_ht);
+  *height = std::ceil(6 + fnt_ht.ascent + fnt_ht.descent) + 1;
+  *width = std::ceil(6 + StringWidth(text_)) + 1;
 }
 
-void BeezerStringView::SendMouseEventsTo(BView* view) {
-  m_mouseTargetView = view;
+void BeezerStringView::send_mouse_events_to(BView* view) {
+  mouse_target_view_ = view;
 }
 
 void BeezerStringView::MouseDown(gfx::Point point) {
-  if (m_mouseTargetView) {
-    m_mouseTargetView->MouseDown(point);
+  if (mouse_target_view_) {
+    mouse_target_view_->MouseDown(point);
   }
 
   BView::MouseDown(point);

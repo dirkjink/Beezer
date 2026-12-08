@@ -29,10 +29,10 @@
 
 #pragma once
 
-const char* const kHeaderLevel = "Header level";
-const char* const kLevel0 = "0 (fastest)";
-const char* const kLevel1 = "1";
-const char* const kLevel2 = "2 (best)";
+const char* const header_level_label = "Header level";
+const char* const level0_label = "0 (fastest)";
+const char* const level1_label = "1";
+const char* const level2_label = "2 (best)";
 
-const char* const kOtherOptions = "Other options";
-const char* const kGenericArk = "LHarc compatible format";
+const char* const other_options_label = "Other options";
+const char* const generic_ark_label = "LHarc compatible format";

@@ -49,50 +49,50 @@
 #include <stdlib.h>
 
 PrefsViewWindows::PrefsViewWindows(gfx::Rect frame)
-    : PrefsView(frame, str(S_PREFS_TITLE_WINDOWS), str(S_PREFS_DESC_WINDOWS)) {
-  SetBitmap(BitmapPool::LoadAppVector("Img:Prefs_Windows", 20, 20));
-  Render();
+    : PrefsView(frame, str(s_prefs_title_windows), str(s_prefs_desc_windows)) {
+  set_bitmap(BitmapPool::load_app_vector("Img:Prefs_Windows", 20, 20));
+  render();
 }
 
-void PrefsViewWindows::Render() {
-  float top = m_margin;
-  auto checkBox = [this, &top](const char* name, const char* label) {
+void PrefsViewWindows::render() {
+  float top = margin_;
+  auto check_box = [this, &top](const char* name, const char* label) {
     auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{m_margin, top, m_margin + 1, top + 1}, name, label, nullptr);
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, name, label, nullptr);
     box->ResizeToPreferred();
-    top = box->Frame().y1 + m_vGap;
-    return Add(std::move(box));
+    top = box->Frame().y1 + v_gap_;
+    return add(std::move(box));
   };
 
-  m_searchChk =
-      checkBox("PrefsViewWindows:searchChk", str(S_PREFS_WINDOWS_SEARCH));
-  m_logChk = checkBox("PrefsViewWindows:logChk", str(S_PREFS_WINDOWS_LOG));
-  m_commentChk =
-      checkBox("PrefsViewWindows:commentChk", str(S_PREFS_WINDOWS_COMMENT));
-  m_arkInfoChk =
-      checkBox("PrefsViewWindows:arkInfoChk", str(S_PREFS_WINDOWS_ARKINFO));
-  m_welcomeChk =
-      checkBox("PrefsViewWindows:welcomeChk", str(S_PREFS_WINDOWS_WELCOME));
-  m_prefsChk =
-      checkBox("PrefsViewWindows:presfChk", str(S_PREFS_WINDOWS_PREFS));
-  AddRevertButton();
+  search_chk_ =
+      check_box("PrefsViewWindows:searchChk", str(s_prefs_windows_search));
+  log_chk_ = check_box("PrefsViewWindows:logChk", str(s_prefs_windows_log));
+  comment_chk_ =
+      check_box("PrefsViewWindows:commentChk", str(s_prefs_windows_comment));
+  ark_info_chk_ =
+      check_box("PrefsViewWindows:arkInfoChk", str(s_prefs_windows_arkinfo));
+  welcome_chk_ =
+      check_box("PrefsViewWindows:welcomeChk", str(s_prefs_windows_welcome));
+  prefs_chk_ =
+      check_box("PrefsViewWindows:presfChk", str(s_prefs_windows_prefs));
+  add_revert_button();
 }
 
-void PrefsViewWindows::Save() {
-  (void)_prefs_windows.SetBool(kPfSearchWnd, IsChecked(m_searchChk));
-  (void)_prefs_windows.SetBool(kPfLogWnd, IsChecked(m_logChk));
-  (void)_prefs_windows.SetBool(kPfCommentWnd, IsChecked(m_commentChk));
-  (void)_prefs_windows.SetBool(kPfArkInfoWnd, IsChecked(m_arkInfoChk));
-  (void)_prefs_windows.SetBool(kPfWelcomeWnd, IsChecked(m_welcomeChk));
-  (void)_prefs_windows.SetBool(kPfPrefsWnd, IsChecked(m_prefsChk));
-  _prefs_windows.WritePrefs();
+void PrefsViewWindows::save() {
+  (void)prefs_windows.SetBool(pf_search_wnd, is_checked(search_chk_));
+  (void)prefs_windows.SetBool(pf_log_wnd, is_checked(log_chk_));
+  (void)prefs_windows.SetBool(pf_comment_wnd, is_checked(comment_chk_));
+  (void)prefs_windows.SetBool(pf_ark_info_wnd, is_checked(ark_info_chk_));
+  (void)prefs_windows.SetBool(pf_welcome_wnd, is_checked(welcome_chk_));
+  (void)prefs_windows.SetBool(pf_prefs_wnd, is_checked(prefs_chk_));
+  prefs_windows.write_prefs();
 }
 
-void PrefsViewWindows::Load() {
-  m_searchChk->SetValue(_prefs_windows.FindBoolDef(kPfSearchWnd, false));
-  m_logChk->SetValue(_prefs_windows.FindBoolDef(kPfLogWnd, true));
-  m_commentChk->SetValue(_prefs_windows.FindBoolDef(kPfCommentWnd, true));
-  m_arkInfoChk->SetValue(_prefs_windows.FindBoolDef(kPfArkInfoWnd, true));
-  m_welcomeChk->SetValue(_prefs_windows.FindBoolDef(kPfWelcomeWnd, true));
-  m_prefsChk->SetValue(_prefs_windows.FindBoolDef(kPfPrefsWnd, true));
+void PrefsViewWindows::load() {
+  search_chk_->SetValue(prefs_windows.find_bool_def(pf_search_wnd, false));
+  log_chk_->SetValue(prefs_windows.find_bool_def(pf_log_wnd, true));
+  comment_chk_->SetValue(prefs_windows.find_bool_def(pf_comment_wnd, true));
+  ark_info_chk_->SetValue(prefs_windows.find_bool_def(pf_ark_info_wnd, true));
+  welcome_chk_->SetValue(prefs_windows.find_bool_def(pf_welcome_wnd, true));
+  prefs_chk_->SetValue(prefs_windows.find_bool_def(pf_prefs_wnd, true));
 }

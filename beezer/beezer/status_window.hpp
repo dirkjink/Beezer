@@ -41,13 +41,13 @@ class BarberPole;
 // BLooper::Run(), then talks to it with messages (M_CLOSE ends it).
 class StatusWindow : public BWindow {
  public:
-  StatusWindow(const char* title, const BMessenger& callerWindow,
+  StatusWindow(const char* title, const BMessenger& caller_window,
                const char* text, volatile bool* cancel);
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;
 
  private:
-  BarberPole* m_barberPole;
-  volatile bool* m_cancel;
+  BarberPole* barber_pole_;
+  volatile bool* cancel_;
 };

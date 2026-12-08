@@ -47,47 +47,47 @@ class Preferences : public BMessage {
   ~Preferences();
 
   // Additional hooks
-  virtual void Init(const char* dir, const char* file);
-  virtual void WritePrefs();
-  virtual void ReadPrefs();
-  virtual void SetLocation(const char* path);
-  const char* Location() const;
+  virtual void init(const char* dir, const char* file);
+  virtual void write_prefs();
+  virtual void read_prefs();
+  virtual void set_location(const char* path);
+  const char* location() const;
   // Beezer: writes the settings and lets go of the file, so that the destructor
   // writes nothing; for the global ones (_prefs_...), whose destructors run
   // after main(), when the storage kit's own statics may be gone
   // (Beezer::~Beezer())
-  void Close();
+  void close();
 
   void SetColor(const char* name, const gfx::Color& color);
 
-  bool FindBoolDef(const char* name, bool defaultValue) const;
-  int8 FindInt8Def(const char* name, int8 defaultValue) const;
-  int16 FindInt16Def(const char* name, int16 defaultValue) const;
-  gfx::Color FindColorDef(const char* name,
-                          const gfx::Color& defaultValue) const;
+  bool find_bool_def(const char* name, bool default_value) const;
+  int8 find_int8_def(const char* name, int8 default_value) const;
+  int16 find_int16_def(const char* name, int16 default_value) const;
+  gfx::Color find_color_def(const char* name,
+                            const gfx::Color& default_value) const;
 
  private:
   // Private members
-  BString m_prefsPathStr;
+  BString prefs_path_str_;
 };
 
-extern Preferences _prefs_colors;
-extern Preferences _prefs_paths;
-extern Preferences _prefs_extract;
-extern Preferences _prefs_add;
-extern Preferences _prefs_state;
-extern Preferences _prefs_windows;
-extern Preferences _prefs_recent;
-extern Preferences _prefs_lang;
-extern Preferences _prefs_misc;
-extern Preferences _prefs_recent_archives;
-extern Preferences _prefs_recent_extract;
-extern Preferences _prefs_interface;
-extern Preferences _prefs_recent_splitfiles;
-extern Preferences _prefs_recent_splitdirs;
+extern Preferences prefs_colors;
+extern Preferences prefs_paths;
+extern Preferences prefs_extract;
+extern Preferences prefs_add;
+extern Preferences prefs_state;
+extern Preferences prefs_windows;
+extern Preferences prefs_recent;
+extern Preferences prefs_lang;
+extern Preferences prefs_misc;
+extern Preferences prefs_recent_archives;
+extern Preferences prefs_recent_extract;
+extern Preferences prefs_interface;
+extern Preferences prefs_recent_splitfiles;
+extern Preferences prefs_recent_splitdirs;
 
 // The folder of Beezer's settings (NewGUI port: Haiku's version kept it in the
 // application object, _bzr()->m_settingsPathStr); empty until the application
 // sets it
-void SetSettingsDirectory(const char* path);
-const char* SettingsDirectory();
+void set_settings_directory(const char* path);
+const char* settings_directory();

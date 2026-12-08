@@ -36,112 +36,112 @@
 #include <libngui/Message.hpp>
 
 HashEntry::HashEntry() {
-  m_pathStr = NULL;
+  path_str = NULL;
 
-  m_clvItem = NULL;
+  clv_item = NULL;
   m_next = NULL;
 }
 
 HashEntry::~HashEntry() {
-  if (m_pathStr != NULL) {
-    delete[] m_pathStr;
+  if (path_str != NULL) {
+    delete[] path_str;
   }
   // m_clvItem will be deleted by MainWindow
 }
 
-HashTable::HashTable(int32 sizeOfTable) {
-  m_tableSize = sizeOfTable;
-  m_table = new HashEntry*[m_tableSize];
-  m_itemCount = 0L;
+HashTable::HashTable(int32 size_of_table) {
+  table_size_ = size_of_table;
+  table_ = new HashEntry*[table_size_];
+  item_count_ = 0L;
 
-  InitializeTable();
+  initialize_table();
 }
 
-HashTable::~HashTable() { DeleteTable(); }
+HashTable::~HashTable() { delete_table(); }
 
-int32 HashTable::OptimalSize(int32 minSize) {
+int32 HashTable::optimal_size(int32 min_size) {
   // Static function that returns an optimal prime-size given a desired size
-  for (int32 i = 0; kTableSizes[i] != 0; i++) {
-    if (kTableSizes[i] >= minSize) {
-      return kTableSizes[i];
+  for (int32 i = 0; table_sizes[i] != 0; i++) {
+    if (table_sizes[i] >= min_size) {
+      return table_sizes[i];
     }
   }
 
   return 0;
 }
 
-void HashTable::InitializeTable() {
+void HashTable::initialize_table() {
   // Very important we initialize NULL (zero) pointers so our "for" loops works
-  memset((void*)m_table, 0, m_tableSize * sizeof(HashEntry*));
-  m_lastAddedEntry = NULL;
-  m_lastFoundEntry = NULL;
+  memset((void*)table_, 0, table_size_ * sizeof(HashEntry*));
+  last_added_entry_ = NULL;
+  last_found_entry_ = NULL;
 }
 
-void HashTable::DeleteTable() {
+void HashTable::delete_table() {
   // Delete all the hash table elements
-  for (int64 bucket = 0LL; bucket < m_tableSize; bucket++) {
-    for (HashEntry* element = m_table[bucket]; element != NULL;) {
+  for (int64 bucket = 0LL; bucket < table_size_; bucket++) {
+    for (HashEntry* element = table_[bucket]; element != NULL;) {
       // Don't simply delete element as we will lose it's m_next field, store
       // m_next then delete
       HashEntry* next = element->m_next;
 
       // Reset cached entries
-      ResetCache(element);
+      reset_cache(element);
       delete element;
       element = next;
     }
   }
 
-  m_itemCount = 0L;
-  delete[] m_table;
+  item_count_ = 0L;
+  delete[] table_;
 }
 
-int32 HashTable::CountItems() const { return m_itemCount; }
+int32 HashTable::count_items() const { return item_count_; }
 
-int32 HashTable::Hash(const char* str) const {
+int32 HashTable::hash(const char* str) const {
   // Hash function that is used to divides strings into "m_tableSize" buckets
   unsigned int h = 0;
   while (*str) {
     h = (h << 1) ^ *str++;
   }
 
-  return static_cast<int32>(h % static_cast<unsigned int>(m_tableSize));
+  return static_cast<int32>(h % static_cast<unsigned int>(table_size_));
 }
 
-HashEntry* HashTable::ForceInsert(const char* str, bool copyInput) {
+HashEntry* HashTable::force_insert(const char* str, bool copy_input) {
   // Never check if str exists already in the hashtable, simply insert what's
   // given
-  int32 hashValue = Hash(str);
+  int32 hash_value = hash(str);
   HashEntry* bucket = new HashEntry();
-  if (copyInput == true) {
-    bucket->m_pathStr = new char[strlen(str) + 1];
-    strcpy(const_cast<char*>(bucket->m_pathStr), str);
+  if (copy_input == true) {
+    bucket->path_str = new char[strlen(str) + 1];
+    strcpy(const_cast<char*>(bucket->path_str), str);
   } else {
-    bucket->m_pathStr = str;
+    bucket->path_str = str;
   }
 
-  m_lastAddedEntry = bucket;
+  last_added_entry_ = bucket;
 
-  bucket->m_next = m_table[hashValue];
-  m_table[hashValue] = bucket;
-  m_itemCount++;
+  bucket->m_next = table_[hash_value];
+  table_[hash_value] = bucket;
+  item_count_++;
 
   return bucket;
 }
 
-HashEntry* HashTable::LookUp(const char* str, bool insert, bool* wasFound,
-                             bool copyInput) {
-  int32 hashValue = Hash(str);
+HashEntry* HashTable::look_up(const char* str, bool insert, bool* was_found,
+                              bool copy_input) {
+  int32 hash_value = hash(str);
   HashEntry* bucket = NULL;
-  if (wasFound != NULL) {
-    *wasFound = false;
+  if (was_found != NULL) {
+    *was_found = false;
   }
 
   // Lookup node in table
-  for (bucket = m_table[hashValue]; bucket != NULL; bucket = bucket->m_next) {
-    if (strcmp(bucket->m_pathStr, str) == 0) {
-      if (wasFound != NULL) {
-        *wasFound = true;
+  for (bucket = table_[hash_value]; bucket != NULL; bucket = bucket->m_next) {
+    if (strcmp(bucket->path_str, str) == 0) {
+      if (was_found != NULL) {
+        *was_found = true;
       }
 
       return bucket;
@@ -153,33 +153,33 @@ HashEntry* HashTable::LookUp(const char* str, bool insert, bool* wasFound,
     return NULL;
   }
 
-  return ForceInsert(str, copyInput);
+  return force_insert(str, copy_input);
 }
 
-int32 HashTable::FindUnder(BMessage* message, const char* fieldName,
-                           const char* directoryPath, BList* fileList,
-                           BList* folderList) {
+int32 HashTable::find_under(BMessage* message, const char* field_name,
+                            const char* directory_path, BList* file_list,
+                            BList* folder_list) {
   // Add all hashitems which is under the specified directoryPath,
   // eg: if directory path is be/book, then add be/book/* (everything under it)
   // Could be an expensive operation since entire table is scanned
   int32 count = 0L;
-  (void)message->AddString(fieldName, directoryPath);
+  (void)message->AddString(field_name, directory_path);
   count++;
-  for (int64 bucket = 0LL; bucket < m_tableSize; bucket++) {
-    for (HashEntry* element = m_table[bucket]; element != NULL;) {
-      BString buf = element->m_pathStr;
-      if (buf.FindFirst(directoryPath) >= 0L) {
-        BString buf = element->m_pathStr;
+  for (int64 bucket = 0LL; bucket < table_size_; bucket++) {
+    for (HashEntry* element = table_[bucket]; element != NULL;) {
+      BString buf = element->path_str;
+      if (buf.FindFirst(directory_path) >= 0L) {
+        BString buf = element->path_str;
         buf.ReplaceAll("*", "\\*");
         // Don't add filenames - this is because tar will get stuck up when
         // there are duplicate entries (same filenames) as samenames must be
         // supplied to tar only once
         // message->AddString (fieldName, buf.String());
         // count++;
-        if (element->m_clvItem->IsSuperItem()) {
-          folderList->AddItem((void*)element->m_clvItem);
+        if (element->clv_item->is_super_item()) {
+          folder_list->AddItem((void*)element->clv_item);
         } else {
-          fileList->AddItem((void*)element->m_clvItem);
+          file_list->AddItem((void*)element->clv_item);
         }
       }
 
@@ -189,79 +189,79 @@ int32 HashTable::FindUnder(BMessage* message, const char* fieldName,
   return count;
 }
 
-bool HashTable::IsFound(const char* str) {
+bool HashTable::is_found(const char* str) {
   // Just find if "str" is found, don't add
-  bool isFound;
-  LookUp(str, false, &isFound, false);
+  bool is_found;
+  look_up(str, false, &is_found, false);
 
-  return isFound;
+  return is_found;
 }
 
-HashEntry* HashTable::Find(const char* str) {
+HashEntry* HashTable::find(const char* str) {
   // Cached find - performance gain
-  if (m_lastFoundEntry) {
-    if (strcmp(m_lastFoundEntry->m_pathStr, str) == 0) {
-      return m_lastFoundEntry;
+  if (last_found_entry_) {
+    if (strcmp(last_found_entry_->path_str, str) == 0) {
+      return last_found_entry_;
     }
   }
 
   // Cache result of current find, return what is found
-  m_lastFoundEntry = LookUp(const_cast<char*>(str), false, NULL, false);
-  return m_lastFoundEntry;
+  last_found_entry_ = look_up(const_cast<char*>(str), false, NULL, false);
+  return last_found_entry_;
 }
 
-HashEntry* HashTable::Insert(char* str, bool* wasFound, bool copyItem) {
-  return LookUp(str, true, wasFound, copyItem);
+HashEntry* HashTable::insert(char* str, bool* was_found, bool copy_item) {
+  return look_up(str, true, was_found, copy_item);
 }
 
-bool HashTable::Delete(HashEntry* entry) {
+bool HashTable::remove(HashEntry* entry) {
   // Delete the given entry without destroying links
-  return Delete((char*)entry->m_pathStr);
+  return remove((char*)entry->path_str);
 }
 
-bool HashTable::Delete(char* str) {
+bool HashTable::remove(char* str) {
   // Find the item with the given "str" & remove not destroying the links
   // between the elements
-  HashEntry *targetElement = NULL, *prevElement = NULL;
-  int32 hashValue = Hash(str);
+  HashEntry *target_element = NULL, *prev_element = NULL;
+  int32 hash_value = hash(str);
 
-  for (targetElement = m_table[hashValue]; targetElement != NULL;
-       targetElement = targetElement->m_next) {
-    if (strcmp(targetElement->m_pathStr, str) == 0) {
+  for (target_element = table_[hash_value]; target_element != NULL;
+       target_element = target_element->m_next) {
+    if (strcmp(target_element->path_str, str) == 0) {
       // If there is a prev element connect it to the next one, else make next
       // element as top of bucket
-      if (prevElement != NULL) {
-        prevElement->m_next = targetElement->m_next;
+      if (prev_element != NULL) {
+        prev_element->m_next = target_element->m_next;
       } else {
-        m_table[hashValue] = targetElement->m_next;
+        table_[hash_value] = target_element->m_next;
       }
 
       // Reset cached entries -- very important
-      ResetCache(targetElement);
-      delete targetElement;
-      targetElement = NULL;
+      reset_cache(target_element);
+      delete target_element;
+      target_element = NULL;
 
-      m_itemCount--;
+      item_count_--;
       return true;
     }
     // prevElement = m_table[hashValue];
-    prevElement = targetElement;  // bug-fix
+    prev_element = target_element;  // bug-fix
   }
 
   return false;
 }
 
-HashEntry* HashTable::LastAddedEntry() const { return m_lastAddedEntry; }
+HashEntry* HashTable::last_added_entry() const { return last_added_entry_; }
 
-HashEntry* HashTable::ItemAt(int32 bucket) const { return m_table[bucket]; }
+HashEntry* HashTable::item_at(int32 bucket) const { return table_[bucket]; }
 
-int32 HashTable::TableSize() const { return m_tableSize; }
+int32 HashTable::table_size() const { return table_size_; }
 
-void HashTable::ResetCache(HashEntry* element) {
-  if (element == m_lastAddedEntry) {
-    m_lastAddedEntry = NULL;
+void HashTable::reset_cache(HashEntry* element) {
+  if (element == last_added_entry_) {
+    last_added_entry_ = NULL;
   }
-  if (element == m_lastFoundEntry) {
-    m_lastFoundEntry = NULL;
+  if (element == last_found_entry_) {
+    last_found_entry_ = NULL;
   }
 }

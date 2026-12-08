@@ -43,12 +43,12 @@
 
 #include <algorithm>
 
-PrefsListItem::PrefsListItem(const char* text, SharedBitmap bmp, bool makeBold)
-    : BStringItem(text), m_makeBold(makeBold), m_bitmap(std::move(bmp)) {
-  m_selTextColor =
-      _prefs_interface.FindColorDef(kPfActFore, K_ACTIVE_FORE_COLOR);
-  m_selBackColor =
-      _prefs_interface.FindColorDef(kPfActBack, K_ACTIVE_SELECT_COLOR);
+PrefsListItem::PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold)
+    : BStringItem(text), make_bold_(make_bold), bitmap_(std::move(bmp)) {
+  sel_text_color_ =
+      prefs_interface.find_color_def(pf_act_fore, active_fore_color);
+  sel_back_color_ =
+      prefs_interface.find_color_def(pf_act_back, active_select_color);
 }
 
 PrefsListItem::~PrefsListItem() {}
@@ -58,8 +58,8 @@ void PrefsListItem::Update(BView* owner, const TextSystem& text,
   // Room for the icon, else a little more than a line (Haiku's version set the
   // heights)
   BStringItem::Update(owner, text, font);
-  if (m_bitmap) {
-    SetHeight(std::max(m_bitmap->Bounds().Height() + 8, Height() + 8));
+  if (bitmap_) {
+    SetHeight(std::max(bitmap_->Bounds().Height() + 8, Height() + 8));
   } else {
     SetHeight(Height() + 6);
   }
@@ -69,53 +69,53 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
                              gfx::Rect frame, const gfx::Color& /*textColor*/,
                              bool complete) {
   gfx::Canvas& canvas = context.canvas;
-  gfx::Color background = owner->ViewColor().value_or(K_BACKGROUND_COLOR);
+  gfx::Color background = owner->ViewColor().value_or(background_color);
   if (IsSelected() || complete) {
-    gfx::Color color = IsSelected() ? m_selBackColor : background;
+    gfx::Color color = IsSelected() ? sel_back_color_ : background;
     canvas.FillRect(frame, gfx::Paint{.color = color});
 
     // lighten top 2 lines, darken bottom 2 lines (cool effect!!)
     const float right = frame.x1 - 1;
-    DrawPixelLine(canvas, frame.x0, frame.y0, right, frame.y0,
-                  TintColor(color, kLighten2Tint));
-    DrawPixelLine(canvas, frame.x0, frame.y0 + 1, right, frame.y0 + 1,
-                  TintColor(color, kLighten1Tint));
-    gfx::Color specialDark1 = OffsetColor(TintColor(color, kDarken1Tint), 10);
-    DrawPixelLine(canvas, frame.x0, frame.y1 - 2, right, frame.y1 - 2,
-                  specialDark1);
-    DrawPixelLine(canvas, frame.x0, frame.y1 - 1, right, frame.y1 - 1,
-                  OffsetColor(specialDark1, -20));
+    draw_pixel_line(canvas, frame.x0, frame.y0, right, frame.y0,
+                    TintColor(color, kLighten2Tint));
+    draw_pixel_line(canvas, frame.x0, frame.y0 + 1, right, frame.y0 + 1,
+                    TintColor(color, kLighten1Tint));
+    gfx::Color special_dark1 = offset_color(TintColor(color, kDarken1Tint), 10);
+    draw_pixel_line(canvas, frame.x0, frame.y1 - 2, right, frame.y1 - 2,
+                    special_dark1);
+    draw_pixel_line(canvas, frame.x0, frame.y1 - 1, right, frame.y1 - 1,
+                    offset_color(special_dark1, -20));
   }
 
-  gfx::Color textColor = K_BLACK_COLOR;
+  gfx::Color text_color = black_color;
   if (IsEnabled() == false) {
-    textColor = gfx::Color::FromRgba8(182, 182, 182, 255);
+    text_color = gfx::Color::FromRgba8(182, 182, 182, 255);
   } else if (IsSelected()) {
-    textColor = m_selTextColor;
+    text_color = sel_text_color_;
   }
 
-  float textLeft = frame.x0 + 6;
-  if (m_bitmap) {
+  float text_left = frame.x0 + 6;
+  if (bitmap_) {
     // Draw bitmap at the left, the string right of it
-    const gfx::Rect pixels = m_bitmap->Bounds();
+    const gfx::Rect pixels = bitmap_->Bounds();
     const float y =
         std::round(frame.y0 + (frame.Height() - pixels.Height()) / 2);
     canvas.DrawImage(
-        m_bitmap->Image(), {0, 0, pixels.Width(), pixels.Height()},
+        bitmap_->Image(), {0, 0, pixels.Width(), pixels.Height()},
         {frame.x0 + 6, y, frame.x0 + 6 + pixels.Width(), y + pixels.Height()});
-    textLeft += pixels.Width() + 6;
+    text_left += pixels.Width() + 6;
   }
 
   // The selected item in the bold font, if it was asked for (makeBold), as in
   // Haiku's version
   const BFont bold = BFont::Bold();
-  DrawContext textContext = context;
-  if (m_makeBold && IsSelected()) {
-    textContext.font = &bold;
+  DrawContext text_context = context;
+  if (make_bold_ && IsSelected()) {
+    text_context.font = &bold;
   }
   owner->Look().DrawLabel(
-      textContext, Text(), gfx::Rect{textLeft, frame.y0, frame.x1, frame.y1},
-      IsSelected() ? m_selBackColor : background, {},
+      text_context, Text(), gfx::Rect{text_left, frame.y0, frame.x1, frame.y1},
+      IsSelected() ? sel_back_color_ : background, {},
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle},
-      &textColor);
+      &text_color);
 }

@@ -34,14 +34,14 @@
 #include <libngui/gfx/Color.hpp>
 
 enum BevelThickness {
-  btInsetThickness = 1,
-  btOutsetThickness = 1,
-  btBulgeThickness = 2,
-  btDeepThickness = 2,
-  btNoBevelThickness = 0
+  bt_inset_thickness = 1,
+  bt_outset_thickness = 1,
+  bt_bulge_thickness = 2,
+  bt_deep_thickness = 2,
+  bt_no_bevel_thickness = 0
 };
 
-enum BevelType { btInset, btDeep, btOutset, btBulge, btNoBevel };
+enum BevelType { bt_inset, bt_deep, bt_outset, bt_bulge, bt_no_bevel };
 
 // NewGUI port: draws its edges on NewGUI's canvas; the colors follow the
 // parent's background when attached (Haiku's version took it in the
@@ -49,23 +49,23 @@ enum BevelType { btInset, btDeep, btOutset, btBulge, btNoBevel };
 // FrameResized() needs no partial redraw.
 class BevelView : public BView {
  public:
-  BevelView(gfx::Rect frame, const char* name, BevelType bevelMode,
-            BResizingMode resizeMask = kFollowLeftTop,
+  BevelView(gfx::Rect frame, const char* name, BevelType bevel_mode,
+            BResizingMode resize_mask = kFollowLeftTop,
             BViewFlags flags = BViewFlag::WillDraw);
 
   // Inherited hooks
   void Draw(DrawContext& context) override;
-  void FrameResized(float newWidth, float newHeight) override;
+  void FrameResized(float new_width, float new_height) override;
   void AttachedToWindow() override;
 
   // Additional hooks
-  float EdgeThickness() const;
+  float edge_thickness() const;
 
  private:
-  void SetColors(const gfx::Color& backColor);
+  void set_colors(const gfx::Color& back_color);
 
   // Private members
-  BevelType m_bevelType;
-  gfx::Color m_darkEdge1, m_darkEdge2, m_lightEdge;
-  float m_edgeThickness;
+  BevelType bevel_type_;
+  gfx::Color dark_edge1_, dark_edge2_, light_edge_;
+  float edge_thickness_;
 };

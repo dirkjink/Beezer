@@ -48,7 +48,7 @@ The source archive of a release with NewGUI inside
 | Tool | Supported | Tested | Lower bound because |
 | --- | --- | --- | --- |
 | clang-format | 20 | 20.1.2, CI (job `Format, spelling and submodules`) and locally | Only 20 was run on Beezer; the template found identical output from 15 on |
-| clang-tidy | 20 | 20.1.2, CI (job `Preset tidy`) and locally; no findings | The version Beezer's code is free of findings with (NewGUI's `.clang-tidy` of its port phase, CONVENTION.md, section "Beezer") |
+| clang-tidy | 20 | 20.1.2, CI (job `Preset tidy`) and locally; no findings | The version Beezer's code is free of findings with (`.clang-tidy`, CONVENTION.md, section "Beezer"); `ExcludeHeaderFilterRegex` needs 19 or newer |
 | codespell | 2.4.3 (pinned) | 2.4.3, CI (job `Format, spelling and submodules`) and locally | Pinned by hash in `.github/requirements.txt`; the template found 2.3 as the lower bound (inline `codespell:ignore`) |
 | AddressSanitizer, UBSan (preset `asan`) | GCC 13 | CI 13.3.0 (job `Preset asan`), locally 13.3.0 | The compiler's own sanitizers |
 | libFuzzer (preset `fuzz`) | Clang 20 | 20.1.2 (Ubuntu: `libclang-rt-20-dev`), CI (workflow `Fuzz`) and locally | The version the Fuzz workflow uses; GCC has no libFuzzer, its test runs replay the corpus instead |

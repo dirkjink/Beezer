@@ -35,27 +35,27 @@
 #include <libngui/Palette.hpp>
 
 StaticBitmapView::StaticBitmapView(gfx::Rect frame, const char* name,
-                                   SharedBitmap bmp, BResizingMode resizeMask,
+                                   SharedBitmap bmp, BResizingMode resize_mask,
                                    BViewFlags flags)
-    : BView(frame, name, resizeMask, flags | BViewFlag::WillDraw),
-      m_bitmap(std::move(bmp)) {
+    : BView(frame, name, resize_mask, flags | BViewFlag::WillDraw),
+      bitmap_(std::move(bmp)) {
   SetViewUIColor(BColorWhich::PanelBackground);
 }
 
 StaticBitmapView::~StaticBitmapView() {}
 
 void StaticBitmapView::Draw(DrawContext& context) {
-  if (!m_bitmap) {
+  if (!bitmap_) {
     return;
   }
 
-  const gfx::Rect pixels = m_bitmap->Bounds();
-  context.canvas.DrawImage(m_bitmap->Image(),
+  const gfx::Rect pixels = bitmap_->Bounds();
+  context.canvas.DrawImage(bitmap_->Image(),
                            {0, 0, pixels.Width(), pixels.Height()},
                            {0, 0, pixels.Width(), pixels.Height()});
 }
 
 void StaticBitmapView::GetPreferredSize(float* width, float* height) {
-  *width = m_bitmap ? m_bitmap->Bounds().Width() : 0;
-  *height = m_bitmap ? m_bitmap->Bounds().Height() : 0;
+  *width = bitmap_ ? bitmap_->Bounds().Width() : 0;
+  *height = bitmap_ ? bitmap_->Bounds().Height() : 0;
 }

@@ -56,14 +56,14 @@ class PrefsWindow : public BWindow {
 
  private:
   // Private hooks
-  void AddControls();
-  void SetActivePanel(PrefsView* panel);
+  void add_controls();
+  void set_active_panel(PrefsView* panel);
 
   // Private members
-  gfx::Rect m_panelFrame;
-  std::vector<PrefsView*> m_panelList;
-  PrefsView* m_currentPanel;
-  BevelView* m_backView;
-  BListView* m_listView;
-  BTextView* m_descTextView;
+  gfx::Rect panel_frame_;
+  std::vector<PrefsView*> panel_list_;
+  PrefsView* current_panel_;
+  BevelView* back_view_;
+  BListView* list_view_;
+  BTextView* desc_text_view_;
 };

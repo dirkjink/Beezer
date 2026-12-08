@@ -38,11 +38,12 @@ class PrefsViewState : public PrefsView {
 
   // Inherited hooks
 
-  void Render() override;
-  void Save() override;
-  void Load() override;
+  void render() override;
+  void save() override;
+  void load() override;
 
  private:
   // Private members
-  BCheckBox *m_storeUIChk, *m_storeArkChk, *m_restoreUIChk, *m_restoreArkChk;
+  BCheckBox *store_ui_chk_, *store_ark_chk_, *restore_ui_chk_,
+      *restore_ark_chk_;
 };

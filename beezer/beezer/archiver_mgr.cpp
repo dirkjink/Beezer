@@ -45,47 +45,49 @@
 #include <stdlib.h>
 #include <strings.h>
 
-std::unique_ptr<BPopUpMenu> BuildArchiveTypesMenu(const BMessenger& target,
-                                                  BList* arkExtensions) {
+std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
+                                                     BList* ark_extensions) {
   // target is where the message will be sent when an archive type is selected
   // from the menu
-  auto arkTypePopUp = std::make_unique<BPopUpMenu>("");
-  BList arkTypes = ArchiversInstalled(arkExtensions);
-  for (int32 i = 0; i < arkTypes.CountItems(); i++) {
-    auto clickMsg = std::make_unique<BMessage>(M_ARK_TYPE_SELECTED);
-    (void)clickMsg->AddString(kText, (const char*)arkExtensions->ItemAtFast(i));
-    auto arkTypeItem = std::make_unique<BMenuItem>(
-        (const char*)arkTypes.ItemAtFast(i), std::move(clickMsg));
-    arkTypeItem->SetTarget(target);
-    arkTypePopUp->AddItem(std::move(arkTypeItem));
-    free(arkTypes.ItemAtFast(i));
+  auto ark_type_pop_up = std::make_unique<BPopUpMenu>("");
+  BList ark_types = archivers_installed(ark_extensions);
+  for (int32 i = 0; i < ark_types.CountItems(); i++) {
+    auto click_msg = std::make_unique<BMessage>(msg_ark_type_selected);
+    (void)click_msg->AddString(text_field,
+                               (const char*)ark_extensions->ItemAtFast(i));
+    auto ark_type_item = std::make_unique<BMenuItem>(
+        (const char*)ark_types.ItemAtFast(i), std::move(click_msg));
+    ark_type_item->SetTarget(target);
+    ark_type_pop_up->AddItem(std::move(ark_type_item));
+    free(ark_types.ItemAtFast(i));
   }
 
-  return arkTypePopUp;
+  return ark_type_pop_up;
 }
 
-void ShowArchiverErrors(status_t result) {
+void show_archiver_errors(status_t result) {
   // Tells the user of the archive program the archiver did not find (NewGUI's
   // alerts do not wait)
   if (result == BZR_BINARY_MISSING) {
     (void)BAlert::Go(std::make_unique<BAlert>(
-        "error", str(S_BINARY_MISSING), str(S_OK), "", "",
+        "error", str(s_binary_missing), str(s_ok), "", "",
         BButtonWidth::AsUsual, BButtonSpacing::Even, BAlertType::Stop));
   } else if (result == BZR_OPTIONAL_BINARY_MISSING) {
     (void)BAlert::Go(std::make_unique<BAlert>(
-        "error", str(S_OPTIONAL_BINARY_MISSING), str(S_OK), "", "",
+        "error", str(s_optional_binary_missing), str(s_ok), "", "",
         BButtonWidth::AsUsual, BButtonSpacing::Even, BAlertType::Info));
   }
 }
 
-void ToggleArchiverMenuItem(const Archiver* archiver, const BMessage* message) {
+void toggle_archiver_menu_item(const Archiver* archiver,
+                               const BMessage* message) {
   const BMenuItem* source =
       static_cast<const BMenuItem*>(message->GetPointer("source", NULL));
-  if (archiver == NULL || archiver->SettingsMenu() == NULL || source == NULL) {
+  if (archiver == NULL || archiver->settings_menu() == NULL || source == NULL) {
     return;
   }
 
-  std::vector<BMenu*> menus = {archiver->SettingsMenu()};
+  std::vector<BMenu*> menus = {archiver->settings_menu()};
   while (menus.empty() == false) {
     BMenu* menu = menus.back();
     menus.pop_back();
@@ -100,27 +102,28 @@ void ToggleArchiverMenuItem(const Archiver* archiver, const BMessage* message) {
   }
 }
 
-Archiver* NewArchiver(const char* name, bool popupErrors,
-                      status_t* returnCode) {
-  Archiver* ark = ArchiverForType(name);
+Archiver* new_archiver(const char* name, bool popup_errors,
+                       status_t* return_code) {
+  Archiver* ark = archiver_for_type(name);
   if (!ark) {
-    *returnCode = B_ERROR;
+    *return_code = B_ERROR;
     return ark;
   }
 
-  status_t result = ark->InitCheck();
-  if (popupErrors) {
-    ShowArchiverErrors(result);
+  status_t result = ark->init_check();
+  if (popup_errors) {
+    show_archiver_errors(result);
   }
 
-  *returnCode = result;
+  *return_code = result;
   return ark;
 }
 
-std::vector<std::pair<std::string, std::string>> ArchiveTypesAndExtensions() {
+std::vector<std::pair<std::string, std::string>>
+archive_types_and_extensions() {
   std::vector<std::pair<std::string, std::string>> types;
   BList extensions;
-  BList names = ArchiversInstalled(&extensions);
+  BList names = archivers_installed(&extensions);
   for (int32 i = 0; i < names.CountItems(); i++) {
     types.emplace_back((const char*)names.ItemAtFast(i),
                        (const char*)extensions.ItemAtFast(i));
@@ -131,9 +134,9 @@ std::vector<std::pair<std::string, std::string>> ArchiveTypesAndExtensions() {
   return types;
 }
 
-std::string ArchiveTypeForNewName(std::string& name) {
+std::string archive_type_for_new_name(std::string& name) {
   const std::vector<std::pair<std::string, std::string>> types =
-      ArchiveTypesAndExtensions();
+      archive_types_and_extensions();
   if (types.empty()) {
     return std::string();
   }
@@ -154,10 +157,10 @@ std::string ArchiveTypeForNewName(std::string& name) {
   }
 
   // The default type, whose extension the name gets
-  std::string defaultType(_prefs_misc.GetString(kPfDefaultArk, ""));
+  std::string default_type(prefs_misc.GetString(pf_default_ark, ""));
   const std::pair<std::string, std::string>* chosen = &types.back();
   for (const auto& type : types) {
-    if (type.first == defaultType) {
+    if (type.first == default_type) {
       chosen = &type;
     }
   }

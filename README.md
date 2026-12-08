@@ -94,7 +94,7 @@ The presets ([CMakePresets.json](CMakePresets.json)):
 | `ci` | like the CI: warnings as errors, source paths stripped from the objects |
 | `package` | the program as it ships: Release, stripped, without tests; the CI builds it with warnings as errors (`-DCMAKE_COMPILE_WARNING_AS_ERROR=ON`), because GCC warns about some code only at `-O3` |
 | `multi` | Ninja Multi-Config, Debug and Release |
-| `tidy` | with clang-tidy (`.clang-tidy`, NewGUI's settings for the port phase) |
+| `tidy` | with clang-tidy (`.clang-tidy`; CONVENTION.md, section "Beezer") |
 | `asan` | with AddressSanitizer and UBSan |
 | `docs` | coverage, test run with JUnit output and API reference, for the docs site |
 | `fuzz` | the fuzz targets with libFuzzer (Clang) |

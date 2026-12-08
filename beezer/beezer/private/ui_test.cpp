@@ -24,7 +24,7 @@ namespace beezer_test {
 
 namespace {
 
-void SetUpOnce() {
+void set_up_once() {
   static std::once_flag once;
   std::call_once(once, []() {
     ngui::gfx::SkiaBackend::Register(ngui::gfx::BackendRegistry::Default());
@@ -37,16 +37,16 @@ void SetUpOnce() {
     ngui::VectorIconRenderer::SetDefault(&icons);
 
     ngui::BIconUtils::SetSystemIconDirectory(BEEZER_HAIKU_ICONS_DIR);
-    BitmapPool::SetIconDirectory(BEEZER_ICONS_DIR);
-    SetImageDirectory(BEEZER_IMAGES_DIR);
+    BitmapPool::set_icon_directory(BEEZER_ICONS_DIR);
+    set_image_directory(BEEZER_IMAGES_DIR);
   });
 }
 
 }  // namespace
 
-void SetUpNewGui() { SetUpOnce(); }
+void set_up_new_gui() { set_up_once(); }
 
-ngui::test::SnapshotOptions WindowSnapshot() {
+ngui::test::SnapshotOptions window_snapshot() {
   ngui::test::SnapshotOptions options;
   options.look = "be";
   options.backend = "skia";
@@ -54,7 +54,7 @@ ngui::test::SnapshotOptions WindowSnapshot() {
   return options;
 }
 
-bool WaitUntilClosed(const ngui::test::WindowRef& window) {
+bool wait_until_closed(const ngui::test::WindowRef& window) {
   for (int i = 0; i < 500 && window.IsValid(); i++) {
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
@@ -62,13 +62,13 @@ bool WaitUntilClosed(const ngui::test::WindowRef& window) {
 }
 
 UiEnvironment::UiEnvironment() {
-  SetUpOnce();
-  _glob_bitmap_pool = new BitmapPool();
+  set_up_once();
+  glob_bitmap_pool = new BitmapPool();
 }
 
 UiEnvironment::~UiEnvironment() {
-  delete _glob_bitmap_pool;
-  _glob_bitmap_pool = nullptr;
+  delete glob_bitmap_pool;
+  glob_bitmap_pool = nullptr;
 }
 
 RecordingApp::RecordingApp()
@@ -76,25 +76,25 @@ RecordingApp::RecordingApp()
 
 void RecordingApp::MessageReceived(ngui::BMessage* message) {
   {
-    std::lock_guard<std::mutex> locker(fLock);
-    fMessages.push_back(*message);
+    std::lock_guard<std::mutex> locker(lock_);
+    messages_.push_back(*message);
   }
   ngui::BApplication::MessageReceived(message);
 }
 
-std::vector<std::uint32_t> RecordingApp::Commands() const {
-  std::lock_guard<std::mutex> locker(fLock);
+std::vector<std::uint32_t> RecordingApp::commands() const {
+  std::lock_guard<std::mutex> locker(lock_);
   std::vector<std::uint32_t> commands;
-  commands.reserve(fMessages.size());
-  for (const ngui::BMessage& message : fMessages) {
+  commands.reserve(messages_.size());
+  for (const ngui::BMessage& message : messages_) {
     commands.push_back(message.what);
   }
   return commands;
 }
 
-std::vector<ngui::BMessage> RecordingApp::Messages() const {
-  std::lock_guard<std::mutex> locker(fLock);
-  return fMessages;
+std::vector<ngui::BMessage> RecordingApp::messages() const {
+  std::lock_guard<std::mutex> locker(lock_);
+  return messages_;
 }
 
 }  // namespace beezer_test

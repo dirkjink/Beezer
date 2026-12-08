@@ -37,12 +37,12 @@ class PrefsViewRecent : public PrefsView {
   PrefsViewRecent(gfx::Rect frame);
 
   // Inherited hooks
-  void Render() override;
-  void Save() override;
-  void Load() override;
+  void render() override;
+  void save() override;
+  void load() override;
 
  private:
   // Private members
-  BTextControl *m_recentArkView, *m_recentExtView;
-  BCheckBox* m_showPathChk;
+  BTextControl *recent_ark_view_, *recent_ext_view_;
+  BCheckBox* show_path_chk_;
 };

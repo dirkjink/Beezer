@@ -31,17 +31,17 @@ using beezer_test::UiEnvironment;
 
 class AboutWindowTest : public testing::Test {
  protected:
-  void Open() {
+  void open() {
     auto window = std::make_unique<AboutWindow>("2026-12-01");
     window->Show();
-    fWindow = *BLooper::Run(std::move(window));
-    ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+    window_ = *BLooper::Run(std::move(window));
+    ASSERT_TRUE(driver_.WaitForIdle().has_value());
   }
 
-  UiEnvironment fEnvironment;
-  RecordingApp fApp;
-  Driver fDriver{fApp};
-  BMessenger fWindow;
+  UiEnvironment environment_;
+  RecordingApp app_;
+  Driver driver_{app_};
+  BMessenger window_;
 };
 
 TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
@@ -56,8 +56,8 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
   // Why it matters: The about window is all drawing (picture, scrolling colored
   // text); only a
   //   snapshot shows that the port draws it in Be's look as Haiku's Beezer did.
-  Open();
-  WindowRef window = fDriver.Window(str(S_ABOUT_TITLE));
+  open();
+  WindowRef window = driver_.Window(str(s_about_title));
   ASSERT_TRUE(window.IsValid());
   EXPECT_EQ(window.Frame().Width(), 320);
 
@@ -66,16 +66,16 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
   EXPECT_NE(credits.Text().find("2026-12-01"), std::string::npos);
   EXPECT_NE(credits.Text().find("Version " BEEZER_VERSION), std::string::npos)
       << "the version is the project's, as the release tag checks it";
-  EXPECT_NE(credits.Text().find(str(S_ABOUT_CREDITS)), std::string::npos);
+  EXPECT_NE(credits.Text().find(str(s_about_credits)), std::string::npos);
 
-  EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow", beezer_test::WindowSnapshot());
+  EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow", beezer_test::window_snapshot());
 
   // the credits come up from the bottom, their headings in color
-  ASSERT_TRUE(fDriver.Advance(std::chrono::microseconds(K_SCROLL_DELAY) * 150)
+  ASSERT_TRUE(driver_.Advance(std::chrono::microseconds(K_SCROLL_DELAY) * 150)
                   .has_value());
-  ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver_.WaitForIdle().has_value());
   EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow_scrolled",
-                        beezer_test::WindowSnapshot());
+                        beezer_test::window_snapshot());
 }
 
 TEST_F(AboutWindowTest, CreditsScroll) {
@@ -88,17 +88,17 @@ TEST_F(AboutWindowTest, CreditsScroll) {
   // Why it matters: The scrolling runs on a message runner; if the port's
   // runner fired at another
   //   rate or not at all, the credits would jump or stand still.
-  Open();
-  WindowRef window = fDriver.Window(str(S_ABOUT_TITLE));
+  open();
+  WindowRef window = driver_.Window(str(s_about_title));
   ViewRef credits = window.Find("AboutWindow:CreditsView");
   float before = -1, after = -1;
   ASSERT_TRUE(
       credits.Run([&](BView& view) { before = view.Bounds().y0; }).has_value());
 
   // one pixel per step of the runner (K_SCROLL_DELAY)
-  ASSERT_TRUE(fDriver.Advance(std::chrono::microseconds(K_SCROLL_DELAY) * 10)
+  ASSERT_TRUE(driver_.Advance(std::chrono::microseconds(K_SCROLL_DELAY) * 10)
                   .has_value());
-  ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver_.WaitForIdle().has_value());
   ASSERT_TRUE(
       credits.Run([&](BView& view) { after = view.Bounds().y0; }).has_value());
   EXPECT_EQ(after - before, 10);
@@ -110,15 +110,15 @@ TEST_F(AboutWindowTest, ClickCloses) {
   // M_CLOSE_ABOUT. Why it matters: A click is how the user dismisses the about
   // window, and the application must
   //   be told it is gone so that it can show it again.
-  Open();
-  WindowRef window = fDriver.Window(str(S_ABOUT_TITLE));
+  open();
+  WindowRef window = driver_.Window(str(s_about_title));
   // the window closes when the button goes down, so the release that follows
   // may find it gone already (then ClickAt() reports an error)
-  (void)fDriver.ClickAt(window, {160, 60});
-  ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+  (void)driver_.ClickAt(window, {160, 60});
+  ASSERT_TRUE(driver_.WaitForIdle().has_value());
 
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(window));
-  const std::vector<uint32> commands = fApp.Commands();
+  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  const std::vector<uint32> commands = app_.commands();
   EXPECT_NE(std::find(commands.begin(), commands.end(), (uint32)M_CLOSE_ABOUT),
             commands.end());
 }

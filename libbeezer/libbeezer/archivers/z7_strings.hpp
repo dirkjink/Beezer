@@ -34,22 +34,23 @@
 
 #pragma once
 
-const char* const kCompressionLevel = "Compression level";
-const char* const kLevel0 = "0 (none)";
-const char* const kLevel1 = "1";
-const char* const kLevel5 = "5 (default)";
-const char* const kLevel7 = "7";
-const char* const kLevel9 = "9 (maximum)";
+const char* const compression_level_label = "Compression level";
+const char* const level0_label = "0 (none)";
+const char* const level1_label = "1";
+const char* const level5_label = "5 (default)";
+const char* const level7_label = "7";
+const char* const level9_label = "9 (maximum)";
 
-const char* const kAdding = "While adding";
-const char* const kArchiveAttribs = "Add attributes";
-const char* const kUseSolidBlocks = "Use solid blocks";
-const char* const kMultiThreaded = "Use multi-threading (for multi-core CPUs)";
+const char* const adding_label = "While adding";
+const char* const archive_attribs_label = "Add attributes";
+const char* const use_solid_blocks_label = "Use solid blocks";
+const char* const multi_threaded_label =
+    "Use multi-threading (for multi-core CPUs)";
 
-const char* const kExtracting = "While extracting";
-const char* const kExtractAttribs = "Extract attributes";
+const char* const extracting_label = "While extracting";
+const char* const extract_attribs_label = "Extract attributes";
 
-const char* const kOverwrite = "Always overwrite (default)";
-const char* const kNoOverwrite = "Never overwrite existing files";
-const char* const kRenameExisting = "Rename existing files";
-const char* const kRenameExtracted = "Rename extracted files";
+const char* const overwrite_label = "Always overwrite (default)";
+const char* const no_overwrite_label = "Never overwrite existing files";
+const char* const rename_existing_label = "Rename existing files";
+const char* const rename_extracted_label = "Rename extracted files";

@@ -44,135 +44,138 @@
 #include <malloc.h>
 #include <string.h>
 
-int32 RecentMgr::m_maxInternalCount = 99;
+int32 RecentMgr::m_max_internal_count = 99;
 
-RecentMgr::RecentMgr(int32 maxNumPaths, Preferences* pref,
-                     RecentItemType allowedPathType, bool showFullPath) {
-  m_maxNumPaths = maxNumPaths;
-  m_prefs = pref;
-  m_type = allowedPathType;
-  m_showFullPath = showFullPath;
-  m_command = M_RECENT_ITEM;
+RecentMgr::RecentMgr(int32 max_num_paths, Preferences* pref,
+                     RecentItemType allowed_path_type, bool show_full_path) {
+  max_num_paths_ = max_num_paths;
+  prefs_ = pref;
+  type_ = allowed_path_type;
+  show_full_path_ = show_full_path;
+  command_ = msg_recent_item;
 
-  LoadPrefs();
+  load_prefs();
 }
 
 RecentMgr::~RecentMgr() {
-  SavePrefs();
-  while (m_paths.CountItems() > 0) {
-    free(m_paths.RemoveItem((int32)0));
+  save_prefs();
+  while (paths_.CountItems() > 0) {
+    free(paths_.RemoveItem((int32)0));
   }
 }
 
-void RecentMgr::SetMaxPaths(int32 maxNumPaths) { m_maxNumPaths = maxNumPaths; }
-
-void RecentMgr::SetShowFullPath(bool showFullPath) {
-  m_showFullPath = showFullPath;
+void RecentMgr::set_max_paths(int32 max_num_paths) {
+  max_num_paths_ = max_num_paths;
 }
 
-void RecentMgr::SetCommand(uint32 command) { m_command = command; }
+void RecentMgr::set_show_full_path(bool show_full_path) {
+  show_full_path_ = show_full_path;
+}
 
-void RecentMgr::AddPath(const char* path) {
-  std::lock_guard<std::recursive_mutex> locker(m_lock);
+void RecentMgr::set_command(uint32 command) { command_ = command; }
+
+void RecentMgr::add_path(const char* path) {
+  std::lock_guard<std::recursive_mutex> locker(lock_);
 
   // NewGUI port: removes every copy (Haiku's version skipped the item after a
   // removed one)
-  for (int32 i = m_paths.CountItems() - 1; i >= 0; i--) {
-    const char* existingPath = (const char*)m_paths.ItemAtFast(i);
-    if (strcmp(existingPath, path) == 0) {
-      free(m_paths.RemoveItem(i));
+  for (int32 i = paths_.CountItems() - 1; i >= 0; i--) {
+    const char* existing_path = (const char*)paths_.ItemAtFast(i);
+    if (strcmp(existing_path, path) == 0) {
+      free(paths_.RemoveItem(i));
     }
   }
 
   // Clip away any paths that are more than m_maxInternalCount, we store
   // m_maxInternalCount paths maximum, and display "m_maxNumPaths" (see
-  // FillMenu())
-  while (m_paths.CountItems() >= RecentMgr::m_maxInternalCount) {
-    free(m_paths.RemoveItem(m_paths.CountItems() - 1));
+  // fill_menu())
+  while (paths_.CountItems() >= RecentMgr::m_max_internal_count) {
+    free(paths_.RemoveItem(paths_.CountItems() - 1));
   }
 
-  m_paths.AddItem((void*)strdup(path), 0L);
+  paths_.AddItem((void*)strdup(path), 0L);
 }
 
-void RecentMgr::RemovePath(const char* path) {
-  std::lock_guard<std::recursive_mutex> locker(m_lock);
+void RecentMgr::remove_path(const char* path) {
+  std::lock_guard<std::recursive_mutex> locker(lock_);
 
   // NewGUI port: by the string (Haiku's version compared the pointer, which
   // never matched)
-  for (int32 i = m_paths.CountItems() - 1; i >= 0; i--) {
-    if (strcmp((const char*)m_paths.ItemAtFast(i), path) == 0) {
-      free(m_paths.RemoveItem(i));
+  for (int32 i = paths_.CountItems() - 1; i >= 0; i--) {
+    if (strcmp((const char*)paths_.ItemAtFast(i), path) == 0) {
+      free(paths_.RemoveItem(i));
     }
   }
 }
 
-std::unique_ptr<BMenu> RecentMgr::BuildMenu(const char* menuName,
-                                            const char* fieldName,
-                                            const BMessenger& targetForItems) {
-  auto recentMenu = std::make_unique<BMenu>(menuName != NULL ? menuName : "");
-  FillMenu(recentMenu.get(), fieldName, targetForItems);
-  return recentMenu;
+std::unique_ptr<BMenu> RecentMgr::build_menu(
+    const char* menu_name, const char* field_name,
+    const BMessenger& target_for_items) {
+  auto recent_menu =
+      std::make_unique<BMenu>(menu_name != NULL ? menu_name : "");
+  fill_menu(recent_menu.get(), field_name, target_for_items);
+  return recent_menu;
 }
 
-std::unique_ptr<BPopUpMenu> RecentMgr::BuildPopUpMenu(
-    const char* menuName, const char* fieldName,
-    const BMessenger& targetForItems) {
-  auto recentMenu = std::make_unique<BPopUpMenu>(
-      menuName != NULL ? menuName : "", false, false);
-  FillMenu(recentMenu.get(), fieldName, targetForItems);
-  return recentMenu;
+std::unique_ptr<BPopUpMenu> RecentMgr::build_pop_up_menu(
+    const char* menu_name, const char* field_name,
+    const BMessenger& target_for_items) {
+  auto recent_menu = std::make_unique<BPopUpMenu>(
+      menu_name != NULL ? menu_name : "", false, false);
+  fill_menu(recent_menu.get(), field_name, target_for_items);
+  return recent_menu;
 }
 
-void RecentMgr::UpdateMenu(BMenu* recentMenu, const char* fieldName,
-                           const BMessenger& targetForItems) {
+void RecentMgr::update_menu(BMenu* recent_menu, const char* field_name,
+                            const BMessenger& target_for_items) {
   // Non-destructive way to update an existing menu (without deleting because
   // for a BMenu that is part of a BMenuField, you cannot delete and re-assign a
   // new BMenu to a BMenuField because BMenuField does not allow that, so this
   // can be used to remove all items from a menu, and update with new items
-  recentMenu->RemoveItems(0, recentMenu->CountItems());
-  FillMenu(recentMenu, fieldName, targetForItems);
+  recent_menu->RemoveItems(0, recent_menu->CountItems());
+  fill_menu(recent_menu, field_name, target_for_items);
 }
 
-void RecentMgr::FillMenu(BMenu* menu, const char* fieldName,
-                         const BMessenger& target) {
-  std::lock_guard<std::recursive_mutex> locker(m_lock);
+void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
+                          const BMessenger& target) {
+  std::lock_guard<std::recursive_mutex> locker(lock_);
 
   // "menu" must be allocated before calling this function
-  int32 addedCount = 0L;
-  for (int32 i = 0; i < m_paths.CountItems(); i++) {
-    if (addedCount >= m_maxNumPaths ||
-        addedCount >= RecentMgr::m_maxInternalCount) {
+  int32 added_count = 0L;
+  for (int32 i = 0; i < paths_.CountItems(); i++) {
+    if (added_count >= max_num_paths_ ||
+        added_count >= RecentMgr::m_max_internal_count) {
       break;
     }
 
-    BPath path((const char*)m_paths.ItemAtFast(i));
-    bool canAddInMenu = true;
+    BPath path((const char*)paths_.ItemAtFast(i));
+    bool can_add_in_menu = true;
 
     // For a file item, the file MUST exist AND must be a file
     // For a folder item, either it must exist AND be a folder or it must not
     // exist
-    BEntry dummyEntry(path.Path(), true);
-    if (dummyEntry.Exists() == true) {
-      if ((m_type == ritFile && dummyEntry.IsFile() == false) ||
-          (m_type == ritFolder && dummyEntry.IsDirectory() == false)) {
-        canAddInMenu = false;
+    BEntry dummy_entry(path.Path(), true);
+    if (dummy_entry.Exists() == true) {
+      if ((type_ == rit_file && dummy_entry.IsFile() == false) ||
+          (type_ == rit_folder && dummy_entry.IsDirectory() == false)) {
+        can_add_in_menu = false;
       }
-    } else if (m_type !=
-               ritFolder) {  // MainWindow will create folder if needed
-      canAddInMenu = false;
+    } else if (type_ !=
+               rit_folder) {  // MainWindow will create folder if needed
+      can_add_in_menu = false;
     }
 
-    if (canAddInMenu) {
-      const char* displayPath = path.Path();
-      if (m_showFullPath == false) {
-        displayPath = path.Leaf();
+    if (can_add_in_menu) {
+      const char* display_path = path.Path();
+      if (show_full_path_ == false) {
+        display_path = path.Leaf();
       }
 
-      auto targetMessage = std::make_unique<BMessage>(m_command);
-      (void)targetMessage->AddString(fieldName, path.Path());
+      auto target_message = std::make_unique<BMessage>(command_);
+      (void)target_message->AddString(field_name, path.Path());
       menu->AddItem(
-          std::make_unique<BMenuItem>(displayPath, std::move(targetMessage)));
-      addedCount++;
+          std::make_unique<BMenuItem>(display_path, std::move(target_message)));
+      added_count++;
     }
   }
 
@@ -181,36 +184,36 @@ void RecentMgr::FillMenu(BMenu* menu, const char* fieldName,
   }
 }
 
-void RecentMgr::SavePrefs() {
+void RecentMgr::save_prefs() {
   // Save the recent path to preferences
-  if (!m_prefs) {
+  if (!prefs_) {
     return;
   }
 
-  std::lock_guard<std::recursive_mutex> locker(m_lock);
-  m_prefs->MakeEmpty();
-  for (int32 i = 0; i < m_paths.CountItems(); i++) {
-    if (i >= RecentMgr::m_maxInternalCount) {
+  std::lock_guard<std::recursive_mutex> locker(lock_);
+  prefs_->MakeEmpty();
+  for (int32 i = 0; i < paths_.CountItems(); i++) {
+    if (i >= RecentMgr::m_max_internal_count) {
       break;
     }
 
-    (void)m_prefs->AddString(kPfRecentPath, (const char*)m_paths.ItemAtFast(i));
+    (void)prefs_->AddString(pf_recent_path, (const char*)paths_.ItemAtFast(i));
   }
 
-  m_prefs->WritePrefs();
+  prefs_->write_prefs();
 }
 
-void RecentMgr::LoadPrefs() {
-  if (!m_prefs) {
+void RecentMgr::load_prefs() {
+  if (!prefs_) {
     return;
   }
 
-  std::lock_guard<std::recursive_mutex> locker(m_lock);
+  std::lock_guard<std::recursive_mutex> locker(lock_);
   for (int32 i = 0;; i++) {
-    auto path = m_prefs->FindString(kPfRecentPath, i);
+    auto path = prefs_->FindString(pf_recent_path, i);
     if (!path) {
       break;
     }
-    m_paths.AddItem((void*)strndup(path->data(), path->size()));
+    paths_.AddItem((void*)strndup(path->data(), path->size()));
   }
 }

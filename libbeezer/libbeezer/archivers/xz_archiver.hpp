@@ -41,46 +41,47 @@ class XzArchiver : public TarArchiver {
   XzArchiver();
 
   // Overridables
-  void BuildDefaultMenu();
+  void build_default_menu() override;
 
   // Abstract Implementations & overridables
-  status_t Open(entry_ref* ref, BMessage* fileList);
-  status_t ReadOpen(FILE* fp);
+  status_t open(entry_ref* ref, BMessage* file_list) override;
+  status_t read_open(FILE* fp);
 
-  status_t ReadExtract(FILE* fp, BMessenger* progress, volatile bool* cancel);
-  status_t Extract(entry_ref* dir, BMessage* list, BMessenger* progress,
-                   volatile bool* cancel);
+  status_t read_extract(FILE* fp, BMessenger* progress, volatile bool* cancel);
+  status_t extract(entry_ref* dir, BMessage* list, BMessenger* progress,
+                   volatile bool* cancel) override;
 
-  status_t Test(char*& outputStr, BMessenger* progress, volatile bool* cancel);
+  status_t test(char*& output_str, BMessenger* progress,
+                volatile bool* cancel) override;
 
-  status_t ReadAdd(FILE* fp, BMessage* addedPaths, BMessenger* progress,
-                   volatile bool* cancel);
-  status_t Add(bool createMode, const char* relPath, BMessage* list,
-               BMessage* addedPaths, BMessenger* progress,
-               volatile bool* cancel);
+  status_t read_add(FILE* fp, BMessage* added_paths, BMessenger* progress,
+                    volatile bool* cancel);
+  status_t add(bool create_mode, const char* rel_path, BMessage* list,
+               BMessage* added_paths, BMessenger* progress,
+               volatile bool* cancel) override;
 
-  status_t Create(BPath* archivePath, const char* relPath, BMessage* fileList,
-                  BMessage* addedPaths, BMessenger* progress,
-                  volatile bool* cancel);
+  status_t create(BPath* archive_path, const char* rel_path,
+                  BMessage* file_list, BMessage* added_paths,
+                  BMessenger* progress, volatile bool* cancel) override;
 
-  status_t Delete(char*& outputStr, BMessage* list, BMessenger* progress,
-                  volatile bool* cancel);
-  status_t ReadDelete(FILE* fp, char*& outputStr, BMessenger* progress,
-                      volatile bool* cancel);
+  status_t delete_files(char*& output_str, BMessage* list, BMessenger* progress,
+                        volatile bool* cancel) override;
+  status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
+                       volatile bool* cancel);
 
-  bool NeedsTempDirectory() const;
-  bool CanAddFiles() const;
-  BList HiddenColumns(BList* columns) const;
-  BString OutputFileName(const char* fullFileName) const;
+  bool needs_temp_directory() const override;
+  bool can_add_files() const override;
+  BList hidden_columns(BList* columns) const override;
+  BString output_file_name(const char* full_file_name) const;
 
  private:
   // Private helper functions
-  void CompressFromTemp();
-  BString InitTarFilePath(char* fileName);
-  void SendProgressMessage(BMessenger* progress) const;
+  void compress_from_temp();
+  BString init_tar_file_path(char* file_name);
+  void send_progress_message(BMessenger* progress) const;
 
-  char m_xzPath[B_PATH_NAME_LENGTH];
-  char m_tarFilePath[B_PATH_NAME_LENGTH];
-  char m_arkFilePath[B_PATH_NAME_LENGTH];
-  bool m_tarArk;
+  char xz_path_[B_PATH_NAME_LENGTH];
+  char tar_file_path_[B_PATH_NAME_LENGTH];
+  char ark_file_path_[B_PATH_NAME_LENGTH];
+  bool tar_ark_;
 };

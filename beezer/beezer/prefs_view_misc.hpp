@@ -39,13 +39,13 @@ class PrefsViewMisc : public PrefsView {
   PrefsViewMisc(gfx::Rect frame);
 
   // Inherited hooks
-  void Render() override;
-  void Save() override;
-  void Load() override;
+  void render() override;
+  void save() override;
+  void load() override;
 
  private:
   // Private members
-  BPopUpMenu *m_startupPopUp, *m_quitPopUp, *m_arkTypePopUp;
-  BMenuField *m_startupField, *m_quitField, *m_arkTypeField;
-  BCheckBox* m_commentChk;
+  BPopUpMenu *startup_pop_up_, *quit_pop_up_, *ark_type_pop_up_;
+  BMenuField *startup_field_, *quit_field_, *ark_type_field_;
+  BCheckBox* comment_chk_;
 };

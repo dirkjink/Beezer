@@ -54,24 +54,24 @@
 typedef struct stat StatStruct;
 
 // Global object declares
-BLocker _fs_utils_locker("_fs_utils_lock");
+BLocker fs_utils_locker("_fs_utils_lock");
 
-status_t CopyDirectory(BEntry* srcDir, BDirectory* destDir,
-                       BMessenger* progress, volatile bool* cancel) {
-  BAutolock autoLocker(&_fs_utils_locker);
-  if (!autoLocker.IsLocked()) {
+status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
+                        BMessenger* progress, volatile bool* cancel) {
+  BAutolock auto_locker(&fs_utils_locker);
+  if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }
 
   // Create sub-directory (further on will copy into subDir -- see loop below)
-  char subDirLeaf[B_FILE_NAME_LENGTH];
-  srcDir->GetName(subDirLeaf);
-  BDirectory subDir;
+  char sub_dir_leaf[B_FILE_NAME_LENGTH];
+  src_dir->GetName(sub_dir_leaf);
+  BDirectory sub_dir;
 
   // If there already exists a folder under the name of subDirLeaf, then use it
-  destDir->CreateDirectory(subDirLeaf, &subDir);
-  subDir.SetTo(destDir, subDirLeaf);
-  if (subDir.InitCheck() !=
+  dest_dir->CreateDirectory(sub_dir_leaf, &sub_dir);
+  sub_dir.SetTo(dest_dir, sub_dir_leaf);
+  if (sub_dir.InitCheck() !=
       B_OK) {        // a file with the subDirLeaf name exists, don't bother
     return B_ERROR;  // clobbering it, just quit we have already overcome
                      // possibility of
@@ -80,37 +80,37 @@ status_t CopyDirectory(BEntry* srcDir, BDirectory* destDir,
 
   // Copies the attributes of source-directory (in-case of custom icon'd-folders
   // etc) This will copy all that to the destination directory as well
-  BNode srcNode(srcDir);
-  BEntry destEntry;
-  destDir->GetEntry(&destEntry);
-  BNode destNode(&destEntry);
-  const size_t bufSize = 1024UL * 128UL;
-  char* buffer = new char[bufSize];
-  CopyAttributes(&srcNode, &destNode, buffer, bufSize);
+  BNode src_node(src_dir);
+  BEntry dest_entry;
+  dest_dir->GetEntry(&dest_entry);
+  BNode dest_node(&dest_entry);
+  const size_t buf_size = 1024UL * 128UL;
+  char* buffer = new char[buf_size];
+  copy_attributes(&src_node, &dest_node, buffer, buf_size);
   delete[] buffer;
 
-  BDirectory dir(srcDir);
+  BDirectory dir(src_dir);
   BEntry entry;
-  status_t exitCode = BZR_DONE;
+  status_t exit_code = BZR_DONE;
   while (dir.GetNextEntry(&entry, false) == B_OK) {
     if (*cancel == true) {
       return BZR_CANCEL;
     }
 
     if (entry.IsDirectory() == false) {
-      exitCode = CopyFile(&entry, &subDir, progress, cancel);
+      exit_code = copy_file(&entry, &sub_dir, progress, cancel);
     } else {
-      exitCode = CopyDirectory(&entry, &subDir, progress, cancel);
+      exit_code = copy_directory(&entry, &sub_dir, progress, cancel);
     }
   }
 
-  return exitCode;
+  return exit_code;
 }
 
-void GetDirectoryInfo(BEntry* srcDir, int32& fileCount, int32& folderCount,
-                      off_t& totalSize, volatile bool* cancel) {
-  BAutolock autoLocker(&_fs_utils_locker);
-  if (!autoLocker.IsLocked()) {
+void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
+                        off_t& total_size, volatile bool* cancel) {
+  BAutolock auto_locker(&fs_utils_locker);
+  if (!auto_locker.IsLocked()) {
     return;
   }
 
@@ -122,8 +122,8 @@ void GetDirectoryInfo(BEntry* srcDir, int32& fileCount, int32& folderCount,
   // The fileCount, folderCount, totalSize must be initialized to zero before
   // this function is called (for the first time in its recursion - i.e. from
   // the calling program)
-  folderCount++;
-  BDirectory dir(srcDir);
+  folder_count++;
+  BDirectory dir(src_dir);
   BEntry entry;
   while (dir.GetNextEntry(&entry, false) == B_OK) {
     if (cancel && *cancel == true) {
@@ -133,17 +133,17 @@ void GetDirectoryInfo(BEntry* srcDir, int32& fileCount, int32& folderCount,
     if (entry.IsDirectory() == false) {
       off_t size;
       entry.GetSize(&size);
-      fileCount++;
-      totalSize += size;
+      file_count++;
+      total_size += size;
     } else {
-      GetDirectoryInfo(&entry, fileCount, folderCount, totalSize, cancel);
+      get_directory_info(&entry, file_count, folder_count, total_size, cancel);
     }
   }
 }
 
-void RemoveDirectory(BDirectory* dir) {
-  BAutolock autoLocker(&_fs_utils_locker);
-  if (!autoLocker.IsLocked()) {
+void remove_directory(BDirectory* dir) {
+  BAutolock auto_locker(&fs_utils_locker);
+  if (!auto_locker.IsLocked()) {
     return;
   }
 
@@ -153,8 +153,8 @@ void RemoveDirectory(BDirectory* dir) {
   dir->Rewind();
   while (dir->GetNextEntry(&entry, false) == B_OK) {
     if (entry.IsDirectory() == true) {
-      BDirectory subDir(&entry);
-      RemoveDirectory(&subDir);
+      BDirectory sub_dir(&entry);
+      remove_directory(&sub_dir);
     } else {
       entry.Remove();
     }
@@ -166,127 +166,127 @@ void RemoveDirectory(BDirectory* dir) {
   }
 }
 
-BString CreateTempDirectory(const char* prefix, BDirectory** createdDir,
-                            bool createNow) {
-  BAutolock autolocker(&_fs_utils_locker);
+BString create_temp_directory(const char* prefix, BDirectory** created_dir,
+                              bool create_now) {
+  BAutolock autolocker(&fs_utils_locker);
   if (!autolocker.IsLocked()) {
     return NULL;
   }
 
-  BString prefixStr = "bzr_";
+  BString prefix_str = "bzr_";
   if (prefix) {
-    prefixStr << prefix << "_";
+    prefix_str << prefix << "_";
   }
 
-  BPath tmpPath;
-  find_directory(B_SYSTEM_TEMP_DIRECTORY, &tmpPath, true);
+  BPath tmp_path;
+  find_directory(B_SYSTEM_TEMP_DIRECTORY, &tmp_path, true);
 
   // NewGUI port: mkdtemp() makes a directory with a unique name (Haiku's
   // version took a name from tempnam() and a random number, which glibc's
   // linker warns of)
-  BString tempDirName = tmpPath.Path();
-  tempDirName << "/" << prefixStr << "XXXXXX";
-  char* name = tempDirName.LockBuffer(0);
+  BString temp_dir_name = tmp_path.Path();
+  temp_dir_name << "/" << prefix_str << "XXXXXX";
+  char* name = temp_dir_name.LockBuffer(0);
   bool made = mkdtemp(name) != NULL;
-  tempDirName.UnlockBuffer();
+  temp_dir_name.UnlockBuffer();
   if (made == false) {
     return BString();
   }
 
-  if (createNow) {
-    if (createdDir) {
-      *createdDir = new BDirectory(tempDirName.String());
+  if (create_now) {
+    if (created_dir) {
+      *created_dir = new BDirectory(temp_dir_name.String());
     }
   } else {
-    rmdir(tempDirName.String());
+    rmdir(temp_dir_name.String());
   }
 
-  return tempDirName;
+  return temp_dir_name;
 }
 
-status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,
-                  volatile bool* cancel) {
-  BAutolock autoLocker(&_fs_utils_locker);
-  if (!autoLocker.IsLocked()) {
+status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
+                   BMessenger* progress, volatile bool* cancel) {
+  BAutolock auto_locker(&fs_utils_locker);
+  if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }
 
-  char destLeaf[B_FILE_NAME_LENGTH];
-  srcEntry->GetName(destLeaf);
+  char dest_leaf[B_FILE_NAME_LENGTH];
+  src_entry->GetName(dest_leaf);
 
   if (progress) {
-    BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-    (void)updateMessage.AddString("text", destLeaf);
-    (void)updateMessage.AddFloat("delta", 1.0f);
-    (void)progress->SendMessage(updateMessage, &reply);
+    BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+    (void)update_message.AddString("text", dest_leaf);
+    (void)update_message.AddFloat("delta", 1.0f);
+    (void)progress->SendMessage(update_message, &reply);
   }
 
-  if (srcEntry->IsSymLink())  // Handle copying of symlink
+  if (src_entry->IsSymLink())  // Handle copying of symlink
   {
-    BSymLink srcLink;
-    BSymLink newLink;
-    char linkPath[MAXPATHLEN];
+    BSymLink src_link;
+    BSymLink new_link;
+    char link_path[MAXPATHLEN];
 
-    srcLink.SetTo(srcEntry);
-    srcLink.ReadLink(linkPath, MAXPATHLEN - 1);
+    src_link.SetTo(src_entry);
+    src_link.ReadLink(link_path, MAXPATHLEN - 1);
 
-    if (destDir->CreateSymLink(destLeaf, linkPath, &newLink) == B_OK) {
+    if (dest_dir->CreateSymLink(dest_leaf, link_path, &new_link) == B_OK) {
       return BZR_DONE;
     } else {
       return B_ERROR;
     }
 
-  } else if (srcEntry->IsFile())  // Handle copying of file
+  } else if (src_entry->IsFile())  // Handle copying of file
   {
-    StatStruct srcStat;
-    BFile srcFile(srcEntry, B_READ_ONLY);
-    srcFile.GetStat(&srcStat);
+    StatStruct src_stat;
+    BFile src_file(src_entry, B_READ_ONLY);
+    src_file.GetStat(&src_stat);
 
-    const size_t kMinBufferSize = 1024UL * 128UL;
-    const size_t kMaxBufferSize = 1024UL * 1024UL;
+    const size_t min_buffer_size = 1024UL * 128UL;
+    const size_t max_buffer_size = 1024UL * 1024UL;
 
-    size_t bufSize = kMinBufferSize;
+    size_t buf_size = min_buffer_size;
 
-    if ((off_t)bufSize < srcStat.st_size) {
+    if ((off_t)buf_size < src_stat.st_size) {
       // File is bigger than buffer size; find an optimal buffer size for
       // copying
-      system_info sysInfo;
-      get_system_info(&sysInfo);
+      system_info sys_info;
+      get_system_info(&sys_info);
 
-      size_t freeSize = static_cast<size_t>(
-          (sysInfo.max_pages - sysInfo.used_pages) * B_PAGE_SIZE);
-      bufSize = freeSize / 4;                // take 1/4 of RAM max
-      bufSize -= bufSize % (16UL * 1024UL);  // Round to 16 KB boundaries
-      if (bufSize < kMinBufferSize) {        // at least kMinBufferSize
-        bufSize = kMinBufferSize;
-      } else if (bufSize > kMaxBufferSize) {  // no more than kMaxBufferSize
-        bufSize = kMaxBufferSize;
+      size_t free_size = static_cast<size_t>(
+          (sys_info.max_pages - sys_info.used_pages) * B_PAGE_SIZE);
+      buf_size = free_size / 4;                // take 1/4 of RAM max
+      buf_size -= buf_size % (16UL * 1024UL);  // Round to 16 KB boundaries
+      if (buf_size < min_buffer_size) {        // at least kMinBufferSize
+        buf_size = min_buffer_size;
+      } else if (buf_size > max_buffer_size) {  // no more than kMaxBufferSize
+        buf_size = max_buffer_size;
       }
     }
 
-    BFile destFile;
-    status_t err = destFile.SetTo(destDir, destLeaf,
-                                  B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
+    BFile dest_file;
+    status_t err = dest_file.SetTo(dest_dir, dest_leaf,
+                                   B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
     if (err != B_OK) {
       return err;
     }
 
-    char* buffer = new char[bufSize];
+    char* buffer = new char[buf_size];
     for (;;) {
       if (cancel && *cancel == true) {
-        destFile.Unset();
+        dest_file.Unset();
 
-        BEntry destEntry;
-        if (destDir->FindEntry(destLeaf, &destEntry) == B_OK) {
-          destEntry.Remove();
+        BEntry dest_entry;
+        if (dest_dir->FindEntry(dest_leaf, &dest_entry) == B_OK) {
+          dest_entry.Remove();
         }
 
         return BZR_CANCEL;
       }
 
-      ssize_t bytes = srcFile.Read(buffer, bufSize);
+      ssize_t bytes = src_file.Read(buffer, buf_size);
       if (bytes > 0) {
-        ssize_t result = destFile.Write(buffer, (size_t)bytes);
+        ssize_t result = dest_file.Write(buffer, (size_t)bytes);
         if (result != bytes) {
           delete[] buffer;  // NewGUI port: Haiku's version leaked it here
           return B_ERROR;
@@ -296,70 +296,71 @@ status_t CopyFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,
       }
     }
 
-    CopyAttributes(&srcFile, &destFile, buffer, bufSize);
+    copy_attributes(&src_file, &dest_file, buffer, buf_size);
     delete[] buffer;
 
-    destFile.SetPermissions(srcStat.st_mode);
-    destFile.SetOwner(srcStat.st_uid);
-    destFile.SetGroup(srcStat.st_gid);
-    destFile.SetModificationTime(srcStat.st_mtime);
+    dest_file.SetPermissions(src_stat.st_mode);
+    dest_file.SetOwner(src_stat.st_uid);
+    dest_file.SetGroup(src_stat.st_gid);
+    dest_file.SetModificationTime(src_stat.st_mtime);
     // NewGUI port: Linux has no creation time in struct stat (Haiku: st_crtime)
   }
   return BZR_DONE;
 }
 
-void CopyAttributes(BNode* srcNode, BNode* destNode, void* buffer,
-                    size_t bufSize) {
-  srcNode->RewindAttrs();
+void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
+                     size_t buf_size) {
+  src_node->RewindAttrs();
   char name[256];
-  while (srcNode->GetNextAttrName(name) == B_OK) {
+  while (src_node->GetNextAttrName(name) == B_OK) {
     attr_info info;
-    if (srcNode->GetAttrInfo(name, &info) != B_OK) {
+    if (src_node->GetAttrInfo(name, &info) != B_OK) {
       continue;
     }
 
     ssize_t bytes;
-    ssize_t numToRead = (ssize_t)info.size;
+    ssize_t num_to_read = (ssize_t)info.size;
 
-    for (off_t offset = 0; numToRead > 0; offset += bytes) {
-      size_t chunkSize = (size_t)numToRead;
-      if (chunkSize > bufSize) {
-        chunkSize = bufSize;
+    for (off_t offset = 0; num_to_read > 0; offset += bytes) {
+      size_t chunk_size = (size_t)num_to_read;
+      if (chunk_size > buf_size) {
+        chunk_size = buf_size;
       }
 
-      bytes = srcNode->ReadAttr(name, info.type, offset, buffer, chunkSize);
+      bytes = src_node->ReadAttr(name, info.type, offset, buffer, chunk_size);
       if (bytes <= 0) {
         break;
       }
 
-      destNode->WriteAttr(name, info.type, offset, buffer, (size_t)bytes);
-      numToRead -= bytes;
+      dest_node->WriteAttr(name, info.type, offset, buffer, (size_t)bytes);
+      num_to_read -= bytes;
     }
   }
 }
 
-status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,
-                   uint64 fragmentSize, uint16 fragmentCount, char* sepString,
-                   BString& firstChunkName, volatile bool* cancel) {
-  BAutolock autoLocker(&_fs_utils_locker);
-  if (!autoLocker.IsLocked()) {
+status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
+                    BMessenger* progress, uint64 fragment_size,
+                    uint16 fragment_count, char* sep_string,
+                    BString& first_chunk_name, volatile bool* cancel) {
+  BAutolock auto_locker(&fs_utils_locker);
+  if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }
 
   off_t size;
-  char destLeaf[B_FILE_NAME_LENGTH];
-  srcEntry->GetName(destLeaf);
-  srcEntry->GetSize(&size);
+  char dest_leaf[B_FILE_NAME_LENGTH];
+  src_entry->GetName(dest_leaf);
+  src_entry->GetSize(&size);
 
-  BString outputName = destLeaf;
+  BString output_name = dest_leaf;
 
-  if (srcEntry->IsFile() == false) {  // Handle reading of file
+  if (src_entry->IsFile() == false) {  // Handle reading of file
     return BZR_ERROR;
   }
 
   // Now determine the width of numbers needed for proper alphabetical sort
   int8 width = 0;
-  int64 numerator = fragmentCount;
+  int64 numerator = fragment_count;
   while (numerator > 0) {
     numerator /= 10;
     width++;
@@ -370,63 +371,63 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,
     width++;
   }
 
-  StatStruct srcStat;
-  BFile srcFile(srcEntry, B_READ_ONLY);
-  srcFile.GetStat(&srcStat);
+  StatStruct src_stat;
+  BFile src_file(src_entry, B_READ_ONLY);
+  src_file.GetStat(&src_stat);
 
-  const size_t kMinBufferSize = 1024UL * 128UL;
-  const size_t kMaxBufferSize = 1024UL * 1024UL;
+  const size_t min_buffer_size = 1024UL * 128UL;
+  const size_t max_buffer_size = 1024UL * 1024UL;
 
-  size_t bufSize = kMinBufferSize;
+  size_t buf_size = min_buffer_size;
 
-  if ((off_t)bufSize < srcStat.st_size) {
+  if ((off_t)buf_size < src_stat.st_size) {
     // File is bigger than buffer size; find an optimal buffer size for copying
-    system_info sysInfo;
-    get_system_info(&sysInfo);
+    system_info sys_info;
+    get_system_info(&sys_info);
 
-    size_t freeSize = static_cast<size_t>(
-        (sysInfo.max_pages - sysInfo.used_pages) * B_PAGE_SIZE);
-    bufSize = freeSize / 4;                // take 1/4 of RAM max
-    bufSize -= bufSize % (16UL * 1024UL);  // Round to 16 KB boundaries
-    if (bufSize < kMinBufferSize) {        // at least kMinBufferSize
-      bufSize = kMinBufferSize;
-    } else if (bufSize > kMaxBufferSize) {  // no more than kMaxBufferSize
-      bufSize = kMaxBufferSize;
+    size_t free_size = static_cast<size_t>(
+        (sys_info.max_pages - sys_info.used_pages) * B_PAGE_SIZE);
+    buf_size = free_size / 4;                // take 1/4 of RAM max
+    buf_size -= buf_size % (16UL * 1024UL);  // Round to 16 KB boundaries
+    if (buf_size < min_buffer_size) {        // at least kMinBufferSize
+      buf_size = min_buffer_size;
+    } else if (buf_size > max_buffer_size) {  // no more than kMaxBufferSize
+      buf_size = max_buffer_size;
     }
   }
 
-  if (bufSize > fragmentSize) {
-    bufSize = fragmentSize;
+  if (buf_size > fragment_size) {
+    buf_size = fragment_size;
   }
 
-  size_t bufSizeOriginal = bufSize;
-  for (uint16 i = 0; i < fragmentCount; i++) {
-    BFile destFile;
-    BString destFileName;
-    destFileName.SetToFormat("%s%s%0*d", destLeaf, sepString, (int)width,
-                             i + 1);
+  size_t buf_size_original = buf_size;
+  for (uint16 i = 0; i < fragment_count; i++) {
+    BFile dest_file;
+    BString dest_file_name;
+    dest_file_name.SetToFormat("%s%s%0*d", dest_leaf, sep_string, (int)width,
+                               i + 1);
 
-    status_t err = destFile.SetTo(destDir, destFileName.String(),
-                                  B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
+    status_t err = dest_file.SetTo(dest_dir, dest_file_name.String(),
+                                   B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
 
     if (err != B_OK) {
       return BZR_ERROR;
     }
 
     // Restore bufferSize to original buffer size!
-    if (bufSize != bufSizeOriginal) {
-      bufSize = bufSizeOriginal;
+    if (buf_size != buf_size_original) {
+      buf_size = buf_size_original;
     }
 
-    char* buffer = new char[bufSize];
-    uint64 bytesWritten = 0;
+    char* buffer = new char[buf_size];
+    uint64 bytes_written = 0;
     for (;;) {
       if (cancel && *cancel == true) {
-        destFile.Unset();
+        dest_file.Unset();
 
-        BEntry destEntry;
-        if (destDir->FindEntry(destFileName.String(), &destEntry) == B_OK) {
-          destEntry.Remove();
+        BEntry dest_entry;
+        if (dest_dir->FindEntry(dest_file_name.String(), &dest_entry) == B_OK) {
+          dest_entry.Remove();
         }
 
         return BZR_CANCEL;
@@ -439,56 +440,57 @@ status_t SplitFile(BEntry* srcEntry, BDirectory* destDir, BMessenger* progress,
       //         -- the below check does that, i.e. sets buffersize as 0.4 MB
       // Thus change buffersize to write denominations less than buffersize :)
 
-      if (fragmentSize - bytesWritten < bufSize) {
-        bufSize = fragmentSize - bytesWritten;
+      if (fragment_size - bytes_written < buf_size) {
+        buf_size = fragment_size - bytes_written;
       }
 
-      ssize_t bytes = srcFile.Read(buffer, bufSize);
+      ssize_t bytes = src_file.Read(buffer, buf_size);
       if (bytes > 0) {
-        ssize_t result = destFile.Write(buffer, (size_t)bytes);
+        ssize_t result = dest_file.Write(buffer, (size_t)bytes);
 
         if (progress) {
-          BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
-          (void)updateMessage.AddString("text", destFileName.String());
-          (void)updateMessage.AddFloat("delta", (float)result);
-          (void)progress->SendMessage(updateMessage, &reply);
+          BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+          (void)update_message.AddString("text", dest_file_name.String());
+          (void)update_message.AddFloat("delta", (float)result);
+          (void)progress->SendMessage(update_message, &reply);
         }
 
         if (result != bytes) {
           return BZR_ERROR;
         } else {
-          bytesWritten += bytes;
+          bytes_written += bytes;
         }
       } else {
         break;
       }
 
-      if (bytesWritten >= fragmentSize) {
+      if (bytes_written >= fragment_size) {
         break;
       }
     }
 
     // Copy attributes only for the first file
     if (i == 0) {
-      BString bufFileName;
-      bufFileName.SetToFormat("%s%s%0*d", destLeaf, sepString, (int)width, 1);
-      destFile.Unset();
+      BString buf_file_name;
+      buf_file_name.SetToFormat("%s%s%0*d", dest_leaf, sep_string, (int)width,
+                                1);
+      dest_file.Unset();
       status_t err =
-          destFile.SetTo(destDir, bufFileName.String(), B_READ_WRITE);
+          dest_file.SetTo(dest_dir, buf_file_name.String(), B_READ_WRITE);
 
       if (err == B_OK) {
-        CopyAttributes(&srcFile, &destFile, buffer, bufSize);
+        copy_attributes(&src_file, &dest_file, buffer, buf_size);
       }
 
       // Pass this information back to the caller!!
-      firstChunkName = bufFileName;
+      first_chunk_name = buf_file_name;
     }
 
     delete[] buffer;
-    destFile.SetPermissions(srcStat.st_mode);
-    destFile.SetOwner(srcStat.st_uid);
-    destFile.SetGroup(srcStat.st_gid);
-    destFile.SetModificationTime(srcStat.st_mtime);
+    dest_file.SetPermissions(src_stat.st_mode);
+    dest_file.SetOwner(src_stat.st_uid);
+    dest_file.SetGroup(src_stat.st_gid);
+    dest_file.SetModificationTime(src_stat.st_mtime);
     // NewGUI port: Linux has no creation time in struct stat (Haiku: st_crtime)
   }
 

@@ -37,79 +37,79 @@
 
 #include <algorithm>
 
-int32 WindowMgr::m_runCount = 0;
+int32 WindowMgr::m_run_count = 0;
 
 WindowMgr::WindowMgr() {
   // You only need one instance per application - critical for proper window
   // management
-  if (atomic_add(&m_runCount, 1) != 0) {
+  if (atomic_add(&m_run_count, 1) != 0) {
     debugger("only one WindowMgr instance allowed/necessary");
   }
 }
 
-WindowMgr::~WindowMgr() { atomic_add(&m_runCount, -1); }
+WindowMgr::~WindowMgr() { atomic_add(&m_run_count, -1); }
 
-bool WindowMgr::AddWindow(const BMessenger& window, const std::string& title) {
-  std::lock_guard<std::mutex> locker(m_lock);
-  for (const Window& known : m_windows) {
+bool WindowMgr::add_window(const BMessenger& window, const std::string& title) {
+  std::lock_guard<std::mutex> locker(lock_);
+  for (const Window& known : windows_) {
     if (known.messenger == window) {
       return false;
     }
   }
 
-  m_windows.push_back({window, title});
+  windows_.push_back({window, title});
   return true;
 }
 
-bool WindowMgr::RemoveWindow(const BMessenger& window) {
+bool WindowMgr::remove_window(const BMessenger& window) {
   bool result = false;
   {
-    std::lock_guard<std::mutex> locker(m_lock);
+    std::lock_guard<std::mutex> locker(lock_);
     auto found = std::find_if(
-        m_windows.begin(), m_windows.end(),
+        windows_.begin(), windows_.end(),
         [&window](const Window& known) { return known.messenger == window; });
-    if (found != m_windows.end()) {
-      m_windows.erase(found);
+    if (found != windows_.end()) {
+      windows_.erase(found);
       result = true;
     }
   }
 
-  UpdateFrom(window, false);
+  update_from(window, false);
   return result;
 }
 
-void WindowMgr::SetTitle(const BMessenger& window, const std::string& title) {
-  std::lock_guard<std::mutex> locker(m_lock);
-  for (Window& known : m_windows) {
+void WindowMgr::set_title(const BMessenger& window, const std::string& title) {
+  std::lock_guard<std::mutex> locker(lock_);
+  for (Window& known : windows_) {
     if (known.messenger == window) {
       known.title = title;
     }
   }
 }
 
-std::vector<WindowMgr::Window> WindowMgr::Windows() const {
-  std::lock_guard<std::mutex> locker(m_lock);
-  return m_windows;
+std::vector<WindowMgr::Window> WindowMgr::windows() const {
+  std::lock_guard<std::mutex> locker(lock_);
+  return windows_;
 }
 
-int32 WindowMgr::CountWindows() const {
-  std::lock_guard<std::mutex> locker(m_lock);
-  return (int32)m_windows.size();
+int32 WindowMgr::count_windows() const {
+  std::lock_guard<std::mutex> locker(lock_);
+  return (int32)windows_.size();
 }
 
-void WindowMgr::UpdateFrom(const BMessenger& sourceWnd, bool updateBeApp) {
-  UpdateFrom(sourceWnd, BMessage(M_BROADCAST_STATUS), updateBeApp);
+void WindowMgr::update_from(const BMessenger& source_wnd, bool update_be_app) {
+  update_from(source_wnd, BMessage(msg_broadcast_status), update_be_app);
 }
 
-void WindowMgr::UpdateFrom(const BMessenger& sourceWnd, const BMessage& message,
-                           bool updateBeApp) {
-  for (const Window& window : Windows()) {
-    if (window.messenger != sourceWnd) {
+void WindowMgr::update_from(const BMessenger& source_wnd,
+                            const BMessage& message, bool update_be_app) {
+  for (const Window& window : windows()) {
+    if (window.messenger != source_wnd) {
       (void)window.messenger.SendMessage(message);
     }
   }
 
-  if (updateBeApp) {
+  if (update_be_app) {
     (void)AppMessenger().SendMessage(message);
   }
 }

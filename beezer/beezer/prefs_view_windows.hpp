@@ -38,12 +38,12 @@ class PrefsViewWindows : public PrefsView {
 
   // Inherited hooks
 
-  void Render() override;
-  void Save() override;
-  void Load() override;
+  void render() override;
+  void save() override;
+  void load() override;
 
  private:
   // Private members
-  BCheckBox *m_searchChk, *m_logChk, *m_commentChk, *m_arkInfoChk,
-      *m_welcomeChk, *m_prefsChk;
+  BCheckBox *search_chk_, *log_chk_, *comment_chk_, *ark_info_chk_,
+      *welcome_chk_, *prefs_chk_;
 };

@@ -45,20 +45,20 @@ class BitmapMenuItem;
 class MainMenu : public BMenuBar {
  public:
   MainMenu(gfx::Rect frame);
-  virtual ~MainMenu();
+  ~MainMenu() override;
 
   // Public hooks
-  void SetRecentMenu(std::unique_ptr<BMenu> menu);
-  void SetExtractPathsMenus(std::unique_ptr<BMenu> extractTo,
-                            std::unique_ptr<BMenu> extractSelected);
-  BMenu* RecentMenu() const;
-  BMenu* ExtractPathsMenu() const;
+  void set_recent_menu(std::unique_ptr<BMenu> menu);
+  void set_extract_paths_menus(std::unique_ptr<BMenu> extract_to,
+                               std::unique_ptr<BMenu> extract_selected);
+  BMenu* recent_menu_accessor() const;
+  BMenu* extract_paths_menu_accessor() const;
 
   // Public members
-  BMenu *m_fileMenu, *m_recentMenu, *m_extractPathsMenu, *m_extractSelPathsMenu,
-      *m_editMenu, *m_selectAllMenu, *m_actionsMenu, *m_columnsSubMenu,
-      *m_sortBySubMenu, *m_sortOrderSubMenu, *m_foldingMenu, *m_toolsMenu,
-      *m_windowsMenu, *m_settingsMenu;
-  std::unique_ptr<BPopUpMenu> m_archiveContextMenu, m_logContextMenu;
-  BitmapMenuItem* m_systemMenu;
+  BMenu *file_menu, *recent_menu, *extract_paths_menu, *extract_sel_paths_menu,
+      *edit_menu, *select_all_menu, *actions_menu, *columns_sub_menu,
+      *sort_by_sub_menu, *sort_order_sub_menu, *folding_menu, *tools_menu,
+      *windows_menu, *settings_menu;
+  std::unique_ptr<BPopUpMenu> archive_context_menu, log_context_menu;
+  BitmapMenuItem* system_menu;
 };

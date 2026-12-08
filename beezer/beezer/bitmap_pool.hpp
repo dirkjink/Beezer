@@ -38,7 +38,7 @@
 #include <vector>
 
 // NewGUI port: the icons are SVGs, drawn by NewGUI's vector icon renderer.
-// Beezer's own come from the directory SetIconDirectory() names
+// Beezer's own come from the directory set_icon_directory() names
 // (beezer/data/icons/beezer, converted from the Icon-O-Matic files in Icons/;
 // Haiku's version had them as HVIF resources), the icons of file types from
 // Haiku's set NewGUI knows (BIconUtils::GetTypeIcon()). The bitmaps are shared
@@ -51,35 +51,35 @@ class BitmapPool {
   BitmapPool();
   ~BitmapPool();
 
-  static SharedBitmap LoadSystemVector(const char* mimestring, int width,
-                                       int height);
-  static SharedBitmap LoadAppVector(const char* resource, int width,
-                                    int height);
+  static SharedBitmap load_system_vector(const char* mimestring, int width,
+                                         int height);
+  static SharedBitmap load_app_vector(const char* resource, int width,
+                                      int height);
 
-  // Where Beezer's own icons are; by default "icons/beezer" in DataDirectory()
+  // Where Beezer's own icons are; by default "icons/beezer" in data_directory()
   // of the executable's directory
-  static void SetIconDirectory(const std::filesystem::path& directory);
-  static std::filesystem::path IconDirectory();
+  static void set_icon_directory(const std::filesystem::path& directory);
+  static std::filesystem::path icon_directory();
 
   // Where the files Beezer loads are (icons/beezer, icons/haiku, images, docs)
   // for an executable in the given directory: beside it in the build tree,
   // otherwise where the installation puts them relative to it
   // (BEEZER_DATA_FROM_PROGRAM, "../share/beezer"), so an installed Beezer can
   // be moved
-  static std::filesystem::path DataDirectory(
-      const std::filesystem::path& executableDirectory);
+  static std::filesystem::path data_directory(
+      const std::filesystem::path& executable_directory);
 
-  std::vector<SharedBitmap> m_iconList;
-  SharedBitmap m_folderBmp, m_executableBmp, m_audioBmp, m_htmlBmp, m_textBmp,
-      m_archiveBmp, m_packageBmp, m_imageBmp, m_pdfBmp, m_sourceBmp,
-      m_tbarNewBmp, m_tbarOpenBmp, m_tbarOpenRecentBmp, m_tbarPrefsBmp,
-      m_tbarToolsBmp, m_tbarSearchDisabledBmp, m_tbarSearchBmp,
-      m_tbarExtractDisabledBmp, m_tbarExtractBmp, m_tbarViewDisabledBmp,
-      m_tbarViewBmp, m_tbarAddDisabledBmp, m_tbarAddBmp,
-      m_tbarDeleteDisabledBmp, m_tbarDeleteBmp, m_smallAppIcon, m_largeAppIcon;
+  std::vector<SharedBitmap> icon_list;
+  SharedBitmap folder_bmp, executable_bmp, audio_bmp, html_bmp, text_bmp,
+      archive_bmp, package_bmp, image_bmp, pdf_bmp, source_bmp, tbar_new_bmp,
+      tbar_open_bmp, tbar_open_recent_bmp, tbar_prefs_bmp, tbar_tools_bmp,
+      tbar_search_disabled_bmp, tbar_search_bmp, tbar_extract_disabled_bmp,
+      tbar_extract_bmp, tbar_view_disabled_bmp, tbar_view_bmp,
+      tbar_add_disabled_bmp, tbar_add_bmp, tbar_delete_disabled_bmp,
+      tbar_delete_bmp, small_app_icon, large_app_icon;
 
  private:
-  static int32 m_runCount;
+  static int32 m_run_count;
 };
 
-extern BitmapPool* _glob_bitmap_pool;
+extern BitmapPool* glob_bitmap_pool;

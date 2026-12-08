@@ -40,38 +40,38 @@ using beezer_test::UiEnvironment;
 class PrefsWindowTest : public testing::Test {
  protected:
   void SetUp() override {
-    SetSettingsDirectory(fTemp.Path().c_str());
+    set_settings_directory(temp_.path().c_str());
     for (Preferences* prefs :
-         {&_prefs_extract, &_prefs_add, &_prefs_state, &_prefs_windows,
-          &_prefs_paths, &_prefs_recent, &_prefs_interface, &_prefs_misc}) {
+         {&prefs_extract, &prefs_add, &prefs_state, &prefs_windows,
+          &prefs_paths, &prefs_recent, &prefs_interface, &prefs_misc}) {
       prefs->MakeEmpty();
     }
-    (void)_prefs_windows.SetBool(kPfPrefsWnd, false);
+    (void)prefs_windows.SetBool(pf_prefs_wnd, false);
   }
 
-  void TearDown() override { SetSettingsDirectory(NULL); }
+  void TearDown() override { set_settings_directory(NULL); }
 
-  WindowRef Open() {
+  WindowRef open() {
     auto window = std::make_unique<PrefsWindow>();
     window->Show();
     (void)BLooper::Run(std::move(window));
-    EXPECT_TRUE(fDriver.WaitForIdle().has_value());
-    return fDriver.Window(str(S_PREFERENCES_TITLE));
+    EXPECT_TRUE(driver_.WaitForIdle().has_value());
+    return driver_.Window(str(s_preferences_title));
   }
 
-  void ShowPage(WindowRef& window, int32 index) {
+  void show_page(WindowRef& window, int32 index) {
     (void)window.Find("PrefsWindow:listView")
         .With<BListView>([index](BListView& list) {
           list.Select(index);
           return true;
         });
-    EXPECT_TRUE(fDriver.WaitForIdle().has_value());
+    EXPECT_TRUE(driver_.WaitForIdle().has_value());
   }
 
-  UiEnvironment fEnvironment;
-  RecordingApp fApp;
-  Driver fDriver{fApp};
-  TempDirectory fTemp;
+  UiEnvironment environment_;
+  RecordingApp app_;
+  Driver driver_{app_};
+  TempDirectory temp_;
 };
 
 TEST_F(PrefsWindowTest, ShowsEachPage) {
@@ -82,17 +82,17 @@ TEST_F(PrefsWindowTest, ShowsEachPage) {
   // Why it matters: The pages hold many controls, laid out by the port with
   // NewGUI; a snapshot
   //   catches controls that overlap, are cut off or are missing.
-  WindowRef window = Open();
+  WindowRef window = open();
   ASSERT_TRUE(window.IsValid());
   const char* pages[] = {"Extract", "Add",    "State",     "Windows",
                          "Paths",   "Recent", "Interface", "Misc"};
   for (int32 i = 0; i < 8; i++) {
-    ShowPage(window, i);
+    show_page(window, i);
     EXPECT_IMAGE_SNAPSHOT(window, std::string("PrefsWindow_") + pages[i],
-                          beezer_test::WindowSnapshot());
+                          beezer_test::window_snapshot());
   }
   ASSERT_TRUE(window.PlatformWindow()->RequestClose().has_value());
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(window));
+  EXPECT_TRUE(beezer_test::wait_until_closed(window));
 }
 
 TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
@@ -104,19 +104,19 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
   // works with, and the
   //   application must learn that the window is gone so that it can open it
   //   again.
-  WindowRef window = Open();
+  WindowRef window = open();
   ASSERT_TRUE(window.IsValid());
-  ViewRef openFolder = window.Find("PrefsViewExtract:openFolderChk");
+  ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
   EXPECT_EQ(
-      openFolder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
+      open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
           .value_or(-1),
       kControlOn);
 
-  ASSERT_TRUE(fDriver.Click(openFolder).has_value());
-  ASSERT_TRUE(fDriver.Click(window.Find("PrefsWindow:saveBtn")).has_value());
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(window));
-  EXPECT_FALSE(_prefs_extract.FindBoolDef(kPfOpen, true));
-  const std::vector<uint32> commands = fApp.Commands();
+  ASSERT_TRUE(driver_.Click(open_folder).has_value());
+  ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:saveBtn")).has_value());
+  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  EXPECT_FALSE(prefs_extract.find_bool_def(pf_open, true));
+  const std::vector<uint32> commands = app_.commands();
   EXPECT_NE(std::find(commands.begin(), commands.end(), (uint32)M_CLOSE_PREFS),
             commands.end());
 }
@@ -131,11 +131,11 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {
   // Why it matters: Revert and Discard are the user's way back; a change that
   // slipped into the
   //   preferences anyway would alter Beezer's behavior against their will.
-  WindowRef window = Open();
-  ViewRef openFolder = window.Find("PrefsViewExtract:openFolderChk");
-  ASSERT_TRUE(fDriver.Click(openFolder).has_value());
+  WindowRef window = open();
+  ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
+  ASSERT_TRUE(driver_.Click(open_folder).has_value());
   EXPECT_EQ(
-      openFolder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
+      open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
           .value_or(-1),
       kControlOff);
 
@@ -145,18 +145,18 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {
            !view.Parent()->IsHidden();
   });
   ASSERT_TRUE(revert.IsValid());
-  ASSERT_TRUE(fDriver.Click(revert).has_value());
-  ASSERT_TRUE(fDriver.WaitForIdle().has_value());
+  ASSERT_TRUE(driver_.Click(revert).has_value());
+  ASSERT_TRUE(driver_.WaitForIdle().has_value());
   EXPECT_EQ(
-      openFolder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
+      open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
           .value_or(-1),
       kControlOn);
 
   // Discard keeps the settings as they were
-  ASSERT_TRUE(fDriver.Click(openFolder).has_value());
-  ASSERT_TRUE(fDriver.Click(window.Find("PrefsWindow:discardBtn")).has_value());
-  EXPECT_TRUE(beezer_test::WaitUntilClosed(window));
-  EXPECT_TRUE(_prefs_extract.FindBoolDef(kPfOpen, true));
+  ASSERT_TRUE(driver_.Click(open_folder).has_value());
+  ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:discardBtn")).has_value());
+  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  EXPECT_TRUE(prefs_extract.find_bool_def(pf_open, true));
 }
 
 }  // namespace

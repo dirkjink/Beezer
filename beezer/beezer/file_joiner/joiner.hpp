@@ -40,15 +40,15 @@ class BNode;
 
 // NewGUI port: the pieces of a split file ("name<separator>001" ...) and
 // joining them.
-status_t JoinFile(const char* firstChunkPathStr, const char* outputDir,
-                  const char* separator, BMessenger* progress,
-                  volatile bool* cancel);
-void JoinCopyAttributes(BNode* srcNode, BNode* destNode, void* buffer,
-                        size_t bufSize);
-void FindChunks(const char* firstChunkPathStr, const char* separator,
-                int32& fileCount, off_t& totalSize, volatile bool* cancel);
+status_t join_file(const char* first_chunk_path_str, const char* output_dir,
+                   const char* separator, BMessenger* progress,
+                   volatile bool* cancel);
+void join_copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
+                          size_t buf_size);
+void find_chunks(const char* first_chunk_path_str, const char* separator,
+                 int32& file_count, off_t& total_size, volatile bool* cancel);
 // The paths of the pieces from the first on, in order, and the name of the
 // joined file
-std::vector<std::string> ChunkPaths(const char* firstChunkPathStr,
-                                    const char* separator,
-                                    BString* baseName = NULL);
+std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
+                                     const char* separator,
+                                     BString* base_name = NULL);

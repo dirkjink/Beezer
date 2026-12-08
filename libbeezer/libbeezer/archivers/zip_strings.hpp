@@ -29,25 +29,25 @@
 
 #pragma once
 
-const char* const kCompressionLevel = "Compression level";
-const char* const kLevel0 = "0 (none)";
-const char* const kLevel1 = "1 (fastest)";
-const char* const kLevel2 = "2";
-const char* const kLevel3 = "3";
-const char* const kLevel4 = "4";
-const char* const kLevel5 = "5";
-const char* const kLevel6 = "6";
-const char* const kLevel7 = "7";
-const char* const kLevel8 = "8";
-const char* const kLevel9 = "9 (best, default)";
+const char* const compression_level_label = "Compression level";
+const char* const level0_label = "0 (none)";
+const char* const level1_label = "1 (fastest)";
+const char* const level2_label = "2";
+const char* const level3_label = "3";
+const char* const level4_label = "4";
+const char* const level5_label = "5";
+const char* const level6_label = "6";
+const char* const level7_label = "7";
+const char* const level8_label = "8";
+const char* const level9_label = "9 (best, default)";
 
-const char* const kAdding = "While adding";
-const char* const kArchiveAttribs = "Add attributes";
-const char* const kDirRecurse = "Recurse into folders";
+const char* const adding_label = "While adding";
+const char* const archive_attribs_label = "Add attributes";
+const char* const dir_recurse_label = "Recurse into folders";
 
-const char* const kExtracting = "While extracting";
-const char* const kDirExtract = "Extract folders";
-const char* const kExtractAttribs = "Extract attributes";
-const char* const kNoOverwrite = "Never overwrite existing files";
-const char* const kUpdate = "Update files, create if needed";
-const char* const kUpdateOnly = "Freshen existing files, create none";
+const char* const extracting_label = "While extracting";
+const char* const dir_extract_label = "Extract folders";
+const char* const extract_attribs_label = "Extract attributes";
+const char* const no_overwrite_label = "Never overwrite existing files";
+const char* const update_label = "Update files, create if needed";
+const char* const update_only_label = "Freshen existing files, create none";

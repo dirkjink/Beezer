@@ -24,7 +24,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-std::string Quoted(const std::string& text) {
+std::string quoted(const std::string& text) {
   std::string quoted = "'";
   for (char c : text) {
     quoted += c == '\'' ? std::string("'\\''") : std::string(1, c);
@@ -33,13 +33,13 @@ std::string Quoted(const std::string& text) {
 }
 
 // Runs a shell command; its output goes to <output>
-int RunCommand(const std::string& command, const std::string& output) {
+int run_command(const std::string& command, const std::string& output) {
   const int status =
-      std::system((command + " > " + Quoted(output) + " 2>&1").c_str());
+      std::system((command + " > " + quoted(output) + " 2>&1").c_str());
   return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 }
 
-std::string ReadFile(const std::string& path) {
+std::string read_file(const std::string& path) {
   std::ifstream file(path);
   std::stringstream text;
   text << file.rdbuf();
@@ -47,7 +47,7 @@ std::string ReadFile(const std::string& path) {
 }
 
 // Whether a program is on the PATH
-bool HaveProgram(const std::string& name) {
+bool have_program(const std::string& name) {
   return std::system(("command -v " + name + " > /dev/null 2>&1").c_str()) == 0;
 }
 
@@ -55,30 +55,30 @@ bool HaveProgram(const std::string& name) {
 class Installation : public testing::Test {
  protected:
   void SetUp() override {
-    fPrefix = fs::path(fTemp.Path()) / "prefix";
-    const std::string log = fTemp.Child("install.log");
-    ASSERT_EQ(RunCommand(Quoted(BEEZER_CMAKE_COMMAND) + " --install " +
-                             Quoted(BEEZER_BINARY_DIR) +
-                             " --component beezer --prefix " +
-                             Quoted(fPrefix.string()),
-                         log),
+    prefix_ = fs::path(temp_.path()) / "prefix";
+    const std::string log = temp_.child("install.log");
+    ASSERT_EQ(run_command(quoted(BEEZER_CMAKE_COMMAND) + " --install " +
+                              quoted(BEEZER_BINARY_DIR) +
+                              " --component beezer --prefix " +
+                              quoted(prefix_.string()),
+                          log),
               0)
-        << ReadFile(log);
+        << read_file(log);
   }
 
-  std::string AppFile(const std::string& directory,
-                      const std::string& extension) const {
-    return (fPrefix / directory / (std::string(BEEZER_APP_ID) + extension))
+  std::string app_file(const std::string& directory,
+                       const std::string& extension) const {
+    return (prefix_ / directory / (std::string(BEEZER_APP_ID) + extension))
         .string();
   }
 
-  TempDirectory fTemp;
-  fs::path fPrefix;
+  TempDirectory temp_;
+  fs::path prefix_;
 };
 
 TEST(DataDirectory, IsBesideTheProgramInTheBuildTree) {
-  // What is tested: BitmapPool::DataDirectory() for a program with icons/beezer
-  // beside it, as
+  // What is tested: BitmapPool::data_directory() for a program with
+  // icons/beezer beside it, as
   //   the build puts them, and for one without.
   // Success criteria: Beside the program it is the program's directory;
   // otherwise it is the
@@ -88,23 +88,23 @@ TEST(DataDirectory, IsBesideTheProgramInTheBuildTree) {
   //   installed; it finds its icons, pictures and manual in each place only if
   //   this choice is right.
   TempDirectory temp;
-  const fs::path build = fs::path(temp.Path()) / "build";
+  const fs::path build = fs::path(temp.path()) / "build";
   fs::create_directories(build / "icons" / "beezer");
-  EXPECT_EQ(BitmapPool::DataDirectory(build), build);
+  EXPECT_EQ(BitmapPool::data_directory(build), build);
 
-  const fs::path bin = fs::path(temp.Path()) / "usr" / "bin";
+  const fs::path bin = fs::path(temp.path()) / "usr" / "bin";
   fs::create_directories(bin);
-  EXPECT_EQ(BitmapPool::DataDirectory(bin),
+  EXPECT_EQ(BitmapPool::data_directory(bin),
             (bin / BEEZER_DATA_FROM_PROGRAM).lexically_normal());
 }
 
 TEST_F(Installation, PutsWhatBeezerLoadsWhereTheProgramLooks) {
   // What is tested: cmake --install into an empty prefix, and
-  // BitmapPool::DataDirectory() for
+  // BitmapPool::data_directory() for
   //   the installed program.
   // Success criteria: bin/beezer is an executable; share/beezer holds Beezer's
   // and Haiku's
-  //   icons, the pictures and the manual; DataDirectory() of bin is exactly
+  //   icons, the pictures and the manual; data_directory() of bin is exactly
   //   that share/beezer; the licenses of Beezer, NewGUI with its fonts, Haiku,
   //   OpenTracker and the vcpkg ports are in share/doc/beezer/licenses; nothing
   //   else is installed.
@@ -113,13 +113,13 @@ TEST_F(Installation, PutsWhatBeezerLoadsWhereTheProgramLooks) {
   //   buttons and an empty help; a missing license breaks the terms of what is
   //   built in; files outside these places (NewGUI's headers, vcpkg's
   //   libraries) would clutter the system.
-  const fs::path program = fPrefix / "bin" / "beezer";
+  const fs::path program = prefix_ / "bin" / "beezer";
   ASSERT_TRUE(fs::is_regular_file(program));
   EXPECT_NE(fs::status(program).permissions() & fs::perms::owner_exec,
             fs::perms::none);
 
-  const fs::path data = fPrefix / "share" / "beezer";
-  EXPECT_EQ(BitmapPool::DataDirectory(program.parent_path()), data);
+  const fs::path data = prefix_ / "share" / "beezer";
+  EXPECT_EQ(BitmapPool::data_directory(program.parent_path()), data);
   for (const char* file :
        {"icons/beezer/Toolbar_Add.svg", "icons/haiku/Alert_Warning.svg",
         "icons/haiku/flags/DE Germany.svg", "images/AboutBox.png",
@@ -127,7 +127,7 @@ TEST_F(Installation, PutsWhatBeezerLoadsWhereTheProgramLooks) {
     EXPECT_TRUE(fs::is_regular_file(data / file)) << file;
   }
 
-  const fs::path licenses = fPrefix / "share" / "doc" / "beezer" / "licenses";
+  const fs::path licenses = prefix_ / "share" / "doc" / "beezer" / "licenses";
   for (const char* file :
        {"Beezer.txt", "NewGUI.txt", "NewGUI-fonts-Noto.txt",
         "NewGUI-fonts-Liberation.txt", "Haiku.md", "OpenTracker.txt",
@@ -146,11 +146,11 @@ TEST_F(Installation, PutsWhatBeezerLoadsWhereTheProgramLooks) {
       "share/metainfo/" BEEZER_APP_ID ".metainfo.xml",
       "share/icons/hicolor/scalable/apps/" BEEZER_APP_ID ".svg"};
   // NOLINTEND(bugprone-suspicious-missing-comma)
-  for (const auto& entry : fs::recursive_directory_iterator(fPrefix)) {
+  for (const auto& entry : fs::recursive_directory_iterator(prefix_)) {
     if (entry.is_directory()) {
       continue;
     }
-    const std::string path = entry.path().lexically_relative(fPrefix).string();
+    const std::string path = entry.path().lexically_relative(prefix_).string();
     bool known = false;
     for (const std::string& place : places) {
       known = known || path.starts_with(place);
@@ -173,17 +173,17 @@ TEST_F(Installation, GivesTheDesktopValidFilesUnderOneId) {
   // that one ID; a
   //   file that fails validation is ignored by menus and software centers, and
   //   a wrong version in the metadata misinforms them.
-  const std::string desktop = AppFile("share/applications", ".desktop");
-  const std::string metainfo = AppFile("share/metainfo", ".metainfo.xml");
+  const std::string desktop = app_file("share/applications", ".desktop");
+  const std::string metainfo = app_file("share/metainfo", ".metainfo.xml");
   ASSERT_TRUE(fs::is_regular_file(desktop));
   ASSERT_TRUE(fs::is_regular_file(metainfo));
   EXPECT_TRUE(fs::is_regular_file(
-      AppFile("share/icons/hicolor/scalable/apps", ".svg")));
+      app_file("share/icons/hicolor/scalable/apps", ".svg")));
 
-  const std::string entry = ReadFile(desktop);
+  const std::string entry = read_file(desktop);
   EXPECT_NE(entry.find("\nIcon=" BEEZER_APP_ID "\n"), std::string::npos);
   EXPECT_NE(entry.find("\nExec=beezer %F\n"), std::string::npos);
-  const std::string component = ReadFile(metainfo);
+  const std::string component = read_file(metainfo);
   EXPECT_NE(component.find("<id>" BEEZER_APP_ID "</id>"), std::string::npos);
   EXPECT_NE(component.find("<launchable type=\"desktop-id\">" BEEZER_APP_ID
                            ".desktop"),
@@ -191,20 +191,20 @@ TEST_F(Installation, GivesTheDesktopValidFilesUnderOneId) {
   EXPECT_NE(component.find("<release version=\"" BEEZER_VERSION "\""),
             std::string::npos);
 
-  const bool desktopValidator = HaveProgram("desktop-file-validate");
-  const bool appStreamValidator = HaveProgram("appstreamcli");
-  const std::string log = fTemp.Child("validate.log");
-  if (desktopValidator) {
-    EXPECT_EQ(RunCommand("desktop-file-validate " + Quoted(desktop), log), 0)
-        << ReadFile(log);
+  const bool desktop_validator = have_program("desktop-file-validate");
+  const bool app_stream_validator = have_program("appstreamcli");
+  const std::string log = temp_.child("validate.log");
+  if (desktop_validator) {
+    EXPECT_EQ(run_command("desktop-file-validate " + quoted(desktop), log), 0)
+        << read_file(log);
   }
-  if (appStreamValidator) {
+  if (app_stream_validator) {
     EXPECT_EQ(
-        RunCommand("appstreamcli validate --no-net " + Quoted(metainfo), log),
+        run_command("appstreamcli validate --no-net " + quoted(metainfo), log),
         0)
-        << ReadFile(log);
+        << read_file(log);
   }
-  if (!desktopValidator || !appStreamValidator) {
+  if (!desktop_validator || !app_stream_validator) {
     GTEST_SKIP() << "desktop-file-validate or appstreamcli missing "
                     "(desktop-file-utils, appstream)";
   }

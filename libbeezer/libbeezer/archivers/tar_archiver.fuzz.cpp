@@ -27,7 +27,7 @@ BEEZER_FUZZ_TARGET(TarOutput) {
   if (data.empty()) {
     return;
   }
-  auto output = OpenOutput(data.subspan(1));
+  auto output = open_output(data.subspan(1));
   if (output == nullptr) {
     return;
   }
@@ -36,23 +36,23 @@ BEEZER_FUZZ_TARGET(TarOutput) {
   ReaderResults results;
   switch (data[0] % 5) {
     case 0:
-      (void)ark.ReadOpen(output.get());
+      (void)ark.read_open(output.get());
       break;
     case 1:
-      (void)ark.ReadExtract(output.get(), nullptr, &results.cancel);
+      (void)ark.read_extract(output.get(), nullptr, &results.cancel);
       break;
     case 2:
-      (void)ark.ReadAdd(output.get(), &results.addedPaths, nullptr,
-                        &results.cancel);
+      (void)ark.read_add(output.get(), &results.added_paths, nullptr,
+                         &results.cancel);
       break;
     case 3:
-      (void)ark.ReadDelete(output.get(), results.output, nullptr,
-                           &results.cancel);
+      (void)ark.read_delete(output.get(), results.output, nullptr,
+                            &results.cancel);
       break;
     default:
-      (void)ark.ReadErrStream(output.get(), nullptr);
+      (void)ark.read_err_stream(output.get(), nullptr);
       break;
   }
-  ark.CheckEntries();
-  ark.FillAndCheckLists();
+  ark.check_entries();
+  ark.fill_and_check_lists();
 }

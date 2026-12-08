@@ -26,7 +26,7 @@ BEEZER_FUZZ_TARGET(GZipOutput) {
   if (data.empty()) {
     return;
   }
-  auto output = OpenOutput(data.subspan(1));
+  auto output = open_output(data.subspan(1));
   if (output == nullptr) {
     return;
   }
@@ -35,12 +35,12 @@ BEEZER_FUZZ_TARGET(GZipOutput) {
   ReaderResults results;
   switch (data[0] % 2) {
     case 0:
-      (void)ark.ReadOpen(output.get());
+      (void)ark.read_open(output.get());
       break;
     default:
-      (void)ark.ReadErrStream(output.get(), nullptr);
+      (void)ark.read_err_stream(output.get(), nullptr);
       break;
   }
-  ark.CheckEntries();
-  ark.FillAndCheckLists();
+  ark.check_entries();
+  ark.fill_and_check_lists();
 }

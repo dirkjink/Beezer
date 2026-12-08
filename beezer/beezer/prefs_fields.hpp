@@ -34,56 +34,56 @@
 // would be extremely difficult to trace bugs arising from duplicate
 // constants (as compilers can't pick them up)
 
-const char* const kPfRecentPath = "pfRecent";  // Recentpaths
+const char* const pf_recent_path = "pfRecent";  // Recentpaths
 
-const char* const kPfOpen = "pfOpen";  // Extract
-const char* const kPfClose = "pfClose";
-const char* const kPfQuit = "pfQuit";
-const char* const kPfDrag = "pfDrag";
+const char* const pf_open = "pfOpen";  // Extract
+const char* const pf_close = "pfClose";
+const char* const pf_quit = "pfQuit";
+const char* const pf_drag = "pfDrag";
 
-const char* const kPfStoreUI = "pfStoreUI";  // State
-const char* const kPfStoreArk = "pfStoreArk";
-const char* const kPfRestoreUI = "pfRestoreUI";
-const char* const kPfRestoreArk = "pfRestoreArk";
+const char* const pf_store_ui = "pfStoreUI";  // State
+const char* const pf_store_ark = "pfStoreArk";
+const char* const pf_restore_ui = "pfRestoreUI";
+const char* const pf_restore_ark = "pfRestoreArk";
 
-const char* const kPfSearchWnd = "pfSearchWnd";  // Windows
-const char* const kPfSearchWndFrame = "pfSearchWndFrame";
-const char* const kPfCommentWnd = "pfCommentWnd";
-const char* const kPfCommentWndFrame = "pfCommentWndFrame";
-const char* const kPfLogWnd = "pfLogWnd";
-const char* const kPfLogWndFrame = "pfLogWndFrame";
-const char* const kPfArkInfoWnd = "pfArkInfoWnd";
-const char* const kPfArkInfoWndFrame = "pfArkInfoWndFrame";
-const char* const kPfWelcomeWnd = "pfWelcomeWnd";
-const char* const kPfWelcomeWndFrame = "pfWelcomeWndFrame";
-const char* const kPfPrefsWnd = "pfPrefsWnd";
-const char* const kPfPrefsWndFrame = "pfPrefsWndFrame";
+const char* const pf_search_wnd = "pfSearchWnd";  // Windows
+const char* const pf_search_wnd_frame = "pfSearchWndFrame";
+const char* const pf_comment_wnd = "pfCommentWnd";
+const char* const pf_comment_wnd_frame = "pfCommentWndFrame";
+const char* const pf_log_wnd = "pfLogWnd";
+const char* const pf_log_wnd_frame = "pfLogWndFrame";
+const char* const pf_ark_info_wnd = "pfArkInfoWnd";
+const char* const pf_ark_info_wnd_frame = "pfArkInfoWndFrame";
+const char* const pf_welcome_wnd = "pfWelcomeWnd";
+const char* const pf_welcome_wnd_frame = "pfWelcomeWndFrame";
+const char* const pf_prefs_wnd = "pfPrefsWnd";
+const char* const pf_prefs_wnd_frame = "pfPrefsWndFrame";
 
-const char* const kPfDefOpenPath = "pfDefOpenPath";  // Paths
-const char* const kPfDefAddPath = "pfDefAddPath";
-const char* const kPfDefExtractPath = "pfDefExtractPath";
-const char* const kPfUseArkDir = "pfUseArkDir";
-const char* const kPfFavPathsMsg = "pfFavPathsMsg";
-const char* const kPfGenPath = "pfGenPath";
+const char* const pf_def_open_path = "pfDefOpenPath";  // Paths
+const char* const pf_def_add_path = "pfDefAddPath";
+const char* const pf_def_extract_path = "pfDefExtractPath";
+const char* const pf_use_ark_dir = "pfUseArkDir";
+const char* const pf_fav_paths_msg = "pfFavPathsMsg";
+const char* const pf_gen_path = "pfGenPath";
 
-const char* const kPfShowPathInRecent = "pfShowPath";  // Recent
-const char* const kPfNumRecentArk = "pfnArchives";
-const char* const kPfNumRecentExt = "pfnExtracts";
+const char* const pf_show_path_in_recent = "pfShowPath";  // Recent
+const char* const pf_num_recent_ark = "pfnArchives";
+const char* const pf_num_recent_ext = "pfnExtracts";
 
-const char* const kPfReplaceFiles = "pfReplace";  // Add
-const char* const kPfWarnBeforeAdd = "pfWarn";
-const char* const kPfWarnAmount = "pfWarnMB";
-const char* const kPfSortAfterAdd = "pfSortAfterAdd";
-const char* const kPfConfirmDropAdd = "pfConfirmDropAdd";
+const char* const pf_replace_files = "pfReplace";  // Add
+const char* const pf_warn_before_add = "pfWarn";
+const char* const pf_warn_amount = "pfWarnMB";
+const char* const pf_sort_after_add = "pfSortAfterAdd";
+const char* const pf_confirm_drop_add = "pfConfirmDropAdd";
 
-const char* const kPfFullLengthBars = "pfFullLengthBars";  // Interface
-const char* const kPfActFore = "pfActFore";
-const char* const kPfActBack = "pfActBack";
-const char* const kPfColorIndex = "pfColIndex";
+const char* const pf_full_length_bars = "pfFullLengthBars";  // Interface
+const char* const pf_act_fore = "pfActFore";
+const char* const pf_act_back = "pfActBack";
+const char* const pf_color_index = "pfColIndex";
 
-const char* const kPfPrefPanelIndex = "pfPanelIndex";  // Miscellaneous
-const char* const kPfStartup = "pfStartupAction";
-const char* const kPfWelcomeOnQuit = "pfWelcomeOnQuit";
-const char* const kPfShowCommentOnOpen = "pfShowCommentOpen";
-const char* const kPfMimeOnStartup = "pfRegMimeStartup";
-const char* const kPfDefaultArk = "pfDefaultArk";
+const char* const pf_pref_panel_index = "pfPanelIndex";  // Miscellaneous
+const char* const pf_startup = "pfStartupAction";
+const char* const pf_welcome_on_quit = "pfWelcomeOnQuit";
+const char* const pf_show_comment_on_open = "pfShowCommentOpen";
+const char* const pf_mime_on_startup = "pfRegMimeStartup";
+const char* const pf_default_ark = "pfDefaultArk";

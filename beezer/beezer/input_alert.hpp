@@ -36,8 +36,8 @@
 
 #include <memory>
 
-#define kInputText "input_field"
-#define kButtonIndex "button_index"
+inline constexpr const char* input_text_field = "input_field";
+inline constexpr const char* button_index_field = "button_index";
 
 // NewGUI port: an alert that asks for a line of text. Haiku's version was a
 // BAlert with a text control added, whose GetInput() waited for the answer;
@@ -48,8 +48,8 @@
 // BLooper::Run().
 class InputAlert : public BWindow {
  public:
-  InputAlert(const char* title, const char* text, const char* initialText,
-             bool hideTyping, const char* button1, const char* button2,
+  InputAlert(const char* title, const char* text, const char* initial_text,
+             bool hide_typing, const char* button1, const char* button2,
              const char* button3, BMessenger target,
              std::unique_ptr<BMessage> message);
 
@@ -57,12 +57,12 @@ class InputAlert : public BWindow {
   void MessageReceived(BMessage* message) override;
 
   // Additional hooks
-  BTextControl* TextControl() const;
+  BTextControl* text_control() const;
 
  private:
   // Private members
-  BTextControl* m_inputBox;
-  BButton* m_lastButton;
-  BMessenger m_target;
-  std::unique_ptr<BMessage> m_message;
+  BTextControl* input_box_;
+  BButton* last_button_;
+  BMessenger target_;
+  std::unique_ptr<BMessage> message_;
 };

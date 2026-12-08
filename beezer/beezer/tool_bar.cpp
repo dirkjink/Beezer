@@ -40,214 +40,215 @@
 #include <libngui/Palette.hpp>
 #include <libngui/Window.hpp>
 
-ToolBar::ToolBar(gfx::Rect frame, const char* name, const gfx::Color& backColor)
+ToolBar::ToolBar(gfx::Rect frame, const char* name,
+                 const gfx::Color& back_color)
     : BView(frame, name,
             BResizingMode{BHorizontalFollow::LeftRight, BVerticalFollow::Top},
             BViewFlag::WillDraw),
-      m_finalSep(NULL),
-      m_finalSepEdge(NULL),
-      m_isEnabled(true),
-      m_isHidden(false),
-      m_ptToDraw{mk_Border, mk_Border},
-      m_nButtons(0),
-      m_nSeparators(0L),
-      m_horizGap((int32)mk_horizSpacing),
-      m_vertGap((int32)mk_vertSpacing),
-      m_unHiddenHeight(frame.Height() - mk_vertSpacing),
-      m_backColor(backColor) {
+      final_sep_(NULL),
+      final_sep_edge_(NULL),
+      is_enabled_(true),
+      is_hidden_(false),
+      pt_to_draw_{mk_border, mk_border},
+      n_buttons_(0),
+      n_separators_(0L),
+      horiz_gap_((int32)mk_horiz_spacing),
+      vert_gap_((int32)mk_vert_spacing),
+      un_hidden_height_(frame.Height() - mk_vert_spacing),
+      back_color_(back_color) {
   // NewGUI port: the colors are known at once (Haiku's version set them when
   // attached), the separators need them before
-  SetViewColor(m_backColor);
-  m_lightEdge = K_WHITE_COLOR;
-  m_darkEdge1 = OffsetColor(TintColor(m_backColor, kDarken1Tint), -10);
-  m_darkEdge2 = TintColor(m_backColor, kDarken2Tint);
-  m_darkEdge3 = TintColor(m_backColor, kDarken3Tint);
+  SetViewColor(back_color_);
+  light_edge_ = white_color;
+  dark_edge1_ = offset_color(TintColor(back_color_, kDarken1Tint), -10);
+  dark_edge2_ = TintColor(back_color_, kDarken2Tint);
+  dark_edge3_ = TintColor(back_color_, kDarken3Tint);
 }
 
 ToolBar::~ToolBar() {}
 
 void ToolBar::AttachedToWindow() {
-  SetViewColor(m_backColor);
-  _inherited::AttachedToWindow();
+  SetViewColor(back_color_);
+  Inherited::AttachedToWindow();
 }
 
-ImageButton* ToolBar::AddItem(std::unique_ptr<ImageButton> button) {
+ImageButton* ToolBar::add_item(std::unique_ptr<ImageButton> button) {
   if (!button) {
     return NULL;
   }
 
   ImageButton* added = button.get();
-  m_nButtons++;
-  m_buttonList.AddItem((void*)added);
+  n_buttons_++;
+  button_list_.AddItem((void*)added);
   AddChild(std::move(button));
-  added->MoveTo(m_ptToDraw);
-  m_ptToDraw.x += added->Frame().Width() + static_cast<float>(m_horizGap);
+  added->MoveTo(pt_to_draw_);
+  pt_to_draw_.x += added->Frame().Width() + static_cast<float>(horiz_gap_);
   return added;
 }
 
-void ToolBar::Draw(DrawContext& context) { RenderEdges(context.canvas); }
+void ToolBar::Draw(DrawContext& context) { render_edges(context.canvas); }
 
-void ToolBar::RenderEdges(gfx::Canvas& canvas) {
+void ToolBar::render_edges(gfx::Canvas& canvas) {
   const gfx::Rect bounds(Bounds());
   const float right = bounds.x1 - 1;
   const float bottom = bounds.y1 - 1;
-  const gfx::Color midCol = OffsetColor(m_darkEdge1, 20);
-  const gfx::Color midColDark = m_darkEdge2;
+  const gfx::Color mid_col = offset_color(dark_edge1_, 20);
+  const gfx::Color mid_col_dark = dark_edge2_;
 
-  float rightLimit;
-  if (m_isHidden == false &&
-      _prefs_interface.FindBoolDef(kPfFullLengthBars, false) == false) {
-    rightLimit = m_ptToDraw.x - 3;
+  float right_limit;
+  if (is_hidden_ == false &&
+      prefs_interface.find_bool_def(pf_full_length_bars, false) == false) {
+    right_limit = pt_to_draw_.x - 3;
   } else {
-    rightLimit = right;
+    right_limit = right;
   }
 
   // Draw the dark borders first
-  DrawPixelLine(canvas, 0, bottom, right, bottom, midColDark);
-  DrawPixelLine(canvas, 0, bottom - 1, rightLimit, bottom - 1, midCol);
+  draw_pixel_line(canvas, 0, bottom, right, bottom, mid_col_dark);
+  draw_pixel_line(canvas, 0, bottom - 1, right_limit, bottom - 1, mid_col);
 
   // Draw the light edges
-  DrawPixelLine(canvas, 0, 0, 0, bottom - 1, m_lightEdge);
-  DrawPixelLine(canvas, 0, 0, rightLimit, 0, m_lightEdge);
+  draw_pixel_line(canvas, 0, 0, 0, bottom - 1, light_edge_);
+  draw_pixel_line(canvas, 0, 0, right_limit, 0, light_edge_);
 }
 
-BView* ToolBar::AddSeparatorView(float x, float top, float bottomInset,
-                                 const gfx::Color& color, const char* name) {
+BView* ToolBar::add_separator_view(float x, float top, float bottom_inset,
+                                   const gfx::Color& color, const char* name) {
   // A view one pixel wide from top to the bottom less bottomInset (Haiku's
   // inclusive frames)
   auto view = std::make_unique<BView>(
-      gfx::Rect{x, top, x + 1, Bounds().y1 - bottomInset}, name, kFollowLeftTop,
-      BViewFlag::WillDraw);
+      gfx::Rect{x, top, x + 1, Bounds().y1 - bottom_inset}, name,
+      kFollowLeftTop, BViewFlag::WillDraw);
   view->SetViewColor(color);
   BView* added = view.get();
   AddChild(std::move(view));
   return added;
 }
 
-float ToolBar::AddSeparatorItem(bool finalSeparator) {
-  const gfx::Color midCol = OffsetColor(m_darkEdge1, 20);
-  float xPt = m_ptToDraw.x;
+float ToolBar::add_separator_item(bool final_separator) {
+  const gfx::Color mid_col = offset_color(dark_edge1_, 20);
+  float x_pt = pt_to_draw_.x;
 
-  BView* sepViewEdge1 =
-      AddSeparatorView(m_ptToDraw.x, 1, 2, midCol, "Toolbar:Separator");
-  m_ptToDraw.x++;
+  BView* sep_view_edge1 =
+      add_separator_view(pt_to_draw_.x, 1, 2, mid_col, "Toolbar:Separator");
+  pt_to_draw_.x++;
 
-  BView* sepView =
-      AddSeparatorView(m_ptToDraw.x, 0, 1, m_darkEdge2, "ToolBar:Separator");
-  m_ptToDraw.x++;
+  BView* sep_view =
+      add_separator_view(pt_to_draw_.x, 0, 1, dark_edge2_, "ToolBar:Separator");
+  pt_to_draw_.x++;
 
-  if (finalSeparator == false) {
-    BView* sepViewEdge2 = AddSeparatorView(m_ptToDraw.x, 0, 1, m_lightEdge,
-                                           "ToolBar:SeparatorEdge");
-    m_ptToDraw.x++;
-    m_separatorList.AddItem((void*)sepViewEdge2);
+  if (final_separator == false) {
+    BView* sep_view_edge2 = add_separator_view(pt_to_draw_.x, 0, 1, light_edge_,
+                                               "ToolBar:SeparatorEdge");
+    pt_to_draw_.x++;
+    separator_list_.AddItem((void*)sep_view_edge2);
   }
 
-  if (finalSeparator) {
-    m_finalSepEdge = sepViewEdge1;
-    m_finalSep = sepView;
+  if (final_separator) {
+    final_sep_edge_ = sep_view_edge1;
+    final_sep_ = sep_view;
 
     // If full length bars are needed by user then hide the final separators
-    if (_prefs_interface.FindBoolDef(kPfFullLengthBars, false) == true) {
-      m_finalSepEdge->Hide();
-      m_finalSep->Hide();
+    if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+      final_sep_edge_->Hide();
+      final_sep_->Hide();
     }
   }
 
-  m_separatorList.AddItem((void*)sepView);
-  m_separatorList.AddItem((void*)sepViewEdge1);
+  separator_list_.AddItem((void*)sep_view);
+  separator_list_.AddItem((void*)sep_view_edge1);
 
-  m_ptToDraw.x++;
-  return xPt;  // Return the floating-point x coordinate
+  pt_to_draw_.x++;
+  return x_pt;  // Return the floating-point x coordinate
 }
 
-gfx::Rect ToolBar::InnerFrame() {
+gfx::Rect ToolBar::inner_frame() {
   gfx::Rect bounds(Bounds());
-  return {bounds.x0, bounds.y0, bounds.x0 + m_ptToDraw.x, bounds.y1};
+  return {bounds.x0, bounds.y0, bounds.x0 + pt_to_draw_.x, bounds.y1};
 }
 
 void ToolBar::MouseDown(gfx::Point point) {
   // Right click detection
   const BMessage* message = Window()->CurrentMessage();
   if (message != NULL && message->GetInt32("buttons", 0) == 2) {
-    Toggle();
+    toggle();
   }
 
-  _inherited::MouseDown(point);
+  Inherited::MouseDown(point);
 }
 
-void ToolBar::Toggle() {
-  int32 buttonCount = m_buttonList.CountItems();
-  int32 seperatorCount = m_separatorList.CountItems();
-  if (!m_isHidden) {
-    for (int32 i = 0L; i < buttonCount; i++) {
-      ((ImageButton*)m_buttonList.ItemAtFast(i))->Hide();
+void ToolBar::toggle() {
+  int32 button_count = button_list_.CountItems();
+  int32 seperator_count = separator_list_.CountItems();
+  if (!is_hidden_) {
+    for (int32 i = 0L; i < button_count; i++) {
+      ((ImageButton*)button_list_.ItemAtFast(i))->Hide();
     }
 
-    for (int32 i = 0L; i < seperatorCount; i++) {
-      ((BView*)m_separatorList.ItemAtFast(i))->Hide();
+    for (int32 i = 0L; i < seperator_count; i++) {
+      ((BView*)separator_list_.ItemAtFast(i))->Hide();
     }
 
-    ResizeBy(0, -m_unHiddenHeight);
+    ResizeBy(0, -un_hidden_height_);
   } else {
-    for (int32 i = 0L; i < buttonCount; i++) {
-      ((ImageButton*)m_buttonList.ItemAtFast(i))->Show();
+    for (int32 i = 0L; i < button_count; i++) {
+      ((ImageButton*)button_list_.ItemAtFast(i))->Show();
     }
 
-    for (int32 i = 0L; i < seperatorCount; i++) {
-      ((BView*)m_separatorList.ItemAtFast(i))->Show();
+    for (int32 i = 0L; i < seperator_count; i++) {
+      ((BView*)separator_list_.ItemAtFast(i))->Show();
     }
 
-    ResizeBy(0, m_unHiddenHeight);
+    ResizeBy(0, un_hidden_height_);
   }
 
-  m_isHidden = !m_isHidden;
+  is_hidden_ = !is_hidden_;
   Invalidate();
 
   // Inform the window about our state change
-  BMessage notifierMessage(M_TOOLBAR_TOGGLED);
-  (void)notifierMessage.AddBool(kHidden, m_isHidden);
-  (void)notifierMessage.AddFloat(kBarHeight, m_unHiddenHeight);
-  (void)Window()->PostMessage(notifierMessage);
+  BMessage notifier_message(msg_toolbar_toggled);
+  (void)notifier_message.AddBool(hidden_field, is_hidden_);
+  (void)notifier_message.AddFloat(bar_height_field, un_hidden_height_);
+  (void)Window()->PostMessage(notifier_message);
 }
 
-bool ToolBar::IsShown() const { return !m_isHidden; }
+bool ToolBar::is_shown() const { return !is_hidden_; }
 
-void ToolBar::SetEnabled(bool enable) {
-  if (m_isEnabled == enable) {
+void ToolBar::set_enabled(bool enable) {
+  if (is_enabled_ == enable) {
     return;
   }
 
-  m_isEnabled = enable;
-  int32 buttonCount = m_buttonList.CountItems();
-  for (int32 i = 0L; i < buttonCount; i++) {
-    ((ImageButton*)m_buttonList.ItemAtFast(i))->SetEnabled(m_isEnabled);
+  is_enabled_ = enable;
+  int32 button_count = button_list_.CountItems();
+  for (int32 i = 0L; i < button_count; i++) {
+    ((ImageButton*)button_list_.ItemAtFast(i))->set_enabled(is_enabled_);
   }
 }
 
-bool ToolBar::IsEnabled() const { return m_isEnabled; }
+bool ToolBar::is_enabled() const { return is_enabled_; }
 
-float ToolBar::Height() const {
-  if (m_isHidden) {
-    return Frame().Height() - static_cast<float>(m_vertGap);
+float ToolBar::height() const {
+  if (is_hidden_) {
+    return Frame().Height() - static_cast<float>(vert_gap_);
   } else {
     return Frame().Height();
   }
 }
 
-void ToolBar::Redraw() {
+void ToolBar::redraw() {
   // Called when preferences have changed
-  if (m_finalSepEdge == NULL || m_finalSep == NULL) {
+  if (final_sep_edge_ == NULL || final_sep_ == NULL) {
     return;
   }
 
   // If full length bars are needed by user then hide the final separators
-  if (_prefs_interface.FindBoolDef(kPfFullLengthBars, false) == true) {
-    m_finalSepEdge->Hide();
-    m_finalSep->Hide();
+  if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+    final_sep_edge_->Hide();
+    final_sep_->Hide();
   } else {
-    m_finalSepEdge->Show();
-    m_finalSep->Show();
+    final_sep_edge_->Show();
+    final_sep_->Show();
   }
 
   Invalidate();
