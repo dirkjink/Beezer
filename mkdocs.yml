@@ -52,7 +52,7 @@ nav:
   # The documents of the template cmake-canonical, which Beezer's layout and
   # infrastructure follow (in English, as there).
   - Projektstruktur:
-      - Project structure at a glance: project-structure.md
+      - Projektstruktur auf einen Blick: project-structure.md
       - CMake structure guide: cmake-project-structure-p1204r0-guide.md
       - Toolset: TOOLSET.md
       - Third-party and external code: THIRD_PARTY.md

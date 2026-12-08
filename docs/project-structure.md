@@ -1,97 +1,137 @@
-# Project structure at a glance
+# Projektstruktur auf einen Blick
 
-A CMake workspace of independent packages in the layout of P1204R0
-(Canonical Project Structure). This page is the short version; the reasons
-and the tests behind every rule are in the
-[CMake structure guide](cmake-project-structure-p1204r0-guide.md), the rules
-for the code in
-[CONVENTION.md](https://github.com/dirkjink/Beezer/blob/master/CONVENTION.md).
+Ein CMake-Workspace aus unabhängigen Paketen im Layout von
+[P1204R0](https://wg21.link/P1204R0) (Canonical Project Structure),
+übernommen aus der Vorlage
+[cmake-canonical](https://github.com/dirkjink/cmake-canonical). Diese Seite
+ist die Kurzfassung. Die Regeln für den Code und Beezers Abweichungen von der
+Vorlage stehen in
+[CONVENTION.md](https://github.com/dirkjink/Beezer/blob/master/CONVENTION.md)
+(Abschnitt „Beezer“), die Gründe hinter dem Layout im
+[CMake-Strukturleitfaden](cmake-project-structure-p1204r0-guide.md).
 
 ## Layout
 
 ```
-workspace/
-├── CMakeLists.txt          # composes the packages, nothing else
-├── CMakePresets.json       # all build policy: warnings, -Werror, static/shared, sanitizers
-├── vcpkg.json              # the dependencies of all packages
-├── libbeezer/               # library package
-│   ├── CMakeLists.txt      # lists every source and header
-│   ├── libbeezer/           # sources and headers side by side = include prefix
-│   │   ├── beezer.hpp       # #include <libbeezer/beezer.hpp>
-│   │   ├── beezer.cpp
-│   │   ├── beezer.test.cpp  # unit test next to the code
-│   │   ├── core/           # public sub-area: namespace beezer::core
-│   │   ├── details/        # installed, but no API promise
-│   │   └── private/        # never installed
-│   └── tests/              # functional tests, a project of their own
-├── beezer/                  # program package: main() + OBJECT library
-├── third_party/<name>/     # git submodule: foreign code, pinned to a release tag
-├── external/<name>/        # git submodule: an own repository, pinned to a release tag
-└── build/<preset>/         # everything a build creates; ignored
+Beezer/
+├── CMakeLists.txt             # setzt die Pakete zusammen; trägt die Release-Version
+├── CMakePresets.json          # Build-Politik: Warnungen, -Werror, statisch/gemeinsam, Sanitizer
+├── vcpkg.json                 # die Abhängigkeiten aller Pakete, Testabhängigkeiten im Feature tests
+├── vcpkg-configuration.json   # Baseline der Registry, Overlay-Ports aus external/NewGUI
+├── external/NewGUI/           # Submodul: NewGUI, gebaut wird nur sein Paket libngui
+├── libhaiku_kits/             # Bibliothekspaket: Haikus Storage und Support Kit
+│   ├── headers/               # Haikus Header-Baum (<Entry.h>, <String.h>)
+│   ├── src/                   # Haikus Quellen, mit Beezers Änderungen
+│   └── tests/                 # Funktionstests (libhaiku_kits-tests.<Name>)
+├── libbeezer/                 # Bibliothekspaket: der Kern, beezer::beezer
+│   ├── CMakeLists.txt         # nennt jede Quelle und jeden Header
+│   ├── libbeezer/             # Quellen und Header nebeneinander = Include-Präfix
+│   │   ├── Archiver.hpp       # #include <libbeezer/Archiver.hpp>
+│   │   ├── Archiver.cpp
+│   │   ├── Archiver.test.cpp  # Unit-Test neben dem Code
+│   │   └── archivers/         # die Archivierer, intern (FILE_SET private)
+│   │       ├── ZipArchiver.cpp
+│   │       └── ZipArchiver.fuzz.cpp   # Fuzz-Ziel neben dem Code
+│   ├── fuzz/                  # Gerüst der Fuzz-Ziele, Korpora in fuzz/corpus/<Ziel>/
+│   ├── tests/                 # Testdaten und Hilfen der Unit-Tests
+│   ├── cmake/                 # Paketkonfiguration, API-Referenz
+│   └── docs/                  # Startseite der API-Referenz
+├── beezer/                    # Programmpaket: das Programm beezer
+│   ├── beezer/                # Fenster als OBJECT-Bibliothek beezer_objects, main.cpp
+│   │   ├── MainWindow.cpp
+│   │   ├── MainWindow.test.cpp
+│   │   └── RegExString/       # Open Trackers reguläre Ausdrücke, eigene Lizenz
+│   ├── data/                  # Desktop-Datei, Icons, Bilder, Handbuch (HTML)
+│   ├── tests/                 # Installationstest, Testhilfen, Snapshots
+│   └── cmake/                 # Installation (Komponente beezer)
+├── docs/                      # Projektdokumente, Quellen der Doku-Site
+└── build/<preset>/            # alles, was ein Build erzeugt; ignoriert
 ```
 
-## Rules in brief
+## Regeln in Kürze
 
-- **The package is the unit.** It holds one library or one program, has its
-  own `project()`, and configures, builds, tests and installs on its own.
-- **Includes always with the package prefix**, also inside the package:
-  `#include <libbeezer/core/text.hpp>`.
-- **File sets decide visibility:** public headers in `FILE_SET HEADERS`,
-  generated ones in `generated`, internal ones in `private`, which is never
-  installed. What is not installed is not API.
-- **Names:** target `libbeezer`, file `libbeezer.a`, export and alias
-  `beezer::beezer`, macros `LIBBEEZER_*`, namespace `beezer`; a program uses a
-  namespace of its own (`beezer_app`).
-- **Packages know each other only by export name:**
-  `if(NOT TARGET beezer::beezer) find_package(libbeezer ...)`. The same code then
-  works in the workspace and against an installation.
-- **Build policy lives in presets, never in a package `CMakeLists.txt`:** no
-  warning flags, no `-Werror`, no `CMAKE_CXX_STANDARD`
-  (`target_compile_features` instead).
+- **Das Paket ist die Einheit.** Es enthält eine Bibliothek oder ein
+  Programm, hat ein eigenes `project()` und konfiguriert, baut, testet und
+  installiert für sich. Die Abhängigkeiten: `libbeezer` baut auf `libngui` und
+  `libhaiku_kits`, das Programm `beezer` auf `libbeezer`.
+- **Includes immer mit dem Paket-Präfix**, auch im Paket selbst:
+  `#include <libbeezer/Archiver.hpp>`, `#include <beezer/MainWindow.hpp>`,
+  `#include <libngui/Window.hpp>`. Haikus Code behält seine eigenen Pfade
+  (`#include <Entry.h>`), damit er mit Haiku vergleichbar bleibt.
+- **Dateimengen entscheiden über die Sichtbarkeit:** öffentliche Header in
+  `FILE_SET HEADERS`, generierte (`libbeezer/export.hpp`,
+  `libbeezer/version.hpp`) in `generated`, interne (die Archivierer) in
+  `private`, das nie installiert wird. Was nicht installiert wird, ist keine
+  API.
+- **Namen:** Ziel `libbeezer`, Datei `libbeezer.a`, Export und Alias
+  `beezer::beezer`; Ziel `libhaiku_kits`, Alias `haiku_kits::haiku_kits`.
+  Optionen `LIBBEEZER_*`, Export-Makro `LIBBEEZER_EXPORT` (verborgene
+  Sichtbarkeit). Dateinamen folgen der Klasse in PascalCase, die Namen im Code
+  Haikus Stil, ohne Namensraum.
+- **Pakete kennen sich nur über den Exportnamen:**
+  `if(NOT TARGET beezer::beezer) find_package(libbeezer ...)`. Derselbe Code
+  funktioniert dann im Workspace und gegen eine Installation (Job
+  `standalone`).
+- **Build-Politik steht in den Presets, nicht in den CMake-Dateien der
+  Pakete:** keine Warnungs-Flags, kein `-Werror`, kein `CMAKE_CXX_STANDARD`
+  (C++23 über `target_compile_features`, wie NewGUI es verlangt).
 - **Tests:**
-  - unit tests are `*.test.cpp` next to the code, one executable each; for
-    libraries they run in static builds;
-  - functional tests in `tests/` use only the public API and also run
-    against the installation;
-  - code that processes outside data gets a `*.fuzz.cpp` target;
-  - every test opens with a rationale block (*What is tested*, *Success
-    criteria*, *Why it matters*).
-- **Dependencies** come from vcpkg (manifest in the root) and reach a
-  package only through `find_package`.
-- **Submodules** live in `third_party/<name>` (foreign code) or
-  `external/<name>` (own repositories used at a release), are pinned to a
-  release tag and are added only by the workspace root. No changes inside
-  them; this workspace does not check them against the conventions or
-  with its warnings. A repository
-  developed together with this one is a package here, not a submodule
-  ([THIRD_PARTY.md](THIRD_PARTY.md)).
+  - Unit-Tests sind `*.test.cpp` neben dem Code, je Datei ein Testprogramm,
+    benannt nach dem Pfad (`libbeezer.Archiver.test`,
+    `beezer.MainWindow.test`); die Fenster-Tests vergleichen Snapshots aus
+    `beezer/tests/snapshots/`;
+  - Funktionstests nutzen nur die öffentliche API: Haikus Kits in
+    `libhaiku_kits/tests/`, die Installation des Programms in
+    `beezer/tests/installation/`;
+  - die Archivierer lesen die Ausgabe fremder Programme und haben deshalb je
+    ein Ziel `*.fuzz.cpp` mit `BEEZER_FUZZ_TARGET`; es läuft in jedem
+    Testlauf als Regression über sein Korpus und nachts mit libFuzzer;
+  - jeder Test beginnt mit einem Begründungsblock (*What is tested*,
+    *Success criteria*, *Why it matters*), aus dem die Seite
+    [Test-Nachweis](tests/test-evidence.md) entsteht.
+- **Abhängigkeiten** kommen aus vcpkg (Manifest im Wurzelverzeichnis) und
+  erreichen ein Paket nur über `find_package` ([vcpkg](VCPKG.md)).
+- **Submodule:** nur `external/NewGUI`, mit relativer URL und nur vom
+  Workspace eingebunden. Abweichend von der Vorlage steht es bis zu NewGUIs
+  nächstem Release auf einem Commit von `main`
+  ([THIRD_PARTY.md](THIRD_PARTY.md)). Keine Änderungen darin; der Workspace
+  prüft es weder gegen die Konventionen noch mit seinen Warnungen.
+- **Fremder Code im Baum:** Haikus Code in `libhaiku_kits` und Open Trackers
+  Code in `beezer/beezer/RegExString` behalten ihren Stil; clang-tidy lässt
+  beide aus, codespell Haikus Code, Compiler-Warnungen keinen.
 
 ## Presets
 
-| Preset | For |
+| Preset | Für |
 | --- | --- |
-| `dev` | daily work, clangd (`.clangd` points here) |
-| `ci` | Release, warnings as errors, as a workflow: `cmake --workflow --preset ci` |
-| `shared` | shared libraries: exports and RPATH |
-| `multi` | Debug and Release in one tree |
-| `tidy` | clang-tidy on every file |
+| `dev` | tägliche Arbeit: Debug, statisch, Unit- und Funktionstests |
+| `ci` | Release, Warnungen als Fehler, als Workflow: `cmake --workflow --preset ci` |
+| `package` | das Programm, wie es ausgeliefert wird: Release, gestrippt, ohne Tests |
+| `shared` | gemeinsame Bibliotheken: Exporte und RPATH |
+| `multi` | Debug und Release in einem Baum |
+| `tidy` | clang-tidy auf jeder übersetzten Datei |
 | `asan` | AddressSanitizer + UndefinedBehaviorSanitizer |
-| `docs` | coverage, test report and API reference for the docs site |
-| `fuzz` | libFuzzer targets (Clang) |
+| `docs` | Coverage, Testbericht und API-Referenz für die Doku-Site |
+| `fuzz` | Fuzz-Ziele als libFuzzer-Programme (nur Clang) |
 
 ```sh
+git submodule update --init --recursive
 export VCPKG_ROOT=~/vcpkg
 cmake --workflow --preset ci
 cmake --preset tidy && cmake --build --preset tidy
 ```
 
-## Adding code
+Ein Build-Verzeichnis aus der Zeit vor diesem Layout bricht das Konfigurieren
+ab (`configure_file … Not a directory`); dann `build/` löschen.
 
-- **A source or header:** list it in the package `CMakeLists.txt`; no
-  `file(GLOB)`.
-- **A subdirectory:** sources are listed in the package's
-  `CMakeLists.txt`. A subdirectory gets a `CMakeLists.txt` of its own only
-  if it is added conditionally. It opens a nested namespace only if it is a
-  public part of the API, and only one level deep.
-- **A package:** follow the checklist at the end of the
-  [CMake structure guide](cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).
+## Code hinzufügen
+
+- **Eine Quelle oder ein Header:** in der `CMakeLists.txt` des Pakets
+  nennen; kein `file(GLOB)`. Ein Unit-Test bekommt seine Zeile
+  `libbeezer_add_unit_test()` bzw. `beezer_add_unit_test()`, ein Fuzz-Ziel
+  `libbeezer_add_fuzz_target()`.
+- **Ein Archivierer:** Quellen in `libbeezer/libbeezer/archivers/`, als
+  `private` Header, eine Fabrikfunktion in der Liste von `Archivers.cpp`; mit
+  Fuzz-Ziel und Korpus.
+- **Ein Paket:** nach der Checkliste am Ende des
+  [CMake-Strukturleitfadens](cmake-project-structure-p1204r0-guide.md#checklist-for-a-new-package).

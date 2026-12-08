@@ -1,7 +1,7 @@
 # HaikuKits
 
 Haikus Storage Kit und die Teile des Support Kits, die Beezer braucht, für Linux. Die Bibliothek
-`haiku_kits` (`beezer::haiku_kits`) ist kein Nachbau: Sie besteht aus Haikus eigenem Code, so wie
+`haiku_kits` (`haiku_kits::haiku_kits`) ist kein Nachbau: Sie besteht aus Haikus eigenem Code, so wie
 Haiku ihn für seine Build-Werkzeuge unter Linux baut (`libroot_build`, `libbe_build`).
 
 **Quelle:** [Haiku](https://github.com/haiku/haiku), Commit `b1d497bb69`, MIT-Lizenz ([License.md](License.md), Haikus Datei aus diesem Commit). Die
@@ -27,7 +27,7 @@ Das prüft `libhaiku_kits/tests/CoexistenceTest.cpp`.
 
 ## Benutzen
 
-`target_link_libraries(<ziel> PRIVATE beezer::haiku_kits)` bringt alles mit, was Haikus Build für
+`target_link_libraries(<ziel> PRIVATE haiku_kits::haiku_kits)` bringt alles mit, was Haikus Build für
 seinen Host-Code setzt: `BeOSBuildCompatibility.h` wird vor jede Quelldatei gesetzt, dazu die
 Plattform (`HAIKU_HOST_PLATFORM_LINUX`), Attribute als xattr (`HAIKU_HOST_USE_XATTR`) und
 `-Wno-multichar` für Haikus Typcodes (`'PNG '`).
