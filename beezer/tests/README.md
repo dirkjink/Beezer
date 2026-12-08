@@ -2,7 +2,7 @@
 
 GoogleTest, as the template cmake-canonical provides (CONVENTION.md, section 9): a unit test is a
 `<Name>.test.cpp` next to the code it checks and becomes a program of its own, named after its
-path (`libbeezer/libbeezer/Archiver.test.cpp` becomes `libbeezer.Archiver.test`). What the tests
+path (`libbeezer/libbeezer/archiver.test.cpp` becomes `libbeezer.archiver.test`). What the tests
 of several files need is in `<package>/tests/`.
 
 | Location | Contents |
@@ -46,7 +46,7 @@ From the blocks and the test run, `.github/scripts/generate-test-catalog.py` gen
 ## Fuzzing
 
 Code that processes outside data gets a fuzz target `<Name>.fuzz.cpp` next to the code, with
-`BEEZER_FUZZ_TARGET(Name) { … }` from `libbeezer/fuzz/FuzzTarget.hpp` (taken from NewGUI),
+`BEEZER_FUZZ_TARGET(Name) { … }` from `libbeezer/libbeezer/private/fuzz_target.hpp` (taken from NewGUI),
 registered with `libbeezer_add_fuzz_target()` in `libbeezer/CMakeLists.txt`. The body checks its
 invariants with `BEEZER_FUZZ_CHECK` and carries the same rationale block as a test.
 In Beezer these are the archivers' readers: the output of the archive programs (`unzip -v`,
@@ -54,7 +54,7 @@ In Beezer these are the archivers' readers: the output of the archive programs (
 archive can come from anywhere. A target runs in two ways:
 
 - **Regression, in every test run** and with every compiler, as a test with the target's name
-  (`libbeezer.archivers.ZipArchiver.fuzz`): the empty input and all files in
+  (`libbeezer.archivers.zip_archiver.fuzz`): the empty input and all files in
   `libbeezer/fuzz/corpus/<target>/`. The program takes other inputs, such as the findings of a
   run, as arguments (files or directories).
 - **Fuzzing, nightly** in the workflow `fuzz.yml`: libFuzzer with AddressSanitizer and

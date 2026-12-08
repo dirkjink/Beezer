@@ -6,7 +6,7 @@
 	and the entries they make of it. Beezer comes from Haiku and is ported to
 	the toolkit <a href="https://github.com/dirkjink/NewGUI">NewGUI</a>.
 
-	- Archiver: the base class of the archivers; Archivers.hpp names the
+	- Archiver: the base class of the archivers; archivers.hpp names the
 	  formats and creates the archiver for one.
 	- ArchiveEntry, ListEntry and HashTable: what an archive holds, as the
 	  list of the main window shows it.

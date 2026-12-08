@@ -14,7 +14,7 @@ if(NOT TARGET beezer_objects)
     return()
 endif()
 
-add_executable(beezer-tests.installation installation/InstallationTest.cpp)
+add_executable(beezer-tests.installation installation/installation_test.cpp)
 target_link_libraries(beezer-tests.installation PRIVATE beezer_test_support)
 target_compile_definitions(beezer-tests.installation PRIVATE
     # This build, installed with this CMake (the desktop's ID, BEEZER_APP_ID,

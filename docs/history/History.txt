@@ -96,7 +96,7 @@ A detailed history of Beezer...
 	rewriting the 7zip add-ons's ReadAdd() function.... pending.
 > Also not to forget to mail the rewritten 7zip addon to Marcin :)
 > Made splitter correctly output filenames with padded zeros to ensure proper alphabetic
-	sort order (in FSUtils.cpp).
+	sort order (in fs_utils.cpp).
 > Added user definable separator character between filename and numbering with necessary
 	validations (such as prevention of special characters like colon, slash, digits etc.)
 > OK, I've now confirmed that the BeOS command-line app "split" does not copy attributes
@@ -151,12 +151,12 @@ A detailed history of Beezer...
 > Added "-i", "-y" switches to ARJ addon during Delete operation.
 > Findout why be_roster->Launch() fails in LocalUtils when the file being viewed is to be
 	opened by Beezer itself.
-> Bug Fix: fixed the above error of calling RefsReceived() twice, fixed in StartupWindow.cpp's
+> Bug Fix: fixed the above error of calling RefsReceived() twice, fixed in startup_window.cpp's
 	Go() implementation, or rather removed our manually delivery of the message
 > Bug Fix: fixed an error where viewing an archive from Beezer when Beezer is the preferred
 	app now launches Beezer correctly. This isn't a problem with Beezer. It's just that
 	be_roster->Launch() decided to screw up things by giving a B_BAD_VALUE error. The
-	error was fixed in LocalUtils.cpp's OpenEntry() function.
+	error was fixed in local_utils.cpp's OpenEntry() function.
 > Add a function "SupportsDelete" so that archivers (like Rar) can report false and we can 
 	check this even before the Delete function is called...
 > Added "CanAddEmptyFolders()" function to Archiver. Also, added "CanDeleteFiles()" function
@@ -326,7 +326,7 @@ A detailed history of Beezer...
 	(like queries), "packed" more than "size" - thus I handle this in ArchiveEntry which thus
 	caused all add-ons to be recompiled as well as the main app.
 > Made a few changes to ProgressWindow - cancelling now doesn't fill up the bar fully.
-> Also made cancelling of adding files to Rar archives work - in RarArchiver.cpp
+> Also made cancelling of adding files to Rar archives work - in rar_archiver.cpp
 > Changed a few language strings in Prefs window.
 > Replaced "Entries: 0/1" and "Bytes: xxx/xxx (xx%)" with "of" i.e. "/" with of - requested by
 	BiPolar.
@@ -936,7 +936,7 @@ A detailed history of Beezer...
 > Now saving, loading of comments to zip file works...
 > Removed CompileTime from writing to resource as it is un-needed...
 > Found a bug in this aproach of getting compile time. I get compile time strings only in
-	Beezer.cpp thus only if Beezer.cpp is recompiled will our compile time string update otherwise
+	beezer.cpp thus only if beezer.cpp is recompiled will our compile time string update otherwise
 	compiling anyother file won't affect the compile time. Must find a way to update compile time
 	even when a single file is compiled.
 > Added "Img:Comment" bitmap to resource, changed the Comment window to show this...
@@ -950,12 +950,12 @@ A detailed history of Beezer...
 	by copying the ORIGINAL .gz file (in case of .gz only) to the destination dir (whether temp
 	or not) and then running gzip on that file...
 > Update Beezer main app - removed ResolveTempDirLinks() etc. and restored things to normal.
-> Beezer.cpp is now timestamped 30 years in the future ;) So that it recompiles each time...
+> beezer.cpp is now timestamped 30 years in the future ;) So that it recompiles each time...
 > The above was implemented using Timestamp.sh that is added to the BeIDE project and made
 	to run in the Precompile stage. Now the app's compile time is recorded each time as
-	each time Beezer.cpp (where date, time is calculated) is recompiled.
+	each time beezer.cpp (where date, time is calculated) is recompiled.
 > Added TimeRestore.shr (shr is just another extension to make BeIDE compile it in PostLink
-	stage - since sh is compiled in Precompile stage). This will restore Beezer.cpp to the normal
+	stage - since sh is compiled in Precompile stage). This will restore beezer.cpp to the normal
 	modification time after compile/link has finished.
 > Renamed scripts as future_timestamp.sh and restore_timestamp.shr & put them in Scripts dir.
 > Plans to rewrite entire GZipHandler... I just discovered I can use -z option in tar itself to also
@@ -966,7 +966,7 @@ A detailed history of Beezer...
 > Implemented BitmapMenuItem - now a system menu with Beezer's icon is drawn which has
 	items like About Beezer, About the Author, Quit.
 > Bug Fix: in ImageButton::WindowActivated() now - dehighlight button when not active window.
-> The next optimization to do is to share the system menu icon - (thru Beezer.cpp somehow).
+> The next optimization to do is to share the system menu icon - (thru beezer.cpp somehow).
 > I try to do the optimization as, as new windows loads each will be holding copy of the bitmap.
 > Hmm, maybe I can write a BitmapPool class and remove including Beezer.h (from MainMenu).
 > By holding BitmapPool class I can free-up Beezer from handling bitmaps.
@@ -1128,7 +1128,7 @@ A detailed history of Beezer...
 > Completed loading and saving of settings to ZipArchiver - made it generic for any add-on
 	archiver to save its settings in a menu.
 > The above changes include additions to Archiver, ZipArchiver as well as the main Beezer app.
-	Settings directory has been chosen as a sub-directory and Beezer.cpp, MainWindow.cpp
+	Settings directory has been chosen as a sub-directory and beezer.cpp, main_window.cpp
 	handles the addition of settings menu.
 > Bug Fix: Made automatic creation of "settings" folder work properly now. The problem was
 	BPath's Append() always normalizes path (even if false is passed to normalize arg) thus
@@ -1606,7 +1606,7 @@ A detailed history of Beezer...
 	'.tar' - just the extension. - was done in MainWindow's M_CREATE_REQUESTED case.
 > Increased the time before BubbleHelps are shown as keeping just 0.5 sec is quite irritating 
 	at times, the best would be to allow the user to customize this as its quite easy.
-> Added Preferences class to the code base. Added InitPrefs() function in Beezer.cpp added
+> Added Preferences class to the code base. Added InitPrefs() function in beezer.cpp added
 	Init() to Preferences class. Now the only problem is, I must keep the preferences
 	thread safe. Think about it.
 > Added PrefsView class to the code base. Added Render(), Save() and Load() functions.  I
@@ -1747,7 +1747,7 @@ A detailed history of Beezer...
 > Bug Fix: fixed a crash as Beezer now posts a message to MainWindow which calls EditComment
 	function. Now the EditComment function checks to see if an m_archiver was actually
 	initialized (not NULL) and then proceeds accordingly. Crash fixed.
-> Bug Fix: removed an extra item from LangStrings.h which is not there in LangStrings.cpp
+> Bug Fix: removed an extra item from LangStrings.h which is not there in lang_strings.cpp
 	- took some time to find, be very careful while handling LangStrings as finding errors
 	in that is very difficult.
 > Reduced maxWaitTime in OpenArchvie to 1.5 seconds, should be long enough i guess.
@@ -1756,7 +1756,7 @@ A detailed history of Beezer...
 > Generally increased the static char[] allocation sizes of all add-ons to make sure under no
 	circumstance I get an out-of-bounds error. This is for general safety.
 > Disabled tooltips throughout the app, (just called m_bubbleHelp->SetEnabled (false)) in
-	Beezer.cpp 
+	beezer.cpp 
 > Implemented the four option - Save, Load interface state and Save, Load archiver state
 	from archive.
 > It doesn't make much sense to have Store and Restore seperately - maybe I shall club
