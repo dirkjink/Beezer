@@ -46,7 +46,7 @@ class BTextView;
 class BView;
 class BWindow;
 
-} // namespace ngui
+}  // namespace ngui
 
 using namespace ngui;
 
