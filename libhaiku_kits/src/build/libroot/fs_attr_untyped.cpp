@@ -246,19 +246,20 @@ public:
 		if (path) {
 			// A path was given -- check, if it's a symlink. If so we need to
 			// keep the path, otherwise we open a FD.
-			struct stat st;
-			if (lstat(path, &st))
-				return B_ENTRY_NOT_FOUND;
-
-			if (S_ISLNK(st.st_mode)) {
-				fFileFD = -1;
-				fPath = path;
-			} else {
-				fFileFD = open(path, O_RDONLY);
-				if (fFileFD < 0)
-					return errno;
+			// Beezer: in one step, open() with O_NOFOLLOW fails with ELOOP for
+			// a symlink. Haiku's lstat() before open() left a gap in which the
+			// file could be replaced by a symlink, whose target open() would
+			// then follow (CodeQL: cpp/toctou-race-condition).
+			fFileFD = open(path, O_RDONLY | O_NOFOLLOW);
+			if (fFileFD >= 0) {
 				fPath = "";
-			}
+			} else if (errno == ELOOP) {
+				fPath = path;
+			} else if (errno == ENOENT || errno == ENOTDIR
+				|| errno == ENAMETOOLONG) {
+				return B_ENTRY_NOT_FOUND;
+			} else
+				return errno;
 		} else {
 			// FD was given -- dup it.
 			fFileFD = dup(fileFD);
