@@ -48,6 +48,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 PrefsViewState::PrefsViewState(gfx::Rect frame)
     : PrefsView(frame, str(s_prefs_title_state), str(s_prefs_desc_state)) {
   set_bitmap(BitmapPool::load_app_vector("Img:Prefs_State", 20, 20));
@@ -103,3 +105,5 @@ void PrefsViewState::load() {
   store_ark_chk_->SetValue(prefs_state.find_bool_def(pf_store_ark, false));
   restore_ark_chk_->SetValue(prefs_state.find_bool_def(pf_restore_ark, true));
 }
+
+}  // namespace beezer_app

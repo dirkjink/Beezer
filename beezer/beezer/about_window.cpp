@@ -46,6 +46,8 @@
 #include <chrono>
 #include <cmath>
 
+namespace beezer_app {
+
 MarqueeView::MarqueeView(gfx::Rect frame, const char* name, gfx::Rect text_rect,
                          BResizingMode resize_mask, BViewFlags flags)
     : BTextView(frame, name, text_rect, resize_mask, flags) {}
@@ -224,3 +226,5 @@ void AboutWindow::DispatchMessage(BMessage* message, BHandler* handler) {
 
   BWindow::DispatchMessage(message, handler);
 }
+
+}  // namespace beezer_app

@@ -37,6 +37,8 @@
 
 #include <algorithm>
 
+namespace beezer_app {
+
 int32 WindowMgr::m_run_count = 0;
 
 WindowMgr::WindowMgr() {
@@ -113,3 +115,5 @@ void WindowMgr::update_from(const BMessenger& source_wnd,
     (void)AppMessenger().SendMessage(message);
   }
 }
+
+}  // namespace beezer_app

@@ -4,10 +4,14 @@
  */
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 
 #include <filesystem>
 #include <memory>
+
+namespace beezer_app {
 
 // NewGUI port: Haiku's version took its pictures from the resources with
 // BTranslationUtils, which NewGUI has no counterpart of (it can draw bitmaps,
@@ -20,3 +24,5 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path);
 // set_image_directory() set
 std::filesystem::path image_directory();
 void set_image_directory(const std::filesystem::path& directory);
+
+}  // namespace beezer_app

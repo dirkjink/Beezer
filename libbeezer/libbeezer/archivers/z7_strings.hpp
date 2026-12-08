@@ -34,6 +34,8 @@
 
 #pragma once
 
+namespace beezer::details {
+
 const char* const compression_level_label = "Compression level";
 const char* const level0_label = "0 (none)";
 const char* const level1_label = "1";
@@ -54,3 +56,5 @@ const char* const overwrite_label = "Always overwrite (default)";
 const char* const no_overwrite_label = "Never overwrite existing files";
 const char* const rename_existing_label = "Rename existing files";
 const char* const rename_extracted_label = "Rename extracted files";
+
+}  // namespace beezer::details

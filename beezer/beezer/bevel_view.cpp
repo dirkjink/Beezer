@@ -34,6 +34,8 @@
 
 #include <libngui/Palette.hpp>
 
+namespace beezer_app {
+
 BevelView::BevelView(gfx::Rect frame, const char* name, BevelType bevel_mode,
                      BResizingMode resize_mask, BViewFlags flags)
     : BView(frame, name, resize_mask,
@@ -125,3 +127,5 @@ void BevelView::AttachedToWindow() {
 
   BView::AttachedToWindow();
 }
+
+}  // namespace beezer_app

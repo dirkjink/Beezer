@@ -42,6 +42,8 @@
 #include <sys/time.h>
 #include <time.h>
 
+namespace beezer {
+
 namespace {
 
 using namespace std::chrono_literals;
@@ -228,7 +230,7 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
 
   static ListEntry* hash_entry_row(HashEntry* entry);
 
-  TempDirectory temp_;
+  details::TempDirectory temp_;
   std::unique_ptr<Archiver> archiver_;
   std::string archive_path_;
   time_t date_ = 0;
@@ -614,7 +616,7 @@ TEST(Archivers, OpensACompressedFile) {
       continue;
     }
 
-    TempDirectory temp;
+    details::TempDirectory temp;
     write_file(temp.child("a.txt"), "alpha\n");
     const std::string program = std::string(type) == "bzip2" ? "bzip2" : type;
     ASSERT_EQ(
@@ -662,7 +664,7 @@ TEST(Archivers, ZipKeepsComments) {
   zip->load_settings_menu();
 
   // a name a shell would have run as a command (Haiku's version used system())
-  TempDirectory temp;
+  details::TempDirectory temp;
   write_file(temp.child("a.txt"), "alpha\n");
   const std::string archive = temp.child("we\"ird $(touch pwned).zip");
   BPath archive_path(archive.c_str());
@@ -685,3 +687,5 @@ TEST(Archivers, ZipKeepsComments) {
 }
 
 }  // namespace
+
+}  // namespace beezer

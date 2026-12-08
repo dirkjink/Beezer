@@ -40,6 +40,8 @@
 #include <libngui/ScrollView.hpp>
 #include <libngui/TextView.hpp>
 
+namespace beezer_app {
+
 LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
                      const char* log_text, const BFont* display_font)
     : BWindow(gfx::Rect{80, 140, 606, 356}, title, BWindowLook::Floating,
@@ -85,3 +87,5 @@ bool LogWindow::QuitRequested() {
 
   return BWindow::QuitRequested();
 }
+
+}  // namespace beezer_app

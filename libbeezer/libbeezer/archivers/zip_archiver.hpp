@@ -33,6 +33,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_UNARK "unzip"
 #define BZR_ARK "zip"
 #define BZR_ZIPNOTE "zipnote"
@@ -82,3 +84,5 @@ class ZipArchiver : public Archiver {
   char zip_path_[B_PATH_NAME_LENGTH];
   char zipnote_path_[B_PATH_NAME_LENGTH];
 };
+
+}  // namespace beezer::details

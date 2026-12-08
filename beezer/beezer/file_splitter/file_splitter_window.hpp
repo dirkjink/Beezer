@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <Directory.h>
 #include <Entry.h>
 #include <String.h>
@@ -37,6 +39,8 @@
 #include <libngui/Window.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 class BeezerStringView;
 class BevelView;
@@ -104,3 +108,5 @@ class FileSplitterWindow : public BWindow {
   bool split_in_progress_, quit_now_;
   RecentMgr *recent_split_files_, *recent_split_dirs_;
 };
+
+}  // namespace beezer_app

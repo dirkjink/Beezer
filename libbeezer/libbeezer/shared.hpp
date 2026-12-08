@@ -31,6 +31,8 @@
 
 #include <SupportDefs.h>
 
+namespace beezer {
+
 // IMPORTANT NOTE:: Every time you add a new constant to this file,
 // make sure it is NOT already defined by doing a text search. It
 // would be extremely difficult to trace bugs arising from duplicate
@@ -55,9 +57,13 @@
 
 #define M_LAUNCH_TRACKER_ADDON 'ltad'
 
+/*! The field of a message that holds a path. */
 const char* const path_field = "path";
-const int64 max_fragment_count_field = 32767;
+/*! The most pieces the file splitter cuts a file into. */
+const int64 max_fragment_count = 32767;
 
 #define K_TRACKER_SIGNATURE "application/x-vnd.Be-TRAK"
 #define K_APP_SIGNATURE "application/x-vnd.Ram-Beezer"
 #define K_JOINER_STUB_SIGNATURE "application/x-vnd.Ram-Joiner"
+
+}  // namespace beezer

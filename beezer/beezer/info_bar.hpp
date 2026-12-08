@@ -30,10 +30,14 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <List.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/View.hpp>
 #include <libngui/gfx/Color.hpp>
+
+namespace beezer_app {
 
 class BarberPole;
 class BeezerStringView;
@@ -85,3 +89,5 @@ class InfoBar : public BView {
   int64 total_bytes_, selected_bytes_;
   gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
 };
+
+}  // namespace beezer_app

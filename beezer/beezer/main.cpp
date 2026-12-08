@@ -24,7 +24,7 @@
 #include <cstdio>
 
 int main(int argc, char** argv) {
-  using namespace ngui;
+  using namespace beezer_app;
 
   gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
 

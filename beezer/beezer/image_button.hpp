@@ -30,6 +30,7 @@
 #pragma once
 
 #include <beezer/bitmap_pool.hpp>
+#include <beezer/namespaces.hpp>
 
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
@@ -39,6 +40,8 @@
 
 #include <memory>
 #include <string>
+
+namespace beezer_app {
 
 // NewGUI port: the button draws with NewGUI's canvas (Draw(DrawContext&)) and
 // its look's labels; it keeps Haiku's version's appearance (Be's raised edges
@@ -116,3 +119,5 @@ class ImageButton : public BView {
   int text_position_;
   float font_placement_, margin_width_, margin_height_;
 };
+
+}  // namespace beezer_app

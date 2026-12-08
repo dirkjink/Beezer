@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <Entry.h>
 #include <List.h>
 #include <OS.h>
@@ -43,12 +45,17 @@
 #include <string>
 #include <vector>
 
+namespace beezer {
 class Archiver;
+class ListEntry;
+}  // namespace beezer
+
+namespace beezer_app {
+
 class BeezerListView;
 class BevelView;
 class ImageButton;
 class InfoBar;
-class ListEntry;
 class LogTextView;
 class MainMenu;
 class RecentMgr;
@@ -251,3 +258,5 @@ class MainWindow : public BWindow {
   bool add_into_folder_;
   int32 drag_count_;
 };
+
+}  // namespace beezer_app

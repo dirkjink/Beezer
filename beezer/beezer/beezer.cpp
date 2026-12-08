@@ -65,6 +65,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 #ifndef BEEZER_BUILD_DATE
 #define BEEZER_BUILD_DATE ""
 #endif
@@ -613,3 +615,5 @@ void Beezer::close_prefs() {
   prefs_recent_splitfiles.close();
   prefs_recent_splitdirs.close();
 }
+
+}  // namespace beezer_app

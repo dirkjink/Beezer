@@ -30,8 +30,12 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/TextView.hpp>
+
+namespace beezer_app {
 
 inline constexpr gfx::Rect internal_text_rect{2, 2, 6000, 0};
 
@@ -62,3 +66,5 @@ class LogTextView : public BTextView {
   // Private members
   BPopUpMenu* context_menu_;
 };
+
+}  // namespace beezer_app

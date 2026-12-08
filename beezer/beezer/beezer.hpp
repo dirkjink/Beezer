@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Application.hpp>
 #include <libngui/Messenger.hpp>
@@ -39,6 +41,8 @@
 #include <span>
 #include <string>
 #include <vector>
+
+namespace beezer_app {
 
 class BitmapPool;
 class RecentMgr;
@@ -95,3 +99,5 @@ class Beezer : public BApplication {
   std::unique_ptr<RuleMgr> rule_mgr_;
   std::map<std::string, BMessenger> window_paths_;
 };
+
+}  // namespace beezer_app

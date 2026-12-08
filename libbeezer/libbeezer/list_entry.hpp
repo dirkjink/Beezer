@@ -39,6 +39,8 @@
 #include <ctime>
 #include <memory>
 
+namespace beezer {
+
 // NewGUI port: a row of ngui::BColumnListView instead of an item of the
 // ColumnListView of Be's days (CLVEasyItem). The fields are in the order of
 // the columns that Archiver::HiddenColumns() counts: the name (with the
@@ -127,3 +129,5 @@ class LIBBEEZER_EXPORT ListEntry : public BRow {
   bool super_item_, expanded_;
   BString ratio_str_, method_str_, crc_str_;
 };
+
+}  // namespace beezer

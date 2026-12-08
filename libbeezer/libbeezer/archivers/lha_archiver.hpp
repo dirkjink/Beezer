@@ -33,6 +33,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_ARK "lha"
 
 class LhaArchiver : public Archiver {
@@ -86,3 +88,5 @@ class LhaArchiver : public Archiver {
   // distributions ship it as lha; LHa for UNIX is non-free)
   bool extract_only_;
 };
+
+}  // namespace beezer::details

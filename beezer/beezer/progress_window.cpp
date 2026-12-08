@@ -50,6 +50,8 @@
 
 #include <chrono>
 
+namespace beezer_app {
+
 ProgressWindow::ProgressWindow(const BMessenger& caller_window,
                                BMessage* action_message, volatile bool*& cancel)
     : BWindow(
@@ -200,3 +202,5 @@ void ProgressWindow::MessageReceived(BMessage* message) {
     }
   }
 }
+
+}  // namespace beezer_app

@@ -30,10 +30,14 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <String.h>
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
+
+namespace beezer_app {
 
 const int64 half_kb_size = 512;
 const int64 kb_size = 1024;
@@ -53,3 +57,5 @@ BString comma_format_string(off_t num);
 BString locale_string_from_bytes(int64 val);
 int64 bytes_from_string(char* text);
 void set_target_for_menu_recursive(BMenu* menu, const BMessenger& target);
+
+}  // namespace beezer_app

@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/ColumnListView.hpp>
 
@@ -37,7 +39,11 @@
 #include <string>
 #include <vector>
 
+namespace beezer {
 class ListEntry;
+}  // namespace beezer
+
+namespace beezer_app {
 
 // NewGUI port: the list of an archive's entries is NewGUI's BColumnListView
 // (Haiku's version was built on the ColumnListView of Be's days). Its rows are
@@ -106,3 +112,5 @@ class BeezerListView : public BColumnListView {
   BColumn* columns_[8];
   std::function<bool(gfx::Point)> drag_handler_;
 };
+
+}  // namespace beezer_app

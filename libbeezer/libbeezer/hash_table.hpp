@@ -36,6 +36,8 @@
 
 class BList;
 
+namespace beezer {
+
 class ListEntry;
 
 //! The sizes of a HashTable: prime numbers, ending with 0.
@@ -132,3 +134,5 @@ class LIBBEEZER_EXPORT HashTable {
       *last_added_entry_,  //!< See last_added_entry().
       *last_found_entry_;  //!< The last entry Find() found.
 };
+
+}  // namespace beezer

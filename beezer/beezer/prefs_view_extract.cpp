@@ -48,6 +48,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 PrefsViewExtract::PrefsViewExtract(gfx::Rect frame)
     : PrefsView(frame, str(s_prefs_title_extract), str(s_prefs_desc_extract)) {
   set_bitmap(BitmapPool::load_app_vector("Img:Prefs_Extract", 20, 20));
@@ -91,3 +93,5 @@ void PrefsViewExtract::load() {
   quit_chk_->SetValue(prefs_extract.find_bool_def(pf_quit, false));
   drag_chk_->SetValue(prefs_extract.find_bool_def(pf_drag, true));
 }
+
+}  // namespace beezer_app

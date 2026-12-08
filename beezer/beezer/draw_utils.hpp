@@ -4,6 +4,8 @@
  */
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/ControlLook.hpp>
 #include <libngui/gfx/Canvas.hpp>
@@ -11,6 +13,8 @@
 
 #include <cmath>
 #include <cstdint>
+
+namespace beezer_app {
 
 // NewGUI port: what Beezer's views drew with Haiku's BView (StrokeLine(),
 // AddLine(), colors with a few added to each component), for NewGUI's canvas.
@@ -45,3 +49,5 @@ inline gfx::Color offset_color(const gfx::Color& color, int delta) {
                                channel(color.b),
                                (std::uint8_t)std::lround(color.a * 255.0f));
 }
+
+}  // namespace beezer_app

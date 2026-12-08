@@ -39,6 +39,8 @@
 #include <cmath>
 #include <vector>
 
+namespace beezer_app {
+
 Preferences prefs_colors, prefs_paths, prefs_extract, prefs_add, prefs_state,
     prefs_windows, prefs_recent, prefs_lang, prefs_misc, prefs_recent_archives,
     prefs_recent_extract, prefs_interface, prefs_recent_splitfiles,
@@ -158,3 +160,5 @@ void set_settings_directory(const char* path) {
 }
 
 const char* settings_directory() { return cached_settings_directory.String(); }
+
+}  // namespace beezer_app

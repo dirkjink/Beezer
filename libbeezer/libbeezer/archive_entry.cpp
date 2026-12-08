@@ -39,6 +39,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+namespace beezer {
+
 ArchiveEntry::ArchiveEntry()
     // Haiku's version left the members uninitialized, which the destructor then
     // freed
@@ -135,3 +137,5 @@ void ArchiveEntry::recalculate_ratio() {
   // NewGUI port: never more than the 8 bytes of m_ratioStr
   snprintf(ratio_str, 8, "%.1f%%", ratio);
 }
+
+}  // namespace beezer

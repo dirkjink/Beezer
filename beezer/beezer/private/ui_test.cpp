@@ -20,7 +20,7 @@
 #include <memory>
 #include <thread>
 
-namespace beezer_test {
+namespace beezer_app::details {
 
 namespace {
 
@@ -97,4 +97,4 @@ std::vector<ngui::BMessage> RecordingApp::messages() const {
   return messages_;
 }
 
-}  // namespace beezer_test
+}  // namespace beezer_app::details

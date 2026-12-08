@@ -50,6 +50,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 PrefsViewRecent::PrefsViewRecent(gfx::Rect frame)
     : PrefsView(frame, str(s_prefs_title_recent), str(s_prefs_desc_recent)) {
   set_bitmap(BitmapPool::load_app_vector("Img:Prefs_Recent", 20, 20));
@@ -118,3 +120,5 @@ void PrefsViewRecent::load() {
   buf << prefs_recent.find_int8_def(pf_num_recent_ext, 5);
   recent_ext_view_->SetText(buf.String());
 }
+
+}  // namespace beezer_app

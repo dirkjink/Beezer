@@ -30,12 +30,16 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/FilePanel.hpp>
 #include <libngui/Messenger.hpp>
 
 #include <memory>
 #include <string>
+
+namespace beezer_app {
 
 // NewGUI port: Haiku's version added a "select the current folder" button to
 // Haiku's own file panel. NewGUI shows the system's dialog, which picks folders
@@ -51,3 +55,5 @@ class SelectDirPanel : public BFilePanel {
   // Additional hooks
   void set_current_dir_button(const char* label);
 };
+
+}  // namespace beezer_app

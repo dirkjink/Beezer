@@ -53,6 +53,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 Z7Archiver::Z7Archiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -910,4 +912,6 @@ void Z7Archiver::set_mime_type() {
 }
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
-Archiver* newz7_archiver() { return new Z7Archiver(); }
+Archiver* new_z7_archiver() { return new Z7Archiver(); }
+
+}  // namespace beezer::details

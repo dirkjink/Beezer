@@ -29,10 +29,14 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <Directory.h>
 #include <List.h>
 #include <Path.h>
 #include <String.h>
+
+namespace beezer_app {
 
 class MimeRule {
  public:
@@ -58,3 +62,5 @@ class RuleMgr {
   BList* rule_list_;
   static int32 m_run_count;
 };
+
+}  // namespace beezer_app

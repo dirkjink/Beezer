@@ -29,12 +29,16 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <List.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/View.hpp>
 #include <libngui/gfx/Color.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 class ImageButton;
 
@@ -83,3 +87,5 @@ class ToolBar : public BView {
   gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
   typedef BView Inherited;
 };
+
+}  // namespace beezer_app

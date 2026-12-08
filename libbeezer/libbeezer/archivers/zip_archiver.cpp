@@ -52,6 +52,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 ZipArchiver::ZipArchiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -840,3 +842,5 @@ void ZipArchiver::build_default_menu() {
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
 Archiver* new_zip_archiver() { return new ZipArchiver(); }
+
+}  // namespace beezer::details

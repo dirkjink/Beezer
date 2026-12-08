@@ -54,6 +54,8 @@
 
 #include <algorithm>
 
+namespace beezer_app {
+
 #define M_PATH_SELECTED 'pths'
 #define M_SELECT_OPEN_PATH 'sopp'
 #define M_SELECT_ADD_PATH 'sadp'
@@ -384,3 +386,5 @@ void PrefsViewPaths::toggle_extract_path_view(bool enable) {
   extract_path_view_->SetEnabled(enable);
   extract_path_btn_->SetEnabled(enable);
 }
+
+}  // namespace beezer_app

@@ -51,6 +51,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 PrefsViewMisc::PrefsViewMisc(gfx::Rect frame)
     : PrefsView(frame, str(s_prefs_title_misc), str(s_prefs_desc_misc)) {
   set_bitmap(BitmapPool::load_app_vector("Img:Prefs", 20, 20));
@@ -158,3 +160,5 @@ void PrefsViewMisc::load() {
     item->SetMarked(true);
   }
 }
+
+}  // namespace beezer_app

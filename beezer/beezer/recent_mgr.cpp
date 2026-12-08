@@ -44,6 +44,8 @@
 #include <malloc.h>
 #include <string.h>
 
+namespace beezer_app {
+
 int32 RecentMgr::m_max_internal_count = 99;
 
 RecentMgr::RecentMgr(int32 max_num_paths, Preferences* pref,
@@ -217,3 +219,5 @@ void RecentMgr::load_prefs() {
     paths_.AddItem((void*)strndup(path->data(), path->size()));
   }
 }
+
+}  // namespace beezer_app

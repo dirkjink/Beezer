@@ -43,6 +43,8 @@
 #include <ctype.h>
 #include <string.h>
 
+namespace beezer_app {
+
 LogTextView::LogTextView(gfx::Rect frame, const char* name,
                          BResizingMode resize_mask, BViewFlags flags)
     : BTextView(frame, name, internal_text_rect, resize_mask, flags) {
@@ -145,3 +147,5 @@ void LogTextView::MakeFocus(bool focused) {
   }
   BTextView::MakeFocus(focused);
 }
+
+}  // namespace beezer_app

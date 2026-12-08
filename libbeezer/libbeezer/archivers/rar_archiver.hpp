@@ -34,6 +34,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_UNARK "unrar"
 
 class RarArchiver : public Archiver {
@@ -80,3 +82,5 @@ class RarArchiver : public Archiver {
 
   char unrar_path_[B_PATH_NAME_LENGTH];
 };
+
+}  // namespace beezer::details

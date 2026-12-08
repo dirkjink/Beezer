@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <List.h>
 #include <SupportDefs.h>
 #include <libbeezer/archivers.hpp>
@@ -41,7 +43,11 @@
 #include <utility>
 #include <vector>
 
+namespace beezer {
 class Archiver;
+}  // namespace beezer
+
+namespace beezer_app {
 
 // NewGUI port: the archivers are part of Beezer (Archivers.h); what is left
 // here is for the windows: the menu of archive types and making an archiver
@@ -65,3 +71,5 @@ void toggle_archiver_menu_item(const Archiver* archiver,
 // (kPfDefaultArk, else the last type, as Haiku's panel chose it).
 std::vector<std::pair<std::string, std::string>> archive_types_and_extensions();
 std::string archive_type_for_new_name(std::string& name);
+
+}  // namespace beezer_app

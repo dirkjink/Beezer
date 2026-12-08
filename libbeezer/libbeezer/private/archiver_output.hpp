@@ -14,18 +14,31 @@
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/hash_table.hpp>
 #include <libbeezer/list_entry.hpp>
-#include <libbeezer/private/fuzz_target.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
+#include <source_location>
 #include <span>
 
 #include <stdio.h>
 #include <stdlib.h>
 
-namespace beezer_test {
+namespace beezer::details {
+
+// Checks an invariant inside a fuzz target: a broken one aborts, a finding
+// for libFuzzer and a failed test in the regression build.
+inline void fuzz_check(
+    bool holds, std::source_location where = std::source_location::current()) {
+  if (!holds) {
+    std::fprintf(stderr, "%s:%u: fuzz invariant failed\n", where.file_name(),
+                 static_cast<unsigned>(where.line()));
+    std::abort();
+  }
+}
 
 // The input as a stream the readers take; nullptr if it cannot be opened.
 inline std::unique_ptr<FILE, int (*)(FILE*)> open_output(
@@ -46,10 +59,10 @@ class ArchiverProbe : public ArchiverType {
     for (int32 i = 0; i < this->entries_list_.CountItems(); i++) {
       const ArchiveEntry* entry =
           static_cast<const ArchiveEntry*>(this->entries_list_.ItemAt(i));
-      BEEZER_FUZZ_CHECK(entry != nullptr);
-      BEEZER_FUZZ_CHECK(entry->path_str != nullptr);
-      BEEZER_FUZZ_CHECK(entry->name_str != nullptr);
-      BEEZER_FUZZ_CHECK(strstr(entry->path_str, entry->name_str) != nullptr);
+      fuzz_check(entry != nullptr);
+      fuzz_check(entry->path_str != nullptr);
+      fuzz_check(entry->name_str != nullptr);
+      fuzz_check(strstr(entry->path_str, entry->name_str) != nullptr);
     }
   }
 
@@ -65,13 +78,13 @@ class ArchiverProbe : public ArchiverType {
     for (BList* list : {files, folders}) {
       for (int32 i = 0; i < list->CountItems(); i++) {
         HashEntry* entry = static_cast<HashEntry*>(list->ItemAt(i));
-        BEEZER_FUZZ_CHECK(entry != nullptr);
+        fuzz_check(entry != nullptr);
         ListEntry* row = entry->clv_item;
         if (row == nullptr) {
           continue;
         }
-        BEEZER_FUZZ_CHECK(row->full_path.String() != nullptr);
-        BEEZER_FUZZ_CHECK(row->is_super_item() == (list == folders));
+        fuzz_check(row->full_path.String() != nullptr);
+        fuzz_check(row->is_super_item() == (list == folders));
         entry->clv_item = nullptr;
         delete row;
       }
@@ -89,4 +102,4 @@ struct ReaderResults {
   ~ReaderResults() { delete[] output; }
 };
 
-}  // namespace beezer_test
+}  // namespace beezer::details

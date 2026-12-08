@@ -35,6 +35,8 @@
 #include <String.h>
 #include <libngui/Message.hpp>
 
+namespace beezer {
+
 HashEntry::HashEntry() {
   path_str = NULL;
 
@@ -265,3 +267,5 @@ void HashTable::reset_cache(HashEntry* element) {
     last_found_entry_ = NULL;
   }
 }
+
+}  // namespace beezer

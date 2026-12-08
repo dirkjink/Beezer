@@ -33,6 +33,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_ARK "arj"
 
 class ArjArchiver : public Archiver {
@@ -81,3 +83,5 @@ class ArjArchiver : public Archiver {
 
   char m_arjPath[B_PATH_NAME_LENGTH];
 };
+
+}  // namespace beezer::details

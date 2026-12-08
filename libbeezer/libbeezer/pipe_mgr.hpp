@@ -36,6 +36,8 @@
 #include <String.h>
 #include <SupportDefs.h>
 
+namespace beezer {
+
 /*!
         \brief Runs an archive program without a shell.
 
@@ -96,3 +98,5 @@ class LIBBEEZER_EXPORT PipeMgr {
       output_file_,            //!< See set_output_file().
       environment_;            //!< "name=value" of set_environment().
 };
+
+}  // namespace beezer

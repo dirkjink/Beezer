@@ -31,11 +31,14 @@
 #pragma once
 
 #include <beezer/bitmap_pool.hpp>
+#include <beezer/namespaces.hpp>
 
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 // A menu item that shows a bitmap instead of a label (Beezer's system menu with
 // the app icon)
@@ -50,3 +53,5 @@ class BitmapMenuItem : public BMenuItem {
  private:
   SharedBitmap bitmap_;
 };
+
+}  // namespace beezer_app

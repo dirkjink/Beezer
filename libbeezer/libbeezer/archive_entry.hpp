@@ -31,6 +31,8 @@
 
 #include <libbeezer/export.hpp>
 
+namespace beezer {
+
 /*!
         \brief One file or folder as an archiver's reader read it from the
         archive program's listing.
@@ -69,3 +71,5 @@ class LIBBEEZER_EXPORT ArchiveEntry {
       *dir_str;  //!< The folder of the entry with a trailing slash, or NULL at
                  //!< the top.
 };
+
+}  // namespace beezer

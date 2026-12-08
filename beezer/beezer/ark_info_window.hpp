@@ -30,13 +30,19 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <Entry.h>
 #include <List.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
 
+namespace beezer {
 class Archiver;
+}  // namespace beezer
+
+namespace beezer_app {
 
 // NewGUI port: the caller shows it and hands it to BLooper::Run(). The details
 // are taken from the archiver when it is made (the archiver belongs to the
@@ -64,3 +70,5 @@ class ArkInfoWindow : public BWindow {
       *file_count_str_, *folder_count_str_, *total_count_str_, *type_str_,
       *path_str_, *created_str_, *modified_str_;
 };
+
+}  // namespace beezer_app

@@ -43,6 +43,8 @@
 
 #include <fstream>
 
+namespace beezer_app {
+
 MimeRule::MimeRule(const char* mime, const char* extension) {
   m_mime = mime;
   m_extension = extension;
@@ -171,3 +173,5 @@ char* RuleMgr::validate_file_type(BPath* file_path) const {
   // If no mime-type or extension matched, return NULL
   return NULL;
 }
+
+}  // namespace beezer_app

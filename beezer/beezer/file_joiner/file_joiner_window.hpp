@@ -30,11 +30,15 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <String.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Window.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 class BeezerStringView;
 class BevelView;
@@ -97,3 +101,5 @@ class FileJoinerWindow : public BWindow {
   float hide_progress_, show_progress_, min_width_;
   RecentMgr* recent_split_dirs_;  // yes split is used for both !
 };
+
+}  // namespace beezer_app

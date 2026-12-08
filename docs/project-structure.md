@@ -83,7 +83,7 @@ Beezer/
     `libhaiku_kits/tests/`, the installation of the program in
     `beezer/tests/installation/`;
   - the archivers read the output of outside programs and therefore each
-    have a target `*.fuzz.cpp` with `BEEZER_FUZZ_TARGET`; it runs in every
+    have a target `*.fuzz.cpp` with `LLVMFuzzerTestOneInput`; it runs in every
     test run as a regression over its corpus and nightly with libFuzzer;
   - every test opens with a rationale block (*What is tested*, *Success
     criteria*, *Why it matters*), from which the page

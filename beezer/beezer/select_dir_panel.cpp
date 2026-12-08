@@ -32,6 +32,8 @@
 
 #include <libngui/Message.hpp>
 
+namespace beezer_app {
+
 SelectDirPanel::SelectDirPanel(BMessenger target,
                                std::string_view start_directory,
                                std::unique_ptr<BMessage> message)
@@ -43,3 +45,5 @@ SelectDirPanel::~SelectDirPanel() {}
 void SelectDirPanel::set_current_dir_button(const char* label) {
   SetButtonLabel(BFilePanelButton::Default, label);
 }
+
+}  // namespace beezer_app

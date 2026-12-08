@@ -51,6 +51,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 #ifndef STATIC_LIB_BUILD
 #endif
 
@@ -491,3 +493,5 @@ bool TarArchiver::can_partially_open() const { return false; }
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
 Archiver* new_tar_archiver() { return new TarArchiver(); }
+
+}  // namespace beezer::details

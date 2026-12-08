@@ -29,9 +29,13 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/View.hpp>
 #include <libngui/gfx/Color.hpp>
+
+namespace beezer_app {
 
 enum BevelThickness {
   bt_inset_thickness = 1,
@@ -69,3 +73,5 @@ class BevelView : public BView {
   gfx::Color dark_edge1_, dark_edge2_, light_edge_;
   float edge_thickness_;
 };
+
+}  // namespace beezer_app

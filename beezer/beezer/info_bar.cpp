@@ -47,6 +47,8 @@
 
 #include <cmath>
 
+namespace beezer_app {
+
 InfoBar::InfoBar(gfx::Rect frame, const char* name,
                  const gfx::Color& back_color)
     : BView(frame, name,
@@ -319,3 +321,5 @@ void InfoBar::redraw() {
 
   Invalidate();
 }
+
+}  // namespace beezer_app

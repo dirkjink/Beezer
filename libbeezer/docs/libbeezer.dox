@@ -14,7 +14,15 @@
 	- AppUtils: helpers for strings, paths and sizes.
 
 	The archivers of the single formats (zip, tar, 7z …) are not part of the
-	API; they lie in <b>libbeezer/archivers</b>. Haiku's Storage and Support
+	API; they lie in <b>libbeezer/archivers</b>, in the namespace
+	beezer::details. Haiku's Storage and Support
 	Kit, which libbeezer builds on, are the package <b>libhaiku_kits</b>,
 	documented by Haiku.
+*/
+
+/*!
+	\namespace beezer
+	\brief Everything libbeezer declares. It takes in NewGUI's namespace ngui
+	(libbeezer/newgui.hpp), so that the code names Haiku's API without a
+	namespace, as Haiku does.
 */

@@ -30,9 +30,13 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
+
+namespace beezer_app {
 
 // NewGUI port: the caller shows it and hands it to BLooper::Run();
 // M_SAVE_COMMENT goes to the caller's messenger.
@@ -50,3 +54,5 @@ class CommentWindow : public BWindow {
   BTextView* text_view_;
   BMessenger caller_window_;
 };
+
+}  // namespace beezer_app

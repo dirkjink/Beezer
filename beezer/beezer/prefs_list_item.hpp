@@ -31,10 +31,13 @@
 #pragma once
 
 #include <beezer/bitmap_pool.hpp>
+#include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
 #include <libngui/StringItem.hpp>
 #include <libngui/gfx/Color.hpp>
+
+namespace beezer_app {
 
 // NewGUI port: an item of the list of preference pages, with the page's icon.
 // Haiku's version drew the selected item's text bold; NewGUI's items draw with
@@ -55,3 +58,5 @@ class PrefsListItem : public BStringItem {
   SharedBitmap bitmap_;
   gfx::Color sel_back_color_, sel_text_color_;
 };
+
+}  // namespace beezer_app

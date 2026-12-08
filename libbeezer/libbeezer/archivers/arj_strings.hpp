@@ -29,6 +29,8 @@
 
 #pragma once
 
+namespace beezer::details {
+
 const char* const kCompressionLevel = "Compression level";
 const char* const kLevel0 = "0 (none)";
 const char* const kLevel1 = "4 (fastest)";
@@ -43,3 +45,5 @@ const char* const kExtracting = "While extracting";
 const char* const kUpdate = "Update files (new and newer)";
 const char* const kFreshen = "Freshen existing files";
 const char* const kMultiVolume = "Enable multiple volumes";
+
+}  // namespace beezer::details

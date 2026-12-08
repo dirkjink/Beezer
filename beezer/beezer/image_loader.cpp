@@ -14,6 +14,8 @@
 #include <mutex>
 #include <vector>
 
+namespace beezer_app {
+
 namespace {
 
 std::mutex directory_lock;
@@ -60,3 +62,5 @@ void set_image_directory(const std::filesystem::path& directory) {
   std::lock_guard<std::mutex> locker(directory_lock);
   cached_image_directory = directory;
 }
+
+}  // namespace beezer_app

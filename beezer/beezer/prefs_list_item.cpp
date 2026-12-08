@@ -43,6 +43,8 @@
 
 #include <algorithm>
 
+namespace beezer_app {
+
 PrefsListItem::PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold)
     : BStringItem(text), make_bold_(make_bold), bitmap_(std::move(bmp)) {
   sel_text_color_ =
@@ -119,3 +121,5 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
       BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle},
       &text_color);
 }
+
+}  // namespace beezer_app

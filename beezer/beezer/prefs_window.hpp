@@ -30,10 +30,14 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Window.hpp>
 
 #include <vector>
+
+namespace beezer_app {
 
 class BevelView;
 class PrefsView;
@@ -67,3 +71,5 @@ class PrefsWindow : public BWindow {
   BListView* list_view_;
   BTextView* desc_text_view_;
 };
+
+}  // namespace beezer_app

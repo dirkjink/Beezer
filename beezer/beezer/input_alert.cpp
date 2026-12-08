@@ -43,6 +43,8 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
+namespace beezer_app {
+
 namespace {
 
 const uint32 button0 = '_b0_';
@@ -155,3 +157,5 @@ BTextControl* InputAlert::text_control() const {
   // Return pointer to our BTextControl in case caller needs to fiddle with it
   return input_box_;
 }
+
+}  // namespace beezer_app

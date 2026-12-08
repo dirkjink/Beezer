@@ -71,6 +71,8 @@
 
 #include <sys/stat.h>
 
+namespace beezer_app {
+
 namespace {
 
 const uint32 msg_answer_force_close = 'afcl';
@@ -762,7 +764,7 @@ void FileSplitterWindow::update_data() {
           custom_size_view_->TextView()->Text().empty() == false) {
         pieces_str_->set_text(str(s_wrong_split_size));
         pieces_str_->set_high_color(gfx::Color::FromRgba8(210, 0, 0, 255));
-      } else if (no_of_pieces > max_fragment_count_field) {
+      } else if (no_of_pieces > max_fragment_count) {
         pieces_str_->set_text(str(s_too_many_pieces));
         pieces_str_->set_high_color(gfx::Color::FromRgba8(0, 0, 210, 255));
       } else {
@@ -874,3 +876,5 @@ int32 FileSplitterWindow::splitter(void* arg) {
   (void)window.SendMessage(complete_msg);
   return result;
 }
+
+}  // namespace beezer_app

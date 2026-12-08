@@ -43,6 +43,8 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
+namespace beezer_app {
+
 namespace {
 
 std::unique_ptr<BMenuItem> item(const char* label, uint32 command,
@@ -260,3 +262,5 @@ void MainMenu::set_extract_paths_menus(
 BMenu* MainMenu::extract_paths_menu_accessor() const {
   return extract_paths_menu;
 }
+
+}  // namespace beezer_app

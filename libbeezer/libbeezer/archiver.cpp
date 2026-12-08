@@ -52,6 +52,8 @@
 #include <strings.h>
 #include <unistd.h>
 
+namespace beezer {
+
 Archiver::Archiver() {
   settings_directory_path_ = NULL;
   settings_menu_ = NULL;
@@ -824,3 +826,5 @@ void Archiver::format_date(char* date_str, size_t buf_size,
                            struct tm* time_struct) {
   strftime(date_str, buf_size, "%d/%m/%Y, %I:%M %p", time_struct);
 }
+
+}  // namespace beezer

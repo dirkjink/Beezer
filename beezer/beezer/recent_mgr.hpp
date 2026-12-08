@@ -30,12 +30,16 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <List.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 
 #include <memory>
 #include <mutex>
+
+namespace beezer_app {
 
 class Preferences;
 
@@ -92,3 +96,5 @@ class RecentMgr {
   RecentItemType type_;
   std::recursive_mutex lock_;
 };
+
+}  // namespace beezer_app

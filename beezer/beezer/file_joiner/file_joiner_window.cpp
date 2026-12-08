@@ -69,6 +69,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace beezer_app {
+
 namespace {
 
 const uint32 msg_answer_force_close = 'afcl';
@@ -709,3 +711,5 @@ int32 FileJoinerWindow::joiner(void* arg) {
   (void)window.SendMessage(complete_msg);
   return result;
 }
+
+}  // namespace beezer_app

@@ -34,6 +34,8 @@
 #include <libngui/ControlLook.hpp>
 #include <libngui/Palette.hpp>
 
+namespace beezer_app {
+
 StaticBitmapView::StaticBitmapView(gfx::Rect frame, const char* name,
                                    SharedBitmap bmp, BResizingMode resize_mask,
                                    BViewFlags flags)
@@ -59,3 +61,5 @@ void StaticBitmapView::GetPreferredSize(float* width, float* height) {
   *width = bitmap_ ? bitmap_->Bounds().Width() : 0;
   *height = bitmap_ ? bitmap_->Bounds().Height() : 0;
 }
+
+}  // namespace beezer_app

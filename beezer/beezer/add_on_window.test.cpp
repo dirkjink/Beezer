@@ -46,12 +46,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using beezer_test::RecordingApp;
-using beezer_test::UiEnvironment;
+using details::RecordingApp;
+using details::UiEnvironment;
 
 std::string shell(const std::string& command) {
   std::string output;
@@ -97,7 +99,7 @@ class AddOnWindowTest : public testing::Test {
   void TearDown() override {
     if (window_.IsValid()) {
       (void)messenger_.SendMessage(kQuitRequested);
-      (void)beezer_test::wait_until_closed(window_);
+      (void)details::wait_until_closed(window_);
     }
     set_settings_directory(NULL);
   }
@@ -155,13 +157,13 @@ class AddOnWindowTest : public testing::Test {
   void create() {
     ASSERT_TRUE(
         driver_.Click(window_.Find("AddOnWindow:CreateBtn")).has_value());
-    ASSERT_TRUE(beezer_test::wait_until_closed(window_)) << status();
+    ASSERT_TRUE(details::wait_until_closed(window_)) << status();
   }
 
   UiEnvironment environment_;
   RecordingApp app_;
   Driver driver_{app_};
-  TempDirectory temp_;
+  details::TempDirectory temp_;
   BMessenger messenger_;
   WindowRef window_;
 };
@@ -185,7 +187,7 @@ TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder) {
 
   // the window, with a name that is the same everywhere
   set_file_name("/Archive.zip");
-  EXPECT_IMAGE_SNAPSHOT(window_, "AddOnWindow", beezer_test::window_snapshot());
+  EXPECT_IMAGE_SNAPSHOT(window_, "AddOnWindow", details::window_snapshot());
   set_file_name(temp_.child("source/Archive.zip"));
 
   create();
@@ -294,7 +296,7 @@ TEST_F(AddOnWindowTest, WaitsForDroppedFiles) {
   EXPECT_EQ(status(), str(s_ta_not_ready));
   EXPECT_FALSE(window_.Find("AddOnWindow:CreateBtn").IsEnabled());
   EXPECT_IMAGE_SNAPSHOT(window_, "AddOnWindowWaiting",
-                        beezer_test::window_snapshot());
+                        details::window_snapshot());
 
   // files from the file manager, dropped on the window
   auto event = [&](uint32 what, const char* path = nullptr) {
@@ -335,11 +337,11 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
     GTEST_SKIP() << "zip and unzip are missing";
   }
 
-  TempDirectory temp;
+  details::TempDirectory temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   std::ofstream(temp.child("one.txt")) << "one\n";
-  beezer_test::set_up_new_gui();
+  details::set_up_new_gui();
   {
     // "beezer --create one.txt"
     std::string program = "beezer", create = "--create",
@@ -356,7 +358,7 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
 
     // closing it quits the application
     ASSERT_TRUE(driver.Click(window.Find("AddOnWindow:CreateBtn")).has_value());
-    EXPECT_TRUE(beezer_test::wait_until_closed(window));
+    EXPECT_TRUE(details::wait_until_closed(window));
     bool quit = false;
     for (int i = 0; i < 500 && !quit; i++) {
       quit = !AppMessenger().IsValid();
@@ -381,13 +383,13 @@ TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed) {
     GTEST_SKIP() << "zip and unzip are missing";
   }
 
-  TempDirectory temp;
+  details::TempDirectory temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   std::ofstream(temp.child("one.txt")) << "one\n";
   shell("cd '" + temp.path() +
         "' && zip -q first.zip one.txt && zip -q second.zip one.txt");
-  beezer_test::set_up_new_gui();
+  details::set_up_new_gui();
   {
     std::string program = "beezer", first = temp.child("first.zip"),
                 second = temp.child("second.zip");
@@ -402,10 +404,12 @@ TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed) {
     WindowRef second_window = driver.Window("second.zip");
     EXPECT_FALSE(driver.Window(K_APP_TITLE).IsValid()) << "no startup window";
     ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
-    EXPECT_TRUE(beezer_test::wait_until_closed(first_window));
-    EXPECT_TRUE(beezer_test::wait_until_closed(second_window));
+    EXPECT_TRUE(details::wait_until_closed(first_window));
+    EXPECT_TRUE(details::wait_until_closed(second_window));
   }
   unsetenv("XDG_CONFIG_HOME");
 }
 
 }  // namespace
+
+}  // namespace beezer_app

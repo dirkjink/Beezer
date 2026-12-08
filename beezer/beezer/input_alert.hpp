@@ -30,11 +30,15 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 inline constexpr const char* input_text_field = "input_field";
 inline constexpr const char* button_index_field = "button_index";
@@ -66,3 +70,5 @@ class InputAlert : public BWindow {
   BMessenger target_;
   std::unique_ptr<BMessage> message_;
 };
+
+}  // namespace beezer_app

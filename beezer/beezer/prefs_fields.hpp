@@ -29,6 +29,8 @@
 
 #pragma once
 
+namespace beezer_app {
+
 // IMPORTANT NOTE:: Every time you add a new constant to this file,
 // make sure it is NOT already defined by doing a text search. It
 // would be extremely difficult to trace bugs arising from duplicate
@@ -87,3 +89,5 @@ const char* const pf_welcome_on_quit = "pfWelcomeOnQuit";
 const char* const pf_show_comment_on_open = "pfShowCommentOpen";
 const char* const pf_mime_on_startup = "pfRegMimeStartup";
 const char* const pf_default_ark = "pfDefaultArk";
+
+}  // namespace beezer_app

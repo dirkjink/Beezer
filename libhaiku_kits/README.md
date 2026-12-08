@@ -21,8 +21,8 @@ original. The first commit contains the unchanged copy.
 Only what Beezer needs. Not included are node monitoring, queries, the MIME database,
 `BAppFileInfo`, `BResources` and disk devices. `BMessage`, `BBitmap`, `BMimeType`, `BLocker`,
 `BMessenger`, `BLooper` and `BHandler` come from NewGUI (namespace `ngui`). The kits' headers
-therefore declare none of these classes, not even forward: Beezer's code uses both with
-`using namespace ngui`, and a second global declaration would make every name ambiguous.
+therefore declare none of these classes, not even forward: Beezer's namespaces take in `ngui`
+with `using namespace ngui`, and a second global declaration would make every name ambiguous.
 `libhaiku_kits/tests/CoexistenceTest.cpp` checks this.
 
 ## Usage

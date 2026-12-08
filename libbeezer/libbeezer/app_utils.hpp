@@ -34,6 +34,8 @@
 #include <Entry.h>
 #include <String.h>
 
+namespace beezer {
+
 /*!
         \file
         \brief Helpers for strings, paths and sizes, used by the archivers and
@@ -71,3 +73,5 @@ extern LIBBEEZER_EXPORT BString supress_wildcards(const char* str);
 //! \a str with "[" escaped, "*" kept (arj deletes a whole folder with
 //! "folder/*").
 extern LIBBEEZER_EXPORT BString supress_wildcard_set(const char* str);
+
+}  // namespace beezer

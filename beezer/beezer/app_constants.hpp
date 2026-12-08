@@ -30,6 +30,8 @@
 
 #pragma once
 
+namespace beezer_app {
+
 #define K_APP_TITLE "Beezer"
 #define K_APP_AUTHOR "Ramshankar"
 #define K_APP_AUTHOR_MAIL \
@@ -92,3 +94,5 @@
 
 #define K_BARBERPOLE_PULSERATE 100000
 #define K_PROGRESS_DELAY 70000
+
+}  // namespace beezer_app

@@ -37,6 +37,8 @@
 #include <libngui/CheckBox.hpp>
 #include <libngui/Message.hpp>
 
+namespace beezer_app {
+
 PrefsView::PrefsView(gfx::Rect frame, const char* title,
                      const char* description)
     : BevelView(frame, "", bt_inset, kFollowLeftTop, BViewFlag::WillDraw),
@@ -88,3 +90,5 @@ void PrefsView::save() {
 void PrefsView::load() {
   // Derived class will override this, deliberately not made abstract
 }
+
+}  // namespace beezer_app

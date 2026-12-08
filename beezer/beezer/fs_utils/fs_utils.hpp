@@ -29,6 +29,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
 
@@ -36,6 +38,8 @@ class BEntry;
 class BDirectory;
 class BNode;
 class BString;
+
+namespace beezer_app {
 
 status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
                         BMessenger* progress, volatile bool* cancel);
@@ -57,3 +61,5 @@ void remove_directory(BDirectory* dir);
 status_t split_file(BEntry* src, BDirectory* dest_dir, BMessenger* progress,
                     uint64 fragment_size, uint16 fragment_count, char* sep_char,
                     BString& first_chunk_name, volatile bool* cancel);
+
+}  // namespace beezer_app

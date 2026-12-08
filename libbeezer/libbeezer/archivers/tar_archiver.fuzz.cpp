@@ -12,7 +12,14 @@
 
 #include <libbeezer/private/archiver_output.hpp>
 
-BEEZER_FUZZ_TARGET(TarOutput) {
+#include <cstddef>
+#include <cstdint>
+#include <span>
+
+// libFuzzer's entry point; the name is fixed by libFuzzer.
+// NOLINTNEXTLINE(readability-identifier-naming)
+extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* bytes,
+                                      std::size_t size) {
   // What is tested: TarArchiver's readers of the archive program's output (the
   //   listing, extracting, testing, adding, deleting) and the error stream,
   //   with arbitrary bytes as that output.
@@ -23,13 +30,15 @@ BEEZER_FUZZ_TARGET(TarOutput) {
   // Why it matters: The output carries what an archive holds - names, sizes,
   //   dates - so an archive from anywhere chooses it; a fixed buffer that a
   //   long name overruns is a way into Beezer.
-  using namespace beezer_test;
+  using namespace beezer;
+  using namespace beezer::details;
+  const std::span<const std::uint8_t> data(bytes, size);
   if (data.empty()) {
-    return;
+    return 0;
   }
   auto output = open_output(data.subspan(1));
   if (output == nullptr) {
-    return;
+    return 0;
   }
 
   ArchiverProbe<TarArchiver> ark;
@@ -55,4 +64,5 @@ BEEZER_FUZZ_TARGET(TarOutput) {
   }
   ark.check_entries();
   ark.fill_and_check_lists();
+  return 0;
 }

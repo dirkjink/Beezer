@@ -4,9 +4,13 @@
  */
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+
+namespace beezer_app::details {
 
 //! A fresh directory below the system's temporary directory, removed with
 //! all its contents when the object goes.
@@ -39,3 +43,5 @@ class TempDirectory {
  private:
   std::string path_;
 };
+
+}  // namespace beezer_app::details

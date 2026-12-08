@@ -165,11 +165,10 @@ libbeezer_add_unit_test(libbeezer/app_utils.test.cpp)
 libbeezer_add_unit_test(libbeezer/archiver.test.cpp)
 
 # --- Fuzz targets -------------------------------------------------------------------
-# A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines its
-# body with BEEZER_FUZZ_TARGET (libbeezer/private/fuzz_target.hpp) and checks the
-# invariants of the code under test with BEEZER_FUZZ_CHECK (CONVENTION.md,
-# section 9). fuzz/libfuzzer_main.cpp turns it into libFuzzer's entry point
-# LLVMFuzzerTestOneInput. It is built one of two ways:
+# A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines
+# libFuzzer's entry point LLVMFuzzerTestOneInput and checks the invariants
+# of the code under test (CONVENTION.md, section 9). It is built one of two
+# ways:
 # - regression, in every test run and with any compiler: linked with
 #   fuzz/regression_main.cpp, it replays the empty input and its corpus
 #   fuzz/corpus/<target>/ (static configurations only, as unit tests);
@@ -180,10 +179,10 @@ function(libbeezer_add_fuzz_target source)
     string(REGEX REPLACE "\\.cpp$" "" name "${source}")
     string(REPLACE "/" "." name "${name}")
     if(LIBBEEZER_FUZZING)
-        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp)
+        add_executable(${name} ${source})
         target_link_options(${name} PRIVATE -fsanitize=fuzzer)
     elseif(libbeezer_unit_tests)
-        add_executable(${name} ${source} fuzz/libfuzzer_main.cpp fuzz/regression_main.cpp)
+        add_executable(${name} ${source} fuzz/regression_main.cpp)
         add_test(NAME ${name} COMMAND ${name} "${PROJECT_SOURCE_DIR}/fuzz/corpus/${name}")
         set_tests_properties(${name} PROPERTIES TIMEOUT ${libbeezer_test_timeout})
     else()

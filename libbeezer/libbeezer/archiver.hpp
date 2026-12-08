@@ -47,6 +47,8 @@
 #include <stdio.h>
 #include <time.h>
 
+namespace beezer {
+
 class HashTable;
 class HashEntry;
 
@@ -300,3 +302,5 @@ class LIBBEEZER_EXPORT Archiver {
   std::unique_ptr<BMenu> owned_settings_menu_;
   int8 folding_level_;
 };
+
+}  // namespace beezer

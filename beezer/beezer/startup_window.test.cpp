@@ -25,12 +25,14 @@
 #include <memory>
 #include <optional>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using beezer_test::RecordingApp;
-using beezer_test::UiEnvironment;
+using details::RecordingApp;
+using details::UiEnvironment;
 
 bool contains(const std::vector<uint32>& commands, uint32 command) {
   return std::find(commands.begin(), commands.end(), command) != commands.end();
@@ -85,8 +87,7 @@ TEST_F(StartupWindowTest, ShowsHeadingAndButtons) {
     EXPECT_GT(frame->Width(), 20) << name;
   }
 
-  EXPECT_IMAGE_SNAPSHOT(window, "StartupWindow",
-                        beezer_test::window_snapshot());
+  EXPECT_IMAGE_SNAPSHOT(window, "StartupWindow", details::window_snapshot());
 }
 
 TEST_F(StartupWindowTest, ButtonsAskTheApplication) {
@@ -122,7 +123,7 @@ TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame) {
   ASSERT_TRUE(window.PlatformWindow()->RequestClose().has_value());
   ASSERT_TRUE(driver_.WaitForIdle().has_value());
 
-  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_TRUE(contains(app_.commands(), M_CLOSE_STARTUP));
   auto saved = prefs_windows.FindRect(pf_welcome_wnd_frame);
   ASSERT_TRUE(saved.has_value());
@@ -150,3 +151,5 @@ TEST_F(StartupWindowTest, StartupActionOpensInstead) {
 }
 
 }  // namespace
+
+}  // namespace beezer_app

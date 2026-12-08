@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <String.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/MessageRunner.hpp>
@@ -38,6 +40,8 @@
 
 #include <memory>
 #include <string>
+
+namespace beezer_app {
 
 #define K_SCROLL_DELAY 35000
 #define M_CLOSE_ABOUT 'clab'
@@ -79,3 +83,5 @@ class AboutWindow : public BWindow {
   float end_y_;
   std::unique_ptr<BMessageRunner> scroller_;
 };
+
+}  // namespace beezer_app

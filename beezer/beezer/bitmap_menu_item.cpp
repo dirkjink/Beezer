@@ -33,6 +33,8 @@
 #include <libngui/Bitmap.hpp>
 #include <libngui/ControlLook.hpp>
 
+namespace beezer_app {
+
 BitmapMenuItem::BitmapMenuItem(std::unique_ptr<BMenu> sub_menu,
                                SharedBitmap bitmap)
     : BMenuItem(std::move(sub_menu)), bitmap_(std::move(bitmap)) {}
@@ -58,3 +60,5 @@ void BitmapMenuItem::GetContentSize(float* width, float* height) {
     *height = bitmap_ ? bitmap_->Bounds().Height() : 16;
   }
 }
+
+}  // namespace beezer_app

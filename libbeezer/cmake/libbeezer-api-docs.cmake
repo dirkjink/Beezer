@@ -28,6 +28,8 @@ set(DOXYGEN_EXCLUDE "${PROJECT_SOURCE_DIR}/libbeezer/archivers"
     "${PROJECT_SOURCE_DIR}/libbeezer/private")
 set(DOXYGEN_EXTRACT_ALL NO)
 set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
+# msg_constants.hpp documents its field names as one group
+set(DOXYGEN_DISTRIBUTE_GROUP_DOC YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_QUIET YES)
 # The tab width of Haiku's sources

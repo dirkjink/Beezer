@@ -30,9 +30,13 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
+
+namespace beezer_app {
 
 // NewGUI port: the caller shows it and hands it to BLooper::Run(); the window
 // that makes it modal comes as a messenger.
@@ -44,3 +48,5 @@ class LogWindow : public BWindow {
   // Inherited hooks
   bool QuitRequested() override;
 };
+
+}  // namespace beezer_app

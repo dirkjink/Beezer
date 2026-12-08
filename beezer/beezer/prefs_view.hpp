@@ -32,12 +32,15 @@
 
 #include <beezer/bevel_view.hpp>
 #include <beezer/bitmap_pool.hpp>
+#include <beezer/namespaces.hpp>
 
 #include <String.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Font.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 #define M_REVERT 'pfrv'
 
@@ -83,3 +86,5 @@ class PrefsView : public BevelView {
   BString description_str_;
   SharedBitmap bitmap_;
 };
+
+}  // namespace beezer_app

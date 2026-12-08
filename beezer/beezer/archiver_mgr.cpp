@@ -45,6 +45,8 @@
 #include <stdlib.h>
 #include <strings.h>
 
+namespace beezer_app {
+
 std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
                                                      BList* ark_extensions) {
   // target is where the message will be sent when an archive type is selected
@@ -167,3 +169,5 @@ std::string archive_type_for_new_name(std::string& name) {
   name += chosen->second;
   return chosen->first;
 }
+
+}  // namespace beezer_app

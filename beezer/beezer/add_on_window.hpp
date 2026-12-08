@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <String.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Window.hpp>
@@ -38,9 +40,15 @@
 #include <string>
 #include <vector>
 
-class Archiver;
-class BarberPole;
 class BDirectory;
+
+namespace beezer {
+class Archiver;
+}  // namespace beezer
+
+namespace beezer_app {
+
+class BarberPole;
 class BeezerStringView;
 class BevelView;
 
@@ -104,3 +112,5 @@ class AddOnWindow : public BWindow {
   volatile bool cancel_;
   float str_width_of_ark_types_;
 };
+
+}  // namespace beezer_app

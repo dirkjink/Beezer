@@ -30,7 +30,10 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
+
+namespace beezer_app {
 
 // NewGUI port: without registering the file types (Haiku's MIME database), so
 // without its check box and button.
@@ -49,3 +52,5 @@ class PrefsViewMisc : public PrefsView {
   BMenuField *startup_field_, *quit_field_, *ark_type_field_;
   BCheckBox* comment_chk_;
 };
+
+}  // namespace beezer_app
