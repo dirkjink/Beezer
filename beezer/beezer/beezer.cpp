@@ -98,22 +98,21 @@ Beezer::Beezer(int argc, char** argv)
   init_paths();
   init_prefs();
   bitmap_pool_ = std::make_unique<BitmapPool>();
-  glob_bitmap_pool = bitmap_pool_.get();
   window_mgr_ = std::make_unique<WindowMgr>();
 
   // Load preferences, recents and all that stuff
-  const int8 num_ark = prefs_recent.find_int8_def(pf_num_recent_ark, 10);
-  const int8 num_ext = prefs_recent.find_int8_def(pf_num_recent_ext, 5);
+  const int8 num_ark = prefs_recent().find_int8_def(pf_num_recent_ark, 10);
+  const int8 num_ext = prefs_recent().find_int8_def(pf_num_recent_ext, 5);
   recent_mgr_ = std::make_unique<RecentMgr>(
-      num_ark, &prefs_recent_archives, rit_file,
-      prefs_recent.find_bool_def(pf_show_path_in_recent, false));
-  extract_mgr_ = std::make_unique<RecentMgr>(num_ext, &prefs_recent_extract,
+      num_ark, &prefs_recent_archives(), rit_file,
+      prefs_recent().find_bool_def(pf_show_path_in_recent, false));
+  extract_mgr_ = std::make_unique<RecentMgr>(num_ext, &prefs_recent_extract(),
                                              rit_folder, true);
   extract_mgr_->set_command(msg_recent_extract_item);
-  split_files_mgr_ =
-      std::make_unique<RecentMgr>(5, &prefs_recent_splitfiles, rit_file, true);
-  split_dirs_mgr_ =
-      std::make_unique<RecentMgr>(5, &prefs_recent_splitdirs, rit_folder, true);
+  split_files_mgr_ = std::make_unique<RecentMgr>(5, &prefs_recent_splitfiles(),
+                                                 rit_file, true);
+  split_dirs_mgr_ = std::make_unique<RecentMgr>(5, &prefs_recent_splitdirs(),
+                                                rit_folder, true);
   split_files_mgr_->set_command(msg_recent_split_file);
   split_dirs_mgr_->set_command(msg_recent_split_dir);
 
@@ -124,7 +123,6 @@ Beezer::Beezer(int argc, char** argv)
 Beezer::~Beezer() {
   open_file_panel_.reset();
   create_file_panel_.reset();
-  glob_bitmap_pool = nullptr;
   close_prefs();
 }
 
@@ -161,11 +159,11 @@ void Beezer::MessageReceived(BMessage* message) {
 
     case msg_close_prefs: {
       recent_mgr_->set_max_paths(
-          prefs_recent.find_int8_def(pf_num_recent_ark, 10));
+          prefs_recent().find_int8_def(pf_num_recent_ark, 10));
       recent_mgr_->set_show_full_path(
-          prefs_recent.find_bool_def(pf_show_path_in_recent, false));
+          prefs_recent().find_bool_def(pf_show_path_in_recent, false));
       extract_mgr_->set_max_paths(
-          prefs_recent.find_int8_def(pf_num_recent_ext, 5));
+          prefs_recent().find_int8_def(pf_num_recent_ext, 5));
 
       // Update extract path menu
       window_mgr_->update_from(BMessenger(), BMessage(msg_update_recent),
@@ -459,7 +457,7 @@ void Beezer::un_register_window() {
   // and if its the last window, bring back the startup window (if prefs allows
   // it or else quit)
   if (n_windows_ == 0) {
-    if (!quitting_ && prefs_misc.find_bool_def(pf_welcome_on_quit, true)) {
+    if (!quitting_ && prefs_misc().find_bool_def(pf_welcome_on_quit, true)) {
       if (!startup_wnd_.IsValid()) {
         show_startup_window(false);
       }
@@ -541,7 +539,7 @@ void Beezer::show_open_panel() {
   if (open_file_panel_ == nullptr) {
     open_file_panel_ = std::make_unique<BFilePanel>(
         BFilePanelMode::Open, BMessenger(this),
-        prefs_paths.GetString(pf_def_open_path, ""), BNodeFlavor::File, true);
+        prefs_paths().GetString(pf_def_open_path, ""), BNodeFlavor::File, true);
     open_file_panel_->SetTitle(str(s_open_panel_title));
   }
 
@@ -555,7 +553,7 @@ void Beezer::show_create_panel() {
   if (create_file_panel_ == nullptr) {
     create_file_panel_ = std::make_unique<BFilePanel>(
         BFilePanelMode::Save, BMessenger(this),
-        prefs_paths.GetString(pf_def_open_path, ""), BNodeFlavor::File, false,
+        prefs_paths().GetString(pf_def_open_path, ""), BNodeFlavor::File, false,
         std::make_unique<BMessage>(msg_create_requested));
     create_file_panel_->SetTitle(str(s_create_panel_title));
     create_file_panel_->SetButtonLabel(BFilePanelButton::Default,
@@ -620,20 +618,20 @@ void Beezer::init_paths() {
 
 void Beezer::init_prefs() {
   const char* dir = settings_path_.c_str();
-  prefs_colors.init(dir, settings_colors);
-  prefs_paths.init(dir, settings_paths);
-  prefs_extract.init(dir, settings_extract);
-  prefs_add.init(dir, settings_add);
-  prefs_state.init(dir, settings_state);
-  prefs_windows.init(dir, settings_windows);
-  prefs_recent.init(dir, settings_recent);
-  prefs_lang.init(dir, settings_lang);
-  prefs_misc.init(dir, settings_misc);
-  prefs_recent_archives.init(dir, settings_recent_archives);
-  prefs_recent_extract.init(dir, settings_recent_extract);
-  prefs_interface.init(dir, settings_interface);
-  prefs_recent_splitfiles.init(dir, settings_recent_split_files);
-  prefs_recent_splitdirs.init(dir, settings_recent_split_dirs);
+  prefs_colors().init(dir, settings_colors);
+  prefs_paths().init(dir, settings_paths);
+  prefs_extract().init(dir, settings_extract);
+  prefs_add().init(dir, settings_add);
+  prefs_state().init(dir, settings_state);
+  prefs_windows().init(dir, settings_windows);
+  prefs_recent().init(dir, settings_recent);
+  prefs_lang().init(dir, settings_lang);
+  prefs_misc().init(dir, settings_misc);
+  prefs_recent_archives().init(dir, settings_recent_archives);
+  prefs_recent_extract().init(dir, settings_recent_extract);
+  prefs_interface().init(dir, settings_interface);
+  prefs_recent_splitfiles().init(dir, settings_recent_split_files);
+  prefs_recent_splitdirs().init(dir, settings_recent_split_dirs);
 }
 
 void Beezer::close_prefs() {
@@ -643,20 +641,20 @@ void Beezer::close_prefs() {
   // libroot), which may be destroyed by then: the settings came out of freed
   // memory, and the program crashed or hung as it ended. Run() has ended every
   // window and looper, so nothing changes them any more.
-  prefs_colors.close();
-  prefs_paths.close();
-  prefs_extract.close();
-  prefs_add.close();
-  prefs_state.close();
-  prefs_windows.close();
-  prefs_recent.close();
-  prefs_lang.close();
-  prefs_misc.close();
-  prefs_recent_archives.close();
-  prefs_recent_extract.close();
-  prefs_interface.close();
-  prefs_recent_splitfiles.close();
-  prefs_recent_splitdirs.close();
+  prefs_colors().close();
+  prefs_paths().close();
+  prefs_extract().close();
+  prefs_add().close();
+  prefs_state().close();
+  prefs_windows().close();
+  prefs_recent().close();
+  prefs_lang().close();
+  prefs_misc().close();
+  prefs_recent_archives().close();
+  prefs_recent_extract().close();
+  prefs_interface().close();
+  prefs_recent_splitfiles().close();
+  prefs_recent_splitdirs().close();
 }
 
 }  // namespace beezer_app

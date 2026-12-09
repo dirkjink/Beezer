@@ -57,9 +57,6 @@
 
 namespace beezer_app {
 
-BitmapPool* glob_bitmap_pool;
-int32 BitmapPool::m_run_count = 0;
-
 namespace {
 
 // Haiku's version named its icons by their resources (Beezer.rdef); these are
@@ -107,8 +104,22 @@ constexpr auto icon_files = std::to_array<IconName>({
     {.resource = "Img:Prefs_Misc", .file = "Prefs_Misc"},
 });
 
-std::mutex icon_directory_lock;
-std::filesystem::path cached_icon_directory;
+// The directory of Beezer's icons, found on first use, and its lock
+struct IconDirectory {
+  std::mutex lock;
+  std::filesystem::path path;
+};
+
+IconDirectory& icon_directory_state() {
+  static IconDirectory state;
+  return state;
+}
+
+// The pool that exists, if one does
+BitmapPool*& current_pool() {
+  static BitmapPool* pool = nullptr;
+  return pool;
+}
 
 std::filesystem::path executable_directory() {
   std::array<char, B_PATH_NAME_LENGTH> buffer{};
@@ -138,19 +149,19 @@ BitmapPool::BitmapPool() {
   // launches... and thus we won't take effort to create "area"s in memory and
   // try sharing, a waste of time
 
-  // The BitmapPool object is a global object referenced through
-  // "_glob_bitmap_pool" pointer. _glob_bitmap_pool is created on heap by
-  // beezer.cpp and freed by the same. Other classes/files simply access (but
-  // don't modify) the bitmaps from _glob_bitmap_pool
+  // The BitmapPool object is reached through BitmapPool::current(). Beezer
+  // creates it and frees it. Other classes/files simply access (but don't
+  // modify) the bitmaps from it
 
   // The reason why we alloc bitmaps here is because IF we make AppUtils
   // (globally) make these allocs the app crashes as BBitmap requires be_app to
   // be running BEFORE use of BBitmap whereas AppUtils is a separate class
   // initialized before be_app, it is also used in Archiver
 
-  if (atomic_add(&m_run_count, 1) != 0) {
+  if (current_pool() != nullptr) {
     debugger("only one BitmapPool instance allowed/necessary");
   }
+  current_pool() = this;
 
   folder_bmp = load_system_vector("application/x-vnd.Be-directory", 16, 16);
   executable_bmp =
@@ -191,21 +202,24 @@ BitmapPool::BitmapPool() {
 
 BitmapPool::~BitmapPool() {
   // The bitmaps go with the last one showing them
-  atomic_add(&m_run_count, -1);
+  current_pool() = nullptr;
 }
 
+BitmapPool* BitmapPool::current() { return current_pool(); }
+
 void BitmapPool::set_icon_directory(const std::filesystem::path& directory) {
-  const std::lock_guard<std::mutex> locker(icon_directory_lock);
-  cached_icon_directory = directory;
+  IconDirectory& state = icon_directory_state();
+  const std::lock_guard<std::mutex> locker(state.lock);
+  state.path = directory;
 }
 
 std::filesystem::path BitmapPool::icon_directory() {
-  const std::lock_guard<std::mutex> locker(icon_directory_lock);
-  if (cached_icon_directory.empty()) {
-    cached_icon_directory =
-        data_directory(executable_directory()) / "icons" / "beezer";
+  IconDirectory& state = icon_directory_state();
+  const std::lock_guard<std::mutex> locker(state.lock);
+  if (state.path.empty()) {
+    state.path = data_directory(executable_directory()) / "icons" / "beezer";
   }
-  return cached_icon_directory;
+  return state.path;
 }
 
 std::filesystem::path BitmapPool::data_directory(

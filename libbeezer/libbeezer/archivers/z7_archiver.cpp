@@ -35,6 +35,7 @@
 #include <libbeezer/archive_entry.hpp>
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/archivers/factories.hpp>
+#include <libbeezer/archivers/scan_fields.hpp>
 #include <libbeezer/archivers/z7_strings.hpp>
 #include <libbeezer/shared.hpp>
 
@@ -59,7 +60,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
@@ -111,7 +114,7 @@ status_t Z7Archiver::read_open(FILE* fp) {
   std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
-  // size), and empty when sscanf() does not reach it. The rows are those
+  // size), and empty when scan_fields() does not reach it. The rows are those
   // between the two lines of dashes; Haiku's version skipped 17 lines of
   // p7zip's header, which 7-Zip 23 (Linux distributions since 2024) prints with
   // other lines
@@ -136,11 +139,10 @@ status_t Z7Archiver::read_open(FILE* fp) {
                   day_str.data(), month_str.data(), year_str.data(),
                   hour_str.data(), minute_str.data(), second_str.data(),
                   path_str.data()});
-    sscanf(line_string.data(),
-           "%[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]:%[0-9] %[^ ] %[0-9] %[0-9]",
-           year_str.data(), month_str.data(), day_str.data(), hour_str.data(),
-           minute_str.data(), second_str.data(), attr_str.data(),
-           size_str.data(), packed_str.data());
+    scan_fields(line_string.data(),
+                "%[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]:%[0-9] %[^ ] %[0-9] %[0-9]",
+                {year_str, month_str, day_str, hour_str, minute_str, second_str,
+                 attr_str, size_str, packed_str});
 
     // packed size is not there if file is in solid block with others, only
     // first from block has packed size which shows size for whole block.
@@ -533,10 +535,10 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
 
   pipe_mgr_.flush_args();
 
-  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
-  sprintf(level.data(), "-mx%.1s", ratio_menu->FindMarked()->Label().c_str());
-  pipe_mgr_ << z7_path_.data() << "a" << "-bb1" << level.data();
+  const std::string level =
+      std::format("-mx{:.1}", ratio_menu->FindMarked()->Label());
+  pipe_mgr_ << z7_path_.data() << "a" << "-bb1" << level.c_str();
 
   if (is_marked(multi_threaded_label)) {
     pipe_mgr_ << "-mmt";

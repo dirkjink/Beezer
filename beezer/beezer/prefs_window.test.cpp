@@ -46,11 +46,11 @@ class PrefsWindowTest : public testing::Test {
   void SetUp() override {
     set_settings_directory(temp_.path().c_str());
     for (Preferences* prefs :
-         {&prefs_extract, &prefs_add, &prefs_state, &prefs_windows,
-          &prefs_paths, &prefs_recent, &prefs_interface, &prefs_misc}) {
+         {&prefs_extract(), &prefs_add(), &prefs_state(), &prefs_windows(),
+          &prefs_paths(), &prefs_recent(), &prefs_interface(), &prefs_misc()}) {
       prefs->MakeEmpty();
     }
-    (void)prefs_windows.SetBool(pf_prefs_wnd, false);
+    (void)prefs_windows().SetBool(pf_prefs_wnd, false);
   }
 
   void TearDown() override { set_settings_directory(nullptr); }
@@ -121,7 +121,7 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
   ASSERT_TRUE(driver_.Click(open_folder).has_value());
   ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:saveBtn")).has_value());
   EXPECT_TRUE(details::wait_until_closed(window));
-  EXPECT_FALSE(prefs_extract.find_bool_def(pf_open, true));
+  EXPECT_FALSE(prefs_extract().find_bool_def(pf_open, true));
   const std::vector<uint32> commands = app_.commands();
   EXPECT_NE(std::ranges::find(commands, (uint32)msg_close_prefs),
             commands.end());
@@ -162,7 +162,7 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {
   ASSERT_TRUE(driver_.Click(open_folder).has_value());
   ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:discardBtn")).has_value());
   EXPECT_TRUE(details::wait_until_closed(window));
-  EXPECT_TRUE(prefs_extract.find_bool_def(pf_open, true));
+  EXPECT_TRUE(prefs_extract().find_bool_def(pf_open, true));
 }
 
 }  // namespace

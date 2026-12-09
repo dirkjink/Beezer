@@ -86,11 +86,11 @@ class AddOnWindowTest : public testing::Test {
     }
 
     for (Preferences* prefs :
-         {&prefs_state, &prefs_windows, &prefs_extract, &prefs_add,
-          &prefs_paths, &prefs_misc, &prefs_interface}) {
+         {&prefs_state(), &prefs_windows(), &prefs_extract(), &prefs_add(),
+          &prefs_paths(), &prefs_misc(), &prefs_interface()}) {
       prefs->MakeEmpty();
     }
-    (void)prefs_misc.SetString(pf_default_ark, "zip");
+    (void)prefs_misc().SetString(pf_default_ark, "zip");
     ASSERT_EQ(create_directory(temp_.child("settings").c_str(), 0755), B_OK);
     set_settings_directory(temp_.child("settings").c_str());
 
@@ -356,7 +356,7 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
     auto argv =
         std::to_array<char*>({program.data(), create.data(), file.data()});
     Beezer app(3, argv.data());
-    (void)prefs_misc.SetString(pf_default_ark, "zip");
+    (void)prefs_misc().SetString(pf_default_ark, "zip");
     Driver driver(app);
     (void)driver.WaitForIdle();
 

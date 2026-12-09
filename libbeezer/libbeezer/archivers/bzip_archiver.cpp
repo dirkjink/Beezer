@@ -56,7 +56,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -154,7 +156,8 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   }
 
   deflated_entry.GetSize(&size);
-  sprintf(size_str.data(), "%lld", (long long)size);
+  *std::format_to_n(size_str.data(), size_str.size() - 1, "{}", size).out =
+      '\0';
   const BPath temp_path(dest_path.String());
   strcpy(path_str.data(), temp_path.Leaf());
 
@@ -361,9 +364,9 @@ std::vector<int32> BZipArchiver::hidden_columns() const {
 
 void BZipArchiver::compress_from_temp() {
   // Get the compression ratio from the settings menu
-  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level1_label)->Menu();
-  sprintf(level.data(), "-%d", 1 + (int)ratio_menu->FindMarkedIndex());
+  const std::string level =
+      std::format("-{}", 1 + ratio_menu->FindMarkedIndex());
 
   // Re-compress file, from .tar in temp to gzip
   // NewGUI port: the program's output goes into the file directly; Haiku's
@@ -371,7 +374,7 @@ void BZipArchiver::compress_from_temp() {
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
   // turned into other commands
   pipe_mgr_.flush_args();
-  pipe_mgr_ << bzip_path_.data() << "-c" << level.data()
+  pipe_mgr_ << bzip_path_.data() << "-c" << level.c_str()
             << tar_file_path_.data();
   pipe_mgr_.set_output_file(archive_path_.Path());
   pipe_mgr_.pipe();

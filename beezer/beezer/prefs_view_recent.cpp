@@ -101,27 +101,27 @@ void PrefsViewRecent::render() {
 }
 
 void PrefsViewRecent::save() {
-  (void)prefs_recent.SetBool(pf_show_path_in_recent,
-                             is_checked(show_path_chk_));
-  (void)prefs_recent.SetInt8(
+  (void)prefs_recent().SetBool(pf_show_path_in_recent,
+                               is_checked(show_path_chk_));
+  (void)prefs_recent().SetInt8(
       pf_num_recent_ark,
       (int8)abs(atoi(std::string(recent_ark_view_->Text()).c_str())));
-  (void)prefs_recent.SetInt8(
+  (void)prefs_recent().SetInt8(
       pf_num_recent_ext,
       (int8)abs(atoi(std::string(recent_ext_view_->Text()).c_str())));
   // NewGUI port: the recent settings (Haiku's version wrote the state settings
   // here)
-  prefs_recent.write_prefs();
+  prefs_recent().write_prefs();
 }
 
 void PrefsViewRecent::load() {
   show_path_chk_->SetValue(static_cast<int32>(
-      prefs_recent.find_bool_def(pf_show_path_in_recent, false)));
+      prefs_recent().find_bool_def(pf_show_path_in_recent, false)));
   BString buf;
-  buf << prefs_recent.find_int8_def(pf_num_recent_ark, 10);
+  buf << prefs_recent().find_int8_def(pf_num_recent_ark, 10);
   recent_ark_view_->SetText(buf.String());
   buf = "";
-  buf << prefs_recent.find_int8_def(pf_num_recent_ext, 5);
+  buf << prefs_recent().find_int8_def(pf_num_recent_ext, 5);
   recent_ext_view_->SetText(buf.String());
 }
 

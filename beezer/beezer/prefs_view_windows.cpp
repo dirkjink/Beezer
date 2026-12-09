@@ -78,28 +78,28 @@ void PrefsViewWindows::render() {
 }
 
 void PrefsViewWindows::save() {
-  (void)prefs_windows.SetBool(pf_search_wnd, is_checked(search_chk_));
-  (void)prefs_windows.SetBool(pf_log_wnd, is_checked(log_chk_));
-  (void)prefs_windows.SetBool(pf_comment_wnd, is_checked(comment_chk_));
-  (void)prefs_windows.SetBool(pf_ark_info_wnd, is_checked(ark_info_chk_));
-  (void)prefs_windows.SetBool(pf_welcome_wnd, is_checked(welcome_chk_));
-  (void)prefs_windows.SetBool(pf_prefs_wnd, is_checked(prefs_chk_));
-  prefs_windows.write_prefs();
+  (void)prefs_windows().SetBool(pf_search_wnd, is_checked(search_chk_));
+  (void)prefs_windows().SetBool(pf_log_wnd, is_checked(log_chk_));
+  (void)prefs_windows().SetBool(pf_comment_wnd, is_checked(comment_chk_));
+  (void)prefs_windows().SetBool(pf_ark_info_wnd, is_checked(ark_info_chk_));
+  (void)prefs_windows().SetBool(pf_welcome_wnd, is_checked(welcome_chk_));
+  (void)prefs_windows().SetBool(pf_prefs_wnd, is_checked(prefs_chk_));
+  prefs_windows().write_prefs();
 }
 
 void PrefsViewWindows::load() {
   search_chk_->SetValue(
-      static_cast<int32>(prefs_windows.find_bool_def(pf_search_wnd, false)));
+      static_cast<int32>(prefs_windows().find_bool_def(pf_search_wnd, false)));
   log_chk_->SetValue(
-      static_cast<int32>(prefs_windows.find_bool_def(pf_log_wnd, true)));
+      static_cast<int32>(prefs_windows().find_bool_def(pf_log_wnd, true)));
   comment_chk_->SetValue(
-      static_cast<int32>(prefs_windows.find_bool_def(pf_comment_wnd, true)));
+      static_cast<int32>(prefs_windows().find_bool_def(pf_comment_wnd, true)));
   ark_info_chk_->SetValue(
-      static_cast<int32>(prefs_windows.find_bool_def(pf_ark_info_wnd, true)));
+      static_cast<int32>(prefs_windows().find_bool_def(pf_ark_info_wnd, true)));
   welcome_chk_->SetValue(
-      static_cast<int32>(prefs_windows.find_bool_def(pf_welcome_wnd, true)));
+      static_cast<int32>(prefs_windows().find_bool_def(pf_welcome_wnd, true)));
   prefs_chk_->SetValue(
-      static_cast<int32>(prefs_windows.find_bool_def(pf_prefs_wnd, true)));
+      static_cast<int32>(prefs_windows().find_bool_def(pf_prefs_wnd, true)));
 }
 
 }  // namespace beezer_app

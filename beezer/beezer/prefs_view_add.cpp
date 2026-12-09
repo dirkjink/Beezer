@@ -139,34 +139,34 @@ void PrefsViewAdd::AttachedToWindow() {
 }
 
 void PrefsViewAdd::save() {
-  (void)prefs_add.SetInt8(pf_replace_files,
-                          (int8)replace_menu_->FindMarkedIndex());
-  (void)prefs_add.SetBool(pf_warn_before_add, is_checked(warn_mb_chk_));
-  (void)prefs_add.SetInt16(
+  (void)prefs_add().SetInt8(pf_replace_files,
+                            (int8)replace_menu_->FindMarkedIndex());
+  (void)prefs_add().SetBool(pf_warn_before_add, is_checked(warn_mb_chk_));
+  (void)prefs_add().SetInt16(
       pf_warn_amount, (int16)abs(atoi(std::string(mb_view_->Text()).c_str())));
-  (void)prefs_add.SetBool(pf_sort_after_add, is_checked(sort_chk_));
-  (void)prefs_add.SetBool(pf_confirm_drop_add, is_checked(drop_chk_));
+  (void)prefs_add().SetBool(pf_sort_after_add, is_checked(sort_chk_));
+  (void)prefs_add().SetBool(pf_confirm_drop_add, is_checked(drop_chk_));
   // NewGUI port: the add settings (Haiku's version wrote the state settings
   // here)
-  prefs_add.write_prefs();
+  prefs_add().write_prefs();
 }
 
 void PrefsViewAdd::load() {
-  if (BMenuItem* item =
-          replace_menu_->ItemAt(prefs_add.find_int8_def(pf_replace_files, 1))) {
+  if (BMenuItem* item = replace_menu_->ItemAt(
+          prefs_add().find_int8_def(pf_replace_files, 1))) {
     item->SetMarked(true);
   }
-  const bool warn = prefs_add.find_bool_def(pf_warn_before_add, true);
+  const bool warn = prefs_add().find_bool_def(pf_warn_before_add, true);
   warn_mb_chk_->SetValue(static_cast<int32>(warn));
   toggle_mb_view(warn);
 
   BString buf;
-  buf << prefs_add.find_int16_def(pf_warn_amount, 100);
+  buf << prefs_add().find_int16_def(pf_warn_amount, 100);
   mb_view_->SetText(buf.String());
   sort_chk_->SetValue(
-      static_cast<int32>(prefs_add.find_bool_def(pf_sort_after_add, true)));
+      static_cast<int32>(prefs_add().find_bool_def(pf_sort_after_add, true)));
   drop_chk_->SetValue(
-      static_cast<int32>(prefs_add.find_bool_def(pf_confirm_drop_add, true)));
+      static_cast<int32>(prefs_add().find_bool_def(pf_confirm_drop_add, true)));
 }
 
 void PrefsViewAdd::MessageReceived(BMessage* message) {

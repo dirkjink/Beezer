@@ -34,6 +34,7 @@
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/archivers/factories.hpp>
 #include <libbeezer/archivers/gzip_strings.hpp>
+#include <libbeezer/archivers/scan_fields.hpp>
 #include <libbeezer/archivers/tar_archiver.hpp>
 #include <libbeezer/shared.hpp>
 
@@ -55,7 +56,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 #include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -106,7 +109,7 @@ status_t GZipArchiver::read_open(FILE* fp) {
   std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
-  // size), and empty when sscanf() does not reach it
+  // size), and empty when scan_fields() does not reach it
 
   // Skip first header line
   if (fgets(line_string.data(), len, fp) == nullptr) {
@@ -120,11 +123,11 @@ status_t GZipArchiver::read_open(FILE* fp) {
                   ratio_str.data(), day_str.data(), month_str.data(),
                   hour_str.data(), minute_str.data(), crc_str.data(),
                   path_str.data()});
-    sscanf(line_string.data(),
-           "%[^ ] %[^ ] %[^ ] %[^ ] %[0-9]:%[0-9] %[0-9] %[0-9] %[^ ]%[^\n]",
-           method_str.data(), crc_str.data(), month_str.data(), day_str.data(),
-           hour_str.data(), minute_str.data(), packed_str.data(),
-           size_str.data(), ratio_str.data(), path_str.data());
+    scan_fields(
+        line_string.data(),
+        "%[^ ] %[^ ] %[^ ] %[^ ] %[0-9]:%[0-9] %[0-9] %[0-9] %[^ ]%[^\n]",
+        {method_str, crc_str, month_str, day_str, hour_str, minute_str,
+         packed_str, size_str, ratio_str, path_str});
 
     BString path_string = path_str.data();
     path_string.Remove(0, 1);
@@ -432,9 +435,9 @@ std::vector<int32> GZipArchiver::hidden_columns() const {
 
 void GZipArchiver::compress_from_temp() {
   // Get the compression ratio from the settings menu
-  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level1_label)->Menu();
-  sprintf(level.data(), "-%d", 1 + (int)ratio_menu->FindMarkedIndex());
+  const std::string level =
+      std::format("-{}", 1 + ratio_menu->FindMarkedIndex());
 
   // Re-compress file, from .tar in temp to gzip
   // NewGUI port: the program's output goes into the file directly; Haiku's
@@ -442,7 +445,7 @@ void GZipArchiver::compress_from_temp() {
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
   // turned into other commands
   pipe_mgr_.flush_args();
-  pipe_mgr_ << gzip_path_.data() << "-c" << level.data()
+  pipe_mgr_ << gzip_path_.data() << "-c" << level.c_str()
             << tar_file_path_.data();
   pipe_mgr_.set_output_file(archive_path_.Path());
   pipe_mgr_.pipe();

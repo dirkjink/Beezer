@@ -289,7 +289,7 @@ void MainWindow::save_state_to_archive() {
   }
 
   // Save interface state to archive if prefs allows it
-  if (prefs_state.find_bool_def(pf_store_ui, false)) {
+  if (prefs_state().find_bool_def(pf_store_ui, false)) {
     save_settings_to_archive(nullptr);
   } else if (cached_ui_state_) {
     // In case the attrs are blown away by add-on after an add/delete
@@ -297,7 +297,7 @@ void MainWindow::save_state_to_archive() {
   }
 
   // Save archiver settings if needed
-  if (prefs_state.find_bool_def(pf_store_ark, false)) {
+  if (prefs_state().find_bool_def(pf_store_ark, false)) {
     save_archiver_to_archive(nullptr);
   } else if (cached_ark_state_) {
     // In case the attrs are blown away by add-on after an add/delete
@@ -336,9 +336,10 @@ MainWindow::~MainWindow() {
 
   // The search settings of the last search stay for the next window
   if (search_settings_msg_ &&
-      prefs_windows.find_bool_def(pf_search_wnd, false)) {
-    (void)prefs_windows.RemoveName(pf_search_wnd_frame);
-    (void)prefs_windows.AddMessage(pf_search_wnd_frame, *search_settings_msg_);
+      prefs_windows().find_bool_def(pf_search_wnd, false)) {
+    (void)prefs_windows().RemoveName(pf_search_wnd_frame);
+    (void)prefs_windows().AddMessage(pf_search_wnd_frame,
+                                     *search_settings_msg_);
   }
 
   delete_unlisted_entries();
@@ -1084,7 +1085,7 @@ void MainWindow::on_open_finished() {
 
   // NewGUI port: the window shows the comment itself (Haiku's application
   // asked it to after the open)
-  if (prefs_misc.find_bool_def(pf_show_comment_on_open, true)) {
+  if (prefs_misc().find_bool_def(pf_show_comment_on_open, true)) {
     edit_comment(true);
   }
 }
@@ -1153,8 +1154,8 @@ void MainWindow::on_enter(BMessage* message) {
   }
 
   if (file_count > 10) {
-    BString confirm_str;
-    confirm_str.SetToFormat(str(s_many_files_to_view), (int)file_count);
+    BString confirm_str = str(s_many_files_to_view);
+    confirm_str.ReplaceFirst("%ld", std::to_string(file_count).c_str());
     auto confirm_alert =
         make_alert("confirm", confirm_str.String(), str(s_yes_view), str(s_no),
                    nullptr, BAlertType::Warning);
@@ -1187,14 +1188,14 @@ void MainWindow::on_view_done(BMessage* message) {
 void MainWindow::on_actions_extract() {
   // Get the extract path from prefs, if none call msg_actions_extract_to
   BString extract_dir_path;
-  if (prefs_paths.HasBool(pf_use_ark_dir)) {
-    if (prefs_paths.GetBool(pf_use_ark_dir, false)) {
+  if (prefs_paths().HasBool(pf_use_ark_dir)) {
+    if (prefs_paths().GetBool(pf_use_ark_dir, false)) {
       BPath ark_dir_path;
       archive_path_.GetParent(&ark_dir_path);
       extract_dir_path = ark_dir_path.Path();
     } else {
       extract_dir_path =
-          std::string(prefs_paths.GetString(pf_def_extract_path, "")).c_str();
+          std::string(prefs_paths().GetString(pf_def_extract_path, "")).c_str();
     }
   }
 
@@ -1594,8 +1595,8 @@ void MainWindow::on_actions_search_archive() {
   }
 
   if (search_settings_msg_ == nullptr &&
-      prefs_windows.find_bool_def(pf_search_wnd, false)) {
-    if (auto saved = prefs_windows.FindMessage(pf_search_wnd_frame)) {
+      prefs_windows().find_bool_def(pf_search_wnd, false)) {
+    if (auto saved = prefs_windows().FindMessage(pf_search_wnd_frame)) {
       search_settings_msg_ = std::make_unique<BMessage>(*saved);
     }
   }
@@ -1649,9 +1650,8 @@ void MainWindow::on_save_ark_as_default() {
   if (archiver_ == nullptr) {
     return;
   }
-  BString confirm_str;
-  confirm_str.SetToFormat(str(s_save_ark_as_default_confirm),
-                          archiver_->archive_type(), archiver_->archive_type());
+  BString confirm_str = str(s_save_ark_as_default_confirm);
+  confirm_str.ReplaceAll("%s", archiver_->archive_type());
   auto alert = make_alert(app_title, confirm_str.String(), str(s_dont_save),
                           str(s_save));
   alert->SetShortcut(0, keys::kEscape);
@@ -1668,9 +1668,8 @@ void MainWindow::on_save_ark_to_archive() {
   if (archiver_ == nullptr) {
     return;
   }
-  BString confirm_str;
-  confirm_str.SetToFormat(str(s_save_ark_to_archive_confirm),
-                          archiver_->archive_type());
+  BString confirm_str = str(s_save_ark_to_archive_confirm);
+  confirm_str.ReplaceAll("%s", archiver_->archive_type());
   auto alert = make_alert(app_title, confirm_str.String(), str(s_dont_save),
                           str(s_save));
   alert->SetShortcut(0, keys::kEscape);
@@ -1705,7 +1704,7 @@ void MainWindow::add_tool_bar() {
   const gfx::Rect button_rect{
       .x0 = 0, .y0 = 0, .x1 = toolbar_width + 8, .y1 = 0};
   const gfx::Color back_color = toolbar_back_color;
-  BitmapPool* bmps = glob_bitmap_pool;
+  BitmapPool* bmps = BitmapPool::current();
 
   // Construct the toolbar buttons
   auto new_button = std::make_unique<ImageButton>(
@@ -1978,9 +1977,9 @@ void MainWindow::search(BMessage* message) {
 
 void MainWindow::update_list_view() {
   const gfx::Color act_fore =
-      prefs_interface.find_color_def(pf_act_fore, active_fore_color);
+      prefs_interface().find_color_def(pf_act_fore, active_fore_color);
   const gfx::Color act_back =
-      prefs_interface.find_color_def(pf_act_back, active_select_color);
+      prefs_interface().find_color_def(pf_act_back, active_select_color);
   list_view_->SetColor(BColumnListViewColor::SelectionText, act_fore);
   list_view_->SetColor(BColumnListViewColor::Selection, act_back);
   list_view_->SetColor(BColumnListViewColor::NonFocusSelection, act_back);
@@ -2568,7 +2567,7 @@ void MainWindow::extract_done(BMessage* message) {
   switch (result) {
     case bzr_cancel_archiver: {
       log(str(s_extraction_canceled), true, true, true);
-      if (prefs_extract.find_bool_def(pf_open, true)) {
+      if (prefs_extract().find_bool_def(pf_open, true)) {
         open_folder(dir_path.String());
       }
       break;
@@ -2586,13 +2585,13 @@ void MainWindow::extract_done(BMessage* message) {
 
     case bzr_done: {
       log(str(s_extracting_done), true, true, true);
-      if (prefs_extract.find_bool_def(pf_open, true)) {
+      if (prefs_extract().find_bool_def(pf_open, true)) {
         open_folder(dir_path.String());
       }
 
-      if (prefs_extract.find_bool_def(pf_quit, false)) {
+      if (prefs_extract().find_bool_def(pf_quit, false)) {
         (void)PostMessage(msg_file_quit);
-      } else if (prefs_extract.find_bool_def(pf_close, false)) {
+      } else if (prefs_extract().find_bool_def(pf_close, false)) {
         (void)PostMessage(msg_file_close);
       }
       break;
@@ -2866,8 +2865,8 @@ bool MainWindow::setup_archiver(const char* mime_string) {
   if (archiver_ == nullptr)  // Handle unsupported types
   {
     log(str(s_detecting_failed), false, false, false);
-    BString err_str;
-    err_str.SetToFormat(str(s_bad_mime_type), archive_path_.Leaf());
+    BString err_str = str(s_bad_mime_type);
+    err_str.ReplaceAll("%s", archive_path_.Leaf());
     tell(make_alert("error", err_str.String(), str(s_ok)));
     return false;
   }
@@ -2909,7 +2908,7 @@ void MainWindow::init_archiver() {
   // the saved state only)
   const int32 folding = main_menu_->folding_menu->FindMarkedIndex();
   archiver_->set_folding_level((int8)(folding >= 0 ? folding : 3));
-  archiver_->set_icon_list(glob_bitmap_pool->icon_list);
+  archiver_->set_icon_list(BitmapPool::current()->icon_list);
   archiver_->set_settings_directory_path(settings_directory());
   if (archiver_->needs_temp_directory()) {
     archiver_->set_temp_directory_path(make_temp_directory());
@@ -2938,7 +2937,7 @@ void MainWindow::init_archiver() {
   archiver_->load_settings_menu();
   BMessage ark_state;
   if (!create_mode_ && load_archiver_from_archive(ark_state) &&
-      prefs_state.find_bool_def(pf_restore_ark, true)) {
+      prefs_state().find_bool_def(pf_restore_ark, true)) {
     archiver_->set_settings_state(ark_state);
   }
 
@@ -3128,7 +3127,7 @@ bool MainWindow::drag_selection(gfx::Point where) {
   // What is dragged: the entries, or with "full paths" (kPfDrag) the top
   // folders they are in
   std::set<std::string> paths;
-  const bool full_paths = prefs_extract.find_bool_def(pf_drag, true);
+  const bool full_paths = prefs_extract().find_bool_def(pf_drag, true);
   for (ListEntry* entry : dragged) {
     BString path = entry->full_path;
     if (full_paths && path.FindFirst('/') > 0) {
@@ -3172,7 +3171,7 @@ void MainWindow::count_complete(BMessage* message) {
 
   // If drag and drop must be confirmed -- do it
   if (message->HasString(drop_folder_field) &&
-      prefs_add.find_bool_def(pf_confirm_drop_add, true)) {
+      prefs_add().find_bool_def(pf_confirm_drop_add, true)) {
     auto confirm_alert = make_alert("confirm", str(s_confirm_drop_add),
                                     str(s_yes_add), str(s_no));
     confirm_alert->SetShortcut(1, keys::kEscape);
@@ -3189,14 +3188,14 @@ void MainWindow::check_add_size() {
   }
 
   const off_t total_size = add_message_->GetInt64(size_field, 0);
-  if (prefs_add.find_bool_def(pf_warn_before_add, true)) {
+  if (prefs_add().find_bool_def(pf_warn_before_add, true)) {
     // if more than "n" MB is being added, warn, get "n" from prefs or default
     // to 100 MB
     if (total_size >
-        (off_t)prefs_add.find_int16_def(pf_warn_amount, 100) * 1024 * 1024) {
-      BString confirm_str;
-      confirm_str.SetToFormat(str(s_many_files_to_add),
-                              locale_string_from_bytes(total_size).String());
+        (off_t)prefs_add().find_int16_def(pf_warn_amount, 100) * 1024 * 1024) {
+      BString confirm_str = str(s_many_files_to_add);
+      confirm_str.ReplaceAll("%s",
+                             locale_string_from_bytes(total_size).String());
       auto confirm_alert =
           make_alert("confirm", confirm_str.String(), str(s_yes_add), str(s_no),
                      nullptr, BAlertType::Warning);
@@ -3258,7 +3257,7 @@ void MainWindow::confirm_next_add() {
   // (overwriting skipped) nothing is added (NewGUI port: Haiku's
   // ConfirmAddOperation() asked in a loop; here each answer comes as a message
   // and the confirmation goes on from where it was)
-  const int8 warn_type = prefs_add.find_int8_def(pf_replace_files, 1);
+  const int8 warn_type = prefs_add().find_int8_def(pf_replace_files, 1);
   BString parent_path;
   if (add_parent_path_.Length() > 0) {
     parent_path << add_parent_path_ << "/";
@@ -3466,7 +3465,7 @@ void MainWindow::show_add_panel() {
   if (add_panel_ == nullptr) {
     add_panel_ = std::make_unique<BFilePanel>(
         BFilePanelMode::Open, BMessenger(this),
-        prefs_paths.GetString(pf_def_add_path, ""),
+        prefs_paths().GetString(pf_def_add_path, ""),
         BNodeFlavor::File | BNodeFlavor::Directory | BNodeFlavor::Symlink, true,
         std::make_unique<BMessage>(msg_add));
     add_panel_->SetButtonLabel(BFilePanelButton::Default, str(s_add_button));
@@ -3590,7 +3589,7 @@ void MainWindow::load_settings_from_archive(const char* path) {
   // So that it won't look ugly (resizing the window after showing it)
   BMessage msg;
   const BEntry entry(path);
-  if (prefs_state.find_bool_def(pf_restore_ui, true) &&
+  if (prefs_state().find_bool_def(pf_restore_ui, true) &&
       read_message_attribute(entry, ui_attribute, msg)) {
     // Cache the UI state
     cache_state(cached_ui_state_, msg);
@@ -4243,13 +4242,13 @@ void MainWindow::add_dynamic_extract_paths(BMenu* menu, bool all_files) const {
 }
 
 void MainWindow::add_favorite_extract_paths(BMenu* menu, bool all_files) const {
-  const bool gen_path = prefs_paths.find_bool_def(pf_gen_path, true);
+  const bool gen_path = prefs_paths().find_bool_def(pf_gen_path, true);
   BString archive_name;
   if (gen_path) {
     archive_name = stripped_archive_name();
   }
 
-  auto fav_path_msg = prefs_paths.FindMessage(pf_fav_paths_msg);
+  auto fav_path_msg = prefs_paths().FindMessage(pf_fav_paths_msg);
   if (!fav_path_msg) {
     return;
   }

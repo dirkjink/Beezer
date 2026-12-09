@@ -103,7 +103,7 @@ void ToolBar::render_edges(gfx::Canvas& canvas) {
 
   float right_limit = 0.0F;
   if (!is_hidden_ &&
-      !prefs_interface.find_bool_def(pf_full_length_bars, false)) {
+      !prefs_interface().find_bool_def(pf_full_length_bars, false)) {
     right_limit = pt_to_draw_.x - 3;
   } else {
     right_limit = right;
@@ -156,7 +156,7 @@ float ToolBar::add_separator_item(bool final_separator) {
     final_sep_ = sep_view;
 
     // If full length bars are needed by user then hide the final separators
-    if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
+    if (prefs_interface().find_bool_def(pf_full_length_bars, false)) {
       final_sep_edge_->Hide();
       final_sep_->Hide();
     }
@@ -253,7 +253,7 @@ void ToolBar::redraw() {
   }
 
   // If full length bars are needed by user then hide the final separators
-  if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
+  if (prefs_interface().find_bool_def(pf_full_length_bars, false)) {
     final_sep_edge_->Hide();
     final_sep_->Hide();
   } else {
