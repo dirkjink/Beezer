@@ -24,14 +24,14 @@ namespace {
 
 void add_tool_items(BMenu* menu) {
   BString buf = str(s_file_splitter_title);
-  buf << B_UTF8_ELLIPSIS;
+  buf << utf8_ellipsis;
   auto item = std::make_unique<BMenuItem>(
       buf.String(), std::make_unique<BMessage>(msg_tools_file_splitter));
   item->SetTarget(AppMessenger());
   menu->AddItem(std::move(item));
 
   buf = str(s_file_joiner_title);
-  buf << B_UTF8_ELLIPSIS;
+  buf << utf8_ellipsis;
   item = std::make_unique<BMenuItem>(
       buf.String(), std::make_unique<BMessage>(msg_tools_file_joiner));
   item->SetTarget(AppMessenger());

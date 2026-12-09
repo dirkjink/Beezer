@@ -38,32 +38,30 @@ namespace beezer {
 // would be extremely difficult to trace bugs arising from duplicate
 // constants (as compilers can't pick them up)
 
-#define BZR_CANCEL 'acna'
-#define BZR_NOT_SUPPORTED 'anso'
-#define BZR_DONE 'aard'
-#define BZR_ERROR 'aerr'
-#define BZR_BINARY_MISSING 'axnf'
-#define BZR_OPTIONAL_BINARY_MISSING 'obfm'
-#define BZR_ERRSTREAM_FOUND 'errf'
-#define BZR_UNKNOWN 'eruk'
-#define BZR_PASSWORD_ERROR 'pwer'
+constexpr status_t bzr_cancel = 'acna';
+constexpr status_t bzr_not_supported = 'anso';
+constexpr status_t bzr_done = 'aard';
+constexpr status_t bzr_error = 'aerr';
+constexpr status_t bzr_binary_missing = 'axnf';
+constexpr status_t bzr_optional_binary_missing = 'obfm';
+constexpr status_t bzr_errstream_found = 'errf';
+constexpr status_t bzr_unknown = 'eruk';
+constexpr status_t bzr_password_error = 'pwer';
 
-#define BZR_EXTRACT_DIR_INIT_ERROR 'edie'
-#define BZR_ARCHIVE_PATH_INIT_ERROR 'apie'
-#define BZR_CANCEL_ARCHIVER 'cana'
-#define BZR_UPDATE_PROGRESS 'upda'
+constexpr status_t bzr_extract_dir_init_error = 'edie';
+constexpr status_t bzr_archive_path_init_error = 'apie';
+constexpr status_t bzr_cancel_archiver = 'cana';
+constexpr uint32 bzr_update_progress = 'upda';
 
-#define BZR_MENUITEM_SELECTED 'amis'
+constexpr uint32 bzr_menuitem_selected = 'amis';
 
-#define M_LAUNCH_TRACKER_ADDON 'ltad'
+constexpr uint32 msg_launch_tracker_addon = 'ltad';
 
 /*! The field of a message that holds a path. */
 const char* const path_field = "path";
 /*! The most pieces the file splitter cuts a file into. */
 const int64 max_fragment_count = 32767;
 
-#define K_TRACKER_SIGNATURE "application/x-vnd.Be-TRAK"
-#define K_APP_SIGNATURE "application/x-vnd.Ram-Beezer"
-#define K_JOINER_STUB_SIGNATURE "application/x-vnd.Ram-Joiner"
+constexpr const char* app_signature = "application/x-vnd.Ram-Beezer";
 
 }  // namespace beezer

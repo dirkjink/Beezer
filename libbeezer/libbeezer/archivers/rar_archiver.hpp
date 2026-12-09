@@ -38,8 +38,6 @@
 
 namespace beezer::details {
 
-#define BZR_UNARK "unrar"
-
 class RarArchiver : public Archiver {
  public:
   RarArchiver();

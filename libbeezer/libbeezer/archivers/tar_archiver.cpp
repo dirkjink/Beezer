@@ -63,6 +63,13 @@
 
 namespace beezer::details {
 
+namespace {
+
+// The program of the format, searched in PATH
+constexpr const char* tar_program = "tar";
+
+}  // namespace
+
 #ifndef STATIC_LIB_BUILD
 #endif
 
@@ -75,9 +82,9 @@ TarArchiver::TarArchiver() {
   set_archive_type("tar");
   set_archive_extension(".tar");
 
-  error_ = BZR_DONE;
-  if (!is_binary_found(tar_path_.data(), BZR_TAR)) {
-    error_ = BZR_BINARY_MISSING;
+  error_ = bzr_done;
+  if (!is_binary_found(tar_path_.data(), tar_program)) {
+    error_ = bzr_binary_missing;
     return;
   }
 }
@@ -85,9 +92,9 @@ TarArchiver::TarArchiver() {
 TarArchiver::TarArchiver(bool /*isBeingDerived*/) {
   // This extra constructor is used by derived add-ons, here we
   // don't add file-types and extensions
-  error_ = BZR_DONE;
-  if (!is_binary_found(tar_path_.data(), BZR_TAR)) {
-    error_ = BZR_BINARY_MISSING;
+  error_ = bzr_done;
+  if (!is_binary_found(tar_path_.data(), tar_program)) {
+    error_ = bzr_binary_missing;
     return;
   }
 }
@@ -166,7 +173,7 @@ status_t TarArchiver::read_open(FILE* fp) {
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
@@ -215,11 +222,11 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   int32 count = 0;
   const status_t check =
       check_extract(ref_to_dir, message, progress != nullptr, &count);
-  if (check != BZR_DONE) {
+  if (check != bzr_done) {
     return check;
   }
 
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   const BPath dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
@@ -265,7 +272,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[0]);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -281,7 +288,7 @@ status_t TarArchiver::read_extract(FILE* fp, BMessenger* progress,
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     strip_newline(line_string.data());
@@ -291,12 +298,12 @@ status_t TarArchiver::read_extract(FILE* fp, BMessenger* progress,
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t TarArchiver::test(char*& /*outputStr*/, BMessenger* /*progress*/,
                            volatile bool* /*cancel*/) {
-  return BZR_NOT_SUPPORTED;
+  return bzr_not_supported;
 }
 
 status_t TarArchiver::add(bool create_mode, const char* relative_path,
@@ -306,7 +313,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   if (!create_mode) {
     const BEntry archive_entry(&archive_ref_, true);
     if (!archive_entry.Exists()) {
-      return BZR_ARCHIVE_PATH_INIT_ERROR;
+      return bzr_archive_path_init_error;
     }
   }
 
@@ -317,7 +324,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   int32 count = 0L;
   count = count_paths(message);
   if (count < 0) {
-    return BZR_UNKNOWN;
+    return bzr_unknown;
   }
 
   int32 i = 0L;
@@ -351,7 +358,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   const BString output_str;
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_add(out, added_paths, progress, cancel);
-  if (exit_code != BZR_CANCEL_ARCHIVER) {
+  if (exit_code != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     exit_code = Archiver::read_err_stream(err);
     fclose(err);
@@ -359,7 +366,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   fclose(out);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -371,12 +378,12 @@ status_t TarArchiver::read_add(FILE* fp, BMessage* added_paths,
                                BMessenger* progress,
                                const volatile bool* cancel) {
   // Read output while adding files to archive
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   std::array<char, 999> line_string{};
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      exit_code = BZR_CANCEL_ARCHIVER;
+      exit_code = bzr_cancel_archiver;
       break;
     }
 
@@ -402,14 +409,14 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   int32 count = 0L;
   if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
-      return BZR_UNKNOWN;
+      return bzr_unknown;
     }
   }
 
@@ -444,7 +451,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
 
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_delete(out, output_str, progress, cancel);
-  if (exit_code != BZR_CANCEL_ARCHIVER) {
+  if (exit_code != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     exit_code = Archiver::read_err_stream(err);
     fclose(err);
@@ -452,7 +459,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
   fclose(out);
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -468,7 +475,7 @@ status_t TarArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
     ;
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t TarArchiver::create(BPath* archive_path, const char* rel_path,
@@ -483,7 +490,7 @@ status_t TarArchiver::create(BPath* archive_path, const char* rel_path,
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
-  if (result == BZR_DONE) {
+  if (result == bzr_done) {
     const BEntry temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);

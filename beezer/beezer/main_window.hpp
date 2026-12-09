@@ -77,8 +77,8 @@ class WindowMgr;
 // by messages;
 //   the window does not close while one runs, it cancels it and closes when it
 //   is done.
-// - The application hands it the archive as a path (kPath of M_OPEN_REQUESTED);
-// paths of files
+// - The application hands it the archive as a path (kPath of
+// msg_open_requested); paths of files
 //   to add come in "paths" (NewGUI's file panel), not as entry_refs.
 // - Dragging entries out extracts them to a temporary folder first and drags
 // the files (Haiku's

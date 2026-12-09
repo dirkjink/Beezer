@@ -42,17 +42,17 @@
 
 namespace beezer_app {
 
-#define M_ALL_ENTRIES '_all'
-#define M_VISIBLE_ENTRIES '_vsb'
-#define M_SELECTED_ENTRIES '_sel'
-#define M_SEARCH_CLICKED '_scl'
-#define M_SEARCH_TEXT_MODIFIED 'stmf'
-#define M_SEARCH_CLOSED 'Xsrc'
+constexpr uint32 msg_all_entries = '_all';
+constexpr uint32 msg_visible_entries = '_vsb';
+constexpr uint32 msg_selected_entries = '_sel';
+constexpr uint32 msg_search_clicked = '_scl';
+constexpr uint32 msg_search_text_modified = 'stmf';
+constexpr uint32 msg_search_closed = 'Xsrc';
 
 // NewGUI port: the caller shows it and hands it to BLooper::Run(). The columns
 // to search come as their field numbers and titles (Haiku's version had the
-// column pointers and the archiver); M_SEARCH and, when it closes,
-// M_SEARCH_CLOSED with the settings go to the caller's messenger.
+// column pointers and the archiver); msg_search and, when it closes,
+// msg_search_closed with the settings go to the caller's messenger.
 class SearchWindow : public BWindow {
  public:
   SearchWindow(BMessenger caller, const BMessage* load_message,

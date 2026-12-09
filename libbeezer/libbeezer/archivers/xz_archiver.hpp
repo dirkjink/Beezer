@@ -39,8 +39,6 @@
 
 namespace beezer::details {
 
-#define BZR_ARK "xz"
-
 class XzArchiver : public TarArchiver {
  public:
   XzArchiver();

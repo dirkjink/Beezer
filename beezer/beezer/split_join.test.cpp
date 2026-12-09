@@ -157,7 +157,8 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
         box.SetValue(kControlOn);
         return true;
       });
-  ASSERT_TRUE(split_messenger.SendMessage(M_UPDATE_DATA).has_value());
+  ASSERT_TRUE(split_messenger.SendMessage(FileSplitterWindow::msg_update_data)
+                  .has_value());
   ASSERT_TRUE(wait_for([&]() {
     return split.Find("FileSplitterWindow:SizeStr").Text() != "-";
   }));
@@ -189,14 +190,15 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   WindowRef join = driver_.Window(str(s_file_joiner_title));
   ASSERT_TRUE(join.IsValid());
   EXPECT_IMAGE_SNAPSHOT(join, "FileJoinerWindow", details::window_snapshot());
-  BMessage first(M_JOIN_FILE_SELECTED);
+  BMessage first(FileJoinerWindow::msg_join_file_selected);
   (void)first.AddString("paths", temp_.child("pieces/data.bin_01"));
   ASSERT_TRUE(join_messenger.SendMessage(first).has_value());
   ASSERT_TRUE(wait_for(
       [&]() { return join.Find("FileJoinerWindow:SizeStr").Text() != "-"; }));
   set_text(join, "FileJoinerWindow:FolderPathView", temp_.child("joined"));
   uncheck(join, "FileJoinerwindow:OpenChk");
-  ASSERT_TRUE(join_messenger.SendMessage(M_UPDATE_DATA).has_value());
+  ASSERT_TRUE(join_messenger.SendMessage(FileJoinerWindow::msg_update_data)
+                  .has_value());
   ASSERT_TRUE(driver_.Click(join.Find("FileJoinerWindow:JoinBtn")).has_value());
   ASSERT_TRUE(answer("Done", str(s_ok)));
   EXPECT_TRUE(details::wait_until_closed(join));
@@ -239,7 +241,8 @@ TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames) {
         box.SetValue(kControlOn);
         return true;
       });
-  ASSERT_TRUE(split_messenger.SendMessage(M_UPDATE_DATA).has_value());
+  ASSERT_TRUE(split_messenger.SendMessage(FileSplitterWindow::msg_update_data)
+                  .has_value());
   ASSERT_TRUE(wait_for([&]() {
     return split.Find("FileSplitterWindow:SizeStr").Text() != "-";
   }));

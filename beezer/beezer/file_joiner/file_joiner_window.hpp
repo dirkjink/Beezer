@@ -45,22 +45,23 @@ class BevelView;
 class RecentMgr;
 class SelectDirPanel;
 
-#define M_SELECT_JOIN_FILE 'sljf'
-#define M_SELECT_JOIN_FOLDER 'sldr'
-#define M_JOIN_FILE_SELECTED 'jfsl'
-#define M_JOIN_FOLDER_SELECTED 'jfsd'
-#define M_UPDATE_DATA 'updd'
-#define M_SEPARATOR_CHANGED 'spch'
-#define M_CALC_COMPLETE 'calc'
-#define M_REFRESH_INFO 'reff'
-#define M_JOIN_NOW 'join'
-#define M_OPERATION_COMPLETE 'opcc'
-
 // NewGUI port: the caller shows it and hands it to BLooper::Run(). The threads
 // get copies of what they need and answer with messages; the window shows the
 // progress without Haiku's animation.
 class FileJoinerWindow : public BWindow {
  public:
+  // The window's messages (two windows share some of the codes)
+  static constexpr uint32 msg_select_join_file = 'sljf';
+  static constexpr uint32 msg_select_join_folder = 'sldr';
+  static constexpr uint32 msg_join_file_selected = 'jfsl';
+  static constexpr uint32 msg_join_folder_selected = 'jfsd';
+  static constexpr uint32 msg_update_data = 'updd';
+  static constexpr uint32 msg_separator_changed = 'spch';
+  static constexpr uint32 msg_calc_complete = 'calc';
+  static constexpr uint32 msg_refresh_info = 'reff';
+  static constexpr uint32 msg_join_now = 'join';
+  static constexpr uint32 msg_operation_complete = 'opcc';
+
   FileJoinerWindow(RecentMgr* dirs);
   ~FileJoinerWindow() override;
 

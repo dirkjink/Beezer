@@ -59,7 +59,7 @@
 
 namespace beezer_app {
 
-#define M_WARN 'warn'
+constexpr uint32 msg_warn = 'warn';
 
 PrefsViewAdd::PrefsViewAdd(gfx::Rect frame)
     : PrefsView(frame, str(s_prefs_title_add), str(s_prefs_desc_add)) {
@@ -93,7 +93,7 @@ void PrefsViewAdd::render() {
   auto warn_mb_chk = std::make_unique<BCheckBox>(
       gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
       "PrefsViewAdd:warnMBChk", str(s_prefs_add_warnmb),
-      std::make_unique<BMessage>(M_WARN));
+      std::make_unique<BMessage>(msg_warn));
   warn_mb_chk->ResizeToPreferred();
   warn_mb_chk_ = add(std::move(warn_mb_chk));
 
@@ -171,7 +171,7 @@ void PrefsViewAdd::load() {
 
 void PrefsViewAdd::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_WARN: {
+    case msg_warn: {
       toggle_mb_view(warn_mb_chk_->Value() == kControlOn);
       break;
     }

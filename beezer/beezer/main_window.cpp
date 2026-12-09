@@ -752,7 +752,7 @@ void MainWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_SEARCH_CLOSED: {
+    case msg_search_closed: {
       // Cache the search settings so we can pass it to the SearchWindow next
       // time
       search_settings_msg_ = std::make_unique<BMessage>(*message);
@@ -833,7 +833,7 @@ void MainWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case BZR_MENUITEM_SELECTED: {
+    case bzr_menuitem_selected: {
       // An archiver's menu item has been toggled (we should toggle it to be
       // precise); the item must still be one of the archiver's menu
       toggle_archiver_menu_item(archiver_, message);
@@ -841,7 +841,7 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_save_as_default: {
-      auto alert = make_alert(K_APP_TITLE, str(s_save_as_default_confirm),
+      auto alert = make_alert(app_title, str(s_save_as_default_confirm),
                               str(s_dont_save), str(s_save));
       alert->SetShortcut(0, keys::kEscape);
       ask(std::move(alert), msg_answer_save_default);
@@ -854,7 +854,7 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_save_to_archive: {
-      auto alert = make_alert(K_APP_TITLE, str(s_save_to_archive_confirm),
+      auto alert = make_alert(app_title, str(s_save_to_archive_confirm),
                               str(s_dont_save), str(s_save));
       alert->SetShortcut(0, keys::kEscape);
       ask(std::move(alert), msg_answer_save_archive);
@@ -1005,7 +1005,7 @@ void MainWindow::on_open_requested(BMessage* message) {
   open_archive();
   if (archiver_ == nullptr) {
     // NewGUI port: the application learns of the failed open from
-    // M_UNREG_WINDOW
+    // msg_unreg_window
     (void)PostMessage(kQuitRequested);
   }
 }
@@ -1055,7 +1055,7 @@ void MainWindow::on_open_part_two(BMessage* message) {
   if (!thread_finished()) {
     return;
   }
-  open_archive_part_two(message->GetInt32(result_field, BZR_DONE));
+  open_archive_part_two(message->GetInt32(result_field, bzr_done));
   (void)PostMessage(msg_add_folders);
 }
 
@@ -1110,8 +1110,8 @@ void MainWindow::on_test_done(BMessage* message) {
 
 void MainWindow::on_answer_test(BMessage* message) {
   if (message->GetInt32(which_field, -1) == 0L) {
-    const status_t result = message->GetInt32(result_field, BZR_DONE);
-    BString title = (result == BZR_ERRSTREAM_FOUND ? str(s_errors_and_warnings)
+    const status_t result = message->GetInt32(result_field, bzr_done);
+    BString title = (result == bzr_errstream_found ? str(s_errors_and_warnings)
                                                    : str(s_test_results));
     title << Title().c_str();
     const BString test_result = string_at(*message, text_field, 0);
@@ -1179,13 +1179,13 @@ void MainWindow::on_view_done(BMessage* message) {
   if (!thread_finished()) {
     return;
   }
-  if (message->GetInt32(result_field, BZR_DONE) == BZR_PASSWORD_ERROR) {
+  if (message->GetInt32(result_field, bzr_done) == bzr_password_error) {
     extract_done(message);
   }
 }
 
 void MainWindow::on_actions_extract() {
-  // Get the extract path from prefs, if none call M_ACTIONS_EXTRACT_TO
+  // Get the extract path from prefs, if none call msg_actions_extract_to
   BString extract_dir_path;
   if (prefs_paths.HasBool(pf_use_ark_dir)) {
     if (prefs_paths.GetBool(pf_use_ark_dir, false)) {
@@ -1361,8 +1361,8 @@ void MainWindow::on_ready_to_add(BMessage* message) {
     return;
   }
 
-  const status_t result = message->GetInt32(result_field, BZR_DONE);
-  if (result == BZR_CANCEL) {
+  const status_t result = message->GetInt32(result_field, bzr_done);
+  if (result == bzr_cancel) {
     log(str(s_copying_canceled), false, false, false);
     return;
   }
@@ -1408,18 +1408,18 @@ void MainWindow::on_add_done(BMessage* message) {
     return;
   }
 
-  const int32 result = message->GetInt32(result_field, BZR_DONE);
-  if (result == BZR_CANCEL_ARCHIVER) {
+  const int32 result = message->GetInt32(result_field, bzr_done);
+  if (result == bzr_cancel_archiver) {
     ask(make_alert("Error", str(s_critical_error), str(s_ok), nullptr, nullptr,
                    BAlertType::Stop),
         msg_answer_critical);
     return;
   }
-  if (result == BZR_NOT_SUPPORTED) {
+  if (result == bzr_not_supported) {
     show_op_not_supported();
     return;
   }
-  if (result != BZR_DONE) {
+  if (result != bzr_done) {
     log(str(s_loading_error), false, false, false);
     if (!archiver_->can_partially_open()) {
       return;
@@ -1652,7 +1652,7 @@ void MainWindow::on_save_ark_as_default() {
   BString confirm_str;
   confirm_str.SetToFormat(str(s_save_ark_as_default_confirm),
                           archiver_->archive_type(), archiver_->archive_type());
-  auto alert = make_alert(K_APP_TITLE, confirm_str.String(), str(s_dont_save),
+  auto alert = make_alert(app_title, confirm_str.String(), str(s_dont_save),
                           str(s_save));
   alert->SetShortcut(0, keys::kEscape);
   ask(std::move(alert), msg_answer_save_ark_default);
@@ -1671,7 +1671,7 @@ void MainWindow::on_save_ark_to_archive() {
   BString confirm_str;
   confirm_str.SetToFormat(str(s_save_ark_to_archive_confirm),
                           archiver_->archive_type());
-  auto alert = make_alert(K_APP_TITLE, confirm_str.String(), str(s_dont_save),
+  auto alert = make_alert(app_title, confirm_str.String(), str(s_dont_save),
                           str(s_save));
   alert->SetShortcut(0, keys::kEscape);
   ask(std::move(alert), msg_answer_save_ark_archive);
@@ -1935,7 +1935,7 @@ void MainWindow::search(BMessage* message) {
   // Cache the search settings so we can pass it to the SearchWindow the next
   // time
   search_settings_msg_ = std::make_unique<BMessage>(*message);
-  search_settings_msg_->what = M_SEARCH_CLOSED;
+  search_settings_msg_->what = msg_search_closed;
 
   // Add logtext view descriptive text
   BString search_text = str(s_searching_for);
@@ -2371,7 +2371,7 @@ void MainWindow::cancel_delete() {
 void MainWindow::delete_done(BMessage* message) {
   const status_t result = message->GetInt32(result_field, B_ERROR);
   switch (result) {
-    case BZR_CANCEL_ARCHIVER: {
+    case bzr_cancel_archiver: {
       // Canceling a delete is painful
       clear_delete_lists();
       ask(make_alert("Error", str(s_critical_error), str(s_ok), nullptr,
@@ -2380,9 +2380,9 @@ void MainWindow::delete_done(BMessage* message) {
       break;
     }
 
-    case BZR_DONE:
-    case BZR_ERRSTREAM_FOUND: {
-      if (result == BZR_DONE) {
+    case bzr_done:
+    case bzr_errstream_found: {
+      if (result == bzr_done) {
         log(str(s_deleting_done), false, false, false);
         delete_update();
       } else {
@@ -2392,7 +2392,7 @@ void MainWindow::delete_done(BMessage* message) {
       break;
     }
 
-    case BZR_ARCHIVE_PATH_INIT_ERROR:
+    case bzr_archive_path_init_error:
       show_ark_path_error();
       cancel_delete();
       break;
@@ -2522,17 +2522,17 @@ void MainWindow::test_archive() {
 void MainWindow::test_done(BMessage* message) {
   const status_t result = message->GetInt32(result_field, B_ERROR);
   switch (result) {
-    case BZR_CANCEL_ARCHIVER:
+    case bzr_cancel_archiver:
       log(str(s_testing_canceled), false, false, false);
       break;
 
-    case BZR_DONE:
-    case BZR_ERRSTREAM_FOUND: {
-      log(result == BZR_DONE ? str(s_testing_done) : str(s_testing_error),
+    case bzr_done:
+    case bzr_errstream_found: {
+      log(result == bzr_done ? str(s_testing_done) : str(s_testing_error),
           false, false, false);
       if (message->HasString(text_field)) {
         std::unique_ptr<BAlert> err_alert;
-        if (result == BZR_ERRSTREAM_FOUND) {
+        if (result == bzr_errstream_found) {
           err_alert = make_alert("Error", str(s_testing_errorwarning),
                                  str(s_view_error), str(s_cancel), nullptr,
                                  BAlertType::Stop);
@@ -2548,11 +2548,11 @@ void MainWindow::test_done(BMessage* message) {
       break;
     }
 
-    case BZR_ARCHIVE_PATH_INIT_ERROR:
+    case bzr_archive_path_init_error:
       show_ark_path_error();
       break;
 
-    case BZR_NOT_SUPPORTED:
+    case bzr_not_supported:
       show_op_not_supported();
       break;
     default:
@@ -2566,7 +2566,7 @@ void MainWindow::extract_done(BMessage* message) {
   const status_t result = message->GetInt32(result_field, B_ERROR);
   const BString dir_path = string_at(*message, paths_field, 0);
   switch (result) {
-    case BZR_CANCEL_ARCHIVER: {
+    case bzr_cancel_archiver: {
       log(str(s_extraction_canceled), true, true, true);
       if (prefs_extract.find_bool_def(pf_open, true)) {
         open_folder(dir_path.String());
@@ -2574,7 +2574,7 @@ void MainWindow::extract_done(BMessage* message) {
       break;
     }
 
-    case BZR_PASSWORD_ERROR: {
+    case bzr_password_error: {
       log(str(s_password_error), true, true, true);
       if (!message->HasBool(fail_on_null_field)) {
         ask(make_alert("Error", str(s_password_error_desc), str(s_cancel),
@@ -2584,7 +2584,7 @@ void MainWindow::extract_done(BMessage* message) {
       break;
     }
 
-    case BZR_DONE: {
+    case bzr_done: {
       log(str(s_extracting_done), true, true, true);
       if (prefs_extract.find_bool_def(pf_open, true)) {
         open_folder(dir_path.String());
@@ -2598,12 +2598,12 @@ void MainWindow::extract_done(BMessage* message) {
       break;
     }
 
-    case BZR_EXTRACT_DIR_INIT_ERROR: {
+    case bzr_extract_dir_init_error: {
       log(str(s_extract_dir_error), true, true, true);
       break;
     }
 
-    case BZR_ARCHIVE_PATH_INIT_ERROR: {
+    case bzr_archive_path_init_error: {
       show_ark_path_error();
       break;
     }
@@ -2802,7 +2802,7 @@ void MainWindow::add_list_entry(ListEntry* entry) {
 
 int32 MainWindow::add_folders_from_list(int32 index, int32* total_items) {
   // Add split folders at a time, then we will be called again
-  // (MessageReceived:M_ADD_ITEMS), Any messages in between can be processed
+  // (MessageReceived:msg_add_items), Any messages in between can be processed
   // this way -- for smaller archives (< split folders) add all at once
   const int32 count = dir_list_->CountItems();
   *total_items = count;
@@ -2825,7 +2825,7 @@ int32 MainWindow::add_folders_from_list(int32 index, int32* total_items) {
 
 int32 MainWindow::add_items_from_list(int32 index, int32* total_items) {
   // Add split files at a time, then we will be called again
-  // (MessageReceived:M_ADD_ITEMS), Any messages in between can be processed
+  // (MessageReceived:msg_add_items), Any messages in between can be processed
   // this way -- for smaller archives (< split files) add all at once
   const int32 count = file_list_->CountItems();
   *total_items = count;
@@ -2876,17 +2876,17 @@ bool MainWindow::setup_archiver(const char* mime_string) {
   log(str(s_verifying_archiver), true, false, false);
   const status_t err_code = archiver_->init_check();
   if (err_code !=
-      BZR_DONE)  // Type is supported, but add-on has error initializing
+      bzr_done)  // Type is supported, but add-on has error initializing
   {
     switch (err_code) {
-      case BZR_BINARY_MISSING:  // Add-on couldn't trace its binary
+      case bzr_binary_missing:  // Add-on couldn't trace its binary
       {
         log(str(s_detecting_failed), false, false, false);
         show_archiver_errors(err_code);
         return false;
       }
 
-      case BZR_OPTIONAL_BINARY_MISSING:  // Add-on couldn't find a non-critical
+      case bzr_optional_binary_missing:  // Add-on couldn't find a non-critical
                                          // binary (optional)
       {
         log(str(s_detecting_partially_failed), false, false, false);
@@ -3016,7 +3016,7 @@ void MainWindow::open_archive_part_two(status_t result) {
 
   set_busy_state(true);
   adjust_columns();
-  if (result == BZR_ERRSTREAM_FOUND) {
+  if (result == bzr_errstream_found) {
     bad_archive_ = true;
   }
 
@@ -3120,7 +3120,7 @@ bool MainWindow::drag_selection(gfx::Point where) {
   public_thread_cancel_ = false;
   if (count_values(files, path_field) > 0 &&
       archiver_->extract(&dir_ref, &files, nullptr, &public_thread_cancel_) !=
-          BZR_DONE) {
+          bzr_done) {
     log(str(s_unknown_error), true, true, true);
     return false;
   }
@@ -3490,7 +3490,7 @@ void MainWindow::save_settings_as_defaults() const {
   }
 
   BString path = settings_directory();
-  path << "/" << K_SETTINGS_MAINWINDOW;
+  path << "/" << settings_mainwindow;
   BFile file(path.String(), B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
   (void)file.Write(flattened->data(), flattened->size());
 }
@@ -3517,7 +3517,7 @@ void MainWindow::save_settings_to_archive(const BMessage* message) {
   }
 
   BNode archive_node(&archive_entry_);
-  (void)archive_node.WriteAttr(K_UI_ATTRIBUTE, B_MESSAGE_TYPE, 0,
+  (void)archive_node.WriteAttr(ui_attribute, B_MESSAGE_TYPE, 0,
                                flattened->data(), flattened->size());
 }
 
@@ -3546,7 +3546,7 @@ void MainWindow::save_archiver_to_archive(const BMessage* message) {
   }
 
   BNode archive_node(&archive_entry_);
-  (void)archive_node.WriteAttr(K_ARK_ATTRIBUTE, B_MESSAGE_TYPE, 0,
+  (void)archive_node.WriteAttr(ark_attribute, B_MESSAGE_TYPE, 0,
                                flattened->data(), flattened->size());
 }
 
@@ -3576,7 +3576,7 @@ bool read_message_attribute(const BEntry& entry, const char* name,
 
 bool MainWindow::load_archiver_from_archive(BMessage& state) {
   // Load archiver settings from archive's attribute
-  if (!read_message_attribute(archive_entry_, K_ARK_ATTRIBUTE, state)) {
+  if (!read_message_attribute(archive_entry_, ark_attribute, state)) {
     return false;
   }
 
@@ -3591,7 +3591,7 @@ void MainWindow::load_settings_from_archive(const char* path) {
   BMessage msg;
   const BEntry entry(path);
   if (prefs_state.find_bool_def(pf_restore_ui, true) &&
-      read_message_attribute(entry, K_UI_ATTRIBUTE, msg)) {
+      read_message_attribute(entry, ui_attribute, msg)) {
     // Cache the UI state
     cache_state(cached_ui_state_, msg);
     set_state(msg);
@@ -3604,7 +3604,7 @@ void MainWindow::load_default_settings() {
   // Public function as it is called from the application
   // Load UI settings file
   BString path = settings_directory();
-  path << "/" << K_SETTINGS_MAINWINDOW;
+  path << "/" << settings_mainwindow;
   BFile file(path.String(), B_READ_ONLY);
   off_t size = 0;
   if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK || size <= 0 ||
@@ -3734,7 +3734,7 @@ int32 MainWindow::viewer(void* arg) {
   BEntry(temp_path.String()).GetRef(&temp_dir_ref);
 
   // Extract all files in this message to temp and view/open with them
-  status_t last_result = BZR_DONE;
+  status_t last_result = bzr_done;
   const int32 count = count_values(*message, path_field);
   for (int32 i = count - 1; i >= 0; i--) {
     if (*cancel) {
@@ -3754,15 +3754,15 @@ int32 MainWindow::viewer(void* arg) {
 
     const status_t result = ark->extract(&temp_dir_ref, &msg, nullptr, cancel);
     bool file_was_extracted = false;
-    if (!*cancel && result == BZR_DONE) {
+    if (!*cancel && result == bzr_done) {
       file_was_extracted = open_entry(temp_path.String(), entry_path.String(),
                                       message->what == msg_actions_open_with);
     }
 
     // Possibly a password error, report it to the MainWindow
     if (!file_was_extracted && ark->supports_password() &&
-        result == BZR_PASSWORD_ERROR) {
-      last_result = BZR_PASSWORD_ERROR;
+        result == bzr_password_error) {
+      last_result = bzr_password_error;
     }
   }
 
@@ -3771,7 +3771,7 @@ int32 MainWindow::viewer(void* arg) {
   (void)done_msg.AddInt32(result_field, last_result);
   (void)done_msg.AddBool(fail_on_null_field, true);
   (void)window.SendMessage(done_msg);
-  return BZR_DONE;
+  return bzr_done;
 }
 
 int32 MainWindow::counter(void* arg) {
@@ -3815,7 +3815,7 @@ int32 MainWindow::counter(void* arg) {
 
   (void)status_wnd.SendMessage(msg_close);
   (void)window.SendMessage(*message);
-  return BZR_DONE;
+  return bzr_done;
 }
 
 int32 MainWindow::copier(void* arg) {
@@ -3823,7 +3823,7 @@ int32 MainWindow::copier(void* arg) {
   // This is done so that files/folder can be added to any dir inside the
   // archive as we will be launching archive from kLaunchDir
   std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
-  status_t result = BZR_DONE;
+  status_t result = bzr_done;
   volatile bool* cancel = cancel_of(msg.get());
   const BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
   BMessenger messenger =
@@ -3856,7 +3856,7 @@ int32 MainWindow::copier(void* arg) {
 
   (void)messenger.SendMessage(msg_close);
 
-  // Don't delete kLaunchDir as M_READY_TO_ADD of MessageReceived needs it
+  // Don't delete kLaunchDir as msg_ready_to_add of MessageReceived needs it
   (void)msg->RemoveName(progress_messenger_field);
   (void)msg->RemoveName(cancel_field);
   msg->what = msg_ready_to_add;
@@ -4030,8 +4030,8 @@ void MainWindow::add_new_folder() {
   create_dir_str.ReplaceAll(
       "%s", adding_at_root ? str(s_root) : parent_path.String());
 
-  // NewGUI port: the name comes back as M_ANSWER_NEW_FOLDER (Haiku's GetInput()
-  // waited for it)
+  // NewGUI port: the name comes back as msg_answer_new_folder (Haiku's
+  // GetInput() waited for it)
   auto answer = std::make_unique<BMessage>(msg_answer_new_folder);
   (void)answer->AddString(super_item_path_field, parent_path.String());
   auto dir_alert = std::make_unique<InputAlert>(

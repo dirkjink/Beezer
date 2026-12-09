@@ -169,7 +169,7 @@ MainMenu::MainMenu(gfx::Rect frame) : BMenuBar(frame, "MainMenu") {
 
   auto owned_system_menu = std::make_unique<BMenu>("");
   BString str_buf = str(s_about);
-  str_buf << " " << K_APP_TITLE << B_UTF8_ELLIPSIS;
+  str_buf << " " << app_title << utf8_ellipsis;
   owned_system_menu->AddItem(item(str(s_help), msg_file_help));
   owned_system_menu->AddSeparatorItem();
   owned_system_menu->AddItem(item(str_buf.String(), msg_file_about));

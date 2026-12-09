@@ -44,7 +44,7 @@ class BarberPole;
 // shows it, hands it to BLooper::Run() and gives the archiver that messenger
 // for the progress (Haiku's version made a BMessenger on the heap for the
 // caller). The cancel flag stays the window's, as before: the worker that reads
-// it ends before the window gets M_CLOSE.
+// it ends before the window gets msg_close.
 class ProgressWindow : public BWindow {
  public:
   ProgressWindow(const BMessenger& caller_window, BMessage* action_message,

@@ -95,7 +95,7 @@ class ProgressLooper : public BLooper {
       : BLooper("progress"), texts_(std::move(texts)) {}
 
   void MessageReceived(BMessage* message) override {
-    if (message->what == BZR_UPDATE_PROGRESS) {
+    if (message->what == bzr_update_progress) {
       static std::mutex lock;
       const std::lock_guard<std::mutex> locker(lock);
       texts_->emplace_back(message->GetString("text", ""));
@@ -123,7 +123,7 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
 
     archiver_.reset(archiver_for_type(GetParam().type));
     ASSERT_NE(archiver_, nullptr);
-    if (archiver_->init_check() == BZR_BINARY_MISSING) {
+    if (archiver_->init_check() == bzr_binary_missing) {
       GTEST_SKIP() << "the programs for " << GetParam().type << " are missing";
     }
 
@@ -179,7 +179,7 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     BPath archive_path(archive_path_.c_str());
     ASSERT_EQ(archiver_->create(&archive_path, temp_.child("source").c_str(),
                                 &files, &added, progress, nullptr),
-              BZR_DONE);
+              bzr_done);
     EXPECT_TRUE(BEntry(archive_path_.c_str()).Exists());
     EXPECT_GE(added.GetInfo(path_field).value_or(BFieldInfo{}).count, 3)
         << "the paths the program reported as added";
@@ -195,7 +195,7 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     (void)create_directory(temp_.child("list").c_str(), 0755);
     entry_ref ref;
     EXPECT_EQ(get_ref_for_path(archive_path_.c_str(), &ref), B_OK);
-    EXPECT_EQ(archiver->open(&ref), BZR_DONE);
+    EXPECT_EQ(archiver->open(&ref), bzr_done);
     BList file_list;
     BList folder_list;
     archiver->fill_lists(&file_list, &folder_list);
@@ -265,7 +265,7 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts) {
   //   create, reads the ready-made libbeezer/tests/data/archive.lzh), listing
   //   it with open() and fill_lists(), and extract() of all of it, in a time
   //   zone with daylight saving time.
-  // Success criteria: Creating reports BZR_DONE and at least three added paths;
+  // Success criteria: Creating reports bzr_done and at least three added paths;
   // the listing holds
   //   exactly the three files and the folders "dir" and "dir/sub"; each file
   //   has the date that was set (within 60 s in local time, daylight saving
@@ -295,8 +295,8 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts) {
   entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
-  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
-  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), BZR_DONE);
+  ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
+  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), bzr_done);
   for (const auto& [path, content] : test_files) {
     EXPECT_EQ(read_file(temp_.child("out/" + path)), content) << path;
   }
@@ -306,7 +306,7 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting) {
   // What is tested: extract() after every item of the archiver's settings menu
   // that is not in a
   //   radio menu has been flipped, submenus included.
-  // Success criteria: Opening and extracting still report BZR_DONE and a.txt
+  // Success criteria: Opening and extracting still report bzr_done and a.txt
   // has its content. Why it matters: The settings become options of the archive
   // programs; an option Haiku's
   //   program had and the Linux one has not (unzip, for one) would make every
@@ -341,8 +341,8 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting) {
   entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
-  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
-  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), BZR_DONE);
+  ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
+  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), bzr_done);
   EXPECT_EQ(read_file(temp_.child("out/a.txt")), "alpha\n");
 }
 
@@ -350,7 +350,7 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
   // What is tested: create() and extract() of an archive of 1500 files with
   // long names, without a
   //   progress messenger, for the archivers that can make archives.
-  // Success criteria: Both report BZR_DONE and the last file is extracted with
+  // Success criteria: Both report bzr_done and the last file is extracted with
   // its content. Why it matters: The programs print a line per file, more than
   // a pipe holds; if Beezer did not
   //   read their output while nobody watches the progress, the program would
@@ -372,15 +372,15 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
   BPath archive_path(archive_path_.c_str());
   ASSERT_EQ(archiver_->create(&archive_path, temp_.child("many").c_str(),
                               &files, &added, nullptr, nullptr),
-            BZR_DONE);
+            bzr_done);
 
   ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
   entry_ref archive_ref;
   entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
-  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
-  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), BZR_DONE);
+  ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
+  EXPECT_EQ(archiver_->extract(&out_ref, nullptr, nullptr, nullptr), bzr_done);
   EXPECT_EQ(
       read_file(temp_.child("out/files/a-file-with-a-rather-long-name-1499")),
       "x");
@@ -390,7 +390,7 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
   // What is tested: extract() of a selection (dir/b.c) with a progress looper
   // that answers the
   //   progress messages as Beezer's progress window does.
-  // Success criteria: The extraction reports BZR_DONE; the progress got exactly
+  // Success criteria: The extraction reports bzr_done; the progress got exactly
   // one text, "b.c";
   //   dir/b.c is extracted with its content and a.txt is not.
   // Why it matters: Extracting the selected entries is a main window command;
@@ -410,12 +410,12 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
   entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
-  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
+  ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
   BMessage selection;
   (void)selection.AddString(path_field, "dir/b.c");
   volatile bool cancel = false;
   EXPECT_EQ(archiver_->extract(&out_ref, &selection, &progress, &cancel),
-            BZR_DONE);
+            bzr_done);
 
   (void)progress.SendMessage(kQuitRequested);
   progress.WaitForLooperQuit();
@@ -429,7 +429,7 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
   // What is tested: delete_files() of a.txt and Add() of a new file to an
   // existing archive, for the
   //   archivers that can delete and add (lha cannot with lhasa).
-  // Success criteria: Both report BZR_DONE; after deleting, the listing holds
+  // Success criteria: Both report bzr_done; after deleting, the listing holds
   // only dir/b.c and
   //   dir/sub/c.png; Add() reports "new.txt" as added and the listing then has
   //   it too.
@@ -448,12 +448,12 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
 
   entry_ref archive_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
-  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
+  ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
   BMessage doomed;
   (void)doomed.AddString(path_field, "a.txt");
   char* output = nullptr;
   EXPECT_EQ(archiver_->delete_files(output, &doomed, nullptr, nullptr),
-            BZR_DONE);
+            bzr_done);
   delete[] output;
   EXPECT_EQ(list(), (std::set<std::string>{"dir/b.c", "dir/sub/c.png"}));
 
@@ -463,7 +463,7 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
   BMessage added;
   EXPECT_EQ(archiver_->add(false, temp_.child("source").c_str(), &files, &added,
                            nullptr, nullptr),
-            BZR_DONE);
+            bzr_done);
   EXPECT_EQ(added.GetString(path_field, ""), "new.txt");
   EXPECT_EQ(list(),
             (std::set<std::string>{"dir/b.c", "dir/sub/c.png", "new.txt"}));
@@ -471,9 +471,9 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
 
 TEST_P(ArchiverTest, Tests) {
   // What is tested: test(), the integrity check, of a newly created archive.
-  // Success criteria: Archivers that can test report BZR_DONE (on failure the
+  // Success criteria: Archivers that can test report bzr_done (on failure the
   // program's output is
-  //   shown); tar, which cannot, reports BZR_NOT_SUPPORTED.
+  //   shown); tar, which cannot, reports bzr_not_supported.
   // Why it matters: "Test" tells the user whether an archive is intact; a false
   // failure alarms, a
   //   false success hides damage, and an unsupported test must be reported as
@@ -484,14 +484,14 @@ TEST_P(ArchiverTest, Tests) {
   }
   entry_ref archive_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
-  ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
+  ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
 
   char* output = nullptr;
   const status_t result = archiver_->test(output, nullptr, nullptr);
   if (GetParam().can_test) {
-    EXPECT_EQ(result, BZR_DONE) << (output != nullptr ? output : "");
+    EXPECT_EQ(result, bzr_done) << (output != nullptr ? output : "");
   } else {
-    EXPECT_EQ(result, BZR_NOT_SUPPORTED);
+    EXPECT_EQ(result, bzr_not_supported);
   }
   delete[] output;
 }
@@ -649,7 +649,7 @@ TEST(Archivers, OpensACompressedFile) {
     SCOPED_TRACE(type);
     std::unique_ptr<Archiver> archiver(archiver_for_type(type));
     ASSERT_NE(archiver, nullptr);
-    if (archiver->init_check() == BZR_BINARY_MISSING) {
+    if (archiver->init_check() == bzr_binary_missing) {
       continue;
     }
 
@@ -668,7 +668,7 @@ TEST(Archivers, OpensACompressedFile) {
     entry_ref ref;
     ASSERT_EQ(get_ref_for_path(temp.child("a.txt" + extension).c_str(), &ref),
               B_OK);
-    ASSERT_EQ(archiver->open(&ref), BZR_DONE);
+    ASSERT_EQ(archiver->open(&ref), bzr_done);
     BList file_list;
     BList folder_list;
     archiver->fill_lists(&file_list, &folder_list);
@@ -696,7 +696,7 @@ TEST(Archivers, ZipKeepsComments) {
   //   run commands; the port must pass names as arguments, and the comment the
   //   comment window shows must round-trip.
   std::unique_ptr<Archiver> zip(archiver_for_type("zip"));
-  if (zip->init_check() != BZR_DONE) {
+  if (zip->init_check() != bzr_done) {
     GTEST_SKIP() << "zip, unzip or zipnote missing";
   }
   zip->load_settings_menu();
@@ -711,13 +711,13 @@ TEST(Archivers, ZipKeepsComments) {
   (void)files.AddString(path_field, "a.txt");
   ASSERT_EQ(zip->create(&archive_path, temp.path().c_str(), &files, &added,
                         nullptr, nullptr),
-            BZR_DONE);
+            bzr_done);
 
   ASSERT_TRUE(zip->supports_comment());
   auto comment = std::to_array("Made by Beezer");
-  EXPECT_EQ(zip->set_comment(comment.data(), temp.path().c_str()), BZR_DONE);
+  EXPECT_EQ(zip->set_comment(comment.data(), temp.path().c_str()), bzr_done);
   char* read = nullptr;
-  ASSERT_EQ(zip->get_comment(read), BZR_DONE);
+  ASSERT_EQ(zip->get_comment(read), bzr_done);
   ASSERT_NE(read, nullptr);
   EXPECT_EQ(BString(read).Trim(), BString("Made by Beezer"));
   delete[] read;

@@ -52,7 +52,6 @@
 #include <libngui/Window.hpp>
 #include <libngui/gfx/Rect.hpp>
 
-#include <chrono>
 #include <memory>
 #include <string>
 #include <utility>
@@ -159,14 +158,14 @@ ProgressWindow::ProgressWindow(const BMessenger& caller_window,
 
   cancel = &cancel_;
   barber_pole_->set_value(false, false);
-  SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
+  SetPulseRate(barber_pole_pulse_rate);
 }
 
 ProgressWindow::~ProgressWindow() = default;
 
 void ProgressWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case BZR_UPDATE_PROGRESS: {
+    case bzr_update_progress: {
       BString file_count_update_str;
       file_count_update_str << progress_count_++ << " of " << file_count_;
       status_bar_->Update(1.0F, message->GetString("text", ""),

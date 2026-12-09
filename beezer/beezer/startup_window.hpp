@@ -42,7 +42,7 @@ namespace beezer_app {
 class ImageButton;
 class RecentMgr;
 
-#define M_CLOSE_STARTUP 'stcl'
+constexpr uint32 msg_close_startup = 'stcl';
 
 // A label in a color of its own (Haiku's version set the high color of a
 // BStringView, which NewGUI's has not)

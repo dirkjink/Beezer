@@ -105,10 +105,9 @@ void BarberPole::set_value(bool animate, bool adjust_pulse) {
   animate_ = animate;
   if (animate_) {
     if (adjust_pulse && Window() != nullptr) {
-      Window()->SetPulseRate(
-          Window()->PulseRate() > Clock::Time::zero()
-              ? Window()->PulseRate()
-              : std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
+      Window()->SetPulseRate(Window()->PulseRate() > Clock::Time::zero()
+                                 ? Window()->PulseRate()
+                                 : barber_pole_pulse_rate);
     }
 
     Show();

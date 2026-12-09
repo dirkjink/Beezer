@@ -169,8 +169,7 @@ static const std::array<const char*, num_strings> english_strings = {
     "View report",
     "Cancel",
     "Close",
-    "Cannot open the archive:\n\t" B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
-    "\n"
+    "Cannot open the archive:\n\t“%s”\n"
     "The file is not an archive or is an unsupported one.",
     "Archiver binary missing. Cannot continue…",
     "The archiver could not find an optional binary. As a result of this "
@@ -231,8 +230,10 @@ static const std::array<const char*, num_strings> english_strings = {
     "\n"
     "$DEBUG_BUILD$\n\n"
     "Compiled on:\n$BUILD_DATE$\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
-    "$S_PROGRAMMING$\n" K_APP_AUTHOR "\n" K_APP_AUTHOR_MAIL
-    "\n\n" K_APP_AUTHOR_2 "\n" K_APP_AUTHOR_2_MAIL
+    "$S_PROGRAMMING$\nRamshankar\n<v."
+    "ramshankar"
+    "@gmail.com>"
+    "\n\nChris Roberts\n<mail>"
     "\n\n*  *  *\n\n\n\n\n\n\n\n\n\n\n\n\n\n"
     "$S_CREDITS$\n\n"
     "$S_COLUMN_LIST_VIEW$\nBrian Tietz\n\n"
@@ -319,12 +320,12 @@ static const std::array<const char*, num_strings> english_strings = {
     "Are you sure you wish to proceed?",
     "Continue",
     "The archiver add-on was unable to find its executable file.",
-    "Welcome to " K_APP_TITLE,
+    "Welcome to Beezer",
     "Create a new archive",
     "Open an existing archive",
     "Open a recently opened archive",
     "Edit application preferences",
-    "No archivers found. Cannot continue to load " K_APP_TITLE ".",
+    "No archivers found. Cannot continue to load Beezer.",
     "Quit",
     "Open archive",
     "View",
@@ -438,12 +439,9 @@ static const std::array<const char*, num_strings> english_strings = {
     "New folder name: ",
     "Create folder in:\n   %s\n",
     ":Root:",
-    "Cannot add " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
-    " as a folder with the same name already exists.",
-    "Cannot add " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
-    " as a file with the same name already exists.",
-    "A folder named " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
-    " already exists. Replace it with the "
+    "Cannot add “%s” as a folder with the same name already exists.",
+    "Cannot add “%s” as a file with the same name already exists.",
+    "A folder named “%s” already exists. Replace it with the "
     "one being added?",
     "You are trying to replace the file:\n\t%s1\n\t(%z1, "
     "%d1)\nwith:\n\t%s2\n\t(%z2, %d2)\n\nWould you "
@@ -468,11 +466,9 @@ static const std::array<const char*, num_strings> english_strings = {
     "password and retry…",
     "An error occurred",
     "Preparing to open…",
-    "The file type: " B_UTF8_OPEN_QUOTE "%t" B_UTF8_CLOSE_QUOTE
-    "\nis currently associated with %o.\n\n"
+    "The file type: “%t”\nis currently associated with %o.\n\n"
     "Make %s the preferred app for this type?",
-    "Install " B_UTF8_OPEN_QUOTE "%t" B_UTF8_CLOSE_QUOTE
-    "\n and associate it with %s?",
+    "Install “%t”\n and associate it with %s?",
     "Yes, make it preferred",
     "Register all types!!",  // 0.06 (only 2 new in 0.06)
     "Completed registering of file types. Associated %ld file types with %s.",
@@ -516,8 +512,7 @@ static const std::array<const char*, num_strings> english_strings = {
     "Favorite extract paths:",
     "Add a favorite extract path",
     "List more paths (using archive name)",
-    "The path " B_UTF8_OPEN_QUOTE "%s" B_UTF8_CLOSE_QUOTE
-    " is already present in your "
+    "The path “%s” is already present in your "
     "list of favorite paths.",
     "Recent",
     "Configure recent archives & extract locations",

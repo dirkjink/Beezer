@@ -66,6 +66,13 @@
 
 namespace beezer::details {
 
+namespace {
+
+// The program of the format, searched in PATH
+constexpr const char* unrar_program = "unrar";
+
+}  // namespace
+
 RarArchiver::RarArchiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -77,11 +84,11 @@ RarArchiver::RarArchiver() {
   set_archive_type("rar");
   set_archive_extension(".rar");
 
-  error_ = BZR_DONE;
+  error_ = bzr_done;
 
   // Detect rar binary
-  if (!is_binary_found(unrar_path_.data(), BZR_UNARK)) {
-    error_ = BZR_BINARY_MISSING;
+  if (!is_binary_found(unrar_path_.data(), unrar_program)) {
+    error_ = bzr_binary_missing;
     return;
   }
 }
@@ -188,7 +195,7 @@ status_t RarArchiver::read_open(FILE* fp) {
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
@@ -233,11 +240,11 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   int32 count = 0;
   const status_t check =
       check_extract(ref_to_dir, message, progress != nullptr, &count);
-  if (check != BZR_DONE) {
+  if (check != bzr_done) {
     return check;
   }
 
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   const BPath dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
@@ -320,13 +327,13 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   BString err_stream_output;
   Archiver::read_stream(err, err_stream_output);
   if (err_stream_output.FindFirst("Encrypted file:  CRC failed in ") > 0) {
-    exit_code = BZR_PASSWORD_ERROR;
+    exit_code = bzr_password_error;
   }
 
   fclose(err);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -342,7 +349,7 @@ status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
 
   while (fgets(line_string.data(), 727, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     strip_newline(line_string.data());
@@ -358,7 +365,7 @@ status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t RarArchiver::test(char*& output_str, BMessenger* progress,
@@ -367,7 +374,7 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   pipe_mgr_.flush_args();
@@ -399,18 +406,18 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_test(out, output_str, progress, cancel);
   close(errdes[1]);
-  if (exit_code != BZR_CANCEL_ARCHIVER) {
+  if (exit_code != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     BString err_stream_content;
     Archiver::read_stream(err, err_stream_content);
     if (err_stream_content.Length() > 0) {
-      exit_code = BZR_ERRSTREAM_FOUND;
+      exit_code = bzr_errstream_found;
     }
 
     fclose(out);
     fclose(err);
 
-    if (exit_code == BZR_ERRSTREAM_FOUND) {
+    if (exit_code == bzr_errstream_found) {
       BString out_str = output_str;
       delete[] output_str;
       out_str << "\n" << err_stream_content << "\n";
@@ -420,7 +427,7 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
   }
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -433,14 +440,14 @@ status_t RarArchiver::read_test(FILE* fp, char*& output_str,
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // arj -t
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   std::array<char, 999> line_string{};
   int32 line_count = -1;
   BString full_output_str;
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      exit_code = BZR_CANCEL_ARCHIVER;
+      exit_code = bzr_cancel_archiver;
       break;
     }
 
@@ -459,7 +466,7 @@ status_t RarArchiver::read_test(FILE* fp, char*& output_str,
         // Number of spaces between path and OK is not constant
         BString path_str = testing_str;
         if (path_str.FindLast("OK") < 0) {
-          exit_code = BZR_ERRSTREAM_FOUND;
+          exit_code = bzr_errstream_found;
         }
 
         path_str.RemoveLast("OK");
@@ -495,20 +502,20 @@ bool RarArchiver::can_partially_open() const {
 status_t RarArchiver::add(bool /*createMode*/, const char* /*relativePath*/,
                           BMessage* /*message*/, BMessage* /*addedPaths*/,
                           BMessenger* /*progress*/, volatile bool* /*cancel*/) {
-  return BZR_NOT_SUPPORTED;
+  return bzr_not_supported;
 }
 
 status_t RarArchiver::delete_files(char*& /*outputStr*/, BMessage* /*message*/,
                                    BMessenger* /*progress*/,
                                    volatile bool* /*cancel*/) {
-  return BZR_NOT_SUPPORTED;
+  return bzr_not_supported;
 }
 
 status_t RarArchiver::create(BPath* /*archivePath*/, const char* /*relPath*/,
                              BMessage* /*fileList*/, BMessage* /*addedPaths*/,
                              BMessenger* /*progress*/,
                              volatile bool* /*cancel*/) {
-  return BZR_NOT_SUPPORTED;
+  return bzr_not_supported;
 }
 
 void RarArchiver::build_default_menu() {
@@ -542,12 +549,12 @@ void RarArchiver::build_default_menu() {
 
   item = std::make_unique<BMenuItem>(
       process_attributes_label,
-      std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(true);
   others_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      keep_broken_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      keep_broken_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(false);
   others_menu->AddItem(std::move(item));
 

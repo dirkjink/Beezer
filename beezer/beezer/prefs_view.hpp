@@ -42,7 +42,7 @@
 
 namespace beezer_app {
 
-#define M_REVERT 'pfrv'
+constexpr uint32 msg_revert = 'pfrv';
 
 // NewGUI port: a page of the preferences. The pages still place their controls
 // with frames below each other, sized with ResizeToPreferred(); the revert

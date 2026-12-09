@@ -50,13 +50,13 @@ namespace beezer_app {
 // (Haiku's version was built on the ColumnListView of Be's days). Its rows are
 // ListEntry objects, a folder's entries are its subrows. The list keeps
 // Beezer's way of working: the window hears of selection changes
-// (M_SELECTION_CHANGED with the count and the bytes), Enter and double clicks
-// (M_ENTER), Delete (M_ACTIONS_DELETE) and gets the context menu with a
+// (msg_selection_changed with the count and the bytes), Enter and double clicks
+// (msg_enter), Delete (msg_actions_delete) and gets the context menu with a
 // secondary click; folders can have their entries selected along. What
 // BColumnListView does itself (moving with the keys, expanding with left and
 // right) it does as NewGUI does it. Dragging rows asks the window
 // (set_drag_handler()), which extracts them and drags the files; files dropped
-// on the rows go to the window as M_ADD with the folder they are dropped in
+// on the rows go to the window as msg_add with the folder they are dropped in
 // (kDropFolder).
 class BeezerListView : public BColumnListView {
  public:

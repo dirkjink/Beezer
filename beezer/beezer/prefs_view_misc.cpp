@@ -63,7 +63,7 @@ PrefsViewMisc::PrefsViewMisc(gfx::Rect frame)
 
 void PrefsViewMisc::render() {
   BString startup_label = str(s_prefs_misc_startup);
-  startup_label.ReplaceAll("%s", K_APP_TITLE);
+  startup_label.ReplaceAll("%s", app_title);
   const float max_width = std::max(StringWidth(str(s_prefs_misc_allclose)),
                                    StringWidth(startup_label.String())) +
                           5;
@@ -100,7 +100,7 @@ void PrefsViewMisc::render() {
   quit_pop_up_->AddItem(
       std::make_unique<BMenuItem>(str(s_prefs_misc_welcome), nullptr));
   BString buf = str(s_prefs_misc_quit);
-  buf.ReplaceAll("%s", K_APP_TITLE);
+  buf.ReplaceAll("%s", app_title);
   quit_pop_up_->AddItem(std::make_unique<BMenuItem>(buf.String(), nullptr));
   quit_field_ = menu_field(
       startup_field_->Frame().y1 + v_gap_ + 2, "PrefsViewMisc:quitField",

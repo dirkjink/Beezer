@@ -443,16 +443,16 @@ status_t Archiver::read_err_stream(FILE* fp, const char* escape_seq) {
     // error
     if ((escape_seq != nullptr) &&
         full_error_string.FindFirst(escape_seq) >= 0L) {
-      return BZR_DONE;
+      return bzr_done;
     }
 
     (void)error_details_.RemoveName(error_string_field);
     (void)error_details_.AddString(error_string_field,
                                    full_error_string.String());
-    return BZR_ERRSTREAM_FOUND;
+    return bzr_errstream_found;
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 void Archiver::read_stream(FILE* fp, BString& str) const {
@@ -560,12 +560,12 @@ bool Archiver::password_required() const {
 
 status_t Archiver::get_comment(char*& comment_str) {
   comment_str = nullptr;
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t Archiver::set_comment(char* /*commentStr*/,
                                const char* /*tempDirPath*/) {
-  return BZR_DONE;
+  return bzr_done;
 }
 
 bool Archiver::is_binary_found(char* file_path, const char* file_name) {
@@ -759,13 +759,13 @@ bool Archiver::is_marked(const char* label) const {
 
 void Archiver::send_progress(BMessenger* progress, const char* text,
                              const char* error) {
-  // Haiku's archivers sent BZR_UPDATE_PROGRESS with a delta of one, the text
+  // Haiku's archivers sent bzr_update_progress with a delta of one, the text
   // and an error if there was one, and waited for the reply
   if (progress == nullptr) {
     return;
   }
 
-  BMessage update_message(BZR_UPDATE_PROGRESS);
+  BMessage update_message(bzr_update_progress);
   BMessage reply('DUMB');
   (void)update_message.AddFloat("delta", 1.0F);
   if (text != nullptr) {
@@ -780,7 +780,7 @@ void Archiver::send_progress(BMessenger* progress, const char* text,
 int32 Archiver::count_paths(BMessage* message) {
   // The number of paths (strings) in the field kPath, 0 without the field, -1
   // if it holds something else (Haiku's archivers asked GetInfo() and returned
-  // BZR_UNKNOWN for that)
+  // bzr_unknown for that)
   if (message == nullptr) {
     return 0;
   }
@@ -807,17 +807,17 @@ status_t Archiver::check_extract(entry_ref* ref_to_dir, BMessage* message,
   if (check_dir) {
     const BEntry dir_entry(ref_to_dir);
     if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
-      return BZR_EXTRACT_DIR_INIT_ERROR;
+      return bzr_extract_dir_init_error;
     }
   }
 
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   *count = count_paths(message);
-  return *count < 0 ? BZR_UNKNOWN : BZR_DONE;
+  return *count < 0 ? bzr_unknown : bzr_done;
 }
 
 void Archiver::trim_trailing_spaces(BString& str) {

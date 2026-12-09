@@ -79,7 +79,7 @@ void PrefsView::add_revert_button() {
                 .x1 = bounds.x1 - margin_,
                 .y1 = bounds.y1 - margin_ - 1},
       "PrefsView:defaultBtn", str(s_revert),
-      std::make_unique<BMessage>(M_REVERT), kFollowLeftTop,
+      std::make_unique<BMessage>(msg_revert), kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::Navigable));
 }
 

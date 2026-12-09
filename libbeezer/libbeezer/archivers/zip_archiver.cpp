@@ -66,6 +66,15 @@
 
 namespace beezer::details {
 
+namespace {
+
+// The programs of the format, searched in PATH
+constexpr const char* zip_program = "zip";
+constexpr const char* unzip_program = "unzip";
+constexpr const char* zipnote_program = "zipnote";
+
+}  // namespace
+
 ZipArchiver::ZipArchiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -76,17 +85,17 @@ ZipArchiver::ZipArchiver() {
   set_archive_type("zip");
   set_archive_extension(".zip");
 
-  error_ = BZR_DONE;
+  error_ = bzr_done;
   // Detect zip, unzip binary
-  if (!is_binary_found(unzip_path_.data(), BZR_UNARK) ||
-      !is_binary_found(zip_path_.data(), BZR_ARK)) {
-    error_ = BZR_BINARY_MISSING;
+  if (!is_binary_found(unzip_path_.data(), unzip_program) ||
+      !is_binary_found(zip_path_.data(), zip_program)) {
+    error_ = bzr_binary_missing;
     return;
   }
 
   // Detect zipnote binary (optional)
-  if (!is_binary_found(zipnote_path_.data(), BZR_ZIPNOTE)) {
-    error_ = BZR_OPTIONAL_BINARY_MISSING;
+  if (!is_binary_found(zipnote_path_.data(), zipnote_program)) {
+    error_ = bzr_optional_binary_missing;
     zipnote_path_[0] = '\0';
   }
 }
@@ -171,7 +180,7 @@ status_t ZipArchiver::read_open(FILE* fp) {
     more = fgets(line_string.data(), len, fp) != nullptr;
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
@@ -226,11 +235,11 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   int32 count = 0;
   const status_t check =
       check_extract(ref_to_dir, message, progress != nullptr, &count);
-  if (check != BZR_DONE) {
+  if (check != bzr_done) {
     return check;
   }
 
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   const BPath dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
@@ -297,7 +306,7 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[0]);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -313,7 +322,7 @@ status_t ZipArchiver::read_extract(FILE* fp, BMessenger* progress,
 
   while (fgets(line_string.data(), 727, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     // The following -2 is because we somehow get 2 characters extra after
@@ -331,7 +340,7 @@ status_t ZipArchiver::read_extract(FILE* fp, BMessenger* progress,
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
@@ -340,7 +349,7 @@ status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   pipe_mgr_.flush_args();
@@ -363,7 +372,7 @@ status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
   fclose(out);
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -376,7 +385,7 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // unzip -t
-  status_t exit_code = BZR_ERRSTREAM_FOUND;
+  status_t exit_code = bzr_errstream_found;
   std::array<char, 999> line_string{};
   int32 line_count = -1;
   BString full_output_str;
@@ -385,7 +394,7 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      exit_code = BZR_CANCEL_ARCHIVER;
+      exit_code = bzr_cancel_archiver;
       break;
     }
 
@@ -417,19 +426,19 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
                  !err_flag) {
         // Must be the last line if no error && no errors detected before (ie
         // errFlag = false)
-        exit_code = BZR_DONE;
+        exit_code = bzr_done;
       } else {
         // Special checks: an empty zip, and "No errors" in the end (sometimes
-        // comments may cause BZR_ERRSTREAM_FOUND, but if in the end it says "No
+        // comments may cause bzr_errstream_found, but if in the end it says "No
         // errors" the file is OKAY)
         if ((strstr(testing_str, "zipfile is empty") != nullptr) ||
             (strstr(testing_str, "No errors detected in compressed data of") !=
              nullptr)) {
-          exit_code = BZR_DONE;
+          exit_code = bzr_done;
           continue;
         }  // uh oh! something wrong - set error found flag to true
         err_flag = true;
-        exit_code = BZR_ERRSTREAM_FOUND;
+        exit_code = bzr_errstream_found;
       }
     }
   }
@@ -446,7 +455,7 @@ status_t ZipArchiver::get_comment(char*& comment_str) {
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     comment_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   pipe_mgr_.flush_args();
@@ -471,7 +480,7 @@ status_t ZipArchiver::get_comment(char*& comment_str) {
   comment_str = new char[static_cast<size_t>(comment_string.Length()) + 1];
   strcpy(comment_str, comment_string.String());
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t ZipArchiver::set_comment(char* comment_str,
@@ -479,7 +488,7 @@ status_t ZipArchiver::set_comment(char* comment_str,
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     comment_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   // Make zipnote write the existing comments out to the temp file in temp dir
@@ -533,7 +542,7 @@ status_t ZipArchiver::set_comment(char* comment_str,
   pipe_mgr_.pipe();
   pipe_mgr_.flush_args();
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 bool ZipArchiver::supports_comment() const {
@@ -557,7 +566,7 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   if (!create_mode) {
     const BEntry archive_entry(&archive_ref_, true);
     if (!archive_entry.Exists()) {
-      return BZR_ARCHIVE_PATH_INIT_ERROR;
+      return bzr_archive_path_init_error;
     }
   }
 
@@ -576,7 +585,7 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   int32 count = 0L;
   count = count_paths(message);
   if (count < 0) {
-    return BZR_UNKNOWN;
+    return bzr_unknown;
   }
 
   int32 i = 0L;
@@ -610,7 +619,7 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   const BString output_str;
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_add(out, added_paths, progress, cancel);
-  if (exit_code != BZR_CANCEL_ARCHIVER) {
+  if (exit_code != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     exit_code = Archiver::read_err_stream(
         err, "zip warning: couldn't write complete file type");
@@ -619,7 +628,7 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   fclose(out);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -631,12 +640,12 @@ status_t ZipArchiver::read_add(FILE* fp, BMessage* added_paths,
                                BMessenger* progress,
                                const volatile bool* cancel) {
   // Read output while adding files to archive
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   std::array<char, 999> line_string{};
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      exit_code = BZR_CANCEL_ARCHIVER;
+      exit_code = bzr_cancel_archiver;
       break;
     }
 
@@ -672,14 +681,14 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   int32 count = 0L;
   if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
-      return BZR_UNKNOWN;
+      return bzr_unknown;
     }
   }
 
@@ -715,7 +724,7 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
 
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_delete(out, output_str, progress, cancel);
-  if (exit_code != BZR_CANCEL_ARCHIVER) {
+  if (exit_code != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     BString err_content;
     Archiver::read_stream(err, err_content);
@@ -723,7 +732,7 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
       if (err_content.FindFirst("zip warning: zip file empty\n") < 0 &&
           err_content.FindFirst(
               "zip warning: couldn't write complete file type") < 0) {
-        exit_code = BZR_ERRSTREAM_FOUND;
+        exit_code = bzr_errstream_found;
       }
     }
 
@@ -732,7 +741,7 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
   fclose(out);
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -748,7 +757,7 @@ status_t ZipArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     strip_newline(line_string.data());
@@ -763,7 +772,7 @@ status_t ZipArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t ZipArchiver::create(BPath* archive_path, const char* rel_path,
@@ -778,7 +787,7 @@ status_t ZipArchiver::create(BPath* archive_path, const char* rel_path,
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
-  if (result == BZR_DONE) {
+  if (result == bzr_done) {
     const BEntry temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
@@ -811,12 +820,12 @@ void ZipArchiver::build_default_menu() {
   add_menu->SetRadioMode(false);
 
   item = std::make_unique<BMenuItem>(
-      archive_attribs_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      archive_attribs_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(true);
   add_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      dir_recurse_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      dir_recurse_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(true);
   add_menu->AddItem(std::move(item));
 
@@ -825,27 +834,27 @@ void ZipArchiver::build_default_menu() {
   extract_menu->SetRadioMode(false);
 
   item = std::make_unique<BMenuItem>(
-      extract_attribs_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      extract_attribs_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(true);
   extract_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      dir_extract_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      dir_extract_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(true);
   extract_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      no_overwrite_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      no_overwrite_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(false);
   extract_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      update_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      update_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(false);
   extract_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      update_only_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      update_only_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(false);
   extract_menu->AddItem(std::move(item));
 

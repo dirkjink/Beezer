@@ -38,8 +38,6 @@
 
 namespace beezer::details {
 
-#define BZR_ARK "gzip"
-
 class GZipArchiver : public TarArchiver {
  public:
   GZipArchiver();

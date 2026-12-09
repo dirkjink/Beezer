@@ -130,7 +130,7 @@ class MainWindowTest : public testing::Test {
     ASSERT_EQ(create_directory(temp_.child("settings").c_str(), 0755), B_OK);
     set_settings_directory(temp_.child("settings").c_str());
     BDirectory settings(temp_.child("settings").c_str());
-    rules_ = std::make_unique<RuleMgr>(&settings, K_RULE_FILE);
+    rules_ = std::make_unique<RuleMgr>(&settings, rule_file_name);
 
     ASSERT_EQ(create_directory(temp_.child("source/dir/sub").c_str(), 0755),
               B_OK);
@@ -426,7 +426,7 @@ class MainWindowTest : public testing::Test {
 TEST_F(MainWindowTest, OpensAndListsTheArchive) {
   // What is tested: The window of a real zip archive (a.txt, dir/b.c,
   // dir/sub/c.txt, made with
-  //   zip) opened with M_OPEN_REQUESTED.
+  //   zip) opened with msg_open_requested.
   // Success criteria: All five entries are listed, the top rows being "dir"
   // before "a.txt"; the
   //   log says loading is done; the window manager has one window titled
@@ -492,9 +492,9 @@ TEST_F(MainWindowTest, SelectionEnablesTheCommands) {
 }
 
 TEST_F(MainWindowTest, ExtractsTheArchive) {
-  // What is tested: Extracting the whole archive into a folder (M_EXTRACT_TO).
-  // Success criteria: The log reports extracting done once more, and the folder
-  // holds the three
+  // What is tested: Extracting the whole archive into a folder
+  // (msg_extract_to). Success criteria: The log reports extracting done once
+  // more, and the folder holds the three
   //   files with their paths and content.
   // Why it matters: Extracting an archive is Beezer's most common use; a
   // missing file, a wrong
@@ -517,7 +517,7 @@ TEST_F(MainWindowTest, ExtractsTheArchive) {
 }
 
 TEST_F(MainWindowTest, ExtractsTheSelection) {
-  // What is tested: Extracting the selection (M_EXTRACT_SELECTED_TO) with the
+  // What is tested: Extracting the selection (msg_extract_selected_to) with the
   // folder dir/sub
   //   selected.
   // Success criteria: Only dir/sub/c.txt is extracted, with its path and
@@ -592,7 +592,7 @@ TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu) {
 }
 
 TEST_F(MainWindowTest, TestsTheArchive) {
-  // What is tested: The Test command (M_ACTIONS_TEST) of the window.
+  // What is tested: The Test command (msg_actions_test) of the window.
   // Success criteria: A "Result" alert appears and is confirmed; the log holds
   // the testing and
   //   the testing-done lines.
@@ -607,7 +607,7 @@ TEST_F(MainWindowTest, TestsTheArchive) {
 }
 
 TEST_F(MainWindowTest, DeletesAfterAsking) {
-  // What is tested: Deleting the selected folder dir/sub (M_ACTIONS_DELETE),
+  // What is tested: Deleting the selected folder dir/sub (msg_actions_delete),
   // confirmed in the
   //   warning alert.
   // Success criteria: The list drops to three entries, without dir/sub/c.txt;
@@ -647,7 +647,7 @@ TEST_F(MainWindowTest, KeepsTheArchiveWhenDeleteIsDeclined) {
 }
 
 TEST_F(MainWindowTest, AddsFilesAtTheTop) {
-  // What is tested: Adding a file (M_ADD) with nothing selected.
+  // What is tested: Adding a file (msg_add) with nothing selected.
   // Success criteria: The log reports adding done once more; new.txt is in the
   // list and in the
   //   archive.
@@ -670,7 +670,7 @@ TEST_F(MainWindowTest, AddsFilesAtTheTop) {
 }
 
 TEST_F(MainWindowTest, AddsFilesIntoTheSelectedFolder) {
-  // What is tested: Adding a file (M_ADD) with the folder dir/sub selected.
+  // What is tested: Adding a file (msg_add) with the folder dir/sub selected.
   // Success criteria: The file is in the list and in the archive as
   // dir/sub/d.txt. Why it matters: Beezer adds into the selected folder, as on
   // Haiku; adding at the top instead
@@ -842,7 +842,7 @@ TEST_F(MainWindowTest, ShowsTheCommentAndSavesIt) {
 }
 
 TEST_F(MainWindowTest, ShowsTheArchiveInformation) {
-  // What is tested: The archive information window (M_FILE_ARCHIVE_INFO).
+  // What is tested: The archive information window (msg_file_archive_info).
   // Success criteria: It shows the file name archive.zip, 3 files, 2 folders, 5
   // entries in total,
   //   a type starting with "zip", the archive's folder as path and an original
@@ -924,7 +924,7 @@ TEST_F(MainWindowTest, SearchesFromTheSearchWindow) {
 }
 
 TEST_F(MainWindowTest, SearchesByEachKindOfExpression) {
-  // What is tested: M_SEARCH with each kind of expression (starts with, ends
+  // What is tested: msg_search with each kind of expression (starts with, ends
   // with, contains,
   //   glob, regular expression), inverted, and within the selection deselecting
   //   what does not match; then an invalid regular expression.
@@ -967,8 +967,8 @@ TEST_F(MainWindowTest, SearchesByEachKindOfExpression) {
 }
 
 TEST_F(MainWindowTest, CreatesAFolderInTheArchive) {
-  // What is tested: Creating a folder (M_ACTIONS_CREATE_FOLDER) in the selected
-  // folder dir/sub,
+  // What is tested: Creating a folder (msg_actions_create_folder) in the
+  // selected folder dir/sub,
   //   its name typed into the input alert; then a folder named like one that
   //   exists in dir.
   // Success criteria: The alert's title names dir/sub; after Create the list
@@ -1017,9 +1017,9 @@ TEST_F(MainWindowTest, CreatesAFolderInTheArchive) {
 }
 
 TEST_F(MainWindowTest, TogglesTheBarsAndTheLog) {
-  // What is tested: Hiding and showing the tool bar (M_TOGGLE_TOOLBAR) and the
-  // log
-  //   (M_TOGGLE_LOG).
+  // What is tested: Hiding and showing the tool bar (msg_toggle_toolbar) and
+  // the log
+  //   (msg_toggle_log).
   // Success criteria: Hiding the tool bar shrinks it below half its height;
   // hiding the log grows
   //   the list by more than 100 pixels; showing both again restores the tool
@@ -1062,11 +1062,11 @@ TEST_F(MainWindowTest, ClosesForAFileItCannotOpen) {
   // What is tested: Opening notes.xyz, a file that is no archive.
   // Success criteria: An error alert appears, the window closes and the
   // application receives
-  //   M_UNREG_WINDOW.
+  //   msg_unreg_window.
   // Why it matters: An unknown file must not leave an empty window behind, and
   // the application
-  //   must hear that the window is gone (M_UNREG_WINDOW), since that is how it
-  //   knows when to quit.
+  //   must hear that the window is gone (msg_unreg_window), since that is how
+  //   it knows when to quit.
   write_file(temp_.child("notes.xyz"), "not an archive\n");
   open(temp_.child("notes.xyz"));
 

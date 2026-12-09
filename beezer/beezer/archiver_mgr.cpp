@@ -83,11 +83,11 @@ std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
 void show_archiver_errors(status_t result) {
   // Tells the user of the archive program the archiver did not find (NewGUI's
   // alerts do not wait)
-  if (result == BZR_BINARY_MISSING) {
+  if (result == bzr_binary_missing) {
     (void)BAlert::Go(std::make_unique<BAlert>(
         "error", str(s_binary_missing), str(s_ok), "", "",
         BButtonWidth::AsUsual, BButtonSpacing::Even, BAlertType::Stop));
-  } else if (result == BZR_OPTIONAL_BINARY_MISSING) {
+  } else if (result == bzr_optional_binary_missing) {
     (void)BAlert::Go(std::make_unique<BAlert>(
         "error", str(s_optional_binary_missing), str(s_ok), "", "",
         BButtonWidth::AsUsual, BButtonSpacing::Even, BAlertType::Info));

@@ -163,7 +163,7 @@ SearchWindow::SearchWindow(
       "SearchWindow:SearchTextControl", "", search_text, nullptr);
   search_text_control_ = search_text_control.get();
   search_text_control_->SetModificationMessage(
-      std::make_unique<BMessage>(M_SEARCH_TEXT_MODIFIED));
+      std::make_unique<BMessage>(msg_search_text_modified));
   BTextView* text_view = search_text_control_->TextView();
 
   // Disallow the below meta keys as they aren't valid search text characters
@@ -176,15 +176,15 @@ SearchWindow::SearchWindow(
   // The scope: radio buttons in a group box
   auto all_entries_opt = std::make_unique<BRadioButton>(
       "SearchWindow:AllEntriesOpt", str(s_search_all_entries),
-      std::make_unique<BMessage>(M_ALL_ENTRIES));
+      std::make_unique<BMessage>(msg_all_entries));
   all_entries_opt_ = all_entries_opt.get();
   auto visible_entries_opt = std::make_unique<BRadioButton>(
       "SearchWindow:VisibleEntriesOpt", str(s_search_visible_entries),
-      std::make_unique<BMessage>(M_VISIBLE_ENTRIES));
+      std::make_unique<BMessage>(msg_visible_entries));
   visible_entries_opt_ = visible_entries_opt.get();
   auto sel_entries_opt = std::make_unique<BRadioButton>(
       "SearchWindow:SelectedEntriesOpt", str(s_search_selected_entries),
-      std::make_unique<BMessage>(M_SELECTED_ENTRIES));
+      std::make_unique<BMessage>(msg_selected_entries));
   sel_entries_opt_ = sel_entries_opt.get();
   if (search_selection) {
     sel_entries_opt_->SetValue(kControlOn);
@@ -233,7 +233,7 @@ SearchWindow::SearchWindow(
   // The search button and whether the window stays after a search
   auto search_btn =
       std::make_unique<BButton>("SearchWindow:SearchBtn", str(s_search),
-                                std::make_unique<BMessage>(M_SEARCH_CLICKED));
+                                std::make_unique<BMessage>(msg_search_clicked));
   search_btn_ = search_btn.get();
   search_btn_->SetEnabled(!search_text.empty());
   auto persistent_chk = std::make_unique<BCheckBox>(
@@ -265,7 +265,7 @@ SearchWindow::SearchWindow(
 
   SetDefaultButton(search_btn_);
   if (sel_entries_opt_->Value() == kControlOn) {
-    PostMessage(M_SELECTED_ENTRIES);
+    PostMessage(msg_selected_entries);
   }
   search_text_control_->MakeFocus(true);
 
@@ -286,20 +286,20 @@ SearchWindow::~SearchWindow() {
   // NewGUI port: the caller hears of the closing with the settings (Haiku's
   // Quit() told it)
   BMessage msg;
-  get_settings(msg, M_SEARCH_CLOSED);
+  get_settings(msg, msg_search_closed);
   (void)caller_window_.SendMessage(msg);
 }
 
 void SearchWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_SEARCH_TEXT_MODIFIED: {
+    case msg_search_text_modified: {
       search_btn_->SetEnabled(
           !search_text_control_->TextView()->Text().empty());
       break;
     }
 
-    case M_ALL_ENTRIES:
-    case M_VISIBLE_ENTRIES: {
+    case msg_all_entries:
+    case msg_visible_entries: {
       if (add_to_sel_chk_->Label() != str(s_search_add_to_selection)) {
         add_to_sel_chk_->SetToolTip(str(s_search_add_to_selection_bh));
         add_to_sel_chk_->SetLabel(str(s_search_add_to_selection));
@@ -307,7 +307,7 @@ void SearchWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_SELECTED_ENTRIES: {
+    case msg_selected_entries: {
       if (add_to_sel_chk_->Label() !=
           str(s_search_deselect_unmatched_entries)) {
         add_to_sel_chk_->SetToolTip(
@@ -317,7 +317,7 @@ void SearchWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_SEARCH_CLICKED: {
+    case msg_search_clicked: {
       if (search_text_control_->TextView()->Text().empty()) {
         // Shouldn't really come here
         search_btn_->SetEnabled(false);

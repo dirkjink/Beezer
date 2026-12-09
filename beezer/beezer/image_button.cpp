@@ -414,8 +414,8 @@ void ImageButton::show_context_menu() {
           return;
         }
 
-        // Some times the caller might need the source (see
-        // MainWindow:M_DYNEXTRACT_ITEM it needs source)
+        // Some times the caller might need the source (see MainWindow's
+        // msg_recent_extract_item, it needs source)
         BMessage msg(*selected_item->Message());
         (void)msg.AddPointer("source", selected_item);
         (void)target.SendMessage(msg);

@@ -43,9 +43,9 @@
 
 namespace beezer_app {
 
-#define K_SCROLL_DELAY 35000
-#define M_CLOSE_ABOUT 'clab'
-#define M_SCROLL_CREDITS 'scrl'
+constexpr std::chrono::microseconds scroll_delay{35000};
+constexpr uint32 msg_close_about = 'clab';
+constexpr uint32 msg_scroll_credits = 'scrl';
 
 // NewGUI port: the credits scroll on the window's thread, one pixel per message
 // of a BMessageRunner; Haiku's version had a thread of its own that locked the

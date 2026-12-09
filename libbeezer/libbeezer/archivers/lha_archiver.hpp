@@ -37,8 +37,6 @@
 
 namespace beezer::details {
 
-#define BZR_ARK "lha"
-
 class LhaArchiver : public Archiver {
  public:
   LhaArchiver();

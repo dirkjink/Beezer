@@ -30,50 +30,34 @@
 
 #pragma once
 
+#include <chrono>
+
 namespace beezer_app {
 
-#define K_APP_TITLE "Beezer"
-#define K_APP_AUTHOR "Ramshankar"
-#define K_APP_AUTHOR_MAIL \
-  "<v."                   \
-  "ramshankar"            \
-  "@gmail.com>"
-#define K_APP_AUTHOR_2 "Chris Roberts"
-#define K_APP_AUTHOR_2_MAIL "<mail>"  // @todo
+constexpr const char* app_title = "Beezer";
 
-#define K_APP_WEBSITE "sites.google.com/site/appbeezer"
-#define K_APP_WEBSITE_URL "http://sites.google.com/site/appbeezer"
+constexpr const char* rule_file_name = "_bzr_rules.txt";
+constexpr const char* doc_dir_name = "docs/";
+constexpr const char* settings_dir_name = "Beezer";
 
-#define K_APP_COMPILE_STRING "__compiled_on__"
+constexpr const char* settings_mainwindow = "mainwindow_settings";
+constexpr const char* settings_colors = "colors_settings";
+constexpr const char* settings_paths = "paths_settings";
+constexpr const char* settings_extract = "extract_settings";
+constexpr const char* settings_add = "add_settings";
+constexpr const char* settings_state = "state_settings";
+constexpr const char* settings_windows = "windows_settings";
+constexpr const char* settings_recent = "recent_settings";
+constexpr const char* settings_lang = "lang_settings";
+constexpr const char* settings_misc = "misc_settings";
+constexpr const char* settings_recent_archives = "recent_archives";
+constexpr const char* settings_recent_extract = "recent_extracts";
+constexpr const char* settings_interface = "interface_settings";
+constexpr const char* settings_recent_split_files = "recent_split_files";
+constexpr const char* settings_recent_split_dirs = "recent_split_folders";
 
-#define K_COMPILED_TIME_FILE "_bzr_ctstamp.txt"
-#define K_RULE_FILE "_bzr_rules.txt"
-#define K_STUB_JOINER_FILE "stub_joiner"
-#define K_ARK_DIR_NAME "add-ons/"
-#define K_DOC_DIR_NAME "docs/"
-#define K_SETTINGS_DIR_NAME "Beezer"
-#define K_STUB_DIR_NAME "stubs/"
-
-#define K_SETTINGS_MAINWINDOW "mainwindow_settings"
-#define K_SETTINGS_COLORS "colors_settings"
-#define K_SETTINGS_PATHS "paths_settings"
-#define K_SETTINGS_EXTRACT "extract_settings"
-#define K_SETTINGS_ADD "add_settings"
-#define K_SETTINGS_STATE "state_settings"
-#define K_SETTINGS_WINDOWS "windows_settings"
-#define K_SETTINGS_RECENT "recent_settings"
-#define K_SETTINGS_LANG "lang_settings"
-#define K_SETTINGS_MISC "misc_settings"
-#define K_SETTINGS_RECENT_ARCHIVES "recent_archives"
-#define K_SETTINGS_RECENT_EXTRACT "recent_extracts"
-#define K_SETTINGS_INTERFACE "interface_settings"
-#define K_SETTINGS_RECENT_SPLIT_FILES "recent_split_files"
-#define K_SETTINGS_RECENT_SPLIT_DIRS "recent_split_folders"
-
-#define K_UI_ATTRIBUTE "bzr:ui"
-#define K_ARK_ATTRIBUTE "bzr:ark"
-#define K_FILENAME_ATTRIBUTE "bzr:file"
-#define K_SEPARATOR_ATTRIBUTE "bzr:sep"
+constexpr const char* ui_attribute = "bzr:ui";
+constexpr const char* ark_attribute = "bzr:ark";
 
 // NewGUI port: the version is the project's (CMakeLists.txt, BEEZER_VERSION),
 // so that the about window, the release tag and vcpkg.json cannot disagree; the
@@ -92,7 +76,6 @@ namespace beezer_app {
 #define K_APP_VERSION BEEZER_VERSION
 #endif
 
-#define K_BARBERPOLE_PULSERATE 100000
-#define K_PROGRESS_DELAY 70000
+constexpr std::chrono::microseconds barber_pole_pulse_rate{100000};
 
 }  // namespace beezer_app

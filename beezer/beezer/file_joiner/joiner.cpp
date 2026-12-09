@@ -106,7 +106,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   const std::vector<std::string> chunks =
       chunk_paths(first_chunk_path_str, separator, &base_name);
   if (chunks.empty()) {
-    return BZR_ERROR;
+    return bzr_error;
   }
 
   // Initialize output file
@@ -115,7 +115,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   BFile dest_file;
   if (dest_file.SetTo(output_file_path.String(),
                       B_WRITE_ONLY | B_CREATE_FILE | B_ERASE_FILE) != B_OK) {
-    return BZR_ERROR;
+    return bzr_error;
   }
 
   // Determine buffer size used for copying file -- this is not inside the loop
@@ -145,7 +145,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   for (const std::string& chunk_path : chunks) {
     BFile src_file(chunk_path.c_str(), B_READ_ONLY);
     if (src_file.InitCheck() != B_OK) {
-      return BZR_ERROR;
+      return bzr_error;
     }
 
     const BString chunk_name =
@@ -154,7 +154,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
       if ((cancel != nullptr) && *cancel) {
         dest_file.Unset();
         BEntry(output_file_path.String()).Remove();
-        return BZR_CANCEL;
+        return bzr_cancel;
       }
 
       const auto bytes = src_file.Read(buffer.data(), buf_size);
@@ -165,7 +165,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
       const auto result =
           dest_file.WriteAt(write_position, buffer.data(), (size_t)bytes);
       if (progress != nullptr) {
-        BMessage update_message(BZR_UPDATE_PROGRESS);
+        BMessage update_message(bzr_update_progress);
         BMessage reply('DUMB');
         (void)update_message.AddString("text", chunk_name.String());
         (void)update_message.AddFloat("delta", (float)result);
@@ -173,7 +173,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
       }
 
       if (result != bytes) {
-        return BZR_ERROR;
+        return bzr_error;
       }
       write_position += bytes;
     }
@@ -182,7 +182,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   // Copy attributes from first chunk to joint file
   copy_attributes(&first_chunk, &dest_file, buffer.data(), buf_size);
   dest_file.Unset();
-  return BZR_DONE;
+  return bzr_done;
 }
 
 void find_chunks(const char* first_chunk_path_str, const char* separator,

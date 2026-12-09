@@ -52,8 +52,8 @@ class BarberPole;
 class BeezerStringView;
 class BevelView;
 
-#define M_CLOSE_ADDON 'adtx'
-#define M_FILENAME_CHANGED 'fnch'
+constexpr uint32 msg_close_addon = 'adtx';
+constexpr uint32 msg_filename_changed = 'fnch';
 
 // QuickCreate: an archive of the files given, in their folder. Haiku's Tracker
 // add-on launched it with the selected files; under Linux "beezer --create

@@ -239,7 +239,8 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
         gfx::Rect{.x0 = max_width, .y0 = top, .x1 = path_right, .y1 = top + 1},
         name, "", "", nullptr, follow_left_right);
     control->SetDivider(0);
-    control->SetModificationMessage(std::make_unique<BMessage>(M_UPDATE_DATA));
+    control->SetModificationMessage(
+        std::make_unique<BMessage>(msg_update_data));
     BTextControl* added = add(inner_view_, std::move(control));
     const gfx::Rect frame = added->Frame();
     *button = add(inner_view_,
@@ -254,23 +255,23 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
   };
   file_path_view_ =
       make_path_field(file_field_, "FileSplitterView:FilePathView",
-                      M_SELECT_SPLIT_FILE, &select_file_btn_);
+                      msg_select_split_file, &select_file_btn_);
   folder_path_view_ =
       make_path_field(folder_field_, "FileSplitterView:FolderPathView",
-                      M_SELECT_SPLIT_FOLDER, &select_folder_btn_);
+                      msg_select_split_folder, &select_folder_btn_);
 
   // The size of the pieces: predefined or custom
   auto size_pop_up = std::make_unique<BPopUpMenu>("Sizes", true, true);
   size_pop_up_ = size_pop_up.get();
   size_pop_up_->AddItem(std::make_unique<BMenuItem>(
-      str(s_custom_size), std::make_unique<BMessage>(M_CUSTOM_SIZE)));
+      str(s_custom_size), std::make_unique<BMessage>(msg_custom_size)));
   size_pop_up_->AddSeparatorItem();
   for (const char* label :
        {str(s_144_mb_floppy), str(s_120_mb_floppy), str(s_100_mb_zip),
         str(s_250_mb_zip), str(s_650_mb_cd), str(s_700_mb_cd), str(s_800_mb_cd),
         str(s_1_gb_jaz), str(s_2_gb_jaz)}) {
     size_pop_up_->AddItem(std::make_unique<BMenuItem>(
-        label, std::make_unique<BMessage>(M_PREDEFINED_SIZE)));
+        label, std::make_unique<BMessage>(msg_predefined_size)));
   }
   size_pop_up_->ItemAt(0L)->SetMarked(true);
   const float size_top =
@@ -300,7 +301,7 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
                                      str(s_custom_size_prompt), "", nullptr));
   custom_size_view_->SetDivider(max_width - ui_margin - 3);
   custom_size_view_->SetModificationMessage(
-      std::make_unique<BMessage>(M_UPDATE_DATA));
+      std::make_unique<BMessage>(msg_update_data));
 
   // !! IMPORTANT !! Order is very critical, if the order below changes, the
   // change must also be reflected in "update_data()" function
@@ -309,7 +310,7 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
   for (const char* label : {str(s_prefix_bytes), str(s_prefix_kb),
                             str(s_prefix_mb), str(s_prefix_gb)}) {
     prefix_pop_up_->AddItem(std::make_unique<BMenuItem>(
-        label, std::make_unique<BMessage>(M_UPDATE_DATA)));
+        label, std::make_unique<BMessage>(msg_update_data)));
   }
   prefix_pop_up_->ItemAt(2L)->SetMarked(true);
   const gfx::Rect custom_frame = custom_size_view_->Frame();
@@ -336,7 +337,7 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
   separator_view_->TextView()->SetMaxBytes(128);
   disallow_separator_chars(separator_view_->TextView());
   separator_view_->SetModificationMessage(
-      std::make_unique<BMessage>(M_SEPARATOR_CHANGED));
+      std::make_unique<BMessage>(msg_separator_changed));
 
   // The options, right of a line
   float line_left =
@@ -429,7 +430,7 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
                         .x1 = bounds.x1 - (2 * ui_margin) - 3,
                         .y1 = line_top - ui_margin - 6},
               "FileSplitterWindow:SplitBtn", str(s_split),
-              std::make_unique<BMessage>(M_SPLIT_NOW), follow_right));
+              std::make_unique<BMessage>(msg_split_now), follow_right));
   SetDefaultButton(split_btn_);
   split_btn_->SetEnabled(false);
 
@@ -507,7 +508,7 @@ bool FileSplitterWindow::QuitRequested() {
 
 void FileSplitterWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_SPLIT_NOW: {
+    case msg_split_now: {
       on_split_now();
       break;
     }
@@ -517,7 +518,7 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case BZR_UPDATE_PROGRESS: {
+    case bzr_update_progress: {
       const float delta = message->GetFloat("delta", 0);
       const int percent =
           (int)std::ceil(100 * ((status_bar_->CurrentValue() + delta) /
@@ -532,40 +533,40 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_OPERATION_COMPLETE: {
+    case msg_operation_complete: {
       on_operation_complete(message);
       break;
     }
 
-    case M_SELECT_SPLIT_FILE: {
+    case msg_select_split_file: {
       on_select_split_file();
       break;
     }
 
-    case M_SPLIT_FILE_SELECTED:
+    case msg_split_file_selected:
     case msg_tools_file_splitter: {
       on_split_file_selected(message);
       break;
     }
 
-    case M_SELECT_SPLIT_FOLDER: {
+    case msg_select_split_folder: {
       on_select_split_folder();
       break;
     }
 
-    case M_SPLIT_FOLDER_SELECTED: {
+    case msg_split_folder_selected: {
       on_split_folder_selected(message);
       break;
     }
 
-    case M_CUSTOM_SIZE: {
+    case msg_custom_size: {
       custom_size_view_->SetEnabled(true);
       prefix_field_->SetEnabled(true);
       update_data();
       break;
     }
 
-    case M_PREDEFINED_SIZE: {
+    case msg_predefined_size: {
       custom_size_view_->SetText("");
       custom_size_view_->SetEnabled(false);
       prefix_field_->SetEnabled(false);
@@ -573,8 +574,8 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_UPDATE_DATA:
-    case M_SEPARATOR_CHANGED: {
+    case msg_update_data:
+    case msg_separator_changed: {
       update_data();
       break;
     }
@@ -662,18 +663,18 @@ void FileSplitterWindow::on_operation_complete(BMessage* message) {
   split_in_progress_ = false;
   split_btn_->SetEnabled(true);
   SetDefaultButton(split_btn_);
-  const status_t result = message->GetInt32(result_field, BZR_ERROR);
+  const status_t result = message->GetInt32(result_field, bzr_error);
   first_chunk_name_ =
       std::string(message->GetString("first_chunk", "")).c_str();
   toggle_window_height(false);
   status_bar_->Reset();
 
   std::unique_ptr<BAlert> alert;
-  if (result == BZR_DONE) {
+  if (result == bzr_done) {
     alert =
         std::make_unique<BAlert>("Done", str(s_split_success), str(s_ok), "",
                                  "", BButtonWidth::AsUsual, BAlertType::Info);
-  } else if (result == BZR_CANCEL) {
+  } else if (result == bzr_cancel) {
     alert = std::make_unique<BAlert>("Cancel", str(s_split_cancel), str(s_ok),
                                      "", "", BButtonWidth::AsUsual,
                                      BAlertType::Warning);
@@ -683,7 +684,7 @@ void FileSplitterWindow::on_operation_complete(BMessage* message) {
                                  BButtonWidth::AsUsual, BAlertType::Stop);
   }
 
-  if (result == BZR_DONE && create_chk_->Value() == kControlOn) {
+  if (result == bzr_done && create_chk_->Value() == kControlOn) {
     create_self_joiner();
   }
 
@@ -693,7 +694,7 @@ void FileSplitterWindow::on_operation_complete(BMessage* message) {
   dest_dir_.GetEntry(&dir_entry);
   BPath dir_path;
   dir_entry.GetPath(&dir_path);
-  if (result == BZR_DONE || result == BZR_CANCEL) {
+  if (result == bzr_done || result == bzr_cancel) {
     BPath path;
     file_entry_.GetPath(&path);
     recent_split_files_->add_path(path.Path());
@@ -709,7 +710,7 @@ void FileSplitterWindow::on_operation_complete(BMessage* message) {
     open_folder(dir_path.Path());
   }
 
-  if (quit_now_ || (result == BZR_DONE && close_chk_->Value() == kControlOn)) {
+  if (quit_now_ || (result == bzr_done && close_chk_->Value() == kControlOn)) {
     (void)PostMessage(kQuitRequested);
   }
 }
@@ -719,7 +720,7 @@ void FileSplitterWindow::on_select_split_file() {
     file_panel_ = std::make_unique<BFilePanel>(
         BFilePanelMode::Open, BMessenger(this), std::string_view(),
         BNodeFlavor::File, false,
-        std::make_unique<BMessage>(M_SPLIT_FILE_SELECTED));
+        std::make_unique<BMessage>(msg_split_file_selected));
     file_panel_->SetTitle(str(s_split_file_select_title));
   }
   (void)file_panel_->Show();
@@ -746,7 +747,7 @@ void FileSplitterWindow::on_select_split_folder() {
   if (dir_panel_ == nullptr) {
     dir_panel_ = std::make_unique<SelectDirPanel>(
         BMessenger(this), std::string_view(),
-        std::make_unique<BMessage>(M_SPLIT_FOLDER_SELECTED));
+        std::make_unique<BMessage>(msg_split_folder_selected));
     dir_panel_->SetButtonLabel(BFilePanelButton::Default,
                                str(s_split_folder_select));
     dir_panel_->SetTitle(str(s_split_folder_select_title));
@@ -944,7 +945,7 @@ int32 FileSplitterWindow::splitter(void* arg) {
       (uint16)data->GetInt32("count", 0), separator.c_str(), first_chunk_name,
       cancel);
 
-  BMessage complete_msg(M_OPERATION_COMPLETE);
+  BMessage complete_msg(msg_operation_complete);
   (void)complete_msg.AddInt32(result_field, result);
   (void)complete_msg.AddString("first_chunk", first_chunk_name.String());
   (void)window.SendMessage(complete_msg);

@@ -38,8 +38,6 @@
 
 namespace beezer::details {
 
-#define BZR_TAR "tar"
-
 class TarArchiver : public Archiver {
  public:
   TarArchiver();

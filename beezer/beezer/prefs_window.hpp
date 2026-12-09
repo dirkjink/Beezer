@@ -42,13 +42,13 @@ namespace beezer_app {
 class BevelView;
 class PrefsView;
 
-#define M_CLOSE_PREFS 'clpf'
-#define M_SAVE_PREFS 'svpf'
-#define M_PREFS_PANEL_SELECTED 'pspf'
+constexpr uint32 msg_close_prefs = 'clpf';
+constexpr uint32 msg_save_prefs = 'svpf';
+constexpr uint32 msg_prefs_panel_selected = 'pspf';
 
 // NewGUI port: the caller shows it and hands it to BLooper::Run(); it tells the
-// application when it closes (M_CLOSE_PREFS, from the destructor: Quit() is not
-// virtual in NewGUI).
+// application when it closes (msg_close_prefs, from the destructor: Quit() is
+// not virtual in NewGUI).
 class PrefsWindow : public BWindow {
  public:
   PrefsWindow();

@@ -113,10 +113,10 @@ status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
 
   BDirectory dir(src_dir);
   BEntry entry;
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   while (dir.GetNextEntry(&entry, false) == B_OK) {
     if (*cancel) {
-      return BZR_CANCEL;
+      return bzr_cancel;
     }
 
     if (!entry.IsDirectory()) {
@@ -248,7 +248,7 @@ void send_progress(BMessenger* progress, const char* text, float delta) {
   if (progress == nullptr) {
     return;
   }
-  BMessage update_message(BZR_UPDATE_PROGRESS);
+  BMessage update_message(bzr_update_progress);
   BMessage reply('DUMB');
   (void)update_message.AddString("text", text);
   (void)update_message.AddFloat("delta", delta);
@@ -271,13 +271,13 @@ status_t copy_symlink(BEntry* src_entry, BDirectory* dest_dir,
   src_link.SetTo(src_entry);
   src_link.ReadLink(link_path.data(), MAXPATHLEN - 1);
   if (dest_dir->CreateSymLink(dest_leaf, link_path.data(), &new_link) == B_OK) {
-    return BZR_DONE;
+    return bzr_done;
   }
   return B_ERROR;
 }
 
 // Copies at most max_bytes from src_file's position into dest_file through
-// buffer: B_OK at the end of src_file or after max_bytes, BZR_CANCEL when
+// buffer: B_OK at the end of src_file or after max_bytes, bzr_cancel when
 // *cancel is set, B_ERROR when a write fails. With a progress window, each
 // write is reported under progress_text.
 status_t copy_data(BFile& src_file, BFile& dest_file, std::vector<char>& buffer,
@@ -287,7 +287,7 @@ status_t copy_data(BFile& src_file, BFile& dest_file, std::vector<char>& buffer,
   uint64 bytes_written = 0;
   while (bytes_written < max_bytes) {
     if (cancel != nullptr && *cancel) {
-      return BZR_CANCEL;
+      return bzr_cancel;
     }
 
     // The last read of a fragment takes only what the fragment still lacks
@@ -345,7 +345,7 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
     return copy_symlink(src_entry, dest_dir, dest_leaf.data());
   }
   if (!src_entry->IsFile()) {
-    return BZR_DONE;
+    return bzr_done;
   }
 
   StatStruct src_stat;
@@ -362,10 +362,10 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
   std::vector<char> buffer(copy_buffer_size(src_stat.st_size));
   const status_t result =
       copy_data(src_file, dest_file, buffer, UINT64_MAX, nullptr, cancel);
-  if (result == BZR_CANCEL) {
+  if (result == bzr_cancel) {
     dest_file.Unset();
     remove_entry(dest_dir, dest_leaf.data());
-    return BZR_CANCEL;
+    return bzr_cancel;
   }
   if (result != B_OK) {
     return B_ERROR;
@@ -373,7 +373,7 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
 
   copy_attributes(&src_file, &dest_file, buffer.data(), buffer.size());
   copy_stat(dest_file, src_stat);
-  return BZR_DONE;
+  return bzr_done;
 }
 
 void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
@@ -416,7 +416,7 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
   std::array<char, B_FILE_NAME_LENGTH> dest_leaf{};
   src_entry->GetName(dest_leaf.data());
   if (!src_entry->IsFile()) {
-    return BZR_ERROR;
+    return bzr_error;
   }
 
   const int width = number_width(fragment_count);
@@ -433,19 +433,19 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
     BFile dest_file;
     if (dest_file.SetTo(dest_dir, dest_file_name.String(),
                         B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE) != B_OK) {
-      return BZR_ERROR;
+      return bzr_error;
     }
 
     const status_t result =
         copy_data(src_file, dest_file, buffer, fragment_size, progress, cancel,
                   dest_file_name.String());
-    if (result == BZR_CANCEL) {
+    if (result == bzr_cancel) {
       dest_file.Unset();
       remove_entry(dest_dir, dest_file_name.String());
-      return BZR_CANCEL;
+      return bzr_cancel;
     }
     if (result != B_OK) {
-      return BZR_ERROR;
+      return bzr_error;
     }
 
     // Copy attributes only for the first file
@@ -463,7 +463,7 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
     copy_stat(dest_file, src_stat);
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 }  // namespace beezer_app
