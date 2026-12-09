@@ -74,9 +74,23 @@ class FileSplitterWindow : public BWindow {
   bool QuitRequested() override;
 
  private:
+  // The handlers of MessageReceived()'s messages
+  void on_split_now();
+  void on_answer_force_close(BMessage* message);
+  void on_operation_complete(BMessage* message);
+  void on_select_split_file();
+  void on_split_file_selected(BMessage* message);
+  void on_select_split_folder();
+  void on_split_folder_selected(BMessage* message);
+  void on_simple_data(BMessage* message);
+
   // Private hooks
   void toggle_window_height(bool expand);
   void update_data();
+  // The parts of update_data(): the piece size the user chose, in bytes (<= 0
+  // if none or invalid), and the number of pieces of a file of size bytes
+  [[nodiscard]] int64 chosen_fragment_size() const;
+  void show_pieces(off_t size, int64 fragment_size);
   void update_recent_menus();
   void create_self_joiner();
 

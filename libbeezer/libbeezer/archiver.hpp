@@ -49,6 +49,7 @@
 
 namespace beezer {
 
+class ArchiveEntry;
 class HashTable;
 class HashEntry;
 
@@ -269,6 +270,14 @@ class LIBBEEZER_EXPORT Archiver {
   static int32 count_paths(BMessage* message);
   //! The path \a index of the field kPath, or NULL.
   static const char* path_at(BMessage* message, int32 index);
+  //! Checks an extraction into \a ref_to_dir: the folder must exist if \a
+  //! check_dir (an extraction, not a view), the archive too, and \a message
+  //! must hold paths only. BZR_DONE and the number of paths in \a count, or
+  //! the error the extraction returns.
+  status_t check_extract(entry_ref* ref_to_dir, BMessage* message,
+                         bool check_dir, int32* count) const;
+  //! Removes the spaces at the end of \a str.
+  static void trim_trailing_spaces(BString& str);
 
   const char *type_str_,          //!< See archive_type().
       *extension_str_,            //!< See archive_extension().
@@ -289,6 +298,13 @@ class LIBBEEZER_EXPORT Archiver {
   static int compare_hash_entries(const void* a, const void* b);
   void add_dir_path_to_table(BList* dir_list, const char* path);
   HashEntry* add_file_path_to_table(BList* file_list, const char* path);
+  // The parts of fill_lists(): a hash table of the size for entry_count
+  // entries, the list entry of a file, the list entries of the folders, and
+  // whether a folder of a level starts expanded
+  void prepare_hash_table(int32 entry_count);
+  void add_file_entry(BList* file_list, ArchiveEntry* entry);
+  void add_folder_entries(BList* dir_list);
+  [[nodiscard]] bool is_folded_open(uint32 level) const;
   void reset_cache();
   std::shared_ptr<const BBitmap> bitmap_for_extension(const char* str) const;
   void mark_settings_item(const char* label, bool marked);

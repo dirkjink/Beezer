@@ -69,6 +69,17 @@ class FileJoinerWindow : public BWindow {
   void MessageReceived(BMessage* message) override;
 
  private:
+  // The handlers of MessageReceived()'s messages
+  void on_join_now();
+  void on_answer_force_close(BMessage* message);
+  void on_select_join_file();
+  void on_join_file_selected(BMessage* message);
+  void on_select_join_folder();
+  void on_join_folder_selected(BMessage* message);
+  void on_calc_complete(BMessage* message);
+  void on_separator_changed();
+  void on_operation_complete(BMessage* message);
+
   // Private threads
   static int32 calcsize(void* arg);
   static int32 joiner(void* arg);

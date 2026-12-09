@@ -82,6 +82,11 @@ class RarArchiver : public Archiver {
 
  private:
   void set_mime_type();
+  // Whether the entries have path already: a file listed again by the next
+  // volume of a multi-volume archive, whose packed size is then added to that
+  // of the entry
+  bool merge_volume_duplicate(const char* path, const char* ratio,
+                              const char* packed);
 
   std::array<char, B_PATH_NAME_LENGTH> unrar_path_{};
 };

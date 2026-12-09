@@ -73,6 +73,17 @@ class Beezer : public BApplication {
   BMessenger window_for_path(const char* path) const;
 
  private:
+  // The handlers of MessageReceived()'s messages
+  void on_edit_preferences();
+  void on_tools_file_splitter(BMessage* message);
+  void on_launch_tracker_addon(BMessage* message);
+  void on_close_addon();
+  void on_tools_file_joiner();
+  void on_file_about();
+  void on_ngui(BMessage* message);
+  void on_close_startup();
+  void on_file_help();
+
   // Private members
   void init_paths();
   void init_prefs();

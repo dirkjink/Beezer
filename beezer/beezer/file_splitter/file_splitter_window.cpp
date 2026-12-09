@@ -495,53 +495,12 @@ bool FileSplitterWindow::QuitRequested() {
 void FileSplitterWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_SPLIT_NOW: {
-      if (!split_in_progress_) {
-        update_data();
-        if (fragment_count_ == 0) {
-          break;
-        }
-        toggle_window_height(true);
-        cancel_ = false;
-
-        BPath file_path;
-        file_entry_.GetPath(&file_path);
-        BEntry dir_entry;
-        dest_dir_.GetEntry(&dir_entry);
-        BPath dir_path;
-        dir_entry.GetPath(&dir_path);
-
-        auto* data = new BMessage('splt');
-        (void)data->AddString("file", file_path.Path());
-        (void)data->AddString("folder", dir_path.Path());
-        (void)data->AddInt64("size", (int64)fragment_size_);
-        (void)data->AddInt32("count", fragment_count_);
-        (void)data->AddString("separator", sep_string_.String());
-        (void)data->AddPointer("cancel", (const void*)&cancel_);
-        (void)data->AddMessenger("window", BMessenger(this));
-        thread_id thread =
-            spawn_thread(splitter, "_splitter", B_NORMAL_PRIORITY, (void*)data);
-        if (thread < 0) {
-          delete data;
-          break;
-        }
-        resume_thread(thread);
-        split_btn_->SetLabel(str(s_cancel));
-        split_in_progress_ = true;
-        SetDefaultButton(nullptr);
-      } else {
-        cancel_ = true;
-        split_btn_->SetEnabled(false);
-      }
+      on_split_now();
       break;
     }
 
     case msg_answer_force_close: {
-      if (message->GetInt32("which", 0) == 1L && split_in_progress_) {
-        cancel_ = true;
-        split_btn_->SetEnabled(false);
-      } else if (!split_in_progress_) {
-        (void)PostMessage(kQuitRequested);
-      }
+      on_answer_force_close(message);
       break;
     }
 
@@ -561,112 +520,28 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
     }
 
     case M_OPERATION_COMPLETE: {
-      split_in_progress_ = false;
-      split_btn_->SetEnabled(true);
-      SetDefaultButton(split_btn_);
-      status_t result = message->GetInt32(result_field, BZR_ERROR);
-      first_chunk_name_ =
-          std::string(message->GetString("first_chunk", "")).c_str();
-      toggle_window_height(false);
-      status_bar_->Reset();
-
-      std::unique_ptr<BAlert> alert;
-      if (result == BZR_DONE) {
-        alert = std::make_unique<BAlert>(
-            "Done", str(s_split_success), str(s_ok), "", "",
-            BButtonWidth::AsUsual, BAlertType::Info);
-      } else if (result == BZR_CANCEL) {
-        alert = std::make_unique<BAlert>(
-            "Cancel", str(s_split_cancel), str(s_ok), "", "",
-            BButtonWidth::AsUsual, BAlertType::Warning);
-      } else {
-        alert = std::make_unique<BAlert>("Error", str(s_split_error), str(s_ok),
-                                         "", "", BButtonWidth::AsUsual,
-                                         BAlertType::Stop);
-      }
-
-      if (result == BZR_DONE && create_chk_->Value() == kControlOn) {
-        create_self_joiner();
-      }
-
-      // In case of no-errors with input files and output dirs, save them to
-      // recent lists
-      BEntry dir_entry;
-      dest_dir_.GetEntry(&dir_entry);
-      BPath dir_path;
-      dir_entry.GetPath(&dir_path);
-      if (result == BZR_DONE || result == BZR_CANCEL) {
-        BPath path;
-        file_entry_.GetPath(&path);
-        recent_split_files_->add_path(path.Path());
-        recent_split_dirs_->add_path(dir_path.Path());
-        update_recent_menus();
-      }
-
-      split_btn_->SetLabel(str(s_split));
-      alert->SetShortcut(0L, keys::kEscape);
-      (void)BAlert::Go(std::move(alert));
-
-      if (open_dir_chk_->Value() == kControlOn) {
-        open_folder(dir_path.Path());
-      }
-
-      if (quit_now_ ||
-          (result == BZR_DONE && close_chk_->Value() == kControlOn)) {
-        (void)PostMessage(kQuitRequested);
-      }
+      on_operation_complete(message);
       break;
     }
 
     case M_SELECT_SPLIT_FILE: {
-      if (file_panel_ == nullptr) {
-        file_panel_ = std::make_unique<BFilePanel>(
-            BFilePanelMode::Open, BMessenger(this), std::string_view(),
-            BNodeFlavor::File, false,
-            std::make_unique<BMessage>(M_SPLIT_FILE_SELECTED));
-        file_panel_->SetTitle(str(s_split_file_select_title));
-      }
-      (void)file_panel_->Show();
+      on_select_split_file();
       break;
     }
 
     case M_SPLIT_FILE_SELECTED:
     case msg_tools_file_splitter: {
-      std::string path(message->GetString("paths", ""));
-      if (path.empty()) {
-        break;
-      }
-
-      file_path_view_->SetText(path);
-      BPath parent_path;
-      BPath(path.c_str()).GetParent(&parent_path);
-      folder_path_view_->SetText(parent_path.Path());
-      update_data();
-      if (message->what == msg_tools_file_splitter &&
-          custom_size_view_->IsEnabled()) {
-        custom_size_view_->MakeFocus(true);
-      }
+      on_split_file_selected(message);
       break;
     }
 
     case M_SELECT_SPLIT_FOLDER: {
-      if (dir_panel_ == nullptr) {
-        dir_panel_ = std::make_unique<SelectDirPanel>(
-            BMessenger(this), std::string_view(),
-            std::make_unique<BMessage>(M_SPLIT_FOLDER_SELECTED));
-        dir_panel_->SetButtonLabel(BFilePanelButton::Default,
-                                   str(s_split_folder_select));
-        dir_panel_->SetTitle(str(s_split_folder_select_title));
-      }
-      (void)dir_panel_->Show();
+      on_select_split_folder();
       break;
     }
 
     case M_SPLIT_FOLDER_SELECTED: {
-      std::string path(message->GetString("paths", ""));
-      if (!path.empty()) {
-        folder_path_view_->SetText(path);
-      }
+      on_split_folder_selected(message);
       break;
     }
 
@@ -705,17 +580,7 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
     }
 
     case kSimpleData: {
-      // Handle drag 'n drop from the file manager (NewGUI: the paths in
-      // "paths")
-      std::string path(message->GetString("paths", ""));
-      BEntry entry(path.c_str(), true);
-      BPath entry_path;
-      entry.GetPath(&entry_path);
-      if (entry.IsFile()) {  // File is dropped
-        file_path_view_->SetText(entry_path.Path());
-      } else if (entry.IsDirectory()) {  // Folder is dropped
-        folder_path_view_->SetText(entry_path.Path());
-      }
+      on_simple_data(message);
       break;
     }
 
@@ -731,12 +596,227 @@ void FileSplitterWindow::MessageReceived(BMessage* message) {
   }
 }
 
+void FileSplitterWindow::on_split_now() {
+  if (!split_in_progress_) {
+    update_data();
+    if (fragment_count_ == 0) {
+      return;
+    }
+    toggle_window_height(true);
+    cancel_ = false;
+
+    BPath file_path;
+    file_entry_.GetPath(&file_path);
+    BEntry dir_entry;
+    dest_dir_.GetEntry(&dir_entry);
+    BPath dir_path;
+    dir_entry.GetPath(&dir_path);
+
+    auto* data = new BMessage('splt');
+    (void)data->AddString("file", file_path.Path());
+    (void)data->AddString("folder", dir_path.Path());
+    (void)data->AddInt64("size", (int64)fragment_size_);
+    (void)data->AddInt32("count", fragment_count_);
+    (void)data->AddString("separator", sep_string_.String());
+    (void)data->AddPointer("cancel", (const void*)&cancel_);
+    (void)data->AddMessenger("window", BMessenger(this));
+    thread_id thread =
+        spawn_thread(splitter, "_splitter", B_NORMAL_PRIORITY, (void*)data);
+    if (thread < 0) {
+      delete data;
+      return;
+    }
+    resume_thread(thread);
+    split_btn_->SetLabel(str(s_cancel));
+    split_in_progress_ = true;
+    SetDefaultButton(nullptr);
+  } else {
+    cancel_ = true;
+    split_btn_->SetEnabled(false);
+  }
+}
+
+void FileSplitterWindow::on_answer_force_close(BMessage* message) {
+  if (message->GetInt32("which", 0) == 1L && split_in_progress_) {
+    cancel_ = true;
+    split_btn_->SetEnabled(false);
+  } else if (!split_in_progress_) {
+    (void)PostMessage(kQuitRequested);
+  }
+}
+
+void FileSplitterWindow::on_operation_complete(BMessage* message) {
+  split_in_progress_ = false;
+  split_btn_->SetEnabled(true);
+  SetDefaultButton(split_btn_);
+  status_t result = message->GetInt32(result_field, BZR_ERROR);
+  first_chunk_name_ =
+      std::string(message->GetString("first_chunk", "")).c_str();
+  toggle_window_height(false);
+  status_bar_->Reset();
+
+  std::unique_ptr<BAlert> alert;
+  if (result == BZR_DONE) {
+    alert =
+        std::make_unique<BAlert>("Done", str(s_split_success), str(s_ok), "",
+                                 "", BButtonWidth::AsUsual, BAlertType::Info);
+  } else if (result == BZR_CANCEL) {
+    alert = std::make_unique<BAlert>("Cancel", str(s_split_cancel), str(s_ok),
+                                     "", "", BButtonWidth::AsUsual,
+                                     BAlertType::Warning);
+  } else {
+    alert =
+        std::make_unique<BAlert>("Error", str(s_split_error), str(s_ok), "", "",
+                                 BButtonWidth::AsUsual, BAlertType::Stop);
+  }
+
+  if (result == BZR_DONE && create_chk_->Value() == kControlOn) {
+    create_self_joiner();
+  }
+
+  // In case of no-errors with input files and output dirs, save them to
+  // recent lists
+  BEntry dir_entry;
+  dest_dir_.GetEntry(&dir_entry);
+  BPath dir_path;
+  dir_entry.GetPath(&dir_path);
+  if (result == BZR_DONE || result == BZR_CANCEL) {
+    BPath path;
+    file_entry_.GetPath(&path);
+    recent_split_files_->add_path(path.Path());
+    recent_split_dirs_->add_path(dir_path.Path());
+    update_recent_menus();
+  }
+
+  split_btn_->SetLabel(str(s_split));
+  alert->SetShortcut(0L, keys::kEscape);
+  (void)BAlert::Go(std::move(alert));
+
+  if (open_dir_chk_->Value() == kControlOn) {
+    open_folder(dir_path.Path());
+  }
+
+  if (quit_now_ || (result == BZR_DONE && close_chk_->Value() == kControlOn)) {
+    (void)PostMessage(kQuitRequested);
+  }
+}
+
+void FileSplitterWindow::on_select_split_file() {
+  if (file_panel_ == nullptr) {
+    file_panel_ = std::make_unique<BFilePanel>(
+        BFilePanelMode::Open, BMessenger(this), std::string_view(),
+        BNodeFlavor::File, false,
+        std::make_unique<BMessage>(M_SPLIT_FILE_SELECTED));
+    file_panel_->SetTitle(str(s_split_file_select_title));
+  }
+  (void)file_panel_->Show();
+}
+
+void FileSplitterWindow::on_split_file_selected(BMessage* message) {
+  std::string path(message->GetString("paths", ""));
+  if (path.empty()) {
+    return;
+  }
+
+  file_path_view_->SetText(path);
+  BPath parent_path;
+  BPath(path.c_str()).GetParent(&parent_path);
+  folder_path_view_->SetText(parent_path.Path());
+  update_data();
+  if (message->what == msg_tools_file_splitter &&
+      custom_size_view_->IsEnabled()) {
+    custom_size_view_->MakeFocus(true);
+  }
+}
+
+void FileSplitterWindow::on_select_split_folder() {
+  if (dir_panel_ == nullptr) {
+    dir_panel_ = std::make_unique<SelectDirPanel>(
+        BMessenger(this), std::string_view(),
+        std::make_unique<BMessage>(M_SPLIT_FOLDER_SELECTED));
+    dir_panel_->SetButtonLabel(BFilePanelButton::Default,
+                               str(s_split_folder_select));
+    dir_panel_->SetTitle(str(s_split_folder_select_title));
+  }
+  (void)dir_panel_->Show();
+}
+
+void FileSplitterWindow::on_split_folder_selected(BMessage* message) {
+  std::string path(message->GetString("paths", ""));
+  if (!path.empty()) {
+    folder_path_view_->SetText(path);
+  }
+}
+
+void FileSplitterWindow::on_simple_data(BMessage* message) {
+  // Handle drag 'n drop from the file manager (NewGUI: the paths in
+  // "paths")
+  std::string path(message->GetString("paths", ""));
+  BEntry entry(path.c_str(), true);
+  BPath entry_path;
+  entry.GetPath(&entry_path);
+  if (entry.IsFile()) {  // File is dropped
+    file_path_view_->SetText(entry_path.Path());
+  } else if (entry.IsDirectory()) {  // Folder is dropped
+    folder_path_view_->SetText(entry_path.Path());
+  }
+}
+
 void FileSplitterWindow::toggle_window_height(bool expand) {
   // NewGUI port: at once (Haiku's version animated it); the height is fixed by
   // the size limits
   float height = expand ? show_progress_ : hide_progress_;
   SetSizeLimits(min_width_, kSizeUnlimited, height, height);
   ResizeTo(Frame().Width(), height);
+}
+
+int64 FileSplitterWindow::chosen_fragment_size() const {
+  // The size of each piece that the user has selected, in bytes
+  if (!custom_size_view_->IsEnabled()) {
+    // Predefined size
+    BString size_label = size_pop_up_->FindMarked()->Label().c_str();
+    int32 index = size_label.FindFirst("-");
+    size_label.Truncate(index - 1);
+    return bytes_from_string((char*)size_label.String());
+  }
+
+  static constexpr std::array<const char*, 4> units = {"bytes", "KiB", "MiB",
+                                                       "GiB"};
+  BString val;
+  val << std::string(custom_size_view_->Text()).c_str();
+  val << " ";
+  const int32 unit = prefix_pop_up_->FindMarkedIndex();
+  if (unit >= 0 && std::cmp_less(unit, units.size())) {
+    val << units[static_cast<size_t>(unit)];
+  }
+  return bytes_from_string((char*)val.String());
+}
+
+void FileSplitterWindow::show_pieces(off_t size, int64 fragment_size) {
+  pieces_str_->set_high_color(black_color);
+  if (fragment_size > 0) {
+    int64 no_of_pieces = size / fragment_size;
+    if (no_of_pieces <= 0 && !custom_size_view_->TextView()->Text().empty()) {
+      pieces_str_->set_text(str(s_wrong_split_size));
+      pieces_str_->set_high_color(gfx::Color::FromRgba8(210, 0, 0, 255));
+    } else if (no_of_pieces > max_fragment_count) {
+      pieces_str_->set_text(str(s_too_many_pieces));
+      pieces_str_->set_high_color(gfx::Color::FromRgba8(0, 0, 210, 255));
+    } else {
+      fragment_count_ = (uint16)no_of_pieces;
+      if (std::cmp_less((fragment_count_ * fragment_size_), size)) {
+        fragment_count_++;
+      }
+      BString temp;
+      temp << fragment_count_;
+      pieces_str_->set_text(temp.String());
+    }
+  } else if (fragment_size < 0) {
+    pieces_str_->set_text(str(s_wrong_split_size));
+    pieces_str_->set_high_color(gfx::Color::FromRgba8(210, 0, 0, 255));
+  } else {
+    pieces_str_->set_text("-");
+  }
 }
 
 void FileSplitterWindow::update_data() {
@@ -761,62 +841,10 @@ void FileSplitterWindow::update_data() {
     }
     size_str_->SetText(size_str.String());
 
-    // Determine the size of each piece that the user has selected in bytes
-    int64 fragment_size = 0;
-    if (custom_size_view_->IsEnabled()) {
-      BString val;
-      val << std::string(custom_size_view_->Text()).c_str();
-      val << " ";
-      switch (prefix_pop_up_->FindMarkedIndex()) {
-        case 0:
-          val << "bytes";
-          break;
-        case 1:
-          val << "KiB";
-          break;
-        case 2:
-          val << "MiB";
-          break;
-        case 3:
-          val << "GiB";
-          break;
-        default:
-          break;
-      }
-      fragment_size = bytes_from_string((char*)val.String());
-    } else  // Predefined size
-    {
-      BString size_label = size_pop_up_->FindMarked()->Label().c_str();
-      int32 index = size_label.FindFirst("-");
-      size_label.Truncate(index - 1);
-      fragment_size = bytes_from_string((char*)size_label.String());
-    }
+    const int64 fragment_size = chosen_fragment_size();
     fragment_size_ = fragment_size > 0 ? (uint64)fragment_size : 0;
 
-    pieces_str_->set_high_color(black_color);
-    if (fragment_size > 0) {
-      int64 no_of_pieces = size / fragment_size;
-      if (no_of_pieces <= 0 && !custom_size_view_->TextView()->Text().empty()) {
-        pieces_str_->set_text(str(s_wrong_split_size));
-        pieces_str_->set_high_color(gfx::Color::FromRgba8(210, 0, 0, 255));
-      } else if (no_of_pieces > max_fragment_count) {
-        pieces_str_->set_text(str(s_too_many_pieces));
-        pieces_str_->set_high_color(gfx::Color::FromRgba8(0, 0, 210, 255));
-      } else {
-        fragment_count_ = (uint16)no_of_pieces;
-        if (std::cmp_less((fragment_count_ * fragment_size_), size)) {
-          fragment_count_++;
-        }
-        BString temp;
-        temp << fragment_count_;
-        pieces_str_->set_text(temp.String());
-      }
-    } else if (fragment_size < 0) {
-      pieces_str_->set_text(str(s_wrong_split_size));
-      pieces_str_->set_high_color(gfx::Color::FromRgba8(210, 0, 0, 255));
-    } else {
-      pieces_str_->set_text("-");
-    }
+    show_pieces(size, fragment_size);
 
     status_bar_->SetMaxValue((float)size);
   } else {

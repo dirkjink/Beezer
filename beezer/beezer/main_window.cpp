@@ -187,6 +187,28 @@ bool move_to_trash(const char* path) {
   return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
+// What happens to an entry that the archive has already
+enum class ReplaceAnswer : uint8 { replace, skip, ask };
+
+// The answer of the preference pf_replace_files (warn_type): 0 = never
+// replace, 1 = ask before replacing, 2 = replace without asking, 3 = replace
+// if the file being added is newer; folders have no time stamps to compare,
+// so 3 replaces them as well
+ReplaceAnswer replace_answer(int8 warn_type, bool is_folder,
+                             time_t existing_time, time_t new_time) {
+  switch (warn_type) {
+    case 0:
+      return ReplaceAnswer::skip;
+    case 2:
+      return ReplaceAnswer::replace;
+    case 3:
+      return is_folder || new_time > existing_time ? ReplaceAnswer::replace
+                                                   : ReplaceAnswer::skip;
+    default:
+      return ReplaceAnswer::ask;
+  }
+}
+
 }  // namespace
 
 // --- Inherited Hooks ---
@@ -246,26 +268,47 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* window_mgr,
   list_view_->MakeFocus(true);
 }
 
-MainWindow::~MainWindow() {
-  // Save interface state to archive if prefs allows it and it actually is an
-  // archive
-  if ((archiver_ != nullptr) && prefs_state.find_bool_def(pf_store_ui, false)) {
+void MainWindow::save_state_to_archive() {
+  // only an actual archive
+  if (archiver_ == nullptr) {
+    return;
+  }
+
+  // Save interface state to archive if prefs allows it
+  if (prefs_state.find_bool_def(pf_store_ui, false)) {
     save_settings_to_archive(nullptr);
-  } else if ((archiver_ != nullptr) &&
-             cached_ui_state_) {  // In case the attrs are blown away by add-on
-                                  // after an add/delete
+  } else if (cached_ui_state_) {
+    // In case the attrs are blown away by add-on after an add/delete
     save_settings_to_archive(cached_ui_state_.get());
   }
 
   // Save archiver settings if needed
-  if ((archiver_ != nullptr) &&
-      prefs_state.find_bool_def(pf_store_ark, false)) {
+  if (prefs_state.find_bool_def(pf_store_ark, false)) {
     save_archiver_to_archive(nullptr);
-  } else if ((archiver_ != nullptr) &&
-             cached_ark_state_) {  // In case the attrs are blown away by add-on
-                                   // after an add/delete
+  } else if (cached_ark_state_) {
+    // In case the attrs are blown away by add-on after an add/delete
     save_archiver_to_archive(cached_ark_state_.get());
   }
+}
+
+void MainWindow::delete_unlisted_entries() {
+  // NewGUI port: the list owns the entries in it; those the archiver made that
+  // never got into the list are deleted here (Haiku's version leaked them)
+  if (file_list_ == nullptr || dir_list_ == nullptr) {
+    return;
+  }
+  for (BList* list : {file_list_, dir_list_}) {
+    for (int32 i = 0; i < list->CountItems(); i++) {
+      ListEntry* entry = ((HashEntry*)list->ItemAtFast(i))->clv_item;
+      if (entry != nullptr && !entry->m_added) {
+        delete entry;
+      }
+    }
+  }
+}
+
+MainWindow::~MainWindow() {
+  save_state_to_archive();
 
   if (progress_wnd_.IsValid()) {
     (void)progress_wnd_.SendMessage(msg_stop_operation);
@@ -284,18 +327,7 @@ MainWindow::~MainWindow() {
     (void)prefs_windows.AddMessage(pf_search_wnd_frame, *search_settings_msg_);
   }
 
-  // NewGUI port: the list owns the entries in it; those the archiver made that
-  // never got into the list are deleted here (Haiku's version leaked them)
-  if (file_list_ != nullptr && dir_list_ != nullptr) {
-    for (BList* list : {file_list_, dir_list_}) {
-      for (int32 i = 0; i < list->CountItems(); i++) {
-        ListEntry* entry = ((HashEntry*)list->ItemAtFast(i))->clv_item;
-        if (entry != nullptr && !entry->m_added) {
-          delete entry;
-        }
-      }
-    }
-  }
+  delete_unlisted_entries();
 
   // The rows are destroyed with the window's views; the archiver's table only
   // points to them
@@ -391,52 +423,12 @@ void MainWindow::log(const char* text, bool new_line, bool capitalize,
 void MainWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case msg_add_folders: {
-      int32 i;
-      int32 total_items;
-      if (!message->HasInt32("start_index")) {
-        i = 0L;
-        archiver_->fill_lists();
-        archiver_->get_lists(file_list_, dir_list_);
-      } else {
-        i = message->GetInt32("start_index", 0);
-      }
-
-      i = add_folders_from_list(i, &total_items);
-
-      // Bug-fix it should be < not <= -Bug was found when opening BeIDE.zip
-      if (i < total_items) {
-        (void)message->SetInt32("start_index", i);
-        (void)PostMessage(*message);
-      } else {
-        (void)PostMessage(msg_add_items);
-      }
+      on_add_folders(message);
       break;
     }
 
     case msg_add_items: {
-      int32 total_items;
-      int32 i = message->GetInt32("start_index", 0);
-      i = add_items_from_list(i, &total_items);
-
-      // Check if all items have been added
-      if (i < total_items) {
-        (void)message->SetInt32("start_index", i);
-        (void)PostMessage(*message);
-      } else {
-        // Calculate the total size of the archive
-        for (int32 j = 0; j < total_items; j++) {
-          ListEntry* item = ((HashEntry*)file_list_->ItemAtFast(j))->clv_item;
-          if (item != nullptr) {
-            archive_size_ += item->m_length;
-          }
-        }
-
-        info_bar_->update_files_display(
-            0L, total_items + dir_list_->CountItems(), true);
-        info_bar_->update_bytes_display(0L, archive_size_, true);
-        set_busy_state(false);
-        (void)PostMessage(msg_open_finished);
-      }
+      on_add_items(message);
       break;
     }
 
@@ -447,13 +439,7 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_update_recent: {
-      // Called from WindowMgr (see OpenArchivePartTwo) when some file has been
-      // opened and we need to add it to our recent file list or when
-      // Preferences window is closed
-      update_recent_menu();
-      if (archiver_ != nullptr) {
-        update_extract_menu();
-      }
+      on_update_recent();
       break;
     }
 
@@ -473,119 +459,32 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_open_requested: {
-      // Open file notifications come here from the application
-      BString path = string_at(*message, path_field, 0);
-      if (path.Length() == 0) {
-        break;
-      }
-
-      archive_path_.SetTo(path.String());
-      archive_entry_.SetTo(path.String());
-      archive_entry_.GetRef(&archive_ref_);
-      SetTitle(archive_path_.Leaf());
-      open_archive();
-      if (archiver_ == nullptr) {
-        // NewGUI port: the application learns of the failed open from
-        // M_UNREG_WINDOW
-        (void)PostMessage(kQuitRequested);
-      }
+      on_open_requested(message);
       break;
     }
 
     case msg_create_requested: {
-      // A new archive (from the application): the archiver of its type, then
-      // the files to add; the archive comes into being with them
-      if (archiver_ != nullptr) {
-        break;
-      }
-
-      status_t result;
-      BString type = string_at(*message, text_field, 0);
-      archiver_ = new_archiver(type.String(), false, &result);
-      if (archiver_ == nullptr) {
-        (void)PostMessage(kQuitRequested);
-        break;
-      }
-
-      create_mode_ = true;
-      BPath path(string_at(*message, "directory", 0).String(),
-                 string_at(*message, "name", 0).String());
-      archive_path_ = path;
-      archive_entry_.SetTo(archive_path_.Path());
-      archive_entry_.GetRef(&archive_ref_);
-      SetTitle(archive_path_.Leaf());
-      update_window_manager();
-      init_archiver();
-      (void)PostMessage(msg_actions_add);
+      on_create_requested(message);
       break;
     }
 
     case msg_open_slow: {
-      // Opening takes long: show the status window, which keeps the window from
-      // closing under the thread (Haiku's version polled the thread for 1.6
-      // seconds)
-      if (opening_ && open_status_wnd_) {
-        open_status_wnd_->Show();
-        if (auto messenger = BLooper::Run(std::move(open_status_wnd_))) {
-          status_wnd_ = *messenger;
-        }
-      }
-      open_status_wnd_.reset();
+      on_open_slow();
       break;
     }
 
     case msg_open_part_two: {
-      opening_ = false;
-      if (!thread_finished()) {
-        break;
-      }
-      open_archive_part_two(message->GetInt32(result_field, BZR_DONE));
-      (void)PostMessage(msg_add_folders);
+      on_open_part_two(message);
       break;
     }
 
     case msg_open_finished: {
-      // Output that an error occurred while reading the archive
-      if (bad_archive_) {
-        // Mimetypes are correct but archive is corrupted/buggy
-        BMessage* msg = archiver_->error_message();
-        if (msg->HasString(error_string_field)) {
-          log(str(s_loading_error), false, false, false);
-          auto err_alert =
-              make_alert("Error", str(s_view_errors_now), str(s_view_error),
-                         str(s_cancel), nullptr, BAlertType::Stop);
-          err_alert->SetShortcut(1L, keys::kEscape);
-          ask(std::move(err_alert), msg_answer_open_errors);
-        }
-      } else {
-        log(str(s_loading_done), false, false, false);
-      }
-
-      if (archiver_->supports_password() && archiver_->password_required()) {
-        log(str(s_password_found), true, false, false);
-      }
-
-      activate_ui_for_valid_archive();
-
-      // NewGUI port: the window shows the comment itself (Haiku's application
-      // asked it to after the open)
-      if (prefs_misc.find_bool_def(pf_show_comment_on_open, true)) {
-        edit_comment(true);
-      }
+      on_open_finished();
       break;
     }
 
     case msg_answer_open_errors: {
-      if (message->GetInt32(which_field, -1) == 0L) {
-        BString err_window_title = str(s_errors_and_warnings);
-        err_window_title << Title().c_str();
-        BString err_string =
-            string_at(*archiver_->error_message(), error_string_field, 0);
-        auto log_window = std::make_unique<LogWindow>(
-            BMessenger(this), err_window_title.String(), err_string.String());
-        log_window->Show();
-        (void)BLooper::Run(std::move(log_window));
-      }
+      on_answer_open_errors(message);
       break;
     }
 
@@ -595,32 +494,17 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_test_done: {
-      if (thread_finished()) {
-        test_done(message);
-      }
+      on_test_done(message);
       break;
     }
 
     case msg_answer_test: {
-      if (message->GetInt32(which_field, -1) == 0L) {
-        status_t result = message->GetInt32(result_field, BZR_DONE);
-        BString title =
-            (result == BZR_ERRSTREAM_FOUND ? str(s_errors_and_warnings)
-                                           : str(s_test_results));
-        title << Title().c_str();
-        BString test_result = string_at(*message, text_field, 0);
-        auto log_window = std::make_unique<LogWindow>(
-            BMessenger(this), title.String(), test_result.String());
-        log_window->Show();
-        (void)BLooper::Run(std::move(log_window));
-      }
+      on_answer_test(message);
       break;
     }
 
     case msg_delete_done: {
-      if (thread_finished()) {
-        delete_done(message);
-      }
+      on_delete_done(message);
       break;
     }
 
@@ -659,51 +543,12 @@ void MainWindow::MessageReceived(BMessage* message) {
     case msg_enter:
     case msg_actions_view:
     case msg_actions_open_with: {
-      if (archiver_ == nullptr) {
-        break;
-      }
-
-      bool is_super = message->GetBool(super_item_field, false);
-      if (is_super && message->what == msg_enter) {
-        break;
-      }
-
-      BMessage view_msg(message->what != msg_enter ? message->what
-                                                   : msg_actions_view);
-      int32 file_count = 0L;
-      for (ListEntry* sel_entry : list_view_->selection()) {
-        if (!sel_entry->is_super_item()) {
-          (void)view_msg.AddString(path_field, sel_entry->full_path.String());
-          file_count++;
-        }
-      }
-
-      if (file_count == 0) {
-        break;
-      }
-
-      if (file_count > 10) {
-        BString confirm_str;
-        confirm_str.SetToFormat(str(s_many_files_to_view), (int)file_count);
-        auto confirm_alert =
-            make_alert("confirm", confirm_str.String(), str(s_yes_view),
-                       str(s_no), nullptr, BAlertType::Warning);
-        confirm_alert->SetShortcut(1, keys::kEscape);
-        (void)view_msg.AddInt32("bzr:what", (int32)view_msg.what);
-        ask(std::move(confirm_alert), msg_answer_view_many, &view_msg);
-        break;
-      }
-
-      view_files(view_msg.what, view_msg);
+      on_enter(message);
       break;
     }
 
     case msg_answer_view_many: {
-      if (message->GetInt32(which_field, 1) == 0) {
-        view_files(static_cast<uint32>(
-                       message->GetInt32("bzr:what", msg_actions_view)),
-                   *message);
-      }
+      on_answer_view_many(message);
       break;
     }
 
@@ -715,45 +560,12 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_view_done: {
-      if (!thread_finished()) {
-        break;
-      }
-      if (message->GetInt32(result_field, BZR_DONE) == BZR_PASSWORD_ERROR) {
-        extract_done(message);
-      }
+      on_view_done(message);
       break;
     }
 
     case msg_actions_extract: {
-      // Get the extract path from prefs, if none call M_ACTIONS_EXTRACT_TO
-      BString extract_dir_path;
-      if (prefs_paths.HasBool(pf_use_ark_dir)) {
-        if (prefs_paths.GetBool(pf_use_ark_dir, false)) {
-          BPath ark_dir_path;
-          archive_path_.GetParent(&ark_dir_path);
-          extract_dir_path = ark_dir_path.Path();
-        } else {
-          extract_dir_path =
-              std::string(prefs_paths.GetString(pf_def_extract_path, ""))
-                  .c_str();
-        }
-      }
-
-      if (extract_dir_path.Length() == 0) {
-        (void)PostMessage(msg_actions_extract_to);
-        break;
-      }
-
-      if (!is_extract_path_valid(extract_dir_path.String(), true)) {
-        break;
-      }
-
-      BMessage extract_msg(msg_extract_to);
-      (void)extract_msg.AddString(paths_field, extract_dir_path.String());
-      (void)extract_msg.AddBool(
-          dynamic_field,
-          true);  // Prevent this path from being added to recent paths
-      (void)PostMessage(extract_msg);
+      on_actions_extract();
       break;
     }
 
@@ -764,154 +576,53 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_recent_extract_item: {
-      // NewGUI port: the item has its path (kPath) and whether it extracts all
-      // (kAllFiles), Haiku's version looked at the item's label and its menu
-      BString path = string_at(*message, path_field, 0);
-      bool all_files = message->GetBool(all_files_field, true);
-      if (path.Length() == 0 || !is_extract_path_valid(path.String(), true)) {
-        break;
-      }
-
-      BMessage extract_msg(all_files ? msg_extract_to
-                                     : msg_extract_selected_to);
-      (void)extract_msg.AddString(paths_field, path.String());
-      if (message->HasBool(dynamic_field)) {
-        (void)extract_msg.AddBool(
-            dynamic_field,
-            true);  // This prevents adding this to recent extract paths
-      }
-      (void)PostMessage(extract_msg);
+      on_recent_extract_item(message);
       break;
     }
 
     case msg_extract_to:
     case msg_extract_selected_to: {
-      BString path = string_at(*message, paths_field, 0);
-      if (path.Length() == 0) {
-        break;
-      }
-
-      bool all_files = message->what == msg_extract_to;
-      if (!message->HasBool(dynamic_field)) {
-        extract_mgr_->add_path(path.String());
-        update_extract_menu();
-        window_mgr_->update_from(BMessenger(this), BMessage(msg_update_recent),
-                                 true);
-      }
-
-      extract_archive(path.String(), all_files);
+      on_extract_to(message);
       break;
     }
 
     case msg_extract_done: {
-      if (thread_finished()) {
-        extract_done(message);
-      }
+      on_extract_done(message);
       break;
     }
 
     case msg_actions_add: {
-      if (archiver_ == nullptr || (!can_add_files() && !create_mode_)) {
-        break;
-      }
-
-      if (!can_write_archive()) {
-        break;
-      }
-
-      // NOTE: do NOT add check here to see if the archive exists or not because
-      // it need not (eg: while creating archives)    -- bugfix 0.05
-      add_started_ = false;
-      show_add_panel();
+      on_actions_add();
       break;
     }
 
     case ngui::kCancel: {
-      if (std::cmp_equal(message->GetInt32("old_what", 0), msg_add) &&
-          create_mode_ && !add_started_) {
-        (void)PostMessage(msg_file_close);
-      }
+      on_ngui(message);
       break;
     }
 
     case msg_add: {
-      add_started_ = true;
-      if (archiver_ == nullptr || count_values(*message, paths_field) == 0 ||
-          running_threads_ > 0) {
-        break;
-      }
-
-      // Entries dragged out of this archive are not added to it again
-      if (message->GetString(drag_archive_field, "") ==
-          std::string_view(archive_path())) {
-        break;
-      }
-
-      if (!can_write_archive()) {
-        break;
-      }
-
-      if (!can_add_files() && !create_mode_) {
-        break;
-      }
-
-      // While this thread counts the directories and files sizes in message, we
-      // setup a blocker-status window so that it shows barber pole PLUS blocks
-      // our MainWindow preventing the user from doing other operations (2-in-1)
-      // ! Plus user can cancel the operation - (3-in-1) !! Yay!
-      public_thread_cancel_ = false;
-      auto status_wnd = std::make_unique<StatusWindow>(
-          str(s_preparing_for_add), BMessenger(this), str(s_gathering_info),
-          &public_thread_cancel_);
-      status_wnd->Show();
-      if (auto messenger = BLooper::Run(std::move(status_wnd))) {
-        status_wnd_ = *messenger;
-      }
-
-      auto* count_msg = new BMessage(*message);
-      (void)count_msg->AddPointer(cancel_field,
-                                  (void*)(&public_thread_cancel_));
-      (void)count_msg->AddMessenger(status_ptr_field, status_wnd_);
-      start_thread(counter, "_counter", count_msg);
+      on_add(message);
       break;
     }
 
     case msg_count_complete: {
-      if (thread_finished()) {
-        count_complete(message);
-      }
+      on_count_complete(message);
       break;
     }
 
     case kSimpleData: {
-      // Files dropped on the window, not on the list: added at the top
-      if (message->WasDropped() && message->HasString(paths_field)) {
-        BMessage add(*message);
-        add.what = msg_add;
-        (void)add.SetString(drop_folder_field, "");
-        (void)PostMessage(add);
-      }
+      on_simple_data(message);
       break;
     }
 
     case msg_answer_drop_add: {
-      if (message->GetInt32(which_field, 1) == 0) {
-        check_add_size();
-      } else {
-        add_message_.reset();
-      }
+      on_answer_drop_add(message);
       break;
     }
 
     case msg_answer_add_size: {
-      if (message->GetInt32(which_field, 1) == 1) {
-        add_message_.reset();
-        if (create_mode_) {
-          (void)PostMessage(msg_file_close);
-        }
-        break;
-      }
-      prepare_add();
+      on_answer_add_size(message);
       break;
     }
 
@@ -921,89 +632,12 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_ready_to_add: {
-      // From _copier, or directly from start_add() when the files are added at
-      // the top
-      if (!message->GetBool("bzr:direct", false) && !thread_finished()) {
-        break;
-      }
-
-      status_t result = message->GetInt32(result_field, BZR_DONE);
-      if (result == BZR_CANCEL) {
-        log(str(s_copying_canceled), false, false, false);
-        break;
-      }
-
-      if (std::cmp_not_equal(result, msg_skipped)) {
-        log(str(s_copying_done), false, false, false);
-      }
-
-      auto* add_msg = new BMessage(*message);
-      add_msg->what = msg_actions_add;
-      (void)add_msg->SetString(progress_action_field, str(s_adding));
-      (void)add_msg->SetString(preparing_field, str(s_preparing_for_add));
-      (void)add_msg->RemoveName(progress_messenger_field);
-      (void)add_msg->RemoveName(cancel_field);
-      (void)add_msg->RemoveName(window_messenger);
-
-      volatile bool* cancel = nullptr;
-      auto progress_wnd =
-          std::make_unique<ProgressWindow>(BMessenger(this), add_msg, cancel);
-      progress_wnd->Show();
-      if (auto messenger = BLooper::Run(std::move(progress_wnd))) {
-        progress_wnd_ = *messenger;
-      }
-
-      (void)add_msg->AddPointer(archiver_ptr_field, (void*)archiver_);
-      (void)add_msg->AddMessenger(progress_messenger_field, progress_wnd_);
-      (void)add_msg->AddPointer(cancel_field, (void*)cancel);
-      (void)add_msg->SetBool(create_mode_field, create_mode_);
-      (void)add_msg->SetString("bzr:archive_path", archive_path());
-      if (create_mode_) {
-        archive_entry_.Remove();  // Overwrite existing file if any
-      }
-
-      SetTitle(archive_path_.Leaf());
-      log(str(s_adding), true, false, false);
-      log(" ", false, false, false);
-      start_thread(adder, "_adder", add_msg);
+      on_ready_to_add(message);
       break;
     }
 
     case msg_add_done: {
-      // From _adder, or directly from create_folder()
-      if (!message->GetBool("bzr:direct", false) && !thread_finished()) {
-        break;
-      }
-
-      int32 result = message->GetInt32(result_field, BZR_DONE);
-      if (result == BZR_CANCEL_ARCHIVER) {
-        ask(make_alert("Error", str(s_critical_error), str(s_ok), nullptr,
-                       nullptr, BAlertType::Stop),
-            msg_answer_critical);
-        break;
-      }
-      if (result == BZR_NOT_SUPPORTED) {
-        show_op_not_supported();
-        break;
-      }
-      if (result != BZR_DONE) {
-        log(str(s_loading_error), false, false, false);
-        if (!archiver_->can_partially_open()) {
-          break;
-        }
-      }
-
-      BMessage added_files =
-          message->FindMessage(file_list_field).value_or(BMessage());
-      if (create_mode_) {
-        // the archive exists now
-        archive_entry_.SetTo(archive_path());
-        archive_entry_.GetRef(&archive_ref_);
-      }
-      set_busy_state(true);
-      empty_list_view_if_needed();
-      archiver_->open(&archive_ref_, &added_files);
-      (void)PostMessage(msg_add_folders_list);
+      on_add_done(message);
       break;
     }
 
@@ -1013,62 +647,12 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_add_folders_list: {
-      int32 i;
-      if (!message->HasInt32("start_index")) {
-        i = 0L;
-        archiver_->fill_lists(&added_file_list_, &added_dir_list_);
-        if (create_mode_) {
-          archiver_->get_lists(file_list_, dir_list_);
-        }
-      } else {
-        i = message->GetInt32("start_index", 0);
-      }
-
-      i = add_folders_from_list(&added_dir_list_, i);
-      if (i < added_dir_list_.CountItems()) {
-        (void)message->SetInt32("start_index", i);
-        (void)PostMessage(*message);
-      } else {
-        (void)PostMessage(msg_add_items_list);
-      }
+      on_add_folders_list(message);
       break;
     }
 
     case msg_add_items_list: {
-      int32 i = message->GetInt32("start_index", 0);
-      i = add_items_from_list(&added_file_list_, i);
-
-      // Check if all items have been added
-      if (i < added_file_list_.CountItems()) {
-        (void)message->SetInt32("start_index", i);
-        (void)PostMessage(*message);
-      } else {
-        // Calculate the total size of the archive (NewGUI port: the lists hold
-        // hash entries, Haiku's version read them as list entries here)
-        for (int32 j = 0; j < added_file_list_.CountItems(); j++) {
-          ListEntry* item =
-              ((HashEntry*)added_file_list_.ItemAtFast(j))->clv_item;
-          if (item != nullptr) {
-            archive_size_ += item->m_length;
-          }
-        }
-
-        added_file_list_.MakeEmpty();
-        added_dir_list_.MakeEmpty();
-        info_bar_->update_files_display(
-            0L, file_list_->CountItems() + dir_list_->CountItems(), true);
-        info_bar_->update_bytes_display(0L, archive_size_, true);
-        set_busy_state(false);
-        log(str(s_adding_done), false, false, false);
-        if (create_mode_) {
-          activate_ui_for_valid_archive();
-
-          // Now update the window manager and recent file manager, now that
-          // creation is over
-          update_new_window();
-          create_mode_ = false;
-        }
-      }
+      on_add_items_list(message);
       break;
     }
 
@@ -1078,11 +662,7 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_answer_delete: {
-      if (message->GetInt32(which_field, 1) == 0 && pending_delete_) {
-        start_delete();
-      } else {
-        cancel_delete();
-      }
+      on_answer_delete(message);
       break;
     }
 
@@ -1119,79 +699,27 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_save_comment: {
-      if (archiver_ == nullptr || running_threads_ > 0) {
-        break;
-      }
-
-      if (!archive_entry_.Exists()) {
-        show_ark_path_error();
-        break;
-      }
-
-      if (!can_write_archive()) {
-        break;
-      }
-
-      // NewGUI port: the archiver writes it here at once (Haiku's version
-      // showed a status window meanwhile, which could not draw while the
-      // window's thread was busy)
-      std::string comment(message->GetString(comment_content_field, ""));
-      log(str(s_setting_comment), true, false, false);
-      archiver_->set_comment(comment.data(), make_temp_directory());
+      on_save_comment(message);
       break;
     }
 
     case msg_file_archive_info: {
-      if (archiver_ == nullptr) {
-        break;
-      }
-
-      auto info_wnd = std::make_unique<ArkInfoWindow>(
-          BMessenger(this), archiver_, &archive_entry_);
-      if (!info_wnd->is_valid()) {
-        tell(make_alert("error", str(s_archive_missing), str(s_ok), nullptr,
-                        nullptr, BAlertType::Stop));
-        break;
-      }
-      info_wnd->Show();
-      (void)BLooper::Run(std::move(info_wnd));
+      on_file_archive_info();
       break;
     }
 
     case msg_file_password: {
-      if (archiver_ == nullptr) {
-        break;
-      }
-
-      auto password_alert = std::make_unique<InputAlert>(
-          str(s_password_request), str(s_password_prompt),
-          archiver_->password().String(), true, "Cancel", "Clear", "OK",
-          BMessenger(this), std::make_unique<BMessage>(msg_answer_password));
-      password_alert->Show();
-      (void)BLooper::Run(std::move(password_alert));
+      on_file_password();
       break;
     }
 
     case msg_answer_password: {
-      if (archiver_ == nullptr) {
-        break;
-      }
-
-      int32 button_index = message->GetInt32(button_index_field, 0);
-      if (button_index == 2L) {
-        archiver_->set_password(
-            std::string(message->GetString(input_text_field, "")).c_str());
-      }
-      if (button_index == 1L) {
-        archiver_->set_password("");
-      }
+      on_answer_password(message);
       break;
     }
 
     case msg_answer_password_error: {
-      if (message->GetInt32(which_field, 0) == 1L) {
-        (void)PostMessage(msg_file_password);
-      }
+      on_answer_password_error(message);
       break;
     }
 
@@ -1201,36 +729,12 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_answer_new_folder: {
-      if (message->GetInt32(button_index_field, 0) == 1L) {
-        create_folder(message);
-      }
+      on_answer_new_folder(message);
       break;
     }
 
     case msg_actions_search_archive: {
-      if (archiver_ == nullptr) {
-        break;
-      }
-
-      if (search_wnd_.IsValid()) {
-        (void)search_wnd_.SendMessage(msg_switch_window);
-        break;
-      }
-
-      if (search_settings_msg_ == nullptr &&
-          prefs_windows.find_bool_def(pf_search_wnd, false)) {
-        if (auto saved = prefs_windows.FindMessage(pf_search_wnd_frame)) {
-          search_settings_msg_ = std::make_unique<BMessage>(*saved);
-        }
-      }
-
-      auto search_wnd = std::make_unique<SearchWindow>(
-          BMessenger(this), search_settings_msg_.get(), archive_path_.Leaf(),
-          searchable_columns());
-      search_wnd->Show();
-      if (auto messenger = BLooper::Run(std::move(search_wnd))) {
-        search_wnd_ = *messenger;
-      }
+      on_actions_search_archive();
       break;
     }
 
@@ -1248,9 +752,7 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_answer_search_error: {
-      if (!search_wnd_.IsValid()) {
-        (void)PostMessage(msg_actions_search_archive);
-      }
+      on_answer_search_error();
       break;
     }
 
@@ -1260,22 +762,12 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_edit_copy: {
-      if (log_text_view_->IsFocus()) {
-        (void)PostMessage(msg_log_context_copy);
-      } else {
-        (void)PostMessage(msg_context_copy);
-      }
+      on_edit_copy();
       break;
     }
 
     case msg_got_focus: {
-      // Handle focus changed and selection
-      if (list_view_->IsFocus() || list_view_->ScrollView()->IsFocus()) {
-        update_focus_needers(list_view_->has_selection());
-      } else if (log_text_view_
-                     ->IsFocus()) {  // Because the menu can have focus too
-        update_focus_needers(true);
-      }
+      on_got_focus();
       break;
     }
 
@@ -1343,9 +835,7 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_answer_save_default: {
-      if (message->GetInt32(which_field, 0) == 1) {
-        save_settings_as_defaults();
-      }
+      on_answer_save_default(message);
       break;
     }
 
@@ -1358,52 +848,27 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_answer_save_archive: {
-      if (message->GetInt32(which_field, 0) == 1 && (archiver_ != nullptr)) {
-        save_settings_to_archive(nullptr);
-      }
+      on_answer_save_archive(message);
       break;
     }
 
     case msg_save_ark_as_default: {
-      if (archiver_ == nullptr) {
-        break;
-      }
-      BString confirm_str;
-      confirm_str.SetToFormat(str(s_save_ark_as_default_confirm),
-                              archiver_->archive_type(),
-                              archiver_->archive_type());
-      auto alert = make_alert(K_APP_TITLE, confirm_str.String(),
-                              str(s_dont_save), str(s_save));
-      alert->SetShortcut(0, keys::kEscape);
-      ask(std::move(alert), msg_answer_save_ark_default);
+      on_save_ark_as_default();
       break;
     }
 
     case msg_answer_save_ark_default: {
-      if (message->GetInt32(which_field, 0) == 1 && (archiver_ != nullptr)) {
-        archiver_->save_settings_menu();
-      }
+      on_answer_save_ark_default(message);
       break;
     }
 
     case msg_save_ark_to_archive: {
-      if (archiver_ == nullptr) {
-        break;
-      }
-      BString confirm_str;
-      confirm_str.SetToFormat(str(s_save_ark_to_archive_confirm),
-                              archiver_->archive_type());
-      auto alert = make_alert(K_APP_TITLE, confirm_str.String(),
-                              str(s_dont_save), str(s_save));
-      alert->SetShortcut(0, keys::kEscape);
-      ask(std::move(alert), msg_answer_save_ark_archive);
+      on_save_ark_to_archive();
       break;
     }
 
     case msg_answer_save_ark_archive: {
-      if (message->GetInt32(which_field, 0) == 1 && (archiver_ != nullptr)) {
-        save_archiver_to_archive(nullptr);
-      }
+      on_answer_save_ark_archive(message);
       break;
     }
 
@@ -1440,19 +905,7 @@ void MainWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_answer_file_delete: {
-      int32 index = message->GetInt32(which_field, 0);
-      if (index == 2)  // Trash archive (NewGUI port: the desktop's trash)
-      {
-        if (!move_to_trash(archive_path())) {
-          break;
-        }
-      } else if (index == 1) {  // Delete archive
-        archive_entry_.Remove();
-      } else {  // Cancel
-        break;
-      }
-
-      (void)PostMessage(msg_file_close);
+      on_answer_file_delete(message);
       break;
     }
 
@@ -1463,6 +916,771 @@ void MainWindow::MessageReceived(BMessage* message) {
     default:
       BWindow::MessageReceived(message);
   }
+}
+
+void MainWindow::on_add_folders(BMessage* message) {
+  int32 i;
+  int32 total_items;
+  if (!message->HasInt32("start_index")) {
+    i = 0L;
+    archiver_->fill_lists();
+    archiver_->get_lists(file_list_, dir_list_);
+  } else {
+    i = message->GetInt32("start_index", 0);
+  }
+
+  i = add_folders_from_list(i, &total_items);
+
+  // Bug-fix it should be < not <= -Bug was found when opening BeIDE.zip
+  if (i < total_items) {
+    (void)message->SetInt32("start_index", i);
+    (void)PostMessage(*message);
+  } else {
+    (void)PostMessage(msg_add_items);
+  }
+}
+
+void MainWindow::on_add_items(BMessage* message) {
+  int32 total_items;
+  int32 i = message->GetInt32("start_index", 0);
+  i = add_items_from_list(i, &total_items);
+
+  // Check if all items have been added
+  if (i < total_items) {
+    (void)message->SetInt32("start_index", i);
+    (void)PostMessage(*message);
+  } else {
+    // Calculate the total size of the archive
+    for (int32 j = 0; j < total_items; j++) {
+      ListEntry* item = ((HashEntry*)file_list_->ItemAtFast(j))->clv_item;
+      if (item != nullptr) {
+        archive_size_ += item->m_length;
+      }
+    }
+
+    info_bar_->update_files_display(0L, total_items + dir_list_->CountItems(),
+                                    true);
+    info_bar_->update_bytes_display(0L, archive_size_, true);
+    set_busy_state(false);
+    (void)PostMessage(msg_open_finished);
+  }
+}
+
+void MainWindow::on_update_recent() {
+  // Called from WindowMgr (see OpenArchivePartTwo) when some file has been
+  // opened and we need to add it to our recent file list or when
+  // Preferences window is closed
+  update_recent_menu();
+  if (archiver_ != nullptr) {
+    update_extract_menu();
+  }
+}
+
+void MainWindow::on_open_requested(BMessage* message) {
+  // Open file notifications come here from the application
+  BString path = string_at(*message, path_field, 0);
+  if (path.Length() == 0) {
+    return;
+  }
+
+  archive_path_.SetTo(path.String());
+  archive_entry_.SetTo(path.String());
+  archive_entry_.GetRef(&archive_ref_);
+  SetTitle(archive_path_.Leaf());
+  open_archive();
+  if (archiver_ == nullptr) {
+    // NewGUI port: the application learns of the failed open from
+    // M_UNREG_WINDOW
+    (void)PostMessage(kQuitRequested);
+  }
+}
+
+void MainWindow::on_create_requested(BMessage* message) {
+  // A new archive (from the application): the archiver of its type, then
+  // the files to add; the archive comes into being with them
+  if (archiver_ != nullptr) {
+    return;
+  }
+
+  status_t result;
+  BString type = string_at(*message, text_field, 0);
+  archiver_ = new_archiver(type.String(), false, &result);
+  if (archiver_ == nullptr) {
+    (void)PostMessage(kQuitRequested);
+    return;
+  }
+
+  create_mode_ = true;
+  BPath path(string_at(*message, "directory", 0).String(),
+             string_at(*message, "name", 0).String());
+  archive_path_ = path;
+  archive_entry_.SetTo(archive_path_.Path());
+  archive_entry_.GetRef(&archive_ref_);
+  SetTitle(archive_path_.Leaf());
+  update_window_manager();
+  init_archiver();
+  (void)PostMessage(msg_actions_add);
+}
+
+void MainWindow::on_open_slow() {
+  // Opening takes long: show the status window, which keeps the window from
+  // closing under the thread (Haiku's version polled the thread for 1.6
+  // seconds)
+  if (opening_ && open_status_wnd_) {
+    open_status_wnd_->Show();
+    if (auto messenger = BLooper::Run(std::move(open_status_wnd_))) {
+      status_wnd_ = *messenger;
+    }
+  }
+  open_status_wnd_.reset();
+}
+
+void MainWindow::on_open_part_two(BMessage* message) {
+  opening_ = false;
+  if (!thread_finished()) {
+    return;
+  }
+  open_archive_part_two(message->GetInt32(result_field, BZR_DONE));
+  (void)PostMessage(msg_add_folders);
+}
+
+void MainWindow::on_open_finished() {
+  // Output that an error occurred while reading the archive
+  if (bad_archive_) {
+    // Mimetypes are correct but archive is corrupted/buggy
+    BMessage* msg = archiver_->error_message();
+    if (msg->HasString(error_string_field)) {
+      log(str(s_loading_error), false, false, false);
+      auto err_alert =
+          make_alert("Error", str(s_view_errors_now), str(s_view_error),
+                     str(s_cancel), nullptr, BAlertType::Stop);
+      err_alert->SetShortcut(1L, keys::kEscape);
+      ask(std::move(err_alert), msg_answer_open_errors);
+    }
+  } else {
+    log(str(s_loading_done), false, false, false);
+  }
+
+  if (archiver_->supports_password() && archiver_->password_required()) {
+    log(str(s_password_found), true, false, false);
+  }
+
+  activate_ui_for_valid_archive();
+
+  // NewGUI port: the window shows the comment itself (Haiku's application
+  // asked it to after the open)
+  if (prefs_misc.find_bool_def(pf_show_comment_on_open, true)) {
+    edit_comment(true);
+  }
+}
+
+void MainWindow::on_answer_open_errors(BMessage* message) {
+  if (message->GetInt32(which_field, -1) == 0L) {
+    BString err_window_title = str(s_errors_and_warnings);
+    err_window_title << Title().c_str();
+    BString err_string =
+        string_at(*archiver_->error_message(), error_string_field, 0);
+    auto log_window = std::make_unique<LogWindow>(
+        BMessenger(this), err_window_title.String(), err_string.String());
+    log_window->Show();
+    (void)BLooper::Run(std::move(log_window));
+  }
+}
+
+void MainWindow::on_test_done(BMessage* message) {
+  if (thread_finished()) {
+    test_done(message);
+  }
+}
+
+void MainWindow::on_answer_test(BMessage* message) {
+  if (message->GetInt32(which_field, -1) == 0L) {
+    status_t result = message->GetInt32(result_field, BZR_DONE);
+    BString title = (result == BZR_ERRSTREAM_FOUND ? str(s_errors_and_warnings)
+                                                   : str(s_test_results));
+    title << Title().c_str();
+    BString test_result = string_at(*message, text_field, 0);
+    auto log_window = std::make_unique<LogWindow>(
+        BMessenger(this), title.String(), test_result.String());
+    log_window->Show();
+    (void)BLooper::Run(std::move(log_window));
+  }
+}
+
+void MainWindow::on_delete_done(BMessage* message) {
+  if (thread_finished()) {
+    delete_done(message);
+  }
+}
+
+void MainWindow::on_enter(BMessage* message) {
+  if (archiver_ == nullptr) {
+    return;
+  }
+
+  bool is_super = message->GetBool(super_item_field, false);
+  if (is_super && message->what == msg_enter) {
+    return;
+  }
+
+  BMessage view_msg(message->what != msg_enter ? message->what
+                                               : msg_actions_view);
+  int32 file_count = 0L;
+  for (ListEntry* sel_entry : list_view_->selection()) {
+    if (!sel_entry->is_super_item()) {
+      (void)view_msg.AddString(path_field, sel_entry->full_path.String());
+      file_count++;
+    }
+  }
+
+  if (file_count == 0) {
+    return;
+  }
+
+  if (file_count > 10) {
+    BString confirm_str;
+    confirm_str.SetToFormat(str(s_many_files_to_view), (int)file_count);
+    auto confirm_alert =
+        make_alert("confirm", confirm_str.String(), str(s_yes_view), str(s_no),
+                   nullptr, BAlertType::Warning);
+    confirm_alert->SetShortcut(1, keys::kEscape);
+    (void)view_msg.AddInt32("bzr:what", (int32)view_msg.what);
+    ask(std::move(confirm_alert), msg_answer_view_many, &view_msg);
+    return;
+  }
+
+  view_files(view_msg.what, view_msg);
+}
+
+void MainWindow::on_answer_view_many(BMessage* message) {
+  if (message->GetInt32(which_field, 1) == 0) {
+    view_files(
+        static_cast<uint32>(message->GetInt32("bzr:what", msg_actions_view)),
+        *message);
+  }
+}
+
+void MainWindow::on_view_done(BMessage* message) {
+  if (!thread_finished()) {
+    return;
+  }
+  if (message->GetInt32(result_field, BZR_DONE) == BZR_PASSWORD_ERROR) {
+    extract_done(message);
+  }
+}
+
+void MainWindow::on_actions_extract() {
+  // Get the extract path from prefs, if none call M_ACTIONS_EXTRACT_TO
+  BString extract_dir_path;
+  if (prefs_paths.HasBool(pf_use_ark_dir)) {
+    if (prefs_paths.GetBool(pf_use_ark_dir, false)) {
+      BPath ark_dir_path;
+      archive_path_.GetParent(&ark_dir_path);
+      extract_dir_path = ark_dir_path.Path();
+    } else {
+      extract_dir_path =
+          std::string(prefs_paths.GetString(pf_def_extract_path, "")).c_str();
+    }
+  }
+
+  if (extract_dir_path.Length() == 0) {
+    (void)PostMessage(msg_actions_extract_to);
+    return;
+  }
+
+  if (!is_extract_path_valid(extract_dir_path.String(), true)) {
+    return;
+  }
+
+  BMessage extract_msg(msg_extract_to);
+  (void)extract_msg.AddString(paths_field, extract_dir_path.String());
+  (void)extract_msg.AddBool(
+      dynamic_field,
+      true);  // Prevent this path from being added to recent paths
+  (void)PostMessage(extract_msg);
+}
+
+void MainWindow::on_recent_extract_item(BMessage* message) {
+  // NewGUI port: the item has its path (kPath) and whether it extracts all
+  // (kAllFiles), Haiku's version looked at the item's label and its menu
+  BString path = string_at(*message, path_field, 0);
+  bool all_files = message->GetBool(all_files_field, true);
+  if (path.Length() == 0 || !is_extract_path_valid(path.String(), true)) {
+    return;
+  }
+
+  BMessage extract_msg(all_files ? msg_extract_to : msg_extract_selected_to);
+  (void)extract_msg.AddString(paths_field, path.String());
+  if (message->HasBool(dynamic_field)) {
+    (void)extract_msg.AddBool(
+        dynamic_field,
+        true);  // This prevents adding this to recent extract paths
+  }
+  (void)PostMessage(extract_msg);
+}
+
+void MainWindow::on_extract_to(BMessage* message) {
+  BString path = string_at(*message, paths_field, 0);
+  if (path.Length() == 0) {
+    return;
+  }
+
+  bool all_files = message->what == msg_extract_to;
+  if (!message->HasBool(dynamic_field)) {
+    extract_mgr_->add_path(path.String());
+    update_extract_menu();
+    window_mgr_->update_from(BMessenger(this), BMessage(msg_update_recent),
+                             true);
+  }
+
+  extract_archive(path.String(), all_files);
+}
+
+void MainWindow::on_extract_done(BMessage* message) {
+  if (thread_finished()) {
+    extract_done(message);
+  }
+}
+
+void MainWindow::on_actions_add() {
+  if (archiver_ == nullptr || (!can_add_files() && !create_mode_)) {
+    return;
+  }
+
+  if (!can_write_archive()) {
+    return;
+  }
+
+  // NOTE: do NOT add check here to see if the archive exists or not because
+  // it need not (eg: while creating archives)    -- bugfix 0.05
+  add_started_ = false;
+  show_add_panel();
+}
+
+void MainWindow::on_ngui(BMessage* message) {
+  if (std::cmp_equal(message->GetInt32("old_what", 0), msg_add) &&
+      create_mode_ && !add_started_) {
+    (void)PostMessage(msg_file_close);
+  }
+}
+
+void MainWindow::on_add(BMessage* message) {
+  add_started_ = true;
+  if (archiver_ == nullptr || count_values(*message, paths_field) == 0 ||
+      running_threads_ > 0) {
+    return;
+  }
+
+  // Entries dragged out of this archive are not added to it again
+  if (message->GetString(drag_archive_field, "") ==
+      std::string_view(archive_path())) {
+    return;
+  }
+
+  if (!can_write_archive()) {
+    return;
+  }
+
+  if (!can_add_files() && !create_mode_) {
+    return;
+  }
+
+  // While this thread counts the directories and files sizes in message, we
+  // setup a blocker-status window so that it shows barber pole PLUS blocks
+  // our MainWindow preventing the user from doing other operations (2-in-1)
+  // ! Plus user can cancel the operation - (3-in-1) !! Yay!
+  public_thread_cancel_ = false;
+  auto status_wnd = std::make_unique<StatusWindow>(
+      str(s_preparing_for_add), BMessenger(this), str(s_gathering_info),
+      &public_thread_cancel_);
+  status_wnd->Show();
+  if (auto messenger = BLooper::Run(std::move(status_wnd))) {
+    status_wnd_ = *messenger;
+  }
+
+  auto* count_msg = new BMessage(*message);
+  (void)count_msg->AddPointer(cancel_field, (void*)(&public_thread_cancel_));
+  (void)count_msg->AddMessenger(status_ptr_field, status_wnd_);
+  start_thread(counter, "_counter", count_msg);
+}
+
+void MainWindow::on_count_complete(BMessage* message) {
+  if (thread_finished()) {
+    count_complete(message);
+  }
+}
+
+void MainWindow::on_simple_data(BMessage* message) {
+  // Files dropped on the window, not on the list: added at the top
+  if (message->WasDropped() && message->HasString(paths_field)) {
+    BMessage add(*message);
+    add.what = msg_add;
+    (void)add.SetString(drop_folder_field, "");
+    (void)PostMessage(add);
+  }
+}
+
+void MainWindow::on_answer_drop_add(BMessage* message) {
+  if (message->GetInt32(which_field, 1) == 0) {
+    check_add_size();
+  } else {
+    add_message_.reset();
+  }
+}
+
+void MainWindow::on_answer_add_size(BMessage* message) {
+  if (message->GetInt32(which_field, 1) == 1) {
+    add_message_.reset();
+    if (create_mode_) {
+      (void)PostMessage(msg_file_close);
+    }
+    return;
+  }
+  prepare_add();
+}
+
+void MainWindow::on_ready_to_add(BMessage* message) {
+  // From _copier, or directly from start_add() when the files are added at
+  // the top
+  if (!message->GetBool("bzr:direct", false) && !thread_finished()) {
+    return;
+  }
+
+  status_t result = message->GetInt32(result_field, BZR_DONE);
+  if (result == BZR_CANCEL) {
+    log(str(s_copying_canceled), false, false, false);
+    return;
+  }
+
+  if (std::cmp_not_equal(result, msg_skipped)) {
+    log(str(s_copying_done), false, false, false);
+  }
+
+  auto* add_msg = new BMessage(*message);
+  add_msg->what = msg_actions_add;
+  (void)add_msg->SetString(progress_action_field, str(s_adding));
+  (void)add_msg->SetString(preparing_field, str(s_preparing_for_add));
+  (void)add_msg->RemoveName(progress_messenger_field);
+  (void)add_msg->RemoveName(cancel_field);
+  (void)add_msg->RemoveName(window_messenger);
+
+  volatile bool* cancel = nullptr;
+  auto progress_wnd =
+      std::make_unique<ProgressWindow>(BMessenger(this), add_msg, cancel);
+  progress_wnd->Show();
+  if (auto messenger = BLooper::Run(std::move(progress_wnd))) {
+    progress_wnd_ = *messenger;
+  }
+
+  (void)add_msg->AddPointer(archiver_ptr_field, (void*)archiver_);
+  (void)add_msg->AddMessenger(progress_messenger_field, progress_wnd_);
+  (void)add_msg->AddPointer(cancel_field, (void*)cancel);
+  (void)add_msg->SetBool(create_mode_field, create_mode_);
+  (void)add_msg->SetString("bzr:archive_path", archive_path());
+  if (create_mode_) {
+    archive_entry_.Remove();  // Overwrite existing file if any
+  }
+
+  SetTitle(archive_path_.Leaf());
+  log(str(s_adding), true, false, false);
+  log(" ", false, false, false);
+  start_thread(adder, "_adder", add_msg);
+}
+
+void MainWindow::on_add_done(BMessage* message) {
+  // From _adder, or directly from create_folder()
+  if (!message->GetBool("bzr:direct", false) && !thread_finished()) {
+    return;
+  }
+
+  int32 result = message->GetInt32(result_field, BZR_DONE);
+  if (result == BZR_CANCEL_ARCHIVER) {
+    ask(make_alert("Error", str(s_critical_error), str(s_ok), nullptr, nullptr,
+                   BAlertType::Stop),
+        msg_answer_critical);
+    return;
+  }
+  if (result == BZR_NOT_SUPPORTED) {
+    show_op_not_supported();
+    return;
+  }
+  if (result != BZR_DONE) {
+    log(str(s_loading_error), false, false, false);
+    if (!archiver_->can_partially_open()) {
+      return;
+    }
+  }
+
+  BMessage added_files =
+      message->FindMessage(file_list_field).value_or(BMessage());
+  if (create_mode_) {
+    // the archive exists now
+    archive_entry_.SetTo(archive_path());
+    archive_entry_.GetRef(&archive_ref_);
+  }
+  set_busy_state(true);
+  empty_list_view_if_needed();
+  archiver_->open(&archive_ref_, &added_files);
+  (void)PostMessage(msg_add_folders_list);
+}
+
+void MainWindow::on_add_folders_list(BMessage* message) {
+  int32 i;
+  if (!message->HasInt32("start_index")) {
+    i = 0L;
+    archiver_->fill_lists(&added_file_list_, &added_dir_list_);
+    if (create_mode_) {
+      archiver_->get_lists(file_list_, dir_list_);
+    }
+  } else {
+    i = message->GetInt32("start_index", 0);
+  }
+
+  i = add_folders_from_list(&added_dir_list_, i);
+  if (i < added_dir_list_.CountItems()) {
+    (void)message->SetInt32("start_index", i);
+    (void)PostMessage(*message);
+  } else {
+    (void)PostMessage(msg_add_items_list);
+  }
+}
+
+void MainWindow::on_add_items_list(BMessage* message) {
+  int32 i = message->GetInt32("start_index", 0);
+  i = add_items_from_list(&added_file_list_, i);
+
+  // Check if all items have been added
+  if (i < added_file_list_.CountItems()) {
+    (void)message->SetInt32("start_index", i);
+    (void)PostMessage(*message);
+  } else {
+    // Calculate the total size of the archive (NewGUI port: the lists hold
+    // hash entries, Haiku's version read them as list entries here)
+    for (int32 j = 0; j < added_file_list_.CountItems(); j++) {
+      ListEntry* item = ((HashEntry*)added_file_list_.ItemAtFast(j))->clv_item;
+      if (item != nullptr) {
+        archive_size_ += item->m_length;
+      }
+    }
+
+    added_file_list_.MakeEmpty();
+    added_dir_list_.MakeEmpty();
+    info_bar_->update_files_display(
+        0L, file_list_->CountItems() + dir_list_->CountItems(), true);
+    info_bar_->update_bytes_display(0L, archive_size_, true);
+    set_busy_state(false);
+    log(str(s_adding_done), false, false, false);
+    if (create_mode_) {
+      activate_ui_for_valid_archive();
+
+      // Now update the window manager and recent file manager, now that
+      // creation is over
+      update_new_window();
+      create_mode_ = false;
+    }
+  }
+}
+
+void MainWindow::on_answer_delete(BMessage* message) {
+  if (message->GetInt32(which_field, 1) == 0 && pending_delete_) {
+    start_delete();
+  } else {
+    cancel_delete();
+  }
+}
+
+void MainWindow::on_save_comment(BMessage* message) {
+  if (archiver_ == nullptr || running_threads_ > 0) {
+    return;
+  }
+
+  if (!archive_entry_.Exists()) {
+    show_ark_path_error();
+    return;
+  }
+
+  if (!can_write_archive()) {
+    return;
+  }
+
+  // NewGUI port: the archiver writes it here at once (Haiku's version
+  // showed a status window meanwhile, which could not draw while the
+  // window's thread was busy)
+  std::string comment(message->GetString(comment_content_field, ""));
+  log(str(s_setting_comment), true, false, false);
+  archiver_->set_comment(comment.data(), make_temp_directory());
+}
+
+void MainWindow::on_file_archive_info() {
+  if (archiver_ == nullptr) {
+    return;
+  }
+
+  auto info_wnd = std::make_unique<ArkInfoWindow>(BMessenger(this), archiver_,
+                                                  &archive_entry_);
+  if (!info_wnd->is_valid()) {
+    tell(make_alert("error", str(s_archive_missing), str(s_ok), nullptr,
+                    nullptr, BAlertType::Stop));
+    return;
+  }
+  info_wnd->Show();
+  (void)BLooper::Run(std::move(info_wnd));
+}
+
+void MainWindow::on_file_password() {
+  if (archiver_ == nullptr) {
+    return;
+  }
+
+  auto password_alert = std::make_unique<InputAlert>(
+      str(s_password_request), str(s_password_prompt),
+      archiver_->password().String(), true, "Cancel", "Clear", "OK",
+      BMessenger(this), std::make_unique<BMessage>(msg_answer_password));
+  password_alert->Show();
+  (void)BLooper::Run(std::move(password_alert));
+}
+
+void MainWindow::on_answer_password(BMessage* message) {
+  if (archiver_ == nullptr) {
+    return;
+  }
+
+  int32 button_index = message->GetInt32(button_index_field, 0);
+  if (button_index == 2L) {
+    archiver_->set_password(
+        std::string(message->GetString(input_text_field, "")).c_str());
+  }
+  if (button_index == 1L) {
+    archiver_->set_password("");
+  }
+}
+
+void MainWindow::on_answer_password_error(BMessage* message) {
+  if (message->GetInt32(which_field, 0) == 1L) {
+    (void)PostMessage(msg_file_password);
+  }
+}
+
+void MainWindow::on_answer_new_folder(BMessage* message) {
+  if (message->GetInt32(button_index_field, 0) == 1L) {
+    create_folder(message);
+  }
+}
+
+void MainWindow::on_actions_search_archive() {
+  if (archiver_ == nullptr) {
+    return;
+  }
+
+  if (search_wnd_.IsValid()) {
+    (void)search_wnd_.SendMessage(msg_switch_window);
+    return;
+  }
+
+  if (search_settings_msg_ == nullptr &&
+      prefs_windows.find_bool_def(pf_search_wnd, false)) {
+    if (auto saved = prefs_windows.FindMessage(pf_search_wnd_frame)) {
+      search_settings_msg_ = std::make_unique<BMessage>(*saved);
+    }
+  }
+
+  auto search_wnd = std::make_unique<SearchWindow>(
+      BMessenger(this), search_settings_msg_.get(), archive_path_.Leaf(),
+      searchable_columns());
+  search_wnd->Show();
+  if (auto messenger = BLooper::Run(std::move(search_wnd))) {
+    search_wnd_ = *messenger;
+  }
+}
+
+void MainWindow::on_answer_search_error() {
+  if (!search_wnd_.IsValid()) {
+    (void)PostMessage(msg_actions_search_archive);
+  }
+}
+
+void MainWindow::on_edit_copy() {
+  if (log_text_view_->IsFocus()) {
+    (void)PostMessage(msg_log_context_copy);
+  } else {
+    (void)PostMessage(msg_context_copy);
+  }
+}
+
+void MainWindow::on_got_focus() {
+  // Handle focus changed and selection
+  if (list_view_->IsFocus() || list_view_->ScrollView()->IsFocus()) {
+    update_focus_needers(list_view_->has_selection());
+  } else if (log_text_view_
+                 ->IsFocus()) {  // Because the menu can have focus too
+    update_focus_needers(true);
+  }
+}
+
+void MainWindow::on_answer_save_default(BMessage* message) {
+  if (message->GetInt32(which_field, 0) == 1) {
+    save_settings_as_defaults();
+  }
+}
+
+void MainWindow::on_answer_save_archive(BMessage* message) {
+  if (message->GetInt32(which_field, 0) == 1 && (archiver_ != nullptr)) {
+    save_settings_to_archive(nullptr);
+  }
+}
+
+void MainWindow::on_save_ark_as_default() {
+  if (archiver_ == nullptr) {
+    return;
+  }
+  BString confirm_str;
+  confirm_str.SetToFormat(str(s_save_ark_as_default_confirm),
+                          archiver_->archive_type(), archiver_->archive_type());
+  auto alert = make_alert(K_APP_TITLE, confirm_str.String(), str(s_dont_save),
+                          str(s_save));
+  alert->SetShortcut(0, keys::kEscape);
+  ask(std::move(alert), msg_answer_save_ark_default);
+}
+
+void MainWindow::on_answer_save_ark_default(BMessage* message) {
+  if (message->GetInt32(which_field, 0) == 1 && (archiver_ != nullptr)) {
+    archiver_->save_settings_menu();
+  }
+}
+
+void MainWindow::on_save_ark_to_archive() {
+  if (archiver_ == nullptr) {
+    return;
+  }
+  BString confirm_str;
+  confirm_str.SetToFormat(str(s_save_ark_to_archive_confirm),
+                          archiver_->archive_type());
+  auto alert = make_alert(K_APP_TITLE, confirm_str.String(), str(s_dont_save),
+                          str(s_save));
+  alert->SetShortcut(0, keys::kEscape);
+  ask(std::move(alert), msg_answer_save_ark_archive);
+}
+
+void MainWindow::on_answer_save_ark_archive(BMessage* message) {
+  if (message->GetInt32(which_field, 0) == 1 && (archiver_ != nullptr)) {
+    save_archiver_to_archive(nullptr);
+  }
+}
+
+void MainWindow::on_answer_file_delete(BMessage* message) {
+  int32 index = message->GetInt32(which_field, 0);
+  if (index == 2)  // Trash archive (NewGUI port: the desktop's trash)
+  {
+    if (!move_to_trash(archive_path())) {
+      return;
+    }
+  } else if (index == 1) {  // Delete archive
+    archive_entry_.Remove();
+  } else {  // Cancel
+    return;
+  }
+
+  (void)PostMessage(msg_file_close);
 }
 
 // --- Interface Functions ---
@@ -1991,6 +2209,62 @@ void MainWindow::clear_delete_lists() {
   pending_delete_.reset();
 }
 
+int32 MainWindow::add_file_to_delete(ListEntry* sel_entry, BMessage* message,
+                                     BList* file_list) {
+  // Don't add file entries if the folder entry has been added (SELECTED)
+  // but add files that are at the root i.e. no parent folder (BUG-FIX)
+  ListEntry* super_item = list_view_->superitem(sel_entry);
+  if (super_item == nullptr || !super_item->IsSelected()) {
+    BString buf = sel_entry->full_path.String();
+    buf.ReplaceAll("*", "\\*");
+    (void)message->AddString(path_field, buf.String());
+  }
+
+  file_list->AddItem(sel_entry);
+  return 1;
+}
+
+int32 MainWindow::add_folder_to_delete(ListEntry* sel_entry, BMessage* message,
+                                       BList* file_list, BList* dir_list,
+                                       std::vector<ListEntry*>* hack_entries) {
+  int32 count = 0;
+  // For add-ons that SupportFolderEntity() == false (like zip) if we simply
+  // pass the folder name it won't delete files inside it, we need to pass
+  // folder/* but before this we need to escape * with \\* from the path
+  if (!archiver_->supports_folder_entity()) {
+    // escape the * of the name, then append the real wildcard
+    BString buf = sel_entry->full_path.String();
+    buf.ReplaceAll("*", "\\*");
+    buf << '/' << '*';
+    (void)message->AddString(path_field, buf.String());
+
+    // If a folder is collapsed and selected add all its subitems to our
+    // message, else select its subitems this is critical as we rely on
+    // selection (see delete_files_from_archive())
+    if (!sel_entry->IsExpanded()) {
+      count += add_folder_to_message(sel_entry, message, false, file_list,
+                                     dir_list, true);
+    } else {
+      // alter selection so items under this dir are included in the walk
+      list_view_->select_sub_items(sel_entry);
+    }
+    dir_list->AddItem(sel_entry);
+    count++;
+  } else {
+    if (sel_entry->IsExpanded()) {
+      hack_entries->push_back(sel_entry);
+    }
+
+    count += archiver_->table()->find_under(message, path_field,
+                                            sel_entry->full_path.String(),
+                                            file_list, dir_list);
+    // Don't select any sub-items here as what happens is (since this main
+    // loop loops selected items we re-add items that are selected, so don't
+    // change selection here)
+  }
+  return count;
+}
+
 void MainWindow::delete_files_from_archive() {
   if (archiver_ == nullptr || running_threads_ > 0) {
     return;
@@ -2025,58 +2299,11 @@ void MainWindow::delete_files_from_archive() {
     if (!sel_entry->IsSelected()) {
       continue;
     }
-
-    // Addition of files to the list of files to remove
-    if (!sel_entry->is_super_item()) {
-      // Don't add file entries if the folder entry has been added (SELECTED)
-      // but add files that are at the root i.e. no parent folder (BUG-FIX)
-      ListEntry* super_item = list_view_->superitem(sel_entry);
-      if (super_item == nullptr || !super_item->IsSelected()) {
-        BString buf = sel_entry->full_path.String();
-        buf.ReplaceAll("*", "\\*");
-        (void)msg->AddString(path_field, buf.String());
-      }
-
-      file_list.AddItem(sel_entry);
-      count++;
-    } else  // Addition of folders
-    {
-      // For add-ons that SupportFolderEntity() == false (like zip) if we simply
-      // pass the folder name it won't delete files inside it, we need to pass
-      // folder/* but before this we need to escape * with \\* from the path
-      if (!archiver_->supports_folder_entity()) {
-        BString buf = sel_entry->full_path.String();
-        buf.ReplaceAll(
-            "*", "\\*");    // escape name manually, then add the real wildcard
-        buf << '/' << '*';  // so that names with * are escaped and finally * is
-                            // appended
-        (void)msg->AddString(path_field, buf.String());
-
-        // If a folder is collapsed and selected add all its subitems to our
-        // message, else select its subitems this is critical as we rely on
-        // selection (as mentioned above)
-        if (!sel_entry->IsExpanded()) {
-          count += add_folder_to_message(sel_entry, msg.get(), false,
-                                         &file_list, &dir_list, true);
-        } else {
-          list_view_->select_sub_items(
-              sel_entry);  // alter selection so items under this dir are
-                           // included in the loop
-        }
-        dir_list.AddItem(sel_entry);
-        count++;
-      } else {
-        if (sel_entry->IsExpanded()) {
-          hack_entry_list.push_back(sel_entry);
-        }
-
-        count += archiver_->table()->find_under(msg.get(), path_field,
-                                                sel_entry->full_path.String(),
-                                                &file_list, &dir_list);
-        // Don't select any sub-items here as what happens is (since this main
-        // loop loops selected items we re-add items that are selected, so don't
-        // change selection here)
-      }
+    if (sel_entry->is_super_item()) {
+      count += add_folder_to_delete(sel_entry, msg.get(), &file_list, &dir_list,
+                                    &hack_entry_list);
+    } else {
+      count += add_file_to_delete(sel_entry, msg.get(), &file_list);
     }
   }
 
@@ -3025,11 +3252,8 @@ void MainWindow::confirm_next_add() {
   // file-with-folder and folder-with-file; if all files are skipped
   // (overwriting skipped) nothing is added (NewGUI port: Haiku's
   // ConfirmAddOperation() asked in a loop; here each answer comes as a message
-  // and the confirmation goes on from where it was) warnType: 0 = Never replace
-  //            1 = Ask before replace
-  //            2 = Replace without asking
-  //            3 = If file being added has newer modified timestamp
-  int8 warn_type = prefs_add.find_int8_def(pf_replace_files, 1);
+  // and the confirmation goes on from where it was)
+  const int8 warn_type = prefs_add.find_int8_def(pf_replace_files, 1);
   BString parent_path;
   if (add_parent_path_.Length() > 0) {
     parent_path << add_parent_path_ << "/";
@@ -3048,15 +3272,8 @@ void MainWindow::confirm_next_add() {
 
     BEntry entry(path, false);
     ListEntry* existing = hash_entry->clv_item;
-    bool existing_entry_super = existing->is_super_item();
-    bool adding_entry_super = entry.IsDirectory();
-    auto skip = [this]() {
-      add_paths_.erase(add_paths_.begin() +
-                       static_cast<std::ptrdiff_t>(add_index_));
-      add_skipped_++;
-    };
-
-    if (existing_entry_super != adding_entry_super) {
+    const bool existing_entry_super = existing->is_super_item();
+    if (existing_entry_super != entry.IsDirectory()) {
       // Trying to add file in place of folder or folder in place of file
       BString error_str = existing_entry_super ? str(s_cannot_add_file)
                                                : str(s_cannot_add_folder);
@@ -3067,88 +3284,26 @@ void MainWindow::confirm_next_add() {
       return;
     }
 
-    BString confirm_buf_str;
-    const char* last_button = str(s_replace);
-    if (existing_entry_super)  // Replacement of folder
-    {
-      if (warn_type ==
-          0)  // Never replace folders that already exist, so skip them
-      {
-        skip();
-        continue;
-      }
-      if (warn_type == 2 || warn_type == 3) {
-        // Replace without asking (2), for (3) we don't compare time-stamp of
-        // folders so automatically replace as well
-        add_index_++;
-        continue;
-      }
-
-      // The warnType left is (1) i.e. to ask the user
-      confirm_buf_str = str(s_replacedir_confirm);
-      BPath leaf(existing->full_path.String());
-      confirm_buf_str.ReplaceAll("%s", leaf.Leaf());
-    } else  // Replacement of file
-    {
-      if (warn_type ==
-          0)  // Never replace files that already exist, so skip them
-      {
-        skip();
-        continue;
-      }
-      if (warn_type == 2)  // Replace without asking
-      {
-        add_index_++;
-        continue;
-      }
-
-      time_t existing_entry_time = existing->time_value;
-      time_t mod_time = 0;
-      off_t size = 0;
-      entry.GetModificationTime(&mod_time);
-      entry.GetSize(&size);
-      if (warn_type == 3)  // Auto-replace if modTime > existingEntryTime
-      {
-        if (mod_time > existing_entry_time) {  // means existingFile is older
-          add_index_++;
-        } else {  // means existingFile is newer, so skip new file
-          skip();
-        }
-        continue;
-      }
-
-      // warnType left is (1) i.e. to ask user
-      tm mod_tm;
-      tm existing_time;
-      localtime_r(&mod_time, &mod_tm);
-      localtime_r(&existing_entry_time, &existing_time);
-      std::array<char, 256> date_time_buf{};
-      std::array<char, 256> existing_time_buf{};
-      strftime(date_time_buf.data(), 256, "%b %d %Y, %I:%M:%S %p", &mod_tm);
-      strftime(existing_time_buf.data(), 256, "%b %d %Y, %I:%M:%S %p",
-               &existing_time);
-
-      if (archiver_->can_replace_files()) {
-        confirm_buf_str = str(s_overwrite_confirm);
-      } else {
-        confirm_buf_str = str(s_append_confirm);
-        last_button = str(s_append);
-      }
-
-      BPath existing_leaf(existing->full_path.String());
-      confirm_buf_str.ReplaceAll("\t", "    ");
-      confirm_buf_str.ReplaceAll("%s1", existing_leaf.Leaf());
-      confirm_buf_str.ReplaceAll(
-          "%z1", locale_string_from_bytes(existing->m_length).String());
-      confirm_buf_str.ReplaceAll("%d1", existing_time_buf.data());
-      confirm_buf_str.ReplaceAll("%s2", name_buf.String());
-      confirm_buf_str.ReplaceAll("%z2",
-                                 locale_string_from_bytes(size).String());
-      confirm_buf_str.ReplaceAll("%d2", date_time_buf.data());
+    time_t mod_time = 0;
+    entry.GetModificationTime(&mod_time);
+    const ReplaceAnswer answer = replace_answer(warn_type, existing_entry_super,
+                                                existing->time_value, mod_time);
+    if (answer == ReplaceAnswer::replace) {
+      add_index_++;
+      continue;
+    }
+    if (answer == ReplaceAnswer::skip) {
+      add_paths_.erase(add_paths_.begin() +
+                       static_cast<std::ptrdiff_t>(add_index_));
+      add_skipped_++;
+      continue;
     }
 
-    ask(make_alert("Confirm", confirm_buf_str.String(), str(s_cancel),
-                   str(s_skip), last_button),
+    const char* last_button = nullptr;
+    const BString question =
+        replace_question(*existing, entry, name_buf.String(), &last_button);
+    ask(make_alert("Confirm", question.String(), str(s_cancel), str(s_skip),
+                   last_button),
         msg_answer_add_confirm);
     return;
   }
@@ -3159,6 +3314,52 @@ void MainWindow::confirm_next_add() {
   }
 
   start_add();
+}
+
+BString MainWindow::replace_question(const ListEntry& existing, BEntry& entry,
+                                     const char* name,
+                                     const char** last_button) const {
+  *last_button = str(s_replace);
+  if (existing.is_super_item()) {
+    BString question = str(s_replacedir_confirm);
+    BPath leaf(existing.full_path.String());
+    question.ReplaceAll("%s", leaf.Leaf());
+    return question;
+  }
+
+  time_t existing_entry_time = existing.time_value;
+  time_t mod_time = 0;
+  off_t size = 0;
+  entry.GetModificationTime(&mod_time);
+  entry.GetSize(&size);
+  tm mod_tm;
+  tm existing_time;
+  localtime_r(&mod_time, &mod_tm);
+  localtime_r(&existing_entry_time, &existing_time);
+  std::array<char, 256> date_time_buf{};
+  std::array<char, 256> existing_time_buf{};
+  strftime(date_time_buf.data(), 256, "%b %d %Y, %I:%M:%S %p", &mod_tm);
+  strftime(existing_time_buf.data(), 256, "%b %d %Y, %I:%M:%S %p",
+           &existing_time);
+
+  BString question;
+  if (archiver_->can_replace_files()) {
+    question = str(s_overwrite_confirm);
+  } else {
+    question = str(s_append_confirm);
+    *last_button = str(s_append);
+  }
+
+  BPath existing_leaf(existing.full_path.String());
+  question.ReplaceAll("\t", "    ");
+  question.ReplaceAll("%s1", existing_leaf.Leaf());
+  question.ReplaceAll("%z1",
+                      locale_string_from_bytes(existing.m_length).String());
+  question.ReplaceAll("%d1", existing_time_buf.data());
+  question.ReplaceAll("%s2", name);
+  question.ReplaceAll("%z2", locale_string_from_bytes(size).String());
+  question.ReplaceAll("%d2", date_time_buf.data());
+  return question;
 }
 
 void MainWindow::confirm_add_answer(int32 which) {

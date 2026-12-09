@@ -152,9 +152,26 @@ void ImageButton::Draw(DrawContext& context) {
   const float content_width =
       bounds.Width() - (pop_up_menu_ ? context_width : 0);
 
-  // Draw the picture & render the text on its left, check for 'activeness'
-  // and for missing data as well (in case we have NULL bmps or text)
-  // the bitmap of the state, or the other one if it is missing
+  draw_icon(canvas, content_width, shift);
+  draw_label(context, content_width, shift);
+
+  if (pop_up_menu_) {
+    draw_context_menu_triangle(
+        canvas, {.x = bounds.x1 - context_width +
+                      (drawing_triangle_ && pushed ? 1.0F : 0.0F),
+                 .y = std::floor((bounds.Height() / 2.0F) - 5) +
+                      (drawing_triangle_ && pushed ? 1.0F : 0.0F)});
+  }
+
+  if (pushed && borders_) {
+    draw_pushed_shade(canvas, bounds);
+  }
+}
+
+void ImageButton::draw_icon(gfx::Canvas& canvas, float content_width,
+                            float shift) const {
+  // The bitmap of the state (enabled or not), or the other one if it is
+  // missing
   const BBitmap* preferred =
       is_enabled_ ? click_bitmap_.get() : disabled_bitmap_.get();
   const BBitmap* fallback =
@@ -174,58 +191,54 @@ void ImageButton::Draw(DrawContext& context) {
          .x1 = icon_x + shift + icon_size,
          .y1 = margin_height_ + shift + icon_size});
   }
+}
 
-  if (!button_text_.empty()) {
-    gfx::Point where;
-    const bool has_icon = click_bitmap_ || disabled_bitmap_;
-    if (text_position_ == right_of_icon) {
-      where = {.x = has_icon ? (2 * margin_width_) + icon_size : margin_width_,
-               .y = margin_height_ + font_placement_};
-    } else {
-      where = {.x = std::floor((content_width / 2.0F) -
-                               (StringWidth(button_text_) / 2.0F)),
-               .y = (has_icon ? icon_size + margin_height_ + 1
-                              : margin_height_ + 1) +
-                    font_placement_};
-    }
-    where.x += shift;
-    where.y += shift;
-
-    if (!is_enabled_) {
-      // Be's engraved look of a disabled label
-      const gfx::Color white = white_color;
-      Look().DrawLabel(context, button_text_, back_color_, {},
-                       {.x = where.x + 1, .y = where.y + 1}, &white);
-    }
-    const gfx::Color text_color =
-        is_enabled_ ? black_color : TintColor(back_color_, kDisabledLabelTint);
-    Look().DrawLabel(context, button_text_, back_color_, {}, where,
-                     &text_color);
+void ImageButton::draw_label(DrawContext& context, float content_width,
+                             float shift) const {
+  if (button_text_.empty()) {
+    return;
   }
-
-  if (pop_up_menu_) {
-    draw_context_menu_triangle(
-        canvas, {.x = bounds.x1 - context_width +
-                      (drawing_triangle_ && pushed ? 1.0F : 0.0F),
-                 .y = std::floor((bounds.Height() / 2.0F) - 5) +
-                      (drawing_triangle_ && pushed ? 1.0F : 0.0F)});
+  gfx::Point where;
+  const bool has_icon = click_bitmap_ || disabled_bitmap_;
+  if (text_position_ == right_of_icon) {
+    where = {.x = has_icon ? (2 * margin_width_) + icon_size : margin_width_,
+             .y = margin_height_ + font_placement_};
+  } else {
+    where = {
+        .x = std::floor((content_width / 2.0F) -
+                        (StringWidth(button_text_) / 2.0F)),
+        .y = (has_icon ? icon_size + margin_height_ + 1 : margin_height_ + 1) +
+             font_placement_};
   }
+  where.x += shift;
+  where.y += shift;
 
+  if (!is_enabled_) {
+    // Be's engraved look of a disabled label
+    const gfx::Color white = white_color;
+    Look().DrawLabel(context, button_text_, back_color_, {},
+                     {.x = where.x + 1, .y = where.y + 1}, &white);
+  }
+  const gfx::Color text_color =
+      is_enabled_ ? black_color : TintColor(back_color_, kDisabledLabelTint);
+  Look().DrawLabel(context, button_text_, back_color_, {}, where, &text_color);
+}
+
+void ImageButton::draw_pushed_shade(gfx::Canvas& canvas,
+                                    const gfx::Rect& bounds) const {
   // Darkening the pushed down button (only when borders are on); Haiku's
   // version subtracted 25 from each component (B_OP_SUBTRACT)
-  if (pushed && borders_) {
-    gfx::Rect inside = drawing_triangle_ ? triangle_rect() : bounds;
-    if (pop_up_menu_ && !drawing_triangle_) {
-      inside.x1 -= context_width + 3;
-    }
-    inside = {.x0 = inside.x0 + 2,
-              .y0 = inside.y0 + 2,
-              .x1 = inside.x1 - 2,
-              .y1 = inside.y1 - 2};
-    canvas.FillRect(
-        inside, gfx::Paint{.color = gfx::Color{
-                               .r = 0, .g = 0, .b = 0, .a = 25.0F / 255.0F}});
+  gfx::Rect inside = drawing_triangle_ ? triangle_rect() : bounds;
+  if (pop_up_menu_ && !drawing_triangle_) {
+    inside.x1 -= context_width + 3;
   }
+  inside = {.x0 = inside.x0 + 2,
+            .y0 = inside.y0 + 2,
+            .x1 = inside.x1 - 2,
+            .y1 = inside.y1 - 2};
+  canvas.FillRect(inside,
+                  gfx::Paint{.color = gfx::Color{
+                                 .r = 0, .g = 0, .b = 0, .a = 25.0F / 255.0F}});
 }
 
 void ImageButton::draw_outside_edge(gfx::Canvas& canvas,

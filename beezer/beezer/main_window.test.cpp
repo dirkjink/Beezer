@@ -230,6 +230,63 @@ class MainWindowTest : public testing::Test {
     return count;
   }
 
+  // The middle of the item at the end of \a path in the menu bar of \a
+  // window, on the screen; an empty name is a menu's first item
+  static gfx::Point menu_item_middle(WindowRef& window,
+                                     const std::vector<std::string>& path) {
+    gfx::Point middle{.x = -1, .y = -1};
+    (void)window.Find("MainMenu").Run([&](BView& view) {
+      auto* menu = static_cast<BMenu*>(&view);
+      for (size_t i = 0; i < path.size() && menu != nullptr; i++) {
+        BMenuItem* item =
+            path[i].empty() ? menu->ItemAt(0) : menu->FindItem(path[i]);
+        if (item == nullptr) {
+          return;
+        }
+        if (i + 1 == path.size()) {
+          const gfx::Rect frame = item->Frame();
+          middle = menu->ConvertToScreen(
+              {.x = (frame.x0 + frame.x1) / 2, .y = (frame.y0 + frame.y1) / 2});
+        }
+        menu = item->Submenu();
+      }
+    });
+    return middle;
+  }
+
+  // The open popups (menus) of \a main
+  std::vector<HeadlessWindow*> popups_of(HeadlessWindow* main) {
+    std::vector<HeadlessWindow*> open;
+    for (HeadlessWindow* candidate : driver_.Platform().Windows()) {
+      if (candidate->IsPopup() && candidate->Parent() == main) {
+        open.push_back(candidate);
+      }
+    }
+    return open;
+  }
+
+  // Sends the mouse event \a what at \a screen to \a to as the window system
+  // does, in its own coordinates; \a exited is the leave (-1, -1, be:exited)
+  void send_mouse(HeadlessWindow* to, uint32 what, gfx::Point screen,
+                  int32 buttons, bool exited = false) {
+    BMessage message(what);
+    const gfx::Rect frame = to->Frame();
+    (void)message.AddPoint("where", exited
+                                        ? gfx::Point{.x = -1, .y = -1}
+                                        : gfx::Point{.x = screen.x - frame.x0,
+                                                     .y = screen.y - frame.y0});
+    (void)message.AddInt32("buttons", buttons);
+    (void)message.AddInt32("modifiers", 0);
+    if (what == kMouseDown) {
+      (void)message.AddInt32("clicks", 1);
+    }
+    if (exited) {
+      (void)message.AddBool("be:exited", true);
+    }
+    EXPECT_TRUE(to->Send(message).has_value());
+    (void)driver_.WaitForIdle();
+  }
+
   // Whether the tool bar's button \a name is enabled (ViewRef::IsEnabled()
   // knows BControls only)
   bool button_enabled(const char* name) {
@@ -488,75 +545,28 @@ TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu) {
   WindowRef window = main_window();
   HeadlessWindow* main = window.PlatformWindow();
   ASSERT_NE(main, nullptr);
-  // the middle of the item at the end of \a path, from the bar, on the screen
-  const auto middle_of = [&window](std::vector<std::string> path) {
-    gfx::Point middle{.x = -1, .y = -1};
-    (void)window.Find("MainMenu").Run([&](BView& view) {
-      auto* menu = static_cast<BMenu*>(&view);
-      for (size_t i = 0; i < path.size() && menu != nullptr; i++) {
-        BMenuItem* item =
-            path[i].empty() ? menu->ItemAt(0) : menu->FindItem(path[i]);
-        if (item == nullptr) {
-          return;
-        }
-        if (i + 1 == path.size()) {
-          const gfx::Rect frame = item->Frame();
-          middle = menu->ConvertToScreen(
-              {.x = (frame.x0 + frame.x1) / 2, .y = (frame.y0 + frame.y1) / 2});
-        }
-        menu = item->Submenu();
-      }
-    });
-    return middle;
-  };
-  const auto popups = [this, main]() {
-    std::vector<HeadlessWindow*> open;
-    for (HeadlessWindow* candidate : driver_.Platform().Windows()) {
-      if (candidate->IsPopup() && candidate->Parent() == main) {
-        open.push_back(candidate);
-      }
-    }
-    return open;
-  };
-  const auto send = [this](HeadlessWindow* to, uint32 what, gfx::Point screen,
-                           int32 buttons, bool exited = false) {
-    BMessage message(what);
-    const gfx::Rect frame = to->Frame();
-    (void)message.AddPoint("where", exited
-                                        ? gfx::Point{.x = -1, .y = -1}
-                                        : gfx::Point{.x = screen.x - frame.x0,
-                                                     .y = screen.y - frame.y0});
-    (void)message.AddInt32("buttons", buttons);
-    (void)message.AddInt32("modifiers", 0);
-    if (what == kMouseDown) {
-      (void)message.AddInt32("clicks", 1);
-    }
-    if (exited) {
-      (void)message.AddBool("be:exited", true);
-    }
-    EXPECT_TRUE(to->Send(message).has_value());
-    (void)driver_.WaitForIdle();
-  };
   const size_t done = in_log(str(s_extracting_done));
 
-  const gfx::Point actions = middle_of({str(s_actions)});
-  send(main, kMouseMoved, actions, 0);
-  send(main, kMouseDown, actions, 1);
-  send(main, kMouseUp, actions, 0);
-  ASSERT_EQ(popups().size(), 1U);
-  HeadlessWindow* menu = popups()[0];
-  send(menu, kMouseMoved, middle_of({str(s_actions), str(s_extract_to)}), 0);
-  ASSERT_EQ(popups().size(), 2U);
-  HeadlessWindow* submenu = popups()[1];
-  send(menu, kMouseMoved, {}, 0, true);
-  const size_t after_leave = popups().size();
-  const gfx::Point folder = middle_of({str(s_actions), str(s_extract_to), ""});
-  send(submenu, kMouseMoved, folder, 0);
-  send(submenu, kMouseDown, folder, 1);
-  send(submenu, kMouseUp, folder, 0);
+  const gfx::Point actions = menu_item_middle(window, {str(s_actions)});
+  send_mouse(main, kMouseMoved, actions, 0);
+  send_mouse(main, kMouseDown, actions, 1);
+  send_mouse(main, kMouseUp, actions, 0);
+  ASSERT_EQ(popups_of(main).size(), 1U);
+  HeadlessWindow* menu = popups_of(main)[0];
+  send_mouse(menu, kMouseMoved,
+             menu_item_middle(window, {str(s_actions), str(s_extract_to)}), 0);
+  ASSERT_EQ(popups_of(main).size(), 2U);
+  HeadlessWindow* submenu = popups_of(main)[1];
+  send_mouse(menu, kMouseMoved, {}, 0, true);
+  const size_t after_leave = popups_of(main).size();
+  const gfx::Point folder =
+      menu_item_middle(window, {str(s_actions), str(s_extract_to), ""});
+  send_mouse(submenu, kMouseMoved, folder, 0);
+  send_mouse(submenu, kMouseDown, folder, 1);
+  send_mouse(submenu, kMouseUp, folder, 0);
 
   EXPECT_EQ(after_leave, 2U);
-  EXPECT_TRUE(popups().empty());
+  EXPECT_TRUE(popups_of(main).empty());
   ASSERT_TRUE(wait_for([&]() {
     return !busy() && in_log(str(s_extracting_done)) > done;
   })) << log_text();

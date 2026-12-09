@@ -57,6 +57,11 @@ class PrefsViewPaths : public PrefsView {
   virtual void toggle_extract_path_view(bool enable);
 
  private:
+  // The handlers of MessageReceived()'s messages
+  void on_select_open_path(BMessage* message);
+  void on_path_selected(BMessage* message);
+  void on_remove_clicked();
+
   // Private members
   std::unique_ptr<BFilePanel> open_panel_;
   BTextControl *open_path_view_, *add_path_view_, *extract_path_view_;
