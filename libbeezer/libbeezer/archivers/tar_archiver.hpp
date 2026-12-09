@@ -32,6 +32,7 @@
 #include <libbeezer/archiver.hpp>
 
 #include <array>
+#include <vector>
 
 #include <stdio.h>
 
@@ -76,7 +77,7 @@ class TarArchiver : public Archiver {
   // asked through update_mime_info())
   static bool is_tar_file(const char* path);
 
-  BList hidden_columns(BList* columns) const override;
+  [[nodiscard]] std::vector<int32> hidden_columns() const override;
   [[nodiscard]] bool can_replace_files() const override;
   [[nodiscard]] bool can_partially_open() const override;
 

@@ -156,13 +156,13 @@ char* parent_path(const char* path_str, bool truncate_slash) {
                                        strlen(final_path_component(path_str)));
   char* parent = nullptr;
   if (parent_len > 0) {
-    parent = (char*)malloc(static_cast<size_t>(parent_len) + 1);
+    parent = static_cast<char*>(malloc(static_cast<size_t>(parent_len) + 1));
     if (path_str[parent_len - 1] == '/' && truncate_slash) {
       parent_len--;
     }
     strncpy(parent, path_str, static_cast<size_t>(parent_len));
   } else {
-    parent = (char*)malloc(1);
+    parent = static_cast<char*>(malloc(1));
   }
 
   parent[parent_len] = 0;

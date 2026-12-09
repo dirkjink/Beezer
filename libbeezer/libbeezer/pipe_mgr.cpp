@@ -38,11 +38,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include <fcntl.h>
 #include <spawn.h>
-#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
 #include <unistd.h>
 
 namespace beezer {
@@ -60,15 +60,10 @@ namespace beezer {
 
 PipeMgr::PipeMgr() = default;
 
-PipeMgr::~PipeMgr() { flush_args(); }
+PipeMgr::~PipeMgr() = default;
 
 void PipeMgr::flush_args() {
-  const int32 count = arg_list_.CountItems();
-  for (int32 i = 0; i < count; i++) {
-    free(arg_list_.RemoveItem((int32)0));
-  }
-
-  arg_list_.MakeEmpty();
+  arg_list_.clear();
   working_directory_ = "";
   input_file_ = "";
   output_file_ = "";
@@ -81,8 +76,8 @@ void PipeMgr::set_environment(const char* name, const char* value) {
 }
 
 status_t PipeMgr::add_arg(const char* arg) {
-  return (arg_list_.AddItem(reinterpret_cast<void*>(strdup(arg))) ? B_OK
-                                                                  : B_ERROR);
+  arg_list_.emplace_back(arg);
+  return B_OK;
 }
 
 void PipeMgr::set_working_directory(const char* path) {
@@ -101,20 +96,19 @@ void PipeMgr::set_output_file(const char* path) {
 }
 
 thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
-  // Construct the argv vector
-  const int32 argc = arg_list_.CountItems();
-  if (argc == 0) {
+  if (arg_list_.empty()) {
     return B_ERROR;
   }
 
-  char** argv = (char**)malloc((static_cast<size_t>(argc) + 1) * sizeof(char*));
-  if (argv == nullptr) {
-    return B_NO_MEMORY;
+  // posix_spawnp() takes the arguments and the environment as char*, though it
+  // changes none of them: it gets copies of its own
+  std::vector<std::string> args = arg_list_;
+  std::vector<char*> argv;
+  argv.reserve(args.size() + 1);
+  for (std::string& arg : args) {
+    argv.push_back(arg.data());
   }
-  for (int32 i = 0; i < argc; i++) {
-    argv[i] = (char*)arg_list_.ItemAtFast(i);
-  }
-  argv[argc] = nullptr;
+  argv.push_back(nullptr);
 
   posix_spawn_file_actions_t actions;
   posix_spawn_file_actions_init(&actions);
@@ -144,6 +138,7 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
 
   // The environment: Beezer's, with the variable of set_environment() in place
   // of its own
+  std::string variable(environment_.String());
   std::vector<char*> environment;
   if (environment_.Length() > 0) {
     const size_t name_length =
@@ -153,16 +148,15 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
         environment.push_back(*variable);
       }
     }
-    environment.push_back(const_cast<char*>(environment_.String()));
+    environment.push_back(variable.data());
     environment.push_back(nullptr);
   }
 
   pid_t pid = -1;
   const int result =
-      posix_spawnp(&pid, argv[0], &actions, nullptr, argv,
+      posix_spawnp(&pid, argv[0], &actions, nullptr, argv.data(),
                    environment.empty() ? environ : environment.data());
   posix_spawn_file_actions_destroy(&actions);
-  free(static_cast<void*>(argv));
 
   return result == 0 ? (thread_id)pid : B_ERROR;
 }
@@ -229,8 +223,8 @@ PipeMgr& PipeMgr::operator<<(const BString& arg) {
 }
 
 void PipeMgr::print_to_stream() const {
-  for (int32 i = 0L; i < arg_list_.CountItems(); i++) {
-    printf("%s ", (char*)arg_list_.ItemAtFast(i));
+  for (const std::string& arg : arg_list_) {
+    printf("%s ", arg.c_str());
   }
 
   printf("\n");

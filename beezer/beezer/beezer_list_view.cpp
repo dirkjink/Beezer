@@ -118,10 +118,13 @@ class RatioColumn : public BStringColumn {
   using BStringColumn::BStringColumn;
 
   int CompareFields(BField* field1, BField* field2) override {
-    const double ratio1 =
-        atof(static_cast<BStringField*>(field1)->String().c_str());
-    const double ratio2 =
-        atof(static_cast<BStringField*>(field2)->String().c_str());
+    const auto* text1 = dynamic_cast<BStringField*>(field1);
+    const auto* text2 = dynamic_cast<BStringField*>(field2);
+    if (text1 == nullptr || text2 == nullptr) {
+      return BStringColumn::CompareFields(field1, field2);
+    }
+    const double ratio1 = atof(text1->String().c_str());
+    const double ratio2 = atof(text2->String().c_str());
     if (ratio1 < ratio2) {
       return -1;
     }
@@ -129,7 +132,8 @@ class RatioColumn : public BStringColumn {
   }
 };
 
-ListEntry* as_entry(BRow* row) { return static_cast<ListEntry*>(row); }
+// Every row of the list is a ListEntry
+ListEntry* as_entry(BRow* row) { return dynamic_cast<ListEntry*>(row); }
 
 }  // namespace
 

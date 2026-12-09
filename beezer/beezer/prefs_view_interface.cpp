@@ -34,6 +34,7 @@
 #include <beezer/bevel_view.hpp>
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/lang_strings.hpp>
+#include <beezer/local_utils.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
 #include <beezer/prefs_view.hpp>
@@ -293,8 +294,7 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
 
     case M_ITEM_CHANGE: {
       // the menu's item (on this window's thread)
-      auto* item = static_cast<BMenuItem*>(
-          const_cast<void*>(message->GetPointer("source", nullptr)));
+      auto* item = message_pointer<BMenuItem>(*message, "source");
       if (item != nullptr) {
         update_color_control(item);
       }

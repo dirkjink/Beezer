@@ -231,7 +231,7 @@ void InfoBar::toggle() {
   if (!is_hidden_) {
     barber_pole_->Hide();
     for (int32 i = 0L; i < separator_count; i++) {
-      ((BView*)separator_list_.ItemAtFast(i))->Hide();
+      static_cast<BView*>(separator_list_.ItemAtFast(i))->Hide();
     }
 
     ResizeBy(0, -un_hidden_height_);
@@ -241,7 +241,7 @@ void InfoBar::toggle() {
     }
 
     for (int32 i = 0L; i < separator_count; i++) {
-      ((BView*)separator_list_.ItemAtFast(i))->Show();
+      static_cast<BView*>(separator_list_.ItemAtFast(i))->Show();
     }
 
     ResizeBy(0, un_hidden_height_);
@@ -282,7 +282,7 @@ void InfoBar::add_separator_item(float x, bool final_separator) {
     BView* sep_view_edge2 =
         add_separator_view(x, 0, 1, light_edge_, "InfoBar:SeparatorEdge");
     x++;
-    separator_list_.AddItem((void*)sep_view_edge2);
+    separator_list_.AddItem(sep_view_edge2);
   }
 
   if (final_separator) {
@@ -296,8 +296,8 @@ void InfoBar::add_separator_item(float x, bool final_separator) {
     }
   }
 
-  separator_list_.AddItem((void*)sep_view);
-  separator_list_.AddItem((void*)sep_view_edge1);
+  separator_list_.AddItem(sep_view);
+  separator_list_.AddItem(sep_view_edge1);
 
   x++;
   if (final_separator) {

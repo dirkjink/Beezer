@@ -73,7 +73,7 @@ ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
   // Get path of parent directory
   auto len = static_cast<int32>(strlen(path) - strlen(name_str));
   if (len > 0) {
-    dir_str = (char*)malloc(static_cast<size_t>(len) + 1);
+    dir_str = static_cast<char*>(malloc(static_cast<size_t>(len) + 1));
     strncpy(dir_str, path, static_cast<size_t>(len));
     dir_str[len] = 0;
   }
@@ -83,7 +83,7 @@ ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
   size_str = strdup(size);
   packed_str = strdup(packed);
 
-  ratio_str = (char*)malloc(8);
+  ratio_str = static_cast<char*>(malloc(8));
   recalculate_ratio();
 
   if (method != nullptr) {

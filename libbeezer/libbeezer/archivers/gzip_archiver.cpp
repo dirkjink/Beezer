@@ -57,6 +57,7 @@
 #include <ctime>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
 #include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
@@ -345,7 +346,7 @@ status_t GZipArchiver::create(BPath* archive_path, const char* rel_path,
   // We only support creation of .tar.gz not pure .gz
   tar_ark_ = true;
   strcpy(ark_file_path_.data(), archive_path_.Path());
-  init_tar_file_path((char*)archive_path->Leaf());
+  init_tar_file_path(archive_path->Leaf());
 
   const status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
@@ -415,12 +416,11 @@ BString GZipArchiver::output_file_name(const char* full_file_name) {
   return output_file_name;
 }
 
-BList GZipArchiver::hidden_columns(BList* columns) const {
+std::vector<int32> GZipArchiver::hidden_columns() const {
   if (tar_ark_) {
-    return TarArchiver::hidden_columns(columns);
+    return TarArchiver::hidden_columns();
   }
-  const BList no_hidden_columns;
-  return no_hidden_columns;
+  return {};
 }
 
 void GZipArchiver::compress_from_temp() {
@@ -441,7 +441,7 @@ void GZipArchiver::compress_from_temp() {
   pipe_mgr_.pipe();
 }
 
-BString GZipArchiver::init_tar_file_path(char* leaf) {
+BString GZipArchiver::init_tar_file_path(const char* leaf) {
   BString dest_path = temp_directory_path();
   dest_path << "/" << output_file_name(leaf);
   strcpy(tar_file_path_.data(), dest_path.String());

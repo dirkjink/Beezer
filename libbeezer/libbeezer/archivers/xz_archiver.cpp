@@ -336,7 +336,7 @@ status_t XzArchiver::create(BPath* archive_path, const char* rel_path,
   // We only support creation of .tar.xz not pure .xz
   tar_ark_ = true;
   strcpy(ark_file_path_.data(), archive_path_.Path());
-  init_tar_file_path((char*)archive_path->Leaf());
+  init_tar_file_path(archive_path->Leaf());
 
   const status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
@@ -406,12 +406,11 @@ BString XzArchiver::output_file_name(const char* full_file_name) {
   return output_file_name;
 }
 
-BList XzArchiver::hidden_columns(BList* columns) const {
+std::vector<int32> XzArchiver::hidden_columns() const {
   if (tar_ark_) {
-    return TarArchiver::hidden_columns(columns);
+    return TarArchiver::hidden_columns();
   }
-  const BList no_hidden_columns;
-  return no_hidden_columns;
+  return {};
 }
 
 void XzArchiver::compress_from_temp() {
@@ -431,7 +430,7 @@ void XzArchiver::compress_from_temp() {
   pipe_mgr_.pipe();
 }
 
-BString XzArchiver::init_tar_file_path(char* leaf) {
+BString XzArchiver::init_tar_file_path(const char* leaf) {
   BString dest_path = temp_directory_path();
   dest_path << "/" << output_file_name(leaf);
   strcpy(tar_file_path_.data(), dest_path.String());

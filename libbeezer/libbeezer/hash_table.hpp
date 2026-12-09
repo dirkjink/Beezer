@@ -88,7 +88,7 @@ class LIBBEEZER_EXPORT HashTable {
   //! Removes and deletes the entry; whether it was in the table.
   bool remove(HashEntry* entry);
   //! Removes and deletes the entry of \a str; whether there was one.
-  bool remove(char* str);
+  bool remove(const char* str);
   //! The number of entries.
   [[nodiscard]] int32 count_items() const;
   //! The number of buckets.
@@ -97,7 +97,7 @@ class LIBBEEZER_EXPORT HashTable {
   //! with
   //! \a copyInput false the table takes \a str (new[]) instead of copying it,
   //! if it adds it.
-  HashEntry* insert(char* str, bool* was_found = nullptr,
+  HashEntry* insert(const char* str, bool* was_found = nullptr,
                     bool copy_item = true);
   //! The entry of \a str, or NULL.
   HashEntry* find(const char* str);

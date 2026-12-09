@@ -32,6 +32,7 @@
 #include <libbeezer/archivers/tar_archiver.hpp>
 
 #include <array>
+#include <vector>
 
 #include <stdio.h>
 
@@ -74,13 +75,13 @@ class GZipArchiver : public TarArchiver {
 
   [[nodiscard]] bool needs_temp_directory() const override;
   [[nodiscard]] bool can_add_files() const override;
-  BList hidden_columns(BList* columns) const override;
+  [[nodiscard]] std::vector<int32> hidden_columns() const override;
   static BString output_file_name(const char* full_file_name);
 
  private:
   // Private helper functions
   void compress_from_temp();
-  BString init_tar_file_path(char* leaf);
+  BString init_tar_file_path(const char* leaf);
   static void send_progress_message(BMessenger* progress);
 
   std::array<char, B_PATH_NAME_LENGTH> gzip_path_{};

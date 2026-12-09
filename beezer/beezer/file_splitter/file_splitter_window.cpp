@@ -790,7 +790,7 @@ int64 FileSplitterWindow::chosen_fragment_size() const {
     BString size_label = size_pop_up_->FindMarked()->Label().c_str();
     const int32 index = size_label.FindFirst("-");
     size_label.Truncate(index - 1);
-    return bytes_from_string((char*)size_label.String());
+    return bytes_from_string(size_label.String());
   }
 
   static constexpr std::array<const char*, 4> units = {"bytes", "KiB", "MiB",
@@ -802,7 +802,7 @@ int64 FileSplitterWindow::chosen_fragment_size() const {
   if (unit >= 0 && std::cmp_less(unit, units.size())) {
     val << units[static_cast<size_t>(unit)];
   }
-  return bytes_from_string((char*)val.String());
+  return bytes_from_string(val.String());
 }
 
 void FileSplitterWindow::show_pieces(off_t size, int64 fragment_size) {
@@ -936,14 +936,13 @@ int32 FileSplitterWindow::splitter(void* arg) {
   BEntry file_entry(std::string(data->GetString("file", "")).c_str(), true);
   BDirectory dest_dir(std::string(data->GetString("folder", "")).c_str());
   const std::string separator(data->GetString("separator", "_"));
-  volatile bool* cancel = static_cast<volatile bool*>(
-      const_cast<void*>(data->GetPointer("cancel", nullptr)));
+  volatile bool* cancel = message_pointer<volatile bool>(*data, "cancel");
 
   BString first_chunk_name;
   const status_t result = split_file(
       &file_entry, &dest_dir, &window, (uint64)data->GetInt64("size", 0),
-      (uint16)data->GetInt32("count", 0), const_cast<char*>(separator.c_str()),
-      first_chunk_name, cancel);
+      (uint16)data->GetInt32("count", 0), separator.c_str(), first_chunk_name,
+      cancel);
 
   BMessage complete_msg(M_OPERATION_COMPLETE);
   (void)complete_msg.AddInt32(result_field, result);

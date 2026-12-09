@@ -114,8 +114,9 @@ HashEntry* HashTable::force_insert(const char* str, bool copy_input) {
   const int32 hash_value = hash(str);
   auto* bucket = new HashEntry();
   if (copy_input) {
-    bucket->path_str = new char[strlen(str) + 1];
-    strcpy(const_cast<char*>(bucket->path_str), str);
+    char* copy = new char[strlen(str) + 1];
+    strcpy(copy, str);
+    bucket->path_str = copy;
   } else {
     bucket->path_str = str;
   }
@@ -207,20 +208,20 @@ HashEntry* HashTable::find(const char* str) {
   }
 
   // Cache result of current find, return what is found
-  last_found_entry_ = look_up(const_cast<char*>(str), false, nullptr, false);
+  last_found_entry_ = look_up(str, false, nullptr, false);
   return last_found_entry_;
 }
 
-HashEntry* HashTable::insert(char* str, bool* was_found, bool copy_item) {
+HashEntry* HashTable::insert(const char* str, bool* was_found, bool copy_item) {
   return look_up(str, true, was_found, copy_item);
 }
 
 bool HashTable::remove(HashEntry* entry) {
   // Delete the given entry without destroying links
-  return remove((char*)entry->path_str);
+  return remove(entry->path_str);
 }
 
-bool HashTable::remove(char* str) {
+bool HashTable::remove(const char* str) {
   // Find the item with the given "str" & remove not destroying the links
   // between the elements
   HashEntry* target_element = nullptr;

@@ -38,6 +38,7 @@
 #include <beezer/fs_utils/fs_utils.hpp>
 #include <beezer/image_loader.hpp>
 #include <beezer/lang_strings.hpp>
+#include <beezer/local_utils.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
 #include <beezer/ui_constants.hpp>
@@ -622,10 +623,9 @@ void AddOnWindow::create_done(const BMessage* message) {
 int32 AddOnWindow::creator(void* arg) {
   // Thread that creates the archive and tells the window
   std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
-  auto* ark = static_cast<Archiver*>(
-      const_cast<void*>(msg->GetPointer(archiver_field, nullptr)));
-  volatile bool* cancel = static_cast<volatile bool*>(
-      const_cast<void*>(msg->GetPointer(cancel_flag_field, nullptr)));
+  auto* ark = message_pointer<Archiver>(*msg, archiver_field);
+  volatile bool* cancel =
+      message_pointer<volatile bool>(*msg, cancel_flag_field);
   BMessenger window = msg->GetMessenger(window_field, BMessenger());
   BPath archive_path(std::string(msg->GetString(archive_field, "")).c_str());
   const std::string launch_dir(msg->GetString(launch_dir_field, ""));

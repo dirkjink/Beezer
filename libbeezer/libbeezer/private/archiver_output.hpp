@@ -43,10 +43,14 @@ inline void fuzz_check(
 // The input as a stream the readers take; nullptr if it cannot be opened.
 inline std::unique_ptr<FILE, int (*)(FILE*)> open_output(
     std::span<const std::uint8_t> data) {
-  // fmemopen() reads from the buffer; an empty input gets a buffer of its own
+  // fmemopen() reads from the buffer; an empty input gets a buffer of its own.
+  // It takes the buffer as void* also for reading, which changes nothing.
   static char empty = '\0';
-  void* buffer = data.empty() ? static_cast<void*>(&empty)
-                              : const_cast<std::uint8_t*>(data.data());
+  void* buffer =
+      data.empty()
+          ? static_cast<void*>(&empty)
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): see above
+          : const_cast<std::uint8_t*>(data.data());
   return {fmemopen(buffer, data.size(), "r"), &fclose};
 }
 

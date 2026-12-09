@@ -194,8 +194,8 @@ status_t LhaArchiver::read_open(FILE* fp) {
     struct tm time_struct{};
     time_t time_value = 0;
     make_time(&time_struct, &time_value, day_str.data(),
-              (char*)month_str_correct.String(), year_str.data(),
-              hour_str.data(), minute_str.data(), second_str.data());
+              month_str_correct.String(), year_str.data(), hour_str.data(),
+              minute_str.data(), second_str.data());
     format_date(date_str.data(), 60, &time_struct);
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
@@ -783,7 +783,7 @@ void LhaArchiver::set_mime_type() {
   BNode node(archive_path_.Path());
   if (node.InitCheck() == B_OK) {
     BNodeInfo node_info(&node);
-    node_info.SetType((const char*)mime_list_.ItemAtFast(0L));
+    node_info.SetType(static_cast<const char*>(mime_list_.ItemAtFast(0L)));
   }
 }
 

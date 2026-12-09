@@ -34,6 +34,7 @@
 #include <libbeezer/archive_entry.hpp>
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/archivers/factories.hpp>
+#include <libbeezer/list_entry.hpp>
 #include <libbeezer/shared.hpp>
 
 #include <Debug.h>
@@ -54,6 +55,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <vector>
 
 #include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
 #include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
@@ -491,18 +493,10 @@ status_t TarArchiver::create(BPath* archive_path, const char* rel_path,
   return result;
 }
 
-BList TarArchiver::hidden_columns(BList* columns) const {
-  // Indices are: 0-name 1-size 2-packed 3-ratio 4-path 5-date 6-method 7-crc
-  // Tar.GZip or Tar don't have 2,3,6,7 -- Pure Gzip have all
-  BList avail_list(*columns);
-  avail_list.RemoveItems(0, 2);  // Remove 0 and 1
-
-  // Now list has 0-packed 1-ratio 2-path 3-date 4-method 5-crc
-  avail_list.RemoveItems(2, 2);  // Remove 2 and 3
-
-  // Now list has 0-packed 1-ratio 2-method 3-crc <-- these columns are to be
-  // hidden
-  return avail_list;
+std::vector<int32> TarArchiver::hidden_columns() const {
+  // Tar (also inside gzip, bzip2 or xz) has no packed size, ratio, method or
+  // CRC; pure gzip has all
+  return {field_packed, field_ratio, field_method, field_crc};
 }
 
 bool TarArchiver::can_replace_files() const { return false; }
