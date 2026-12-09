@@ -48,9 +48,9 @@ class PrefsViewMisc : public PrefsView {
 
  private:
   // Private members
-  BPopUpMenu *startup_pop_up_, *quit_pop_up_, *ark_type_pop_up_;
-  BMenuField *startup_field_, *quit_field_, *ark_type_field_;
-  BCheckBox* comment_chk_;
+  BPopUpMenu *startup_pop_up_{}, *quit_pop_up_{}, *ark_type_pop_up_{};
+  BMenuField *startup_field_{}, *quit_field_{}, *ark_type_field_{};
+  BCheckBox* comment_chk_{};
 };
 
 }  // namespace beezer_app

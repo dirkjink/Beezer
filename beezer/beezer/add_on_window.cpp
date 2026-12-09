@@ -252,7 +252,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   password_->TextView()->HideTyping(true);
   password_->SetDivider(divider);
 
-  FontHeight fnt_ht;
+  FontHeight fnt_ht{};
   BFont::Plain().GetHeight(&fnt_ht);
   const float font_height = fnt_ht.ascent + fnt_ht.descent + 1;
   const float sep_top = bounds.y1 - font_height - 4;
@@ -335,8 +335,8 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   status_str_->SetViewColor(background_color);
   status_str_->SetFontSize(std::min(10.0F, BFont::Plain().Size() - 1));
   const gfx::Rect status_frame = status_str_->Frame();
-  float width;
-  float height;
+  float width = 0.0F;
+  float height = 0.0F;
   status_str_->GetPreferredSize(&width, &height);
   status_str_->MoveTo(
       gfx::Point{.x = status_frame.x0, .y = bounds.y1 - height + 2});
@@ -668,7 +668,7 @@ void AddOnWindow::create_archiver_and_menus() {
     return;
   }
 
-  status_t result;
+  status_t result = 0;
   archiver_.reset(new_archiver(marked->Label().c_str(), true, &result));
   if (result != BZR_DONE) {
     archiver_.reset();
@@ -713,8 +713,8 @@ void AddOnWindow::create_archiver_and_menus() {
 }
 
 bool AddOnWindow::replace_extension_with(const char* new_ext) {
-  int32 start;
-  int32 end;
+  int32 start = 0;
+  int32 end = 0;
   BTextView* file_name_view = file_name_->TextView();
   file_name_view->GetSelection(&start, &end);
 

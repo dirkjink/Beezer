@@ -47,8 +47,8 @@ class PrefsViewState : public PrefsView {
 
  private:
   // Private members
-  BCheckBox *store_ui_chk_, *store_ark_chk_, *restore_ui_chk_,
-      *restore_ark_chk_;
+  BCheckBox *store_ui_chk_{}, *store_ark_chk_{}, *restore_ui_chk_{},
+      *restore_ark_chk_{};
 };
 
 }  // namespace beezer_app

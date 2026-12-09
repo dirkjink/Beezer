@@ -47,8 +47,8 @@ class PrefsViewWindows : public PrefsView {
 
  private:
   // Private members
-  BCheckBox *search_chk_, *log_chk_, *comment_chk_, *ark_info_chk_,
-      *welcome_chk_, *prefs_chk_;
+  BCheckBox *search_chk_{}, *log_chk_{}, *comment_chk_{}, *ark_info_chk_{},
+      *welcome_chk_{}, *prefs_chk_{};
 };
 
 }  // namespace beezer_app

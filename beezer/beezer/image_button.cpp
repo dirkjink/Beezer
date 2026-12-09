@@ -127,7 +127,7 @@ void ImageButton::init_object() {
     font.SetSize(10.0F);
     SetFont(font);
   }
-  FontHeight font_height;
+  FontHeight font_height{};
   GetFontHeight(&font_height);
   font_placement_ = std::ceil(font_height.ascent + font_height.descent) - 1;
 
@@ -213,7 +213,7 @@ void ImageButton::draw_label(DrawContext& context, float content_width,
   if (button_text_.empty()) {
     return;
   }
-  gfx::Point where;
+  gfx::Point where{};
   const bool has_icon = click_bitmap_ || disabled_bitmap_;
   if (text_position_ == right_of_icon) {
     where = {.x = has_icon ? (2 * margin_width_) + icon_size : margin_width_,

@@ -50,13 +50,12 @@ namespace beezer_app {
 PrefsView::PrefsView(gfx::Rect frame, const char* title,
                      const char* description)
     : BevelView(frame, "", bt_inset, kFollowLeftTop, BViewFlag::WillDraw),
+      // For use in inherited classes - to provide consistency among them we
+      // give these member functions which they are supposed to use when needed
+      margin_(ui_margin + 2),
 
       title_str_(title),
       description_str_(description) {
-  // For use in inherited classes - to provide consistency among them we give
-  // these member functions which they are supposed to use when needed
-  margin_ = ui_margin + 2;
-  v_gap_ = 1;
   SetViewColor(background_color);
   section_font_ = BFont::Bold();
 }

@@ -50,10 +50,10 @@ class PrefsViewAdd : public PrefsView {
   void toggle_mb_view(bool enable);
 
   // Private members
-  BPopUpMenu* replace_menu_;
-  BMenuField* replace_field_;
-  BCheckBox *warn_mb_chk_, *drop_chk_, *sort_chk_;
-  BTextControl* mb_view_;
+  BPopUpMenu* replace_menu_{};
+  BMenuField* replace_field_{};
+  BCheckBox *warn_mb_chk_{}, *drop_chk_{}, *sort_chk_{};
+  BTextControl* mb_view_{};
 };
 
 }  // namespace beezer_app

@@ -117,11 +117,12 @@ class ImageButton : public BView {
   SharedBitmap click_bitmap_, disabled_bitmap_;
   std::unique_ptr<BMessage> click_message_;
   std::unique_ptr<BPopUpMenu> context_menu_;
-  gfx::Color back_color_, dark_edge1_, dark_edge2_, light_edge_, light_edge2_;
+  gfx::Color back_color_, dark_edge1_{}, dark_edge2_{}, light_edge_{},
+      light_edge2_{};
   bool drawing_triangle_, pop_up_menu_, is_pushed_, is_enabled_, is_clickable_,
       borders_, small_font_, hover_highlight_, mouse_inside_;
   int text_position_;
-  float font_placement_, margin_width_, margin_height_;
+  float font_placement_{}, margin_width_{}, margin_height_{};
 };
 
 }  // namespace beezer_app

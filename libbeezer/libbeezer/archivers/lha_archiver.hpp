@@ -89,7 +89,7 @@ class LhaArchiver : public Archiver {
   std::array<char, B_PATH_NAME_LENGTH> lha_path_{};
   // NewGUI port: the lha is lhasa, which lists, tests and extracts only (Linux
   // distributions ship it as lha; LHa for UNIX is non-free)
-  bool extract_only_;
+  bool extract_only_{false};
 };
 
 }  // namespace beezer::details

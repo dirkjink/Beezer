@@ -120,7 +120,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
 
   // Determine buffer size used for copying file -- this is not inside the loop
   // because all files being joined are of the same size
-  struct stat src_stat;
+  struct stat src_stat{};
   BFile first_chunk(first_chunk_path_str, B_READ_ONLY);
   first_chunk.GetStat(&src_stat);
   const size_t min_buffer_size = 1024UL * 128UL;

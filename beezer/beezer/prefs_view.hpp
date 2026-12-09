@@ -77,7 +77,7 @@ class PrefsView : public BevelView {
   // Protected members
   BButton* revert_btn_{nullptr};
   float margin_;
-  float v_gap_;
+  float v_gap_{1};
   BFont section_font_;
 
  private:

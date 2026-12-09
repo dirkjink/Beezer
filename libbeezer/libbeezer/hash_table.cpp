@@ -41,12 +41,7 @@
 
 namespace beezer {
 
-HashEntry::HashEntry() {
-  path_str = nullptr;
-
-  clv_item = nullptr;
-  m_next = nullptr;
-}
+HashEntry::HashEntry() = default;
 
 HashEntry::~HashEntry() {
   delete[] path_str;
@@ -54,11 +49,10 @@ HashEntry::~HashEntry() {
   // m_clvItem will be deleted by MainWindow
 }
 
-HashTable::HashTable(int32 size_of_table) {
-  table_size_ = size_of_table;
-  table_ = new HashEntry*[static_cast<size_t>(table_size_)];
-  item_count_ = 0L;
+HashTable::HashTable(int32 size_of_table)
+    : table_size_(size_of_table),
 
+      table_(new HashEntry*[static_cast<size_t>(table_size_)]) {
   initialize_table();
 }
 
@@ -198,7 +192,7 @@ int32 HashTable::find_under(BMessage* message, const char* field_name,
 
 bool HashTable::is_found(const char* str) {
   // Just find if "str" is found, don't add
-  bool is_found;
+  bool is_found = false;
   look_up(str, false, &is_found, false);
 
   return is_found;

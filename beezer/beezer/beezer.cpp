@@ -65,6 +65,7 @@
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Looper.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <cstdlib>
 #include <filesystem>
@@ -81,16 +82,17 @@ namespace beezer_app {
 #endif
 
 Beezer::Beezer(int argc, char** argv)
-    : BApplication(K_APP_SIGNATURE, argc, argv) {
+    : BApplication(K_APP_SIGNATURE, argc, argv),
+      // NewGUI port: the size Haiku's version took for screens larger than
+      // 640x480 (NewGUI has no BScreen; MoveOnScreen() keeps a window on a
+      // smaller one)
+      default_window_rect_(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 711, .y1 = 501}),
+      new_window_rect_(default_window_rect_) {
   // NewGUI port: the desktop finds Beezer's desktop file, its name and icon,
   // for its windows and notifications by this ID (Wayland's app_id, X11's
   // WM_CLASS; data/desktop); before UsePlatform(), which hands it on, and the
   // first window. The ID is a valid one (BeezerAppTest).
   (void)SetAppMetadata("Beezer", BEEZER_VERSION, BEEZER_APP_ID);
-  // NewGUI port: the size Haiku's version took for screens larger than 640x480
-  // (NewGUI has no BScreen; MoveOnScreen() keeps a window on a smaller one)
-  default_window_rect_ = gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 711, .y1 = 501};
-  new_window_rect_ = default_window_rect_;
 
   // Very important, critically ordered!
   init_paths();
@@ -581,7 +583,7 @@ void Beezer::create_archive(const BMessage* message) {
   }
 
   const std::string type = archive_type_for_new_name(name);
-  status_t result;
+  status_t result = 0;
   const std::unique_ptr<Archiver> ark(
       new_archiver(type.c_str(), true, &result));
   if (ark == nullptr || result == BZR_BINARY_MISSING) {

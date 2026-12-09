@@ -70,9 +70,9 @@ InfoBar::InfoBar(gfx::Rect frame, const char* name,
 
       un_hidden_height_(frame.Height() - mk_vert_spacing),
 
-      back_color_(back_color) {
+      back_color_(back_color),
+      light_edge_(white_color) {
   SetViewColor(back_color_);
-  light_edge_ = white_color;
   dark_edge1_ = offset_color(TintColor(back_color_, kDarken1Tint), -10);
   dark_edge2_ = TintColor(back_color_, kDarken2Tint);
   dark_edge3_ = TintColor(back_color_, kDarken3Tint);
@@ -98,7 +98,7 @@ void InfoBar::AttachedToWindow() {
   barber_pole_ = barber_pole.get();
   AddChild(std::move(barber_pole));
 
-  FontHeight fnt_ht;
+  FontHeight fnt_ht{};
   GetFontHeight(&fnt_ht);
   const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
@@ -199,7 +199,7 @@ void InfoBar::render_edges(gfx::Canvas& canvas) {
   const gfx::Color mid_col = offset_color(dark_edge1_, 20);
   const gfx::Color mid_col_dark = dark_edge2_;
 
-  float right_limit;
+  float right_limit = 0.0F;
   if (!is_hidden_ &&
       !prefs_interface.find_bool_def(pf_full_length_bars, false)) {
     right_limit = final_x_ - 2;

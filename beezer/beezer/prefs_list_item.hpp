@@ -56,7 +56,7 @@ class PrefsListItem : public BStringItem {
   // Private members
   bool make_bold_;
   SharedBitmap bitmap_;
-  gfx::Color sel_back_color_, sel_text_color_;
+  gfx::Color sel_back_color_{}, sel_text_color_{};
 };
 
 }  // namespace beezer_app

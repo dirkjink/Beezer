@@ -155,8 +155,8 @@ status_t Z7Archiver::read_open(FILE* fp) {
       continue;
     }
 
-    struct tm time_struct;
-    time_t time_value;
+    struct tm time_struct{};
+    time_t time_value = 0;
     make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
               year_str.data(), hour_str.data(), minute_str.data(),
               second_str.data());
@@ -197,7 +197,7 @@ status_t Z7Archiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   // times as UTC
   pipe_mgr_.set_environment("TZ", "UTC");
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -206,7 +206,7 @@ status_t Z7Archiver::open(entry_ref* ref, BMessage* /*fileList*/) {
     return B_ERROR;  // Handle 7zip unloadable error here
   }
 
-  status_t exit_code;
+  status_t exit_code = 0;
   resume_thread(tid);
 
   close(errdes[1]);
@@ -274,7 +274,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
     }
   }
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -382,7 +382,7 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
 
   pipe_mgr_ << "-bd" << combo.String() << archive_path_.Path();
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -570,7 +570,7 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
 
   // 7z[a] outputs everything to stderr! so 7zip worker redirects everything to
   // stdout
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
@@ -781,7 +781,7 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
   }
 
   // 7z outputs everything to stderr!
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());

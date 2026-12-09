@@ -362,7 +362,7 @@ class MainWindowTest : public testing::Test {
     return list()
         .With<BeezerListView>([&path](BeezerListView& list) {
           for (ListEntry* entry : list.all_entries()) {
-            gfx::Rect rect;
+            gfx::Rect rect{};
             if (path == entry->full_path.String() &&
                 list.GetRowRect(entry, &rect)) {
               return list.ScrollView()->ConvertToWindow(

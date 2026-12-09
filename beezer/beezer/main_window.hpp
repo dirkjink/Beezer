@@ -289,8 +289,8 @@ class MainWindow : public BWindow {
   BSplitView* split_view_{nullptr};
   BevelView* output_back_view_{nullptr};
   LogTextView* log_text_view_{nullptr};
-  ImageButton *new_button_, *open_button_, *search_button_, *view_button_,
-      *add_button_, *delete_button_, *extract_button_;
+  ImageButton *new_button_{}, *open_button_{}, *search_button_{},
+      *view_button_{}, *add_button_{}, *delete_button_{}, *extract_button_{};
   BeezerListView* list_view_{nullptr};
   std::unique_ptr<SelectDirPanel> extract_to_panel_;
   std::unique_ptr<BFilePanel> add_panel_;

@@ -279,19 +279,20 @@ class LIBBEEZER_EXPORT Archiver {
   //! Removes the spaces at the end of \a str.
   static void trim_trailing_spaces(BString& str);
 
-  const char *type_str_,          //!< See archive_type().
-      *extension_str_,            //!< See archive_extension().
-      *settings_directory_path_,  //!< See set_settings_directory_path().
-      *temp_dir_path_;            //!< See temp_directory_path().
-  bool password_required_;        //!< See password_required().
-  BList entries_list_,            //!< The ArchiveEntry objects open() read.
-      mime_list_;                 //!< See mime_type_list().
-  status_t error_;                //!< See InitCheck().
-  entry_ref archive_ref_;         //!< The archive.
-  BPath archive_path_;            //!< The path of the archive.
-  BMessage error_details_;        //!< See error_message().
-  BMenu* settings_menu_;          //!< See settings_menu().
-  PipeMgr pipe_mgr_;              //!< Runs the programs.
+  const char *type_str_,  //!< See archive_type().
+      *extension_str_,    //!< See archive_extension().
+      *settings_directory_path_{
+          nullptr},                //!< See set_settings_directory_path().
+      *temp_dir_path_{nullptr};    //!< See temp_directory_path().
+  bool password_required_{false};  //!< See password_required().
+  BList entries_list_,             //!< The ArchiveEntry objects open() read.
+      mime_list_;                  //!< See mime_type_list().
+  status_t error_{};               //!< See InitCheck().
+  entry_ref archive_ref_;          //!< The archive.
+  BPath archive_path_;             //!< The path of the archive.
+  BMessage error_details_;         //!< See error_message().
+  BMenu* settings_menu_{nullptr};  //!< See settings_menu().
+  PipeMgr pipe_mgr_;               //!< Runs the programs.
 
  private:
   // Private functions
@@ -310,14 +311,14 @@ class LIBBEEZER_EXPORT Archiver {
   void mark_settings_item(const char* label, bool marked);
 
   // Private members
-  HashTable* hash_table_;
+  HashTable* hash_table_{nullptr};
   BString password_;
-  const char* cached_path_;
+  const char* cached_path_{nullptr};
   BList file_list_, folder_list_;
   std::shared_ptr<const BBitmap> folder_bmp_, binary_bmp_, html_bmp_, text_bmp_,
       source_bmp_, audio_bmp_, archive_bmp_, package_bmp_, pdf_bmp_, image_bmp_;
   std::unique_ptr<BMenu> owned_settings_menu_;
-  int8 folding_level_;
+  int8 folding_level_{3};
 };
 
 }  // namespace beezer

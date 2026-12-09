@@ -56,13 +56,12 @@ namespace beezer_app {
 int32 RecentMgr::m_max_internal_count = 99;
 
 RecentMgr::RecentMgr(int32 max_num_paths, Preferences* pref,
-                     RecentItemType allowed_path_type, bool show_full_path) {
-  max_num_paths_ = max_num_paths;
-  prefs_ = pref;
-  type_ = allowed_path_type;
-  show_full_path_ = show_full_path;
-  command_ = msg_recent_item;
-
+                     RecentItemType allowed_path_type, bool show_full_path)
+    : prefs_(pref),
+      show_full_path_(show_full_path),
+      max_num_paths_(max_num_paths),
+      command_(msg_recent_item),
+      type_(allowed_path_type) {
   load_prefs();
 }
 

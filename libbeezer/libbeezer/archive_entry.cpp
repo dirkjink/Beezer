@@ -63,11 +63,12 @@ ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
                            const char* packed, const char* date,
                            time_t timestamp, const char* method,
                            const char* crc)
-    : dir_str(nullptr) {
-  is_dir = dir;
-  name_str = strdup(
-      leaf_from_path(path));  // Never call FinalPathComponent here - only use
-  path_str = strdup(path);    // leaf_from_path() bug fixed
+    : is_dir(dir),
+      name_str(strdup(leaf_from_path(path))),
+      path_str(strdup(path)),
+      dir_str(nullptr) {
+  // Never call FinalPathComponent here - only use
+  // leaf_from_path() bug fixed
 
   // Get path of parent directory
   auto len = static_cast<int32>(strlen(path) - strlen(name_str));

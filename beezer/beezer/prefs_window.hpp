@@ -64,12 +64,12 @@ class PrefsWindow : public BWindow {
   void set_active_panel(PrefsView* panel);
 
   // Private members
-  gfx::Rect panel_frame_;
+  gfx::Rect panel_frame_{};
   std::vector<PrefsView*> panel_list_;
   PrefsView* current_panel_{nullptr};
-  BevelView* back_view_;
-  BListView* list_view_;
-  BTextView* desc_text_view_;
+  BevelView* back_view_{};
+  BListView* list_view_{};
+  BTextView* desc_text_view_{};
 };
 
 }  // namespace beezer_app

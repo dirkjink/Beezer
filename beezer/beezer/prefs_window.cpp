@@ -103,9 +103,7 @@ PrefsWindow::PrefsWindow()
   // Critical order
   list_view_->SetSelectionMessage(
       std::make_unique<BMessage>(M_PREFS_PANEL_SELECTED));
-  current_panel_ = panel_list_.front();
-  current_panel_->Show();
-  set_active_panel(current_panel_);
+  set_active_panel(panel_list_.front());
   const int32 index =
       std::clamp<int32>(prefs_misc.find_int8_def(pf_pref_panel_index, 0), 0,
                         (int32)panel_list_.size() - 1);
@@ -192,7 +190,11 @@ void PrefsWindow::MessageReceived(BMessage* message) {
 }
 
 void PrefsWindow::set_active_panel(PrefsView* active_panel) {
-  current_panel_->Hide();
+  // NewGUI port: no panel is active yet when the constructor shows the first
+  // one (Haiku's version assigned it beforehand, only to hide it here)
+  if (current_panel_ != nullptr) {
+    current_panel_->Hide();
+  }
   current_panel_ = active_panel;
 
   BString desc_text = current_panel_->title();
@@ -221,8 +223,8 @@ void PrefsWindow::add_controls() {
   const float margin = ui_margin + 2;
   const float max_width = 140;
   const gfx::Rect bounds = Bounds();
-  FontHeight fnt_ht;
-  FontHeight bold_fnt_ht;
+  FontHeight fnt_ht{};
+  FontHeight bold_fnt_ht{};
   BFont::Plain().GetHeight(&fnt_ht);
   BFont::Bold().GetHeight(&bold_fnt_ht);
   const float total_height = fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading +

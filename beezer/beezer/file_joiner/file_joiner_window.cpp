@@ -111,7 +111,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
   back_view_->SetViewColor(background_color);
   AddChild(std::move(back_view));
 
-  FontHeight fnt_ht;
+  FontHeight fnt_ht{};
   BFont::Plain().GetHeight(&fnt_ht);
   const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;

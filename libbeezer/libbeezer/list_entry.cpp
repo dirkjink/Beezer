@@ -58,16 +58,15 @@ ListEntry::ListEntry(uint32 level, bool superitem, bool expanded,
                      const char* method, const char* crc, const char* full,
                      int64 length, int64 packed, time_t timestamp)
     : BRow(list_entry_height),
+      m_length(length),
+      m_packed(packed),
+      time_value(timestamp),
       level_(level),
       super_item_(superitem),
       expanded_(expanded) {
   SetField(
       std::make_unique<ListEntryNameField>(name, std::move(icon), superitem),
       field_name);
-
-  m_length = length;
-  m_packed = packed;
-  time_value = timestamp;
 
   if (ratio != nullptr) {
     m_ratio = (int8)atoi(ratio);

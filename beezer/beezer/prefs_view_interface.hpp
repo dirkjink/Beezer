@@ -54,13 +54,13 @@ class PrefsViewInterface : public PrefsView {
   void update_color_control(BMenuItem* item);
 
   // Private members
-  BCheckBox *full_length_bars_chk_, *toolbar_chk_, *infobar_chk_,
-      *action_log_chk_;
-  BView* color_well_;
-  BPopUpMenu *color_pop_up_, *folding_pop_up_;
-  BMenuField *color_field_, *folding_field_;
-  BColorControl* color_control_;
-  gfx::Color act_fore_, act_back_;
+  BCheckBox *full_length_bars_chk_{}, *toolbar_chk_{}, *infobar_chk_{},
+      *action_log_chk_{};
+  BView* color_well_{};
+  BPopUpMenu *color_pop_up_{}, *folding_pop_up_{};
+  BMenuField *color_field_{}, *folding_field_{};
+  BColorControl* color_control_{};
+  gfx::Color act_fore_{}, act_back_{};
 };
 
 }  // namespace beezer_app

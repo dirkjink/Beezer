@@ -156,7 +156,7 @@ void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
       }
 
       if (!entry.IsDirectory()) {
-        off_t size;
+        off_t size = 0;
         entry.GetSize(&size);
         file_count++;
         total_size += size;

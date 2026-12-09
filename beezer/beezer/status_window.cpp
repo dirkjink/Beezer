@@ -81,8 +81,8 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
       gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 2, .y1 = 2},
       "StatusWindow::BarberPole");
   barber_pole_ = barber_pole.get();
-  float pole_width;
-  float pole_height;
+  float pole_width = 0.0F;
+  float pole_height = 0.0F;
   barber_pole_->GetPreferredSize(&pole_width, &pole_height);
   barber_pole_->SetExplicitMinSize({.w = pole_width, .h = 16});
   barber_pole_->SetExplicitMaxSize({.w = pole_width, .h = 16});
