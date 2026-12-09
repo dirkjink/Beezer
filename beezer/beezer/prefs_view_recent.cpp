@@ -73,7 +73,7 @@ void PrefsViewRecent::render() {
     auto control = std::make_unique<BTextControl>(
         gfx::Rect{.x0 = 3 * margin_,
                   .y0 = top,
-                  .x1 = 3 * margin_ + str_w + StringWidth("WWW") + 8,
+                  .x1 = (3 * margin_) + str_w + StringWidth("WWW") + 8,
                   .y1 = top + 1},
         name, label, "", nullptr);
     control->TextView()->SetMaxBytes(2);
@@ -89,7 +89,7 @@ void PrefsViewRecent::render() {
   float top = recent_ark_view_->Frame().y1 + v_gap_ + 2;
   auto show_path_chk = std::make_unique<BCheckBox>(
       gfx::Rect{
-          .x0 = 3 * margin_, .y0 = top, .x1 = 3 * margin_ + 1, .y1 = top + 1},
+          .x0 = 3 * margin_, .y0 = top, .x1 = (3 * margin_) + 1, .y1 = top + 1},
       "PrefsViewRecent:showPathChk", str(s_prefs_recent_showpath), nullptr);
   show_path_chk->ResizeToPreferred();
   show_path_chk_ = add(std::move(show_path_chk));
@@ -116,8 +116,8 @@ void PrefsViewRecent::save() {
 }
 
 void PrefsViewRecent::load() {
-  show_path_chk_->SetValue(
-      prefs_recent.find_bool_def(pf_show_path_in_recent, false));
+  show_path_chk_->SetValue(static_cast<int32>(
+      prefs_recent.find_bool_def(pf_show_path_in_recent, false)));
   BString buf;
   buf << prefs_recent.find_int8_def(pf_num_recent_ark, 10);
   recent_ark_view_->SetText(buf.String());

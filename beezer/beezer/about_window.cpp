@@ -63,8 +63,8 @@ void MarqueeView::Draw(DrawContext& context) {
   gfx::Color clear = background;
   clear.a = 0;
   const auto stops =
-      std::to_array<gfx::GradientStop>({{.offset = 0.0f, .color = background},
-                                        {.offset = 1.0f, .color = clear}});
+      std::to_array<gfx::GradientStop>({{.offset = 0.0F, .color = background},
+                                        {.offset = 1.0F, .color = clear}});
   auto gradient =
       gfx::LinearGradient::Create({.x = bounds.x0, .y = bounds.y0},
                                   {.x = bounds.x0, .y = bounds.y0 + 12}, stops);
@@ -105,7 +105,7 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
       gfx::Rect{
           .x0 = 15, .y0 = 130, .x1 = bounds.x1 - 15, .y1 = bounds.y1 - 45},
       "AboutWindow:CreditsView",
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = bounds.x1 - 2 * 15 - 5, .y1 = 0},
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = bounds.x1 - (2 * 15) - 5, .y1 = 0},
       kFollowLeftTop);
   text_view_ = text_view.get();
   back_view_->AddChild(std::move(text_view));
@@ -125,7 +125,7 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
   int32 no_of_lines =
       (int32)(text_view_->Frame().Height() /
               (fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading));
-  for (int32 i = 0; i < (int32)no_of_lines; i++) {
+  for (int32 i = 0; i < no_of_lines; i++) {
     line_feeds_ << "\n";
   }
 

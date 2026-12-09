@@ -40,8 +40,6 @@ namespace beezer_app {
 
 static int current_language = lang_english;
 
-const char* str_r5(int which_lang, int language);
-
 // The long texts are split over lines on purpose; the array has one entry per
 // string NOLINTBEGIN(bugprone-suspicious-missing-comma)
 static const std::array<const char*, num_strings> english_strings = {
@@ -683,7 +681,8 @@ const char* str_r5(int which_lang, int language) {
       break;
   }
 
-  return ((base) && (which_lang >= 0) && (which_lang < num_strings))
+  return (((base) != nullptr) && (which_lang >= 0) &&
+          (which_lang < num_strings))
              ? base[which_lang]
              : nullptr;
 }

@@ -52,18 +52,19 @@ class ZipArchiver : public Archiver {
   status_t open(entry_ref* ref, BMessage* file_list) override;
   status_t read_open(FILE* fp);
 
-  status_t read_extract(FILE* fp, BMessenger* progress, volatile bool* cancel);
-  status_t extract(entry_ref* dir, BMessage* list, BMessenger* progress,
+  static status_t read_extract(FILE* fp, BMessenger* progress,
+                               const volatile bool* cancel);
+  status_t extract(entry_ref* dir, BMessage* message, BMessenger* progress,
                    volatile bool* cancel) override;
 
   status_t test(char*& output_str, BMessenger* progress,
                 volatile bool* cancel) override;
-  status_t read_test(FILE* fp, char*& output_str, BMessenger* progress,
-                     volatile bool* cancel);
+  static status_t read_test(FILE* fp, char*& output_str, BMessenger* progress,
+                            const volatile bool* cancel);
 
-  status_t read_add(FILE* fp, BMessage* added_paths, BMessenger* progress,
-                    volatile bool* cancel);
-  status_t add(bool create_mode, const char* rel_path, BMessage* list,
+  static status_t read_add(FILE* fp, BMessage* added_paths,
+                           BMessenger* progress, const volatile bool* cancel);
+  status_t add(bool create_mode, const char* relative_path, BMessage* message,
                BMessage* added_paths, BMessenger* progress,
                volatile bool* cancel) override;
 
@@ -71,10 +72,10 @@ class ZipArchiver : public Archiver {
                   BMessage* file_list, BMessage* added_paths,
                   BMessenger* progress, volatile bool* cancel) override;
 
-  status_t delete_files(char*& output_str, BMessage* list, BMessenger* progress,
-                        volatile bool* cancel) override;
-  status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
-                       volatile bool* cancel);
+  status_t delete_files(char*& output_str, BMessage* message,
+                        BMessenger* progress, volatile bool* cancel) override;
+  static status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
+                              const volatile bool* cancel);
 
   status_t get_comment(char*& comment_str) override;
   status_t set_comment(char* comment_str, const char* temp_dir_path) override;

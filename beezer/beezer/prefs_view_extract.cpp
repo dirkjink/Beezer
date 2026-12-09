@@ -89,10 +89,14 @@ void PrefsViewExtract::save() {
 }
 
 void PrefsViewExtract::load() {
-  open_folder_chk_->SetValue(prefs_extract.find_bool_def(pf_open, true));
-  close_chk_->SetValue(prefs_extract.find_bool_def(pf_close, false));
-  quit_chk_->SetValue(prefs_extract.find_bool_def(pf_quit, false));
-  drag_chk_->SetValue(prefs_extract.find_bool_def(pf_drag, true));
+  open_folder_chk_->SetValue(
+      static_cast<int32>(prefs_extract.find_bool_def(pf_open, true)));
+  close_chk_->SetValue(
+      static_cast<int32>(prefs_extract.find_bool_def(pf_close, false)));
+  quit_chk_->SetValue(
+      static_cast<int32>(prefs_extract.find_bool_def(pf_quit, false)));
+  drag_chk_->SetValue(
+      static_cast<int32>(prefs_extract.find_bool_def(pf_drag, true)));
 }
 
 }  // namespace beezer_app

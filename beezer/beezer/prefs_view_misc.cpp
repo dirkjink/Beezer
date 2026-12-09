@@ -107,7 +107,7 @@ void PrefsViewMisc::render() {
   quit_field_->SetAlignment(BHorizontalAlignment::Right);
 
   // Other controls
-  float top = quit_field_->Frame().y1 + 2 * margin_;
+  float top = quit_field_->Frame().y1 + (2 * margin_);
   auto comment_chk = std::make_unique<BCheckBox>(
       gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
       "PrefsViewMisc:commentChk", str(s_prefs_misc_comments), nullptr);
@@ -121,7 +121,7 @@ void PrefsViewMisc::render() {
     ark_type_pop_up_->AddItem(std::make_unique<BMenuItem>(type, nullptr));
   }
   ark_type_field_ = menu_field(
-      comment_chk_->Frame().y1 + 2 * margin_, "PrefsViewMisc:arkTypeField",
+      comment_chk_->Frame().y1 + (2 * margin_), "PrefsViewMisc:arkTypeField",
       str(s_prefs_misc_defark), std::move(ark_type_pop_up),
       StringWidth(str(s_prefs_misc_defark)) + 5);
   add_revert_button();
@@ -147,8 +147,8 @@ void PrefsViewMisc::load() {
           startup_pop_up_->ItemAt(prefs_misc.find_int8_def(pf_startup, 0))) {
     item->SetMarked(true);
   }
-  comment_chk_->SetValue(
-      prefs_misc.find_bool_def(pf_show_comment_on_open, true));
+  comment_chk_->SetValue(static_cast<int32>(
+      prefs_misc.find_bool_def(pf_show_comment_on_open, true)));
 
   BMenuItem* item = nullptr;
   if (prefs_misc.HasString(pf_default_ark)) {
@@ -158,7 +158,7 @@ void PrefsViewMisc::load() {
   if (item == nullptr && ark_type_pop_up_->CountItems() > 0) {
     item = ark_type_pop_up_->ItemAt(ark_type_pop_up_->CountItems() - 1);
   }
-  if (item) {
+  if (item != nullptr) {
     item->SetMarked(true);
   }
 }

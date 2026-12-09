@@ -76,7 +76,7 @@ class Beezer : public BApplication {
   // Private members
   void init_paths();
   void init_prefs();
-  void close_prefs();
+  static void close_prefs();
   BMessenger create_window(const char* path);
   void show_startup_window(bool startup);
   void show_open_panel();

@@ -123,7 +123,7 @@ class MainWindow : public BWindow {
   bool thread_finished();
   void ask(std::unique_ptr<BAlert> alert, uint32 answer_command,
            const BMessage* context = nullptr);
-  void tell(std::unique_ptr<BAlert> alert) const;
+  static void tell(std::unique_ptr<BAlert> alert);
   void log(const char* text, bool new_line = true, bool capitalize = false,
            bool trim = true) const;
 
@@ -133,7 +133,8 @@ class MainWindow : public BWindow {
   bool load_archiver_from_archive(BMessage& state);
   void set_state(const BMessage& msg);
   void get_state(BMessage& msg) const;
-  void cache_state(std::unique_ptr<BMessage>& cache, const BMessage& msg);
+  static void cache_state(std::unique_ptr<BMessage>& cache,
+                          const BMessage& msg);
   void update_window_manager(bool is_closing = false);
   void update_windows_menu();
   void update_recent_menu();
@@ -171,8 +172,8 @@ class MainWindow : public BWindow {
   void open_archive_part_two(status_t result);
   void view_files(uint32 what, const BMessage& files);
   void extract_archive(const char* dir_path, bool full_archive);
-  bool is_extract_path_valid(const char* path,
-                             bool throw_alert_error_if_any) const;
+  static bool is_extract_path_valid(const char* path,
+                                    bool throw_alert_error_if_any);
   void show_extract_panel(uint32 what);
   void show_add_panel();
   void delete_files_from_archive();
@@ -191,16 +192,16 @@ class MainWindow : public BWindow {
   void create_folder(BMessage* message);
   void empty_list_view_if_needed();
   void show_op_not_supported() const;
-  void show_read_only_error() const;
+  static void show_read_only_error();
   void show_ark_path_error() const;
   bool can_write_archive() const;
   bool can_add_files() const;
   const char* make_temp_directory();
   void add_list_entry(ListEntry* entry);
-  int32 add_items_from_list(int32 start, int32* total_items);
-  int32 add_folders_from_list(int32 start, int32* total_items);
-  int32 add_items_from_list(BList* list, int32 start);
-  int32 add_folders_from_list(BList* list, int32 start);
+  int32 add_items_from_list(int32 index, int32* total_items);
+  int32 add_folders_from_list(int32 index, int32* total_items);
+  int32 add_items_from_list(BList* list, int32 index);
+  int32 add_folders_from_list(BList* list, int32 index);
   int32 add_folder_to_message(ListEntry* item, BMessage* message,
                               bool count_only_files, BList* file_list = nullptr,
                               BList* dir_list = nullptr,

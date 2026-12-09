@@ -67,14 +67,14 @@ ZipArchiver::ZipArchiver() {
 
   error_ = BZR_DONE;
   // Detect zip, unzip binary
-  if (is_binary_found(unzip_path_.data(), BZR_UNARK) == false ||
-      is_binary_found(zip_path_.data(), BZR_ARK) == false) {
+  if (!is_binary_found(unzip_path_.data(), BZR_UNARK) ||
+      !is_binary_found(zip_path_.data(), BZR_ARK)) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
 
   // Detect zipnote binary (optional)
-  if (is_binary_found(zipnote_path_.data(), BZR_ZIPNOTE) == false) {
+  if (!is_binary_found(zipnote_path_.data(), BZR_ZIPNOTE)) {
     error_ = BZR_OPTIONAL_BINARY_MISSING;
     zipnote_path_[0] = '\0';
   }
@@ -170,7 +170,7 @@ status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   pipe_mgr_.flush_args();
   pipe_mgr_ << unzip_path_.data() << "-v" << "-q" << archive_path_.Path();
 
-  if (file_list) {
+  if (file_list != nullptr) {
     int32 count;
     count = count_paths(file_list);
 
@@ -216,22 +216,22 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   dir_entry.SetTo(ref_to_dir);
   status_t exit_code = BZR_DONE;
-  if (progress)  // Perform output directory checking only when a messenger is
-                 // passed
+  if (progress != nullptr)  // Perform output directory checking only when a
+                            // messenger is passed
   {
-    if (dir_entry.Exists() == false || dir_entry.IsDirectory() == false) {
+    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
       return BZR_EXTRACT_DIR_INIT_ERROR;
     }
   }
 
   BPath dir_path(ref_to_dir);
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -251,7 +251,7 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     pipe_mgr_ << "-j";
   }
 
-  if (progress)  // Use extract options only when user is NOT viewing
+  if (progress != nullptr)  // Use extract options only when user is NOT viewing
   {
     if (is_marked(no_overwrite_label)) {
       pipe_mgr_ << "-n";
@@ -282,7 +282,7 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     return B_ERROR;  // Handle unzip unloadable error here
   }
 
-  if (progress) {
+  if (progress != nullptr) {
     resume_thread(tid);
   } else {
     wait_reading_away(tid, outdes.data());
@@ -291,7 +291,7 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[1]);
   close(outdes[1]);
 
-  if (progress) {
+  if (progress != nullptr) {
     out = fdopen(outdes[0], "r");
     exit_code = read_extract(out, progress, cancel);
     fclose(out);
@@ -311,13 +311,13 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 }
 
 status_t ZipArchiver::read_extract(FILE* fp, BMessenger* progress,
-                                   volatile bool* cancel) {
+                                   const volatile bool* cancel) {
   // Reads output of unzip while extracting files and updates progress window
   // (thru messenger)
   std::array<char, 728> line_string{};
 
-  while (fgets(line_string.data(), 727, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 727, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 
@@ -343,7 +343,7 @@ status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -376,7 +376,8 @@ status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
-                                BMessenger* progress, volatile bool* cancel) {
+                                BMessenger* progress,
+                                const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // unzip -t
@@ -387,8 +388,8 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
 
   bool err_flag = false;
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
@@ -422,7 +423,7 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
                         final_path_component(text_after(path_str.String(), 9)));
         }
       } else if (strncmp(testing_str, "No errors detected in", 21) == 0 &&
-                 err_flag == false) {
+                 !err_flag) {
         // Must be the last line if no error && no errors detected before (ie
         // errFlag = false)
         exit_code = BZR_DONE;
@@ -430,15 +431,14 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
         // Special checks: an empty zip, and "No errors" in the end (sometimes
         // comments may cause BZR_ERRSTREAM_FOUND, but if in the end it says "No
         // errors" the file is OKAY)
-        if (strstr(testing_str, "zipfile is empty") ||
-            strstr(testing_str, "No errors detected in compressed data of")) {
+        if ((strstr(testing_str, "zipfile is empty") != nullptr) ||
+            (strstr(testing_str, "No errors detected in compressed data of") !=
+             nullptr)) {
           exit_code = BZR_DONE;
           continue;
-        } else {
-          // uh oh! something wrong - set error found flag to true
-          err_flag = true;
-          exit_code = BZR_ERRSTREAM_FOUND;
-        }
+        }  // uh oh! something wrong - set error found flag to true
+        err_flag = true;
+        exit_code = BZR_ERRSTREAM_FOUND;
       }
     }
   }
@@ -453,7 +453,7 @@ status_t ZipArchiver::get_comment(char*& comment_str) {
   // Setup the comment retrieving process
   BString comment_string;
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     comment_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -486,7 +486,7 @@ status_t ZipArchiver::get_comment(char*& comment_str) {
 status_t ZipArchiver::set_comment(char* comment_str,
                                   const char* temp_dir_path) {
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     comment_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -518,7 +518,7 @@ status_t ZipArchiver::set_comment(char* comment_str,
   // Replace outputString (current comment) with new comment
   const char* unique_id_line = "@ (zip file comment below this line)";
   int32 index = output_string.FindLast(unique_id_line);
-  if (index) {
+  if (index != 0) {
     output_string.Remove(index, output_string.Length() - index);
   }
 
@@ -549,7 +549,7 @@ bool ZipArchiver::supports_comment() const {
   // First let us check if the system has "zipnote" binary - this is what we
   // will use to WRITE comments to a zipfile - reading of comments from an
   // existing zip file will be done using unzip itself
-  return strlen(zipnote_path_.data()) > 0 ? true : false;
+  return strlen(zipnote_path_.data()) > 0;
 }
 
 bool ZipArchiver::supports_folder_entity() const {
@@ -563,9 +563,9 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
                           BMessage* message, BMessage* added_paths,
                           BMessenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
-  if (create_mode == false) {
+  if (!create_mode) {
     BEntry archive_entry(&archive_ref_, true);
-    if (archive_entry.Exists() == false) {
+    if (!archive_entry.Exists()) {
       return BZR_ARCHIVE_PATH_INIT_ERROR;
     }
   }
@@ -602,7 +602,7 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
-  if (relative_path) {
+  if (relative_path != nullptr) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
@@ -637,13 +637,14 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
 }
 
 status_t ZipArchiver::read_add(FILE* fp, BMessage* added_paths,
-                               BMessenger* progress, volatile bool* cancel) {
+                               BMessenger* progress,
+                               const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
   std::array<char, 999> line_string{};
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
@@ -662,7 +663,7 @@ status_t ZipArchiver::read_add(FILE* fp, BMessage* added_paths,
 
       // Don't update progress bar for folders
       if (file_name[0] != '\0' && file_name[strlen(file_name) - 1] != '/' &&
-          progress) {
+          (progress != nullptr)) {
         send_progress(progress, file_name);
       }
 
@@ -678,13 +679,13 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
                                    volatile bool* cancel) {
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -728,9 +729,9 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
     BString err_content;
     Archiver::read_stream(err, err_content);
     if (err_content.Length() > 1) {
-      if (!(err_content.FindFirst("zip warning: zip file empty\n") >= 0 ||
-            err_content.FindFirst(
-                "zip warning: couldn't write complete file type") >= 0)) {
+      if (err_content.FindFirst("zip warning: zip file empty\n") < 0 &&
+          err_content.FindFirst(
+              "zip warning: couldn't write complete file type") < 0) {
         exit_code = BZR_ERRSTREAM_FOUND;
       }
     }
@@ -749,12 +750,13 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
 }
 
 status_t ZipArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
-                                  BMessenger* progress, volatile bool* cancel) {
+                                  BMessenger* progress,
+                                  const volatile bool* cancel) {
   std::array<char, 999> line_string{};
   BString full_str;
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 

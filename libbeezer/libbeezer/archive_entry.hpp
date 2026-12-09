@@ -56,7 +56,7 @@ class LIBBEEZER_EXPORT ArchiveEntry {
 
   //! Sets m_ratioStr from the size and the packed size ("37.5%"; "0.0%" when
   //! packing gained nothing).
-  void recalculate_ratio();
+  void recalculate_ratio() const;
 
   bool is_dir;        //!< Whether it is a folder.
   time_t time_value;  //!< The time of the last change.

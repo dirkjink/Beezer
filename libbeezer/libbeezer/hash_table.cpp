@@ -45,9 +45,8 @@ HashEntry::HashEntry() {
 }
 
 HashEntry::~HashEntry() {
-  if (path_str != nullptr) {
-    delete[] path_str;
-  }
+  delete[] path_str;
+
   // m_clvItem will be deleted by MainWindow
 }
 
@@ -104,7 +103,7 @@ int32 HashTable::count_items() const { return item_count_; }
 int32 HashTable::hash(const char* str) const {
   // Hash function that is used to divides strings into "m_tableSize" buckets
   unsigned int h = 0;
-  while (*str) {
+  while (*str != 0) {
     h = (h << 1) ^ static_cast<unsigned char>(*str++);
   }
 
@@ -116,7 +115,7 @@ HashEntry* HashTable::force_insert(const char* str, bool copy_input) {
   // given
   int32 hash_value = hash(str);
   auto* bucket = new HashEntry();
-  if (copy_input == true) {
+  if (copy_input) {
     bucket->path_str = new char[strlen(str) + 1];
     strcpy(const_cast<char*>(bucket->path_str), str);
   } else {
@@ -153,7 +152,7 @@ HashEntry* HashTable::look_up(const char* str, bool insert, bool* was_found,
   }
 
   // "str" is not found, if insert is needed then add it to the table
-  if (insert == false) {
+  if (!insert) {
     return nullptr;
   }
 
@@ -203,7 +202,7 @@ bool HashTable::is_found(const char* str) {
 
 HashEntry* HashTable::find(const char* str) {
   // Cached find - performance gain
-  if (last_found_entry_) {
+  if (last_found_entry_ != nullptr) {
     if (strcmp(last_found_entry_->path_str, str) == 0) {
       return last_found_entry_;
     }

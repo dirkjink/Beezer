@@ -63,14 +63,14 @@ ListEntry::ListEntry(uint32 level, bool superitem, bool expanded,
   m_packed = packed;
   time_value = timestamp;
 
-  if (ratio) {
+  if (ratio != nullptr) {
     m_ratio = (int8)atoi(ratio);
   } else {
     m_ratio = 0;
   }
 
   // Folders show only their name
-  if (superitem == false) {
+  if (!superitem) {
     set_file_fields(ratio, directory, method, crc);
   }
 
@@ -100,7 +100,7 @@ void ListEntry::set_file_fields(const char* ratio, const char* directory,
 
 void ListEntry::update(ListEntry* new_item) {
   // Never ever replace file with folder
-  if (new_item->is_super_item() == true) {
+  if (new_item->is_super_item()) {
     return;
   }
 

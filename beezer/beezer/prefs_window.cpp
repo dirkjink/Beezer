@@ -250,7 +250,7 @@ void PrefsWindow::add_controls() {
       "PrefsWindow:descTextView",
       gfx::Rect{.x0 = 2,
                 .y0 = 2,
-                .x1 = decor_frame.Width() - 2 * border - 4,
+                .x1 = decor_frame.Width() - (2 * border) - 4,
                 .y1 = 0},
       kFollowLeftTop, BViewFlag::WillDraw);
   desc_text_view_ = desc_text_view.get();

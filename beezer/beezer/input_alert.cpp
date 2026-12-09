@@ -68,7 +68,7 @@ InputAlert::InputAlert(const char* title, const char* text,
       target_(std::move(target)),
       message_(std::move(message)) {
   // Modal to the target's window; to the application when the target is none
-  if (target_.IsValid() == false || AddToSubset(target_).has_value() == false) {
+  if (!target_.IsValid() || !AddToSubset(target_).has_value()) {
     SetFeel(BWindowFeel::ModalApp);
   }
 
@@ -107,7 +107,7 @@ InputAlert::InputAlert(const char* title, const char* text,
   // Like an alert: the last button is the default, Escape is the first
   if (last_button_ != nullptr) {
     SetDefaultButton(last_button_);
-    last_button_->SetEnabled(input_box_->TextView()->Text().empty() == false);
+    last_button_->SetEnabled(!input_box_->TextView()->Text().empty());
   }
   // (a filter as NewGUI's BAlert has, shortcuts need a modifier)
   AddCommonFilter(std::make_unique<BMessageFilter>(
@@ -144,8 +144,7 @@ void InputAlert::MessageReceived(BMessage* message) {
 
     case input_box_modified: {
       if (last_button_ != nullptr) {
-        last_button_->SetEnabled(input_box_->TextView()->Text().empty() ==
-                                 false);
+        last_button_->SetEnabled(!input_box_->TextView()->Text().empty());
       }
       break;
     }

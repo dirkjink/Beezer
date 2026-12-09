@@ -45,11 +45,11 @@ inline void draw_pixel_rect(gfx::Canvas& canvas, float x0, float y0, float x1,
 inline gfx::Color offset_color(const gfx::Color& color, int delta) {
   auto channel = [delta](float value) {
     return (std::uint8_t)std::lround(
-        std::fmin(std::fmax(value * 255.0f + (float)delta, 0.0f), 255.0f));
+        std::fmin(std::fmax((value * 255.0F) + (float)delta, 0.0F), 255.0F));
   };
   return gfx::Color::FromRgba8(channel(color.r), channel(color.g),
                                channel(color.b),
-                               (std::uint8_t)std::lround(color.a * 255.0f));
+                               (std::uint8_t)std::lround(color.a * 255.0F));
 }
 
 }  // namespace beezer_app

@@ -71,12 +71,12 @@ void LogTextView::add_text(const char* text, bool new_line,
     return;
   }
 
-  if (new_line == true && TextLength() > 0) {
+  if (new_line && TextLength() > 0) {
     Insert(TextLength(), "\n");
   }
 
   // Skip all leading spaces
-  if (trim_leading_spaces == true) {
+  if (trim_leading_spaces) {
     while (*text == ' ') {
       text++;
     }
@@ -84,7 +84,7 @@ void LogTextView::add_text(const char* text, bool new_line,
 
   BString out_text = text;
   out_text.RemoveAll("\n");
-  if (capitalize_first_letter == true && out_text.Length() > 0) {
+  if (capitalize_first_letter && out_text.Length() > 0) {
     out_text.SetByteAt(0, (char)toupper(out_text.ByteAt(0)));
   }
 

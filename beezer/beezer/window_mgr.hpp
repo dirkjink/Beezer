@@ -60,9 +60,9 @@ class WindowMgr {
   bool add_window(const BMessenger& window, const std::string& title);
   bool remove_window(const BMessenger& window);
   void set_title(const BMessenger& window, const std::string& title);
-  void update_from(const BMessenger& source_wnd, bool update_be_app);
+  void update_from(const BMessenger& source_wnd, bool update_be_app) const;
   void update_from(const BMessenger& source_wnd, const BMessage& message,
-                   bool update_be_app);
+                   bool update_be_app) const;
   int32 count_windows() const;
   std::vector<Window> windows() const;
 

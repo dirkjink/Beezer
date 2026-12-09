@@ -57,18 +57,18 @@ enum TextPosition { right_of_icon, below_icon };
 class ImageButton : public BView {
  public:
   ImageButton(gfx::Rect frame, const char* name, const char* text,
-              SharedBitmap bitmap, SharedBitmap disabled,
+              SharedBitmap small_icon, SharedBitmap disabled,
               std::unique_ptr<BMessage> message, bool pop_up_menu,
-              const gfx::Color& back_color, TextPosition text_pos = below_icon,
+              const gfx::Color& bg_color, TextPosition text_pos = below_icon,
               bool borders = true, bool small_font = true,
               bool hover_highlight = true,
               BResizingMode resize_mask = kFollowLeftTop,
               BViewFlags flags = BViewFlag::WillDraw);
   // For layouts: the size comes from GetPreferredSize() (Haiku's version had a
   // frame only)
-  ImageButton(const char* name, const char* text, SharedBitmap bitmap,
+  ImageButton(const char* name, const char* text, SharedBitmap small_icon,
               SharedBitmap disabled, std::unique_ptr<BMessage> message,
-              bool pop_up_menu, const gfx::Color& back_color,
+              bool pop_up_menu, const gfx::Color& bg_color,
               TextPosition text_pos = below_icon, bool borders = true,
               bool small_font = true, bool hover_highlight = true);
   ~ImageButton() override;

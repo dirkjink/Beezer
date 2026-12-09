@@ -164,7 +164,7 @@ void Archiver::get_lists(BList*& file_list, BList*& folder_list) const {
   folder_list = (BList*)&folder_list_;
 }
 
-void Archiver::terminate_thread(thread_id tid) const {
+void Archiver::terminate_thread(thread_id tid) {
   thread_info t_info;
   if (get_thread_info(tid, &t_info) ==
       B_OK) {  // Verify if thread is still running then terminate
@@ -172,7 +172,7 @@ void Archiver::terminate_thread(thread_id tid) const {
   }
 }
 
-void Archiver::wait_reading_away(thread_id tid, int* outdes) const {
+void Archiver::wait_reading_away(thread_id tid, int* outdes) {
   // NewGUI port: waits for the program while another thread reads its output
   // away. Haiku's archivers waited first and read (or closed) the pipe
   // afterwards, so a program writing more than the pipe holds (unzip's line per
@@ -186,7 +186,9 @@ void Archiver::wait_reading_away(thread_id tid, int* outdes) const {
   const int read_end = outdes[0];
   std::thread reader([read_end]() {
     std::array<char, 4096> buffer{};
-    while (read(read_end, buffer.data(), sizeof(buffer)) > 0);
+    while (read(read_end, buffer.data(), sizeof(buffer)) > 0) {
+      ;
+    }
   });
 
   status_t exit_code;
@@ -200,10 +202,10 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
 
   // Dynamically size hash table for improved performance
   int32 entry_count = entries_list_.CountItems();
-  if (!hash_table_) {
+  if (hash_table_ == nullptr) {
     hash_table_ = new HashTable(
         HashTable::optimal_size(static_cast<int32>(entry_count * 3.5L)));
-    if (!hash_table_) {
+    if (hash_table_ == nullptr) {
       debugger("couldn't alloc hash table");
     }
   }
@@ -214,7 +216,7 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
 
   // First time opening, CountItems() will be zero, thereby we won't delete and
   // reallocate hash table
-  if (can_partially_open() == false && hash_table_->count_items() > 0) {
+  if (!can_partially_open() && hash_table_->count_items() > 0) {
     hash_table_->delete_table();
     hash_table_ = new HashTable(
         HashTable::optimal_size(static_cast<int32>(entry_count * 3.5L)));
@@ -230,7 +232,7 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
     }
 
     // Don't call with folder items to filepath table function
-    if (entry->is_dir == false) {
+    if (!entry->is_dir) {
       HashEntry* item = add_file_path_to_table(&file_list, entry->path_str);
 
       // Get rid of trailing slash
@@ -257,7 +259,7 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
         HashEntry* existing_item = hash_table_->find(entry->path_str);
         ListEntry* existing_entry =
             existing_item != nullptr ? existing_item->clv_item : nullptr;
-        if (existing_entry && existing_entry->is_super_item() == false) {
+        if ((existing_entry != nullptr) && !existing_entry->is_super_item()) {
           existing_item->clv_item->update(list_item);
         }
 
@@ -303,13 +305,13 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
         level, true, expand, folder_bmp_, leaf_from_path(dir_path), nullptr,
         parent_dir_path, nullptr, nullptr, dir_path, 0, 0, 0);
     item->clv_item = item_entry;
-    free((char*)parent_dir_path);
+    free(parent_dir_path);
   }
 
-  if (files) {
+  if (files != nullptr) {
     files->AddList(&file_list);
   }
-  if (dirs) {
+  if (dirs != nullptr) {
     dirs->AddList(&dir_list);
   }
 
@@ -331,7 +333,7 @@ void Archiver::add_dir_path_to_table(BList* dir_list, const char* path) {
   }
 
   // Make sure "path" is unique
-  if (hash_table_->is_found(path) == true) {
+  if (hash_table_->is_found(path)) {
     return;
   }
 
@@ -356,7 +358,7 @@ void Archiver::add_dir_path_to_table(BList* dir_list, const char* path) {
 
     bool insert_failed;
     hash_table_->insert(t, &insert_failed, false);
-    if (insert_failed == false) {
+    if (!insert_failed) {
       dir_list->AddItem((void*)(hash_table_->last_added_entry()));
     } else {
       delete[] t;  // NewGUI port: the table has the path already and did not
@@ -371,11 +373,11 @@ HashEntry* Archiver::add_file_path_to_table(BList* file_list,
                                             const char* path) {
   // Try and insert the file's path into the hash table
   if (strlen(path) > 0) {
-    if (can_replace_files() == true) {
+    if (can_replace_files()) {
       bool insert_failed;
       hash_table_->insert((char*)path, &insert_failed,
                           true);  // copy path into hashtable
-      if (insert_failed == false) {
+      if (!insert_failed) {
         HashEntry* added_item = hash_table_->last_added_entry();
         file_list->AddItem((void*)added_item);
 
@@ -436,7 +438,8 @@ status_t Archiver::read_err_stream(FILE* fp, const char* escape_seq) {
     // An option string to escape ("Empty archive warning" lines etc. can be
     // passed here) and in general any line which must not be treated as an
     // error
-    if (escape_seq && full_error_string.FindFirst(escape_seq) >= 0L) {
+    if ((escape_seq != nullptr) &&
+        full_error_string.FindFirst(escape_seq) >= 0L) {
       return BZR_DONE;
     }
 
@@ -566,7 +569,7 @@ status_t Archiver::set_comment(char* /*commentStr*/,
   return BZR_DONE;
 }
 
-bool Archiver::is_binary_found(char* file_path, const char* file_name) const {
+bool Archiver::is_binary_found(char* file_path, const char* file_name) {
   // NewGUI port: the directories of $PATH (Haiku's version asked BPathFinder
   // for the bin directories)
   const char* search_path = getenv("PATH");
@@ -633,7 +636,7 @@ static void marked_items_of(BMenu* menu, BMessage& settings) {
     BMenuItem* item = menu->ItemAt(i);
     if (BMenu* submenu = item->Submenu()) {
       marked_items_of(submenu, settings);
-    } else if (item->Label().empty() == false) {
+    } else if (!item->Label().empty()) {
       (void)settings.AddBool(item->Label(), item->IsMarked());
     }
   }
@@ -649,7 +652,7 @@ static BString settings_file_path(const char* directory, const char* type) {
 }
 
 void Archiver::save_settings_menu() {
-  if (!settings_menu_) {
+  if (settings_menu_ == nullptr) {
     return;
   }
 
@@ -681,7 +684,7 @@ void Archiver::save_settings_menu() {
 
 void Archiver::load_settings_menu() {
   build_default_menu();
-  if (!settings_menu_ || settings_directory_path_ == nullptr) {
+  if ((settings_menu_ == nullptr) || settings_directory_path_ == nullptr) {
     return;
   }
 
@@ -731,8 +734,7 @@ void Archiver::mark_settings_item(const char* label, bool marked) {
   }
 
   // In a radio menu only marking counts: marking one unmarks the others
-  if (marked || item->Menu() == nullptr ||
-      item->Menu()->IsRadioMode() == false) {
+  if (marked || item->Menu() == nullptr || !item->Menu()->IsRadioMode()) {
     item->SetMarked(marked);
   }
 }
@@ -744,7 +746,7 @@ bool Archiver::is_marked(const char* label) const {
 }
 
 void Archiver::send_progress(BMessenger* progress, const char* text,
-                             const char* error) const {
+                             const char* error) {
   // Haiku's archivers sent BZR_UPDATE_PROGRESS with a delta of one, the text
   // and an error if there was one, and waited for the reply
   if (progress == nullptr) {
@@ -753,7 +755,7 @@ void Archiver::send_progress(BMessenger* progress, const char* text,
 
   BMessage update_message(BZR_UPDATE_PROGRESS);
   BMessage reply('DUMB');
-  (void)update_message.AddFloat("delta", 1.0f);
+  (void)update_message.AddFloat("delta", 1.0F);
   if (text != nullptr) {
     (void)update_message.AddString("text", text);
   }
@@ -763,7 +765,7 @@ void Archiver::send_progress(BMessenger* progress, const char* text,
   (void)progress->SendMessage(update_message, &reply);
 }
 
-int32 Archiver::count_paths(BMessage* message) const {
+int32 Archiver::count_paths(BMessage* message) {
   // The number of paths (strings) in the field kPath, 0 without the field, -1
   // if it holds something else (Haiku's archivers asked GetInfo() and returned
   // BZR_UNKNOWN for that)
@@ -781,7 +783,7 @@ int32 Archiver::count_paths(BMessage* message) const {
   return info->count;
 }
 
-const char* Archiver::path_at(BMessage* message, int32 index) const {
+const char* Archiver::path_at(BMessage* message, int32 index) {
   // The strings of a message are std::strings, so the view's data ends with a
   // null
   auto path = message->FindString(path_field, index);

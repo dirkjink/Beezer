@@ -49,7 +49,7 @@ namespace beezer {
 // level and expanded are kept for the window that adds them.
 
 //! The height of a row of the archive's list.
-const float list_entry_height = 20.0f;
+const float list_entry_height = 20.0F;
 
 //! The fields of a ListEntry, in the order of the columns.
 enum ListEntryField {

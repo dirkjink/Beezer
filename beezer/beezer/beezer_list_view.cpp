@@ -73,7 +73,7 @@ class NameColumn : public BStringColumn {
         named != nullptr && named->icon() != nullptr) {
       const gfx::Rect pixels = named->icon()->Bounds();
       const float x = rect.x0 + 2;
-      const float y = std::round(rect.y0 + (rect.Height() - side) / 2);
+      const float y = std::round(rect.y0 + ((rect.Height() - side) / 2));
       context.canvas.DrawImage(
           named->icon()->Image(),
           {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
@@ -107,7 +107,10 @@ class RatioColumn : public BStringColumn {
         atof(static_cast<BStringField*>(field1)->String().c_str());
     const double ratio2 =
         atof(static_cast<BStringField*>(field2)->String().c_str());
-    return ratio1 < ratio2 ? -1 : ratio1 > ratio2 ? 1 : 0;
+    if (ratio1 < ratio2) {
+      return -1;
+    }
+    return ratio1 > ratio2 ? 1 : 0;
   }
 };
 
@@ -140,7 +143,7 @@ BeezerListView::BeezerListView(const char* name)
           return BFilterResult::Skip;
         }
 
-        if (row->IsSelected() == false) {
+        if (!row->IsSelected()) {
           BColumnListView::DeselectAll();
           AddToSelection(row);
         }
@@ -210,7 +213,7 @@ void BeezerListView::ItemInvoked() {
 
   BMessage msg(msg_enter);
   if (item->is_super_item()) {
-    if (item->IsExpanded() == false) {
+    if (!item->IsExpanded()) {
       ExpandOrCollapse(item, true);
       return;
     }
@@ -234,7 +237,7 @@ void BeezerListView::MessageDropped(BMessage* message, gfx::Point where) {
   // Files dropped on the rows are added: in the folder dropped on, in the
   // folder of the file dropped on, at the top below the rows (Haiku's version
   // drew a line to show where)
-  if (message->HasString("paths") == false || Window() == nullptr) {
+  if (!message->HasString("paths") || Window() == nullptr) {
     return;
   }
 
@@ -291,7 +294,7 @@ void BeezerListView::show_context_menu() {
   // "View" and "Open with" only when a file is selected, even one
   bool enabler = false;
   for (ListEntry* item : selection()) {
-    if (item->is_super_item() == false) {
+    if (!item->is_super_item()) {
       enabler = true;
       break;
     }
@@ -359,7 +362,7 @@ ListEntry* BeezerListView::first_selected() const {
 ListEntry* BeezerListView::superitem(const ListEntry* item) const {
   BRow* parent = nullptr;
   bool visible = false;
-  if (item == nullptr || FindParent(item, &parent, &visible) == false) {
+  if (item == nullptr || !FindParent(item, &parent, &visible)) {
     return nullptr;
   }
   return as_entry(parent);
@@ -417,7 +420,7 @@ void BeezerListView::select_sub_items(ListEntry* super_item) {
   }
   bool selected = false;
   for (BRow* row : rows) {
-    if (row->IsSelected() == false) {
+    if (!row->IsSelected()) {
       AddToSelection(row);
       selected = true;
     }
@@ -442,7 +445,7 @@ void BeezerListView::deselect_sub_items(ListEntry* super_item) {
 
 void BeezerListView::select_sub_items_of_selection(bool select) {
   for (ListEntry* item : selection()) {
-    if (item->is_super_item() == false) {
+    if (!item->is_super_item()) {
       continue;
     }
     if (select) {
@@ -560,7 +563,7 @@ void BeezerListView::copy_to_clipboard(char column_separator) {
   for (ListEntry* item : selection()) {
     for (int32 i = 0; i < CountColumns(); i++) {
       BColumn* column = ColumnAt(i);
-      if (column == nullptr || column->IsVisible() == false) {
+      if (column == nullptr || !column->IsVisible()) {
         continue;
       }
       buf << field_text(item, column->LogicalFieldNum()).c_str();
@@ -637,13 +640,13 @@ int32 BeezerListView::search(const BMessage* message,
     }
   }
 
-  if (add_to_selection == false && search_selection == false) {
+  if (!add_to_selection && !search_selection) {
     BColumnListView::DeselectAll();
   }
 
   // All entries: the folders are expanded first (NewGUI keeps the selection
   // when expanding)
-  if (all_files && search_selection == false) {
+  if (all_files && !search_selection) {
     toggle_all_super_items(true);
   }
 
@@ -654,9 +657,9 @@ int32 BeezerListView::search(const BMessage* message,
   };
 
   int32 found = 0L;
-  if (search_selection == false) {
+  if (!search_selection) {
     for (ListEntry* entry : visible_entries()) {
-      if (matches(entry)) {
+      if (matches(entry) != 0) {
         found++;
         AddToSelection(entry);
       }
@@ -665,7 +668,7 @@ int32 BeezerListView::search(const BMessage* message,
     // Search through selection; addToSelection works as "Deselect unmatched
     // entries" here
     for (ListEntry* entry : selection()) {
-      if (matches(entry)) {
+      if (matches(entry) != 0) {
         found++;
       } else if (add_to_selection) {
         Deselect(entry);
@@ -690,7 +693,7 @@ void BeezerListView::get_state(BMessage& msg) const {
 }
 
 void BeezerListView::set_state(const BMessage* msg) {
-  if (msg != nullptr && msg->IsEmpty() == false) {
+  if (msg != nullptr && !msg->IsEmpty()) {
     LoadState(*msg);
   }
 }

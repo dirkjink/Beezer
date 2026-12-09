@@ -92,12 +92,18 @@ void PrefsViewWindows::save() {
 }
 
 void PrefsViewWindows::load() {
-  search_chk_->SetValue(prefs_windows.find_bool_def(pf_search_wnd, false));
-  log_chk_->SetValue(prefs_windows.find_bool_def(pf_log_wnd, true));
-  comment_chk_->SetValue(prefs_windows.find_bool_def(pf_comment_wnd, true));
-  ark_info_chk_->SetValue(prefs_windows.find_bool_def(pf_ark_info_wnd, true));
-  welcome_chk_->SetValue(prefs_windows.find_bool_def(pf_welcome_wnd, true));
-  prefs_chk_->SetValue(prefs_windows.find_bool_def(pf_prefs_wnd, true));
+  search_chk_->SetValue(
+      static_cast<int32>(prefs_windows.find_bool_def(pf_search_wnd, false)));
+  log_chk_->SetValue(
+      static_cast<int32>(prefs_windows.find_bool_def(pf_log_wnd, true)));
+  comment_chk_->SetValue(
+      static_cast<int32>(prefs_windows.find_bool_def(pf_comment_wnd, true)));
+  ark_info_chk_->SetValue(
+      static_cast<int32>(prefs_windows.find_bool_def(pf_ark_info_wnd, true)));
+  welcome_chk_->SetValue(
+      static_cast<int32>(prefs_windows.find_bool_def(pf_welcome_wnd, true)));
+  prefs_chk_->SetValue(
+      static_cast<int32>(prefs_windows.find_bool_def(pf_prefs_wnd, true)));
 }
 
 }  // namespace beezer_app

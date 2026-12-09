@@ -27,6 +27,7 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include <algorithm>
 #include <beezer/file_joiner/joiner.hpp>
 
 #include <Directory.h>
@@ -39,7 +40,6 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
-#include <algorithm>
 #include <array>
 #include <memory>
 #include <string>
@@ -98,7 +98,7 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
 
 status_t join_file(const char* first_chunk_path_str, const char* output_dir,
                    const char* separator, BMessenger* progress,
-                   volatile bool* cancel) {
+                   const volatile bool* cancel) {
   BString base_name;
   std::vector<std::string> chunks =
       chunk_paths(first_chunk_path_str, separator, &base_name);
@@ -147,7 +147,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
 
     BString chunk_name = chunk_path.substr(chunk_path.rfind('/') + 1).c_str();
     for (;;) {
-      if (cancel && *cancel == true) {
+      if ((cancel != nullptr) && *cancel) {
         dest_file.Unset();
         BEntry(output_file_path.String()).Remove();
         return BZR_CANCEL;
@@ -160,7 +160,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
 
       ssize_t result =
           dest_file.WriteAt(write_position, buffer.data(), (size_t)bytes);
-      if (progress) {
+      if (progress != nullptr) {
         BMessage update_message(BZR_UPDATE_PROGRESS);
         BMessage reply('DUMB');
         (void)update_message.AddString("text", chunk_name.String());
@@ -195,9 +195,7 @@ void join_copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
     auto num_to_read = (ssize_t)info.size;
     for (off_t offset = 0; num_to_read > 0; offset += bytes) {
       auto chunk_size = (size_t)num_to_read;
-      if (chunk_size > buf_size) {
-        chunk_size = buf_size;
-      }
+      chunk_size = std::min(chunk_size, buf_size);
 
       bytes = src_node->ReadAttr(name.data(), info.type, offset, buffer,
                                  chunk_size);
@@ -213,9 +211,10 @@ void join_copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
 }
 
 void find_chunks(const char* first_chunk_path_str, const char* separator,
-                 int32& file_count, off_t& total_size, volatile bool* cancel) {
+                 int32& file_count, off_t& total_size,
+                 const volatile bool* cancel) {
   for (const std::string& path : chunk_paths(first_chunk_path_str, separator)) {
-    if (cancel && *cancel == true) {
+    if ((cancel != nullptr) && *cancel) {
       break;
     }
 

@@ -83,7 +83,7 @@ SearchWindow::SearchWindow(
   bool all_files = false;
   bool persistent = false;
   std::optional<gfx::Rect> windowrect;
-  if (load_message) {
+  if (load_message != nullptr) {
     search_text = load_message->GetString(expr_field, "");
     expr_type = load_message->GetInt32(expr_type_field, expr_type);
     field = load_message->GetInt32(search_field_field, field);
@@ -227,7 +227,7 @@ SearchWindow::SearchWindow(
       std::make_unique<BButton>("SearchWindow:SearchBtn", str(s_search),
                                 std::make_unique<BMessage>(M_SEARCH_CLICKED));
   search_btn_ = search_btn.get();
-  search_btn_->SetEnabled(search_text.empty() == false);
+  search_btn_->SetEnabled(!search_text.empty());
   auto persistent_chk = std::make_unique<BCheckBox>(
       "SearchWindow:CloseChk", str(s_search_persistent), nullptr);
   persistent_chk_ = persistent_chk.get();
@@ -286,7 +286,7 @@ void SearchWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_SEARCH_TEXT_MODIFIED: {
       search_btn_->SetEnabled(
-          search_text_control_->TextView()->Text().empty() == false);
+          !search_text_control_->TextView()->Text().empty());
       break;
     }
 
@@ -319,7 +319,7 @@ void SearchWindow::MessageReceived(BMessage* message) {
       BMessage msg;
       get_settings(msg, msg_search);
       (void)caller_window_.SendMessage(msg);
-      if (msg.GetBool(persistent_field, false) == false) {
+      if (!msg.GetBool(persistent_field, false)) {
         (void)PostMessage(kQuitRequested);
       }
       break;

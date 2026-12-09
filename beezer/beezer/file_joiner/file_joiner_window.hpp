@@ -77,7 +77,8 @@ class FileJoinerWindow : public BWindow {
   void update_data();
   void update_recent_menus();
   void refresh_info();
-  void delete_chunks(const char* first_chunk_path_str, const char* separator);
+  static void delete_chunks(const char* first_chunk_path_str,
+                            const char* separator);
   void toggle_window_height(bool expand);
 
   // Private members

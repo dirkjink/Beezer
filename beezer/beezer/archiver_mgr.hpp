@@ -53,7 +53,7 @@ namespace beezer_app {
 // here is for the windows: the menu of archive types and making an archiver
 // with the user told of missing programs.
 std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
-                                                     BList* extension_strings);
+                                                     BList* ark_extensions);
 Archiver* new_archiver(const char* name, bool popup_errors,
                        status_t* return_code);
 void show_archiver_errors(status_t result);

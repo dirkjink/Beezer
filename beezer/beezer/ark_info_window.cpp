@@ -129,8 +129,8 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
   BGridLayout* detail_layout = nullptr;
   BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
       .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(info_bmp_view), 0.0f)
-      .Add(std::move(file_name_str), 1.0f)
+      .Add(std::move(info_bmp_view), 0.0F)
+      .Add(std::move(file_name_str), 1.0F)
       .AddGlue()
       .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
       .End()
@@ -202,7 +202,7 @@ bool ArkInfoWindow::is_valid() const { return valid_; }
 void ArkInfoWindow::fill_details(Archiver* archiver) {
   // NewGUI port: the caller tells when the archive is missing (Haiku's version
   // hid itself and showed the alert)
-  if (entry_.Exists() == false) {
+  if (!entry_.Exists()) {
     return;
   }
   valid_ = true;
@@ -267,7 +267,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   off_t original_size = 0L;
   for (int32 i = 0; i < count; i++) {
     ListEntry* item = ((HashEntry*)file_list->ItemAtFast(i))->clv_item;
-    if (item) {
+    if (item != nullptr) {
       original_size += item->m_length;
     }
   }

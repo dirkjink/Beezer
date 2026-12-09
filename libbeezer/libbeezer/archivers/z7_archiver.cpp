@@ -69,7 +69,7 @@ Z7Archiver::Z7Archiver() {
 
   error_ = BZR_DONE;
   // Detect 7z binary
-  if (is_binary_found(z7_path_.data(), BZR_ARK) == false) {
+  if (!is_binary_found(z7_path_.data(), BZR_ARK)) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -97,7 +97,7 @@ status_t Z7Archiver::read_open(FILE* fp) {
   // other lines
   bool in_table = false;
 
-  while (fgets(line_string.data(), len, fp)) {
+  while (fgets(line_string.data(), len, fp) != nullptr) {
     if (strncmp(line_string.data(), "-------------------", 19) == 0) {
       if (in_table) {
         break;
@@ -105,7 +105,7 @@ status_t Z7Archiver::read_open(FILE* fp) {
       in_table = true;
       continue;
     }
-    if (in_table == false) {
+    if (!in_table) {
       continue;
     }
 
@@ -124,7 +124,7 @@ status_t Z7Archiver::read_open(FILE* fp) {
 
     // packed size is not there if file is in solid block with others, only
     // first from block has packed size which shows size for whole block.
-    if (!strcmp(packed_str.data(), "")) {
+    if (strcmp(packed_str.data(), "") == 0) {
       strcpy(packed_str.data(), "0");
     }
 
@@ -215,22 +215,22 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   dir_entry.SetTo(ref_to_dir);
   status_t exit_code = BZR_DONE;
-  if (progress)  // Perform output directory checking only when a messenger is
-                 // passed
+  if (progress != nullptr)  // Perform output directory checking only when a
+                            // messenger is passed
   {
-    if (dir_entry.Exists() == false || dir_entry.IsDirectory() == false) {
+    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
       return BZR_EXTRACT_DIR_INIT_ERROR;
     }
   }
 
   BPath dir_path(ref_to_dir);
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -243,7 +243,8 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
   combo << dir_path.Path();
   pipe_mgr_ << z7_path_.data() << "x" << "-bb1" << combo.String();
 
-  if (progress)  // Only enable extract options when user is NOT viewing
+  if (progress !=
+      nullptr)  // Only enable extract options when user is NOT viewing
   {
     if (is_marked(no_overwrite_label)) {
       pipe_mgr_ << "-aos";
@@ -285,7 +286,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
     return B_ERROR;  // Handle 7zip unloadable error here
   }
 
-  if (progress) {
+  if (progress != nullptr) {
     resume_thread(tid);
   } else {
     wait_reading_away(tid, outdes.data());
@@ -294,7 +295,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[1]);
   close(outdes[1]);
 
-  if (progress) {
+  if (progress != nullptr) {
     out = fdopen(outdes[0], "r");
     exit_code = read_extract(out, progress, cancel);
     fclose(out);
@@ -314,7 +315,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
 }
 
 status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
-                                  volatile bool* cancel) {
+                                  const volatile bool* cancel) {
   status_t exit_code = BZR_DONE;
 
   // Reads output of 7zip while extracting files and updates progress window
@@ -322,8 +323,8 @@ status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
   std::array<char, 928> line_string{};
   BString buf;
 
-  while (fgets(line_string.data(), 927, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 927, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 
@@ -365,7 +366,7 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
                           volatile bool* cancel) {
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -416,7 +417,8 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
-                               BMessenger* progress, volatile bool* cancel) {
+                               BMessenger* progress,
+                               const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // 7za t
@@ -427,8 +429,8 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
   bool err_flag = false;
   std::array<char, 999> line_string{};
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
@@ -464,14 +466,14 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
                  0) {  // test process started
         started_actual_test = true;
       } else if (strncmp(testing_str, "Everything is Ok", 16) == 0 &&
-                 err_flag == false) {
+                 !err_flag) {
         // Important we check this before error, error should be the last to be
         // checked
         exit_code = BZR_DONE;
         // Set startedActualTest to false after we've found this string
         // Newer versions of 7za have output after this
         started_actual_test = false;
-      } else if (started_actual_test == true) {
+      } else if (started_actual_test) {
         // Check for empty archive warning, in which case it isn't an error, so
         // skip setting errFlag (NewGUI port: nor the archive's properties 7-Zip
         // 23 lists, "--" and "Name = value")
@@ -522,9 +524,9 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
                          BMessage* message, BMessage* added_paths,
                          BMessenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
-  if (create_mode == false) {
+  if (!create_mode) {
     BEntry archive_entry(&archive_ref_, true);
-    if (archive_entry.Exists() == false) {
+    if (!archive_entry.Exists()) {
       return BZR_ARCHIVE_PATH_INIT_ERROR;
     }
   }
@@ -579,7 +581,7 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
-  if (relative_path) {
+  if (relative_path != nullptr) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
@@ -610,7 +612,8 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
 }
 
 status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
-                              BMessenger* progress, volatile bool* cancel) {
+                              BMessenger* progress,
+                              const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
   BMessage update_message(BZR_UPDATE_PROGRESS);
@@ -620,8 +623,8 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
   std::array<char, 999> line_string{};
   bool no_error = false;
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
@@ -635,7 +638,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
 
       // Don't update progress bar for folders
       if (file_name[0] != '\0' && file_name[strlen(file_name) - 1] != '/' &&
-          progress) {
+          (progress != nullptr)) {
         send_progress(progress, file_name);
       }
 
@@ -645,7 +648,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
     }
   }
 
-  if (no_error == false) {
+  if (!no_error) {
     exit_code = BZR_ERRSTREAM_FOUND;
   }
 
@@ -758,13 +761,13 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
 
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -817,15 +820,15 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
 
 status_t Z7Archiver::read_delete(FILE* fp, char*& output_str,
                                  BMessenger* /*progress*/,
-                                 volatile bool* cancel) {
+                                 const volatile bool* cancel) {
   status_t exit_code = B_ERROR;
   BString full_output_str;
 
   const int32 len = B_PATH_NAME_LENGTH + sizeof("Delete ") - 1 + 2;
   std::array<char, len> line_string{};
 
-  while (fgets(line_string.data(), len - 1, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), len - 1, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 

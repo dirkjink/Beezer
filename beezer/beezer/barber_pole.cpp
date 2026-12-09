@@ -84,13 +84,13 @@ void BarberPole::GetPreferredSize(float* width, float* height) {
   // height
   *width = image_width_ + 2 * edge_thickness_;
   if (Bounds().Height() == 0) {
-    *height = (image_height_ / 2.0f) + edge_thickness_;
+    *height = (image_height_ / 2.0F) + edge_thickness_;
   } else {
     *height = Bounds().Height();
   }
 }
 
-float BarberPole::width() const { return image_width_ + 2 * edge_thickness_; }
+float BarberPole::width() const { return image_width_ + (2 * edge_thickness_); }
 
 void BarberPole::AttachedToWindow() {
   ResizeToPreferred();

@@ -90,7 +90,7 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
   }
 
   gfx::Color text_color = black_color;
-  if (IsEnabled() == false) {
+  if (!IsEnabled()) {
     text_color = gfx::Color::FromRgba8(182, 182, 182, 255);
   } else if (IsSelected()) {
     text_color = sel_text_color_;
@@ -101,7 +101,7 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
     // Draw bitmap at the left, the string right of it
     const gfx::Rect pixels = bitmap_->Bounds();
     const float y =
-        std::round(frame.y0 + (frame.Height() - pixels.Height()) / 2);
+        std::round(frame.y0 + ((frame.Height() - pixels.Height()) / 2));
     canvas.DrawImage(
         bitmap_->Image(),
         {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},

@@ -108,8 +108,8 @@ void ImageButton::init_object() {
 
   BFont font;
   GetFont(&font);
-  if (font.Size() > 10.0f) {
-    font.SetSize(10.0f);
+  if (font.Size() > 10.0F) {
+    font.SetSize(10.0F);
     SetFont(font);
   }
   FontHeight font_height;
@@ -154,13 +154,15 @@ void ImageButton::Draw(DrawContext& context) {
 
   // Draw the picture & render the text on its left, check for 'activeness'
   // and for missing data as well (in case we have NULL bmps or text)
-  const BBitmap* icon =
-      is_enabled_
-          ? (click_bitmap_ ? click_bitmap_.get() : disabled_bitmap_.get())
-          : (disabled_bitmap_ ? disabled_bitmap_.get() : click_bitmap_.get());
+  // the bitmap of the state, or the other one if it is missing
+  const BBitmap* preferred =
+      is_enabled_ ? click_bitmap_.get() : disabled_bitmap_.get();
+  const BBitmap* fallback =
+      is_enabled_ ? disabled_bitmap_.get() : click_bitmap_.get();
+  const BBitmap* icon = preferred != nullptr ? preferred : fallback;
   float icon_x = margin_width_;
   if (text_position_ == below_icon && !button_text_.empty()) {
-    icon_x = std::floor(content_width / 2.0f - icon_size / 2.0f);
+    icon_x = std::floor((content_width / 2.0F) - (icon_size / 2.0F));
   }
   if (icon != nullptr) {
     const gfx::Rect pixels = icon->Bounds();
@@ -177,11 +179,11 @@ void ImageButton::Draw(DrawContext& context) {
     gfx::Point where;
     const bool has_icon = click_bitmap_ || disabled_bitmap_;
     if (text_position_ == right_of_icon) {
-      where = {.x = has_icon ? 2 * margin_width_ + icon_size : margin_width_,
+      where = {.x = has_icon ? (2 * margin_width_) + icon_size : margin_width_,
                .y = margin_height_ + font_placement_};
     } else {
-      where = {.x = std::floor(content_width / 2.0f -
-                               StringWidth(button_text_) / 2.0f),
+      where = {.x = std::floor((content_width / 2.0F) -
+                               (StringWidth(button_text_) / 2.0F)),
                .y = (has_icon ? icon_size + margin_height_ + 1
                               : margin_height_ + 1) +
                     font_placement_};
@@ -189,7 +191,7 @@ void ImageButton::Draw(DrawContext& context) {
     where.x += shift;
     where.y += shift;
 
-    if (is_enabled_ == false) {
+    if (!is_enabled_) {
       // Be's engraved look of a disabled label
       const gfx::Color white = white_color;
       Look().DrawLabel(context, button_text_, back_color_, {},
@@ -204,9 +206,9 @@ void ImageButton::Draw(DrawContext& context) {
   if (pop_up_menu_) {
     draw_context_menu_triangle(
         canvas, {.x = bounds.x1 - context_width +
-                      (drawing_triangle_ && pushed ? 1.0f : 0.0f),
-                 .y = std::floor(bounds.Height() / 2.0f - 5) +
-                      (drawing_triangle_ && pushed ? 1.0f : 0.0f)});
+                      (drawing_triangle_ && pushed ? 1.0F : 0.0F),
+                 .y = std::floor((bounds.Height() / 2.0F) - 5) +
+                      (drawing_triangle_ && pushed ? 1.0F : 0.0F)});
   }
 
   // Darkening the pushed down button (only when borders are on); Haiku's
@@ -222,13 +224,13 @@ void ImageButton::Draw(DrawContext& context) {
               .y1 = inside.y1 - 2};
     canvas.FillRect(
         inside, gfx::Paint{.color = gfx::Color{
-                               .r = 0, .g = 0, .b = 0, .a = 25.0f / 255.0f}});
+                               .r = 0, .g = 0, .b = 0, .a = 25.0F / 255.0F}});
   }
 }
 
 void ImageButton::draw_outside_edge(gfx::Canvas& canvas,
                                     const gfx::Rect& bounds) {
-  if (borders_ == false) {
+  if (!borders_) {
     return;
   }
 
@@ -246,20 +248,20 @@ void ImageButton::draw_shiny_edge(gfx::Canvas& canvas, const gfx::Rect& bounds,
                                   bool is_pressing) {
   // Draw the four edges. isPressing determines which color goes to which edge
   // (to give pressed effect)
-  if (borders_ == false) {
+  if (!borders_) {
     return;
   }
 
   const float right = bounds.x1 - 1;
   const float bottom = bounds.y1 - 1;
-  if (is_pressing == false) {
+  if (!is_pressing) {
     draw_pixel_line(canvas, 1, 1, right - 1, 1, light_edge_);
     draw_pixel_line(canvas, 1, 1, 1, bottom - 1, light_edge_);
     draw_pixel_line(canvas, 2, bottom - 1, right - 1, bottom - 1, light_edge2_);
     draw_pixel_line(canvas, right - 1, 1, right - 1, bottom - 1, light_edge2_);
 
     // Draw popup menu separator line
-    if (pop_up_menu_ == true) {
+    if (pop_up_menu_) {
       const float x = right - context_width - 3;
       draw_pixel_line(canvas, x, 1, x, bottom - 1, light_edge2_);
       draw_pixel_line(canvas, x + 1, 0, x + 1, bottom - 1, dark_edge1_);
@@ -281,19 +283,19 @@ void ImageButton::draw_context_menu_triangle(gfx::Canvas& canvas,
   // upper and the left side and a darker one on the right side
   const gfx::Color slightly_darker = offset_color(dark_edge1_, -30);
   const auto points = std::to_array<gfx::Point>(
-      {{.x = top_left.x + 0.5f, .y = top_left.y + 0.5f},
-       {.x = top_left.x + 8.5f, .y = top_left.y + 0.5f},
-       {.x = top_left.x + 4.5f, .y = top_left.y + 9.5f}});
+      {{.x = top_left.x + 0.5F, .y = top_left.y + 0.5F},
+       {.x = top_left.x + 8.5F, .y = top_left.y + 0.5F},
+       {.x = top_left.x + 4.5F, .y = top_left.y + 9.5F}});
   canvas.StrokePolyline(points, true, gfx::Paint{.color = slightly_darker});
   draw_pixel_line(canvas, top_left.x + 1, top_left.y + 1, top_left.x + 7,
                   top_left.y + 1, light_edge_);
   const auto light = std::to_array<gfx::Point>(
-      {{.x = top_left.x + 2.5f, .y = top_left.y + 2.5f},
-       {.x = top_left.x + 4.5f, .y = top_left.y + 7.5f}});
+      {{.x = top_left.x + 2.5F, .y = top_left.y + 2.5F},
+       {.x = top_left.x + 4.5F, .y = top_left.y + 7.5F}});
   canvas.StrokePolyline(light, false, gfx::Paint{.color = light_edge_});
   const auto dark = std::to_array<gfx::Point>(
-      {{.x = top_left.x + 6.5f, .y = top_left.y + 2.5f},
-       {.x = top_left.x + 5.5f, .y = top_left.y + 6.5f}});
+      {{.x = top_left.x + 6.5F, .y = top_left.y + 2.5F},
+       {.x = top_left.x + 5.5F, .y = top_left.y + 6.5F}});
   canvas.StrokePolyline(dark, false,
                         gfx::Paint{.color = offset_color(light_edge2_, -18)});
 }
@@ -316,7 +318,7 @@ void ImageButton::MouseMoved(gfx::Point /*point*/, BMouseTransit transit,
 }
 
 void ImageButton::MouseDown(gfx::Point point) {
-  if (is_clickable_ == false || is_enabled_ == false) {
+  if (!is_clickable_ || !is_enabled_) {
     return;
   }
 
@@ -334,7 +336,7 @@ void ImageButton::MouseDown(gfx::Point point) {
 }
 
 void ImageButton::MouseUp(gfx::Point point) {
-  if (is_pushed_ == false) {
+  if (!is_pushed_) {
     return;
   }
 
@@ -346,7 +348,7 @@ void ImageButton::MouseUp(gfx::Point point) {
 
   // A click in the triangle shows the menu (MouseDown()), it does not invoke
   // the button
-  if (mouse_inside_ == false || was_triangle || is_enabled_ == false ||
+  if (!mouse_inside_ || was_triangle || !is_enabled_ ||
       click_message_ == nullptr) {
     return;
   }
@@ -357,7 +359,7 @@ void ImageButton::MouseUp(gfx::Point point) {
 }
 
 void ImageButton::WindowActivated(bool state) {
-  if (state == false && mouse_inside_) {
+  if (!state && mouse_inside_) {
     mouse_inside_ = false;
     Invalidate();
   }
@@ -398,29 +400,29 @@ void ImageButton::GetPreferredSize(float* width, float* height) {
   const float text_width = button_text_.empty() ? 0 : StringWidth(button_text_);
   if (button_text_.empty()) {
     *height = has_icon ? margin_height_ + icon_size + margin_height_
-                       : 2 * margin_height_ + font_placement_ + 3;
+                       : (2 * margin_height_) + font_placement_ + 3;
     *width = margin_width_ + icon_size + margin_width_;
     return;
   }
 
   if (text_position_ == right_of_icon) {
     *height = has_icon ? margin_height_ + icon_size + margin_height_
-                       : 2 * margin_height_ + font_placement_ + 3;
+                       : (2 * margin_height_) + font_placement_ + 3;
     *width = 2 * margin_width_ + icon_size + margin_width_ +
              std::ceil(text_width) + 1;
     return;
   }
 
-  *height = has_icon ? 2 * margin_height_ + icon_size + font_placement_ + 3
-                     : 2 * margin_height_ + font_placement_ + 3;
-  if (borders_ == false) {
+  *height = has_icon ? (2 * margin_height_) + icon_size + font_placement_ + 3
+                     : (2 * margin_height_) + font_placement_ + 3;
+  if (!borders_) {
     *height -= 4;
   }
 
   // NewGUI port: from the text and the icon alone (Haiku's version started from
   // the frame's width, which a layout would grow with each round)
-  *width = std::fmax(std::ceil(text_width) + 2 * margin_width_,
-                     icon_size + 2 * margin_width_);
+  *width = std::fmax(std::ceil(text_width) + (2 * margin_width_),
+                     icon_size + (2 * margin_width_));
   if (pop_up_menu_) {
     *width += context_width;
   }

@@ -57,7 +57,7 @@ class LogTextView : public BTextView {
   void Copy();
   void set_context_menu(BPopUpMenu* context_menu);
   void add_text(const char* text, bool new_line = true,
-                bool capital_first_letter = false,
+                bool capitalize_first_letter = false,
                 bool trim_leading_spaces = true);
 
  private:

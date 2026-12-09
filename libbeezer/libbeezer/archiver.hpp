@@ -117,7 +117,7 @@ class LIBBEEZER_EXPORT Archiver {
   //! to \a fileList and
   //! \a dirList, if given. An archiver that cannot open partially starts
   //! afresh.
-  void fill_lists(BList* file_list = nullptr, BList* dir_list = nullptr);
+  void fill_lists(BList* files = nullptr, BList* dirs = nullptr);
   //! The menu of the format's settings, or NULL for none.
   [[nodiscard]] BMenu* settings_menu() const;
   //! Takes \a menu as the menu of the format's settings.
@@ -191,7 +191,7 @@ class LIBBEEZER_EXPORT Archiver {
   //! Reads the program's error output \a fp: BZR_DONE if it is empty or holds
   //! \a escapeLine, otherwise BZR_ERRSTREAM_FOUND with the text in
   //! error_message().
-  virtual status_t read_err_stream(FILE* fp, const char* escape_line = nullptr);
+  virtual status_t read_err_stream(FILE* fp, const char* escape_seq = nullptr);
   //! Appends all of \a fp up to its end to \a str.
   virtual void read_stream(FILE* fp, BString& str) const;
   //! Removes the line break that ends a line fgets() read, if there is one
@@ -207,7 +207,7 @@ class LIBBEEZER_EXPORT Archiver {
   static const char* text_after(const char* text, size_t offset);
   //! Whether the program \a binaryFileName is in a directory of \c PATH; its
   //! path is copied to \a path (B_PATH_NAME_LENGTH bytes), or "" if not.
-  bool is_binary_found(char* path, const char* binary_file_name) const;
+  static bool is_binary_found(char* path, const char* binary_file_name);
 
   //! Lists the archive \a ref into the entries fill_lists() takes; only the
   //! paths in the field kPath of \a fileList, if given.
@@ -244,30 +244,31 @@ class LIBBEEZER_EXPORT Archiver {
 
  protected:
   //! Asks the program \a tid to end (SIGTERM), if it still runs.
-  void terminate_thread(thread_id tid) const;
+  static void terminate_thread(thread_id tid);
   //! Waits for the program \a tid while another thread reads its output away,
   //! so that a program writing more than the pipe holds does not wait for a
   //! reader that waits for it; closes the write end and sets it to -1.
-  void wait_reading_away(thread_id tid, int* outdes) const;
+  static void wait_reading_away(thread_id tid, int* outdes);
   //! Writes the date of \a timeStruct as the list shows it ("31/12/2026, 11:59
   //! PM").
-  void format_date(char* date_str, size_t buf_size, struct tm* time_struct);
+  static void format_date(char* date_str, size_t buf_size,
+                          struct tm* time_struct);
   //! Fills \a timeStruct and \a timeValue from the parts of a date in local
   //! time, as the listings print them (a year of two or four digits).
-  void make_time(struct tm* time_struct, time_t* time_value, const char* day,
-                 const char* month, const char* year, const char* hour,
-                 const char* min, const char* sec);
+  static void make_time(struct tm* time_struct, time_t* time_value,
+                        const char* day, const char* month, const char* year,
+                        const char* hour, const char* min, const char* sec);
   //! Whether the item \a label of the settings menu is marked.
   bool is_marked(const char* label) const;
   //! Reports one file (\a text) to \a progress and waits for the reply; nothing
   //! without a messenger.
-  void send_progress(BMessenger* progress, const char* text,
-                     const char* error = nullptr) const;
+  static void send_progress(BMessenger* progress, const char* text,
+                            const char* error = nullptr);
   //! The number of paths in the field kPath of \a message: 0 without the field
   //! or message, -1 if the field holds something else.
-  int32 count_paths(BMessage* message) const;
+  static int32 count_paths(BMessage* message);
   //! The path \a index of the field kPath, or NULL.
-  const char* path_at(BMessage* message, int32 index) const;
+  static const char* path_at(BMessage* message, int32 index);
 
   const char *type_str_,          //!< See archive_type().
       *extension_str_,            //!< See archive_extension().

@@ -386,7 +386,7 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive) {
 
   // the window knows the archive: it is in the recent list and the windows menu
   std::vector<WindowMgr::Window> windows = window_mgr_.windows();
-  ASSERT_EQ(windows.size(), 1u);
+  ASSERT_EQ(windows.size(), 1U);
   EXPECT_EQ(windows[0].title, "archive.zip");
   EXPECT_TRUE(button_enabled("MainWindow:Extract"));
   EXPECT_FALSE(button_enabled("MainWindow:Delete"));
@@ -543,10 +543,10 @@ TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu) {
   send(main, kMouseMoved, actions, 0);
   send(main, kMouseDown, actions, 1);
   send(main, kMouseUp, actions, 0);
-  ASSERT_EQ(popups().size(), 1u);
+  ASSERT_EQ(popups().size(), 1U);
   HeadlessWindow* menu = popups()[0];
   send(menu, kMouseMoved, middle_of({str(s_actions), str(s_extract_to)}), 0);
-  ASSERT_EQ(popups().size(), 2u);
+  ASSERT_EQ(popups().size(), 2U);
   HeadlessWindow* submenu = popups()[1];
   send(menu, kMouseMoved, {}, 0, true);
   const size_t after_leave = popups().size();
@@ -555,7 +555,7 @@ TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu) {
   send(submenu, kMouseDown, folder, 1);
   send(submenu, kMouseUp, folder, 0);
 
-  EXPECT_EQ(after_leave, 2u);
+  EXPECT_EQ(after_leave, 2U);
   EXPECT_TRUE(popups().empty());
   ASSERT_TRUE(wait_for([&]() {
     return !busy() && in_log(str(s_extracting_done)) > done;
@@ -615,7 +615,7 @@ TEST_F(MainWindowTest, KeepsTheArchiveWhenDeleteIsDeclined) {
   ASSERT_TRUE(window_.SendMessage(msg_actions_delete).has_value());
   ASSERT_TRUE(answer("Warning", str(s_no_dont_delete)));
   ASSERT_TRUE(wait_for([this]() { return !busy(); }));
-  EXPECT_EQ(listed_entries().size(), 5u);
+  EXPECT_EQ(listed_entries().size(), 5U);
   EXPECT_NE(archive_listing().find("a.txt"), std::string::npos);
 }
 
@@ -724,10 +724,10 @@ TEST_F(MainWindowTest, DragsEntriesOutAsFiles) {
   ASSERT_TRUE(wait_for([this]() { return dragged_files().size() == 2; }));
 
   const std::vector<std::vector<std::string>> drags = dragged_files();
-  ASSERT_EQ(drags[0].size(), 1u);
+  ASSERT_EQ(drags[0].size(), 1U);
   EXPECT_EQ(std::filesystem::path(drags[0][0]).filename(), "a.txt");
   EXPECT_EQ(read_file(drags[0][0]), "alpha\n");
-  ASSERT_EQ(drags[1].size(), 1u);
+  ASSERT_EQ(drags[1].size(), 1U);
   EXPECT_EQ(std::filesystem::path(drags[1][0]).filename(), "dir");
   EXPECT_EQ(read_file(drags[1][0] + "/sub/c.txt"), "gamma gamma gamma\n");
   EXPECT_FALSE(BEntry((drags[1][0] + "/b.c").c_str()).Exists())
@@ -834,7 +834,7 @@ TEST_F(MainWindowTest, ShowsTheArchiveInformation) {
   EXPECT_EQ(info.Find("ArkInfoWindow:FileCountStr").Text(), "3");
   EXPECT_EQ(info.Find("ArkInfoWindow:FolderCountStr").Text(), "2");
   EXPECT_EQ(info.Find("ArkInfoWindow:TotalCountStr").Text(), "5");
-  EXPECT_EQ(info.Find("ArkInfoWindow:TypeStr").Text().rfind("zip", 0), 0u);
+  EXPECT_EQ(info.Find("ArkInfoWindow:TypeStr").Text().rfind("zip", 0), 0U);
   EXPECT_EQ(info.Find("ArkInfoWindow:PathStr").Text(), temp_.path());
   EXPECT_NE(info.Find("ArkInfoWindow:OriginalSizeStr").Text().find("31"),
             std::string::npos);

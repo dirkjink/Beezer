@@ -94,14 +94,14 @@ void toggle_archiver_menu_item(const Archiver* archiver,
   }
 
   std::vector<BMenu*> menus = {archiver->settings_menu()};
-  while (menus.empty() == false) {
+  while (!menus.empty()) {
     BMenu* menu = menus.back();
     menus.pop_back();
     for (int32 i = 0; i < menu->CountItems(); i++) {
       BMenuItem* item = menu->ItemAt(i);
       if (item->Submenu() != nullptr) {
         menus.push_back(item->Submenu());
-      } else if (item == source && menu->IsRadioMode() == false) {
+      } else if (item == source && !menu->IsRadioMode()) {
         item->SetMarked(!item->IsMarked());
       }
     }
@@ -111,7 +111,7 @@ void toggle_archiver_menu_item(const Archiver* archiver,
 Archiver* new_archiver(const char* name, bool popup_errors,
                        status_t* return_code) {
   Archiver* ark = archiver_for_type(name);
-  if (!ark) {
+  if (ark == nullptr) {
     *return_code = B_ERROR;
     return ark;
   }
