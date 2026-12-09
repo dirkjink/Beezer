@@ -46,7 +46,8 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
-#include <stdlib.h>
+#include <cstdlib>
+#include <string>
 
 namespace beezer_app {
 
@@ -66,7 +67,10 @@ void PrefsViewAdd::render() {
     replace_menu_->AddItem(std::make_unique<BMenuItem>(label, nullptr));
   }
   replace_field_ = add(std::make_unique<BMenuField>(
-      gfx::Rect{margin_, margin_, Bounds().x1 - margin_, margin_ + 1},
+      gfx::Rect{.x0 = margin_,
+                .y0 = margin_,
+                .x1 = Bounds().x1 - margin_,
+                .y1 = margin_ + 1},
       "PrefsViewAdd:replaceField", str(s_prefs_add_replace),
       std::move(replace_menu)));
   replace_field_->SetDivider(StringWidth(str(s_prefs_add_replace)) +
@@ -79,38 +83,43 @@ void PrefsViewAdd::render() {
 
   float top = replace_field_->Frame().y1 + 2 * margin_;
   auto warn_mb_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{margin_, top, margin_ + 1, top + 1}, "PrefsViewAdd:warnMBChk",
-      str(s_prefs_add_warnmb), std::make_unique<BMessage>(M_WARN));
+      gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
+      "PrefsViewAdd:warnMBChk", str(s_prefs_add_warnmb),
+      std::make_unique<BMessage>(M_WARN));
   warn_mb_chk->ResizeToPreferred();
   warn_mb_chk_ = add(std::move(warn_mb_chk));
 
   gfx::Rect warn_frame = warn_mb_chk_->Frame();
   mb_view_ = add(std::make_unique<BTextControl>(
-      gfx::Rect{warn_frame.x1, warn_frame.y0 - 2,
-                warn_frame.x1 + StringWidth("88888") + 8, warn_frame.y0},
+      gfx::Rect{.x0 = warn_frame.x1,
+                .y0 = warn_frame.y0 - 2,
+                .x1 = warn_frame.x1 + StringWidth("88888") + 8,
+                .y1 = warn_frame.y0},
       "PrefsViewAdd:mbView", "", "", nullptr));
   mb_view_->TextView()->DisallowChar(keys::kInsert);
   mb_view_->TextView()->SetMaxBytes(4);
   mb_view_->SetDivider(0);
 
   auto mb_str_view = std::make_unique<BStringView>(
-      gfx::Rect{mb_view_->Frame().x1 + 4, warn_frame.y0 + 1,
-                mb_view_->Frame().x1 + 5, warn_frame.y0 + 2},
+      gfx::Rect{.x0 = mb_view_->Frame().x1 + 4,
+                .y0 = warn_frame.y0 + 1,
+                .x1 = mb_view_->Frame().x1 + 5,
+                .y1 = warn_frame.y0 + 2},
       "PrefsViewAdd:mbStrView", str(s_prefs_add_mb));
   mb_str_view->ResizeToPreferred();
   add(std::move(mb_str_view));
 
   top = std::max(warn_frame.y1, mb_view_->Frame().y1) + v_gap_;
   auto drop_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{margin_, top, margin_ + 1, top + 1}, "PrefsViewAdd:dropChk",
-      str(s_prefs_confirm_drop), nullptr);
+      gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
+      "PrefsViewAdd:dropChk", str(s_prefs_confirm_drop), nullptr);
   drop_chk->ResizeToPreferred();
   drop_chk_ = add(std::move(drop_chk));
 
   top = drop_chk_->Frame().y1 + v_gap_;
   auto sort_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{margin_, top, margin_ + 1, top + 1}, "PrefsViewAdd:sortChk",
-      str(s_prefs_add_sort), nullptr);
+      gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
+      "PrefsViewAdd:sortChk", str(s_prefs_add_sort), nullptr);
   sort_chk->ResizeToPreferred();
   sort_chk_ = add(std::move(sort_chk));
   add_revert_button();

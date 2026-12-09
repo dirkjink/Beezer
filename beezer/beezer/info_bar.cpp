@@ -52,22 +52,15 @@ namespace beezer_app {
 InfoBar::InfoBar(gfx::Rect frame, const char* name,
                  const gfx::Color& back_color)
     : BView(frame, name,
-            BResizingMode{BHorizontalFollow::LeftRight, BVerticalFollow::Top},
+            BResizingMode{.horizontal = BHorizontalFollow::LeftRight,
+                          .vertical = BVerticalFollow::Top},
             BViewFlag::WillDraw),
-      final_sep_(NULL),
-      final_sep_edge_(NULL),
-      files_str_(NULL),
-      bytes_str_(NULL),
-      barber_pole_(NULL),
-      is_hidden_(false),
+
       horiz_gap_((int32)mk_horiz_spacing),
       vert_gap_((int32)mk_vert_spacing),
-      files_total_(0L),
-      selected_files_(0L),
-      final_x_(0),
+
       un_hidden_height_(frame.Height() - mk_vert_spacing),
-      total_bytes_(0),
-      selected_bytes_(0),
+
       back_color_(back_color) {
   SetViewColor(back_color_);
   light_edge_ = white_color;
@@ -76,11 +69,11 @@ InfoBar::InfoBar(gfx::Rect frame, const char* name,
   dark_edge3_ = TintColor(back_color_, kDarken3Tint);
 }
 
-InfoBar::~InfoBar() {}
+InfoBar::~InfoBar() = default;
 
 void InfoBar::AttachedToWindow() {
   BView::AttachedToWindow();
-  if (barber_pole_ != NULL) {
+  if (barber_pole_ != nullptr) {
     return;
   }
 
@@ -88,8 +81,10 @@ void InfoBar::AttachedToWindow() {
   // NewGUI's not
   const gfx::Rect bounds = Bounds();
   auto barber_pole = std::make_unique<BarberPole>(
-      gfx::Rect{(float)horiz_gap_ + 6, (float)vert_gap_, 1,
-                bounds.Height() - static_cast<float>(vert_gap_) + 1},
+      gfx::Rect{.x0 = (float)horiz_gap_ + 6,
+                .y0 = (float)vert_gap_,
+                .x1 = 1,
+                .y1 = bounds.Height() - static_cast<float>(vert_gap_) + 1},
       "InfoBar:BarberPole");
   barber_pole_ = barber_pole.get();
   AddChild(std::move(barber_pole));
@@ -114,7 +109,10 @@ void InfoBar::AttachedToWindow() {
   const float files_left =
       barber_pole_->Frame().x1 + static_cast<float>(horiz_gap_) + 6;
   auto files_str = std::make_unique<BeezerStringView>(
-      gfx::Rect{files_left, top, files_left + std::ceil(one_x), bottom},
+      gfx::Rect{.x0 = files_left,
+                .y0 = top,
+                .x1 = files_left + std::ceil(one_x),
+                .y1 = bottom},
       "InfoBar:FilesStr", str(s_infobar_files));
   files_str_ = files_str.get();
   AddChild(std::move(files_str));
@@ -125,7 +123,10 @@ void InfoBar::AttachedToWindow() {
   const float bytes_left =
       files_str_->Frame().x1 + static_cast<float>(horiz_gap_) + 6;
   auto bytes_str = std::make_unique<BeezerStringView>(
-      gfx::Rect{bytes_left, top, bytes_left + std::ceil(two_x), bottom},
+      gfx::Rect{.x0 = bytes_left,
+                .y0 = top,
+                .x1 = bytes_left + std::ceil(two_x),
+                .y1 = bottom},
       "InfoBar:BytesStr", str(s_infobar_bytes));
   bytes_str_ = bytes_str.get();
   AddChild(std::move(bytes_str));
@@ -159,7 +160,7 @@ void InfoBar::update_bytes_display(int64 selected_bytes, int64 total_bytes,
 void InfoBar::update_by(int32 count_by, int64 bytes_by) {
   selected_files_ += count_by;
   selected_bytes_ += bytes_by;
-  if (files_str_ == NULL || bytes_str_ == NULL) {
+  if (files_str_ == nullptr || bytes_str_ == nullptr) {
     return;
   }
 
@@ -207,7 +208,7 @@ void InfoBar::render_edges(gfx::Canvas& canvas) {
 void InfoBar::MouseDown(gfx::Point point) {
   // Right click detection
   const BMessage* message = Window()->CurrentMessage();
-  if (message != NULL && message->GetInt32("buttons", 0) == 2) {
+  if (message != nullptr && message->GetInt32("buttons", 0) == 2) {
     toggle();
   }
 
@@ -248,8 +249,9 @@ void InfoBar::toggle() {
 BView* InfoBar::add_separator_view(float x, float top, float bottom_inset,
                                    const gfx::Color& color, const char* name) {
   auto view = std::make_unique<BView>(
-      gfx::Rect{x, top, x + 1, Bounds().y1 - bottom_inset}, name,
-      kFollowLeftTop, BViewFlag::WillDraw);
+      gfx::Rect{
+          .x0 = x, .y0 = top, .x1 = x + 1, .y1 = Bounds().y1 - bottom_inset},
+      name, kFollowLeftTop, BViewFlag::WillDraw);
   view->SetViewColor(color);
   BView* added = view.get();
   AddChild(std::move(view));
@@ -306,7 +308,7 @@ float InfoBar::height() const {
 
 void InfoBar::redraw() {
   // Called when preferences have changed
-  if (final_sep_edge_ == NULL || final_sep_ == NULL) {
+  if (final_sep_edge_ == nullptr || final_sep_ == nullptr) {
     return;
   }
 

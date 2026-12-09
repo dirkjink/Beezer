@@ -46,10 +46,11 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <array>
+#include <cstdlib>
 #include <fstream>
 
 #include <malloc.h>
-#include <stdlib.h>
 #include <unistd.h>
 
 namespace beezer::details {
@@ -65,7 +66,7 @@ BZipArchiver::BZipArchiver() : TarArchiver(true) {
   set_archive_extension(".tar.bz2");
 
   error_ = BZR_DONE;
-  if (is_binary_found(bzip_path_, BZR_ARK) == false) {
+  if (is_binary_found(bzip_path_.data(), BZR_ARK) == false) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -81,17 +82,17 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
   // turned into other commands
   pipe_mgr_.flush_args();
-  pipe_mgr_ << bzip_path_ << "-c" << "-d" << archive_path_.Path();
-  pipe_mgr_.set_output_file(tar_file_path_);
+  pipe_mgr_ << bzip_path_.data() << "-c" << "-d" << archive_path_.Path();
+  pipe_mgr_.set_output_file(tar_file_path_.data());
   pipe_mgr_.pipe();
 
   // Now check if its a pure BZip file or a .tar.gz
   // NewGUI port: Haiku's version let update_mime_info() sniff the type; on
   // Linux the archiver looks for tar's magic itself
-  char mime_buf[B_MIME_TYPE_LENGTH];
-  strcpy(mime_buf, TarArchiver::is_tar_file(dest_path.String())
-                       ? "application/x-tar"
-                       : "");
+  std::array<char, B_MIME_TYPE_LENGTH> mime_buf{};
+  strcpy(mime_buf.data(), TarArchiver::is_tar_file(dest_path.String())
+                              ? "application/x-tar"
+                              : "");
 
   // 0.08 -- Check if extension is ".tar"
   bool is_tar_extension = false;
@@ -102,8 +103,9 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   }
 
   tar_ark_ = false;
-  if (strcmp(mime_buf, "application/tar") == 0 ||
-      strcmp(mime_buf, "application/x-tar") == 0 || is_tar_extension == true) {
+  if (strcmp(mime_buf.data(), "application/tar") == 0 ||
+      strcmp(mime_buf.data(), "application/x-tar") == 0 ||
+      is_tar_extension == true) {
     tar_ark_ = true;
     BEntry dest_entry(dest_path.String(), false);
     entry_ref dest_ref;
@@ -112,19 +114,21 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
 
     // Reset these as TarArchiver's open() would have changed them
     archive_path_.SetTo(ref);
-    strcpy(ark_file_path_, archive_path_.Path());
+    strcpy(ark_file_path_.data(), archive_path_.Path());
     archive_ref_ = *ref;
     return exit_code;
   } else  // its a pure BZip2
   {
     // bzip2 does not list its file like gzip, so we fake it :)
-    char date_str[60], size_str[30], path_str[B_PATH_NAME_LENGTH];
+    std::array<char, 60> date_str{};
+    std::array<char, 30> size_str{};
+    std::array<char, B_PATH_NAME_LENGTH> path_str{};
     time_t mod_time;
     tm mod_tm;
     BEntry archive_entry(archive_path_.Path(), true);
     archive_entry.GetModificationTime(&mod_time);
     localtime_r(&mod_time, &mod_tm);
-    format_date(date_str, 60, &mod_tm);
+    format_date(date_str.data(), 60, &mod_tm);
 
     off_t size;
     BEntry deflated_entry(dest_path.String(), false);
@@ -133,12 +137,13 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
     }
 
     deflated_entry.GetSize(&size);
-    sprintf(size_str, "%lld", (long long)size);
+    sprintf(size_str.data(), "%lld", (long long)size);
     BPath temp_path(dest_path.String());
-    strcpy(path_str, temp_path.Leaf());
+    strcpy(path_str.data(), temp_path.Leaf());
 
-    entries_list_.AddItem(new ArchiveEntry(false, temp_path.Leaf(), size_str,
-                                           "-", date_str, mod_time, "-", "-"));
+    entries_list_.AddItem(
+        new ArchiveEntry(false, temp_path.Leaf(), size_str.data(), "-",
+                         date_str.data(), mod_time, "-", "-"));
   }
 
   return BZR_DONE;
@@ -159,7 +164,7 @@ status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
       // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a
       // name turned into other commands
       pipe_mgr_.flush_args();
-      pipe_mgr_ << bzip_path_ << "-c" << "-d" << archive_path_.Path();
+      pipe_mgr_ << bzip_path_.data() << "-c" << "-d" << archive_path_.Path();
       pipe_mgr_.set_output_file(dest_file_path.String());
       pipe_mgr_.pipe();
 
@@ -170,10 +175,10 @@ status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
       return BZR_DONE;
     }
   } else {
-    archive_path_ = tar_file_path_;
+    archive_path_ = tar_file_path_.data();
     status_t exit_code =
         TarArchiver::extract(ref_to_dir, message, progress, cancel);
-    archive_path_ = ark_file_path_;
+    archive_path_ = ark_file_path_.data();
     return exit_code;
   }
 }
@@ -183,19 +188,20 @@ status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
   // Setup the archive testing process
   BEntry archive_entry(archive_path_.Path(), true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << bzip_path_ << "-t" << archive_path_.Path();
+  pipe_mgr_ << bzip_path_.data() << "-t" << archive_path_.Path();
 
   FILE* err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle unzip unloadable error here
+    output_str = nullptr;  // Handle unzip unloadable error here
     return B_ERROR;
   }
 
@@ -212,7 +218,7 @@ status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
   status_t exit_code = BZR_DONE;
   if (error_string.Length() > 0) {
     exit_code = BZR_ERRSTREAM_FOUND;
-    output_str = new char[error_string.Length() + 1];
+    output_str = new char[static_cast<size_t>(error_string.Length()) + 1];
     strcpy(output_str, error_string.String());
   }
 
@@ -224,10 +230,10 @@ status_t BZipArchiver::add(bool create_mode, const char* relative_path,
                            BMessage* message, BMessage* added_paths,
                            BMessenger* progress, volatile bool* cancel) {
   if (tar_ark_ == true) {
-    archive_path_ = tar_file_path_;
+    archive_path_ = tar_file_path_.data();
     status_t exit_code = TarArchiver::add(create_mode, relative_path, message,
                                           added_paths, progress, cancel);
-    archive_path_ = ark_file_path_;
+    archive_path_ = ark_file_path_.data();
 
     compress_from_temp();
     return exit_code;
@@ -240,10 +246,10 @@ status_t BZipArchiver::delete_files(char*& output_str, BMessage* message,
                                     BMessenger* progress,
                                     volatile bool* cancel) {
   if (tar_ark_ == true) {
-    archive_path_ = tar_file_path_;
+    archive_path_ = tar_file_path_.data();
     status_t exit_code =
         TarArchiver::delete_files(output_str, message, progress, cancel);
-    archive_path_ = ark_file_path_;
+    archive_path_ = ark_file_path_.data();
 
     compress_from_temp();
     return exit_code;
@@ -257,11 +263,11 @@ status_t BZipArchiver::create(BPath* archive_path, const char* rel_path,
                               BMessenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
-  archive_path_.SetTo(archive_path->Path(), NULL, true);
+  archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
   // We only support creation of .tar.gz not pure .gz
   tar_ark_ = true;
-  strcpy(ark_file_path_, archive_path_.Path());
+  strcpy(ark_file_path_.data(), archive_path_.Path());
   init_tar_file_path((char*)archive_path->Leaf());
 
   status_t result =
@@ -311,11 +317,11 @@ BString BZipArchiver::output_file_name(const char* full_file_name) const {
   BString output_file_name = full_file_name;
 
   int8 extns_count = 2;
-  const char* extns[] = {".bz2", ".bz"};
+  const auto extns = std::to_array<const char*>({".bz2", ".bz"});
 
   int32 found = -1;
   for (int32 i = 0; i < extns_count && found <= 0; i++) {
-    found = output_file_name.IFindLast(extns[i]);
+    found = output_file_name.IFindLast(extns[static_cast<size_t>(i)]);
   }
 
   if (found > 0) {
@@ -354,9 +360,9 @@ BList BZipArchiver::hidden_columns(BList* columns) const {
 
 void BZipArchiver::compress_from_temp() {
   // Get the compression ratio from the settings menu
-  char level[16];
+  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level1_label)->Menu();
-  sprintf(level, "-%d", 1 + (int)ratio_menu->FindMarkedIndex());
+  sprintf(level.data(), "-%d", 1 + (int)ratio_menu->FindMarkedIndex());
 
   // Re-compress file, from .tar in temp to gzip
   // NewGUI port: the program's output goes into the file directly; Haiku's
@@ -364,7 +370,8 @@ void BZipArchiver::compress_from_temp() {
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
   // turned into other commands
   pipe_mgr_.flush_args();
-  pipe_mgr_ << bzip_path_ << "-c" << level << tar_file_path_;
+  pipe_mgr_ << bzip_path_.data() << "-c" << level.data()
+            << tar_file_path_.data();
   pipe_mgr_.set_output_file(archive_path_.Path());
   pipe_mgr_.pipe();
 }
@@ -372,17 +379,18 @@ void BZipArchiver::compress_from_temp() {
 BString BZipArchiver::init_tar_file_path(char* leaf) {
   BString dest_path = temp_directory_path();
   dest_path << "/" << output_file_name(leaf);
-  strcpy(tar_file_path_, dest_path.String());
+  strcpy(tar_file_path_.data(), dest_path.String());
   return dest_path;
 }
 
 void BZipArchiver::send_progress_message(BMessenger* progress) const {
   // the bar moves one step, without a text
-  if (progress == NULL) {
+  if (progress == nullptr) {
     return;
   }
 
-  BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+  BMessage update_message(BZR_UPDATE_PROGRESS);
+  BMessage reply('DUMB');
   (void)update_message.AddFloat("delta", 1.0f);
   (void)progress->SendMessage(update_message, &reply);
 }

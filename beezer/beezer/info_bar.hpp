@@ -64,9 +64,9 @@ class InfoBar : public BView {
                                     bool set_total_bytes);
   virtual void update_by(int32 count_by, int64 bytes_by);
   virtual void toggle();
-  virtual bool is_shown() const;
-  virtual float height() const;
-  BarberPole* load_indicator() const;
+  [[nodiscard]] virtual bool is_shown() const;
+  [[nodiscard]] virtual float height() const;
+  [[nodiscard]] BarberPole* load_indicator() const;
 
   // Static constants
   static constexpr float mk_vert_spacing = 3;
@@ -79,14 +79,14 @@ class InfoBar : public BView {
   BView* add_separator_view(float x, float top, float bottom_inset,
                             const gfx::Color& color, const char* name);
 
-  BView *final_sep_, *final_sep_edge_;
-  BeezerStringView *files_str_, *bytes_str_;
-  BarberPole* barber_pole_;
-  bool is_hidden_;
-  int32 horiz_gap_, vert_gap_, files_total_, selected_files_;
-  float final_x_, un_hidden_height_;
+  BView *final_sep_{nullptr}, *final_sep_edge_{nullptr};
+  BeezerStringView *files_str_{nullptr}, *bytes_str_{nullptr};
+  BarberPole* barber_pole_{nullptr};
+  bool is_hidden_{false};
+  int32 horiz_gap_, vert_gap_, files_total_{0L}, selected_files_{0L};
+  float final_x_{0}, un_hidden_height_;
   BList separator_list_;
-  int64 total_bytes_, selected_bytes_;
+  int64 total_bytes_{0}, selected_bytes_{0};
   gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
 };
 

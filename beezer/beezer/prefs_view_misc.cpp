@@ -48,8 +48,9 @@
 #include <libngui/TextView.hpp>
 
 #include <algorithm>
+#include <string>
 
-#include <stdlib.h>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -70,7 +71,8 @@ void PrefsViewMisc::render() {
                         float top, const char* name, const char* label,
                         std::unique_ptr<BPopUpMenu> menu, float divider) {
     auto field = std::make_unique<BMenuField>(
-        gfx::Rect{margin_, top, right, top + 1}, name, label, std::move(menu));
+        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = right, .y1 = top + 1}, name,
+        label, std::move(menu));
     field->SetDivider(divider);
     // as high as it needs, as wide as the page (Haiku's version did not shrink
     // it either)
@@ -107,8 +109,8 @@ void PrefsViewMisc::render() {
   // Other controls
   float top = quit_field_->Frame().y1 + 2 * margin_;
   auto comment_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{margin_, top, margin_ + 1, top + 1}, "PrefsViewMisc:commentChk",
-      str(s_prefs_misc_comments), nullptr);
+      gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
+      "PrefsViewMisc:commentChk", str(s_prefs_misc_comments), nullptr);
   comment_chk->ResizeToPreferred();
   comment_chk_ = add(std::move(comment_chk));
 
@@ -148,12 +150,12 @@ void PrefsViewMisc::load() {
   comment_chk_->SetValue(
       prefs_misc.find_bool_def(pf_show_comment_on_open, true));
 
-  BMenuItem* item = NULL;
+  BMenuItem* item = nullptr;
   if (prefs_misc.HasString(pf_default_ark)) {
     item = ark_type_pop_up_->FindItem(
         std::string(prefs_misc.GetString(pf_default_ark, "")));
   }
-  if (item == NULL && ark_type_pop_up_->CountItems() > 0) {
+  if (item == nullptr && ark_type_pop_up_->CountItems() > 0) {
     item = ark_type_pop_up_->ItemAt(ark_type_pop_up_->CountItems() - 1);
   }
   if (item) {

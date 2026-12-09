@@ -31,15 +31,15 @@
 
 #include <String.h>
 
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <vector>
 
-#include <errno.h>
 #include <fcntl.h>
 #include <malloc.h>
 #include <spawn.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <unistd.h>
 
 namespace beezer {
@@ -55,7 +55,7 @@ namespace beezer {
 // HaikuKits' thread.cpp); the child runs at once, resume_thread() is
 // harmless.
 
-PipeMgr::PipeMgr() {}
+PipeMgr::PipeMgr() = default;
 
 PipeMgr::~PipeMgr() { flush_args(); }
 
@@ -105,14 +105,14 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
     return B_ERROR;
   }
 
-  char** argv = (char**)malloc((argc + 1) * sizeof(char*));
-  if (argv == NULL) {
+  char** argv = (char**)malloc((static_cast<size_t>(argc) + 1) * sizeof(char*));
+  if (argv == nullptr) {
     return B_NO_MEMORY;
   }
   for (int32 i = 0; i < argc; i++) {
     argv[i] = (char*)arg_list_.ItemAtFast(i);
   }
-  argv[argc] = NULL;
+  argv[argc] = nullptr;
 
   posix_spawn_file_actions_t actions;
   posix_spawn_file_actions_init(&actions);
@@ -120,7 +120,7 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
       &actions, STDIN_FILENO,
       input_file_.Length() > 0 ? input_file_.String() : "/dev/null", O_RDONLY,
       0);
-  if (outdes != NULL) {
+  if (outdes != nullptr) {
     posix_spawn_file_actions_adddup2(&actions, outdes[1], STDOUT_FILENO);
   } else if (output_file_.Length() > 0) {
     posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO,
@@ -130,7 +130,7 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
     posix_spawn_file_actions_addopen(&actions, STDOUT_FILENO, "/dev/null",
                                      O_WRONLY, 0);
   }
-  if (errdes != NULL) {
+  if (errdes != nullptr) {
     posix_spawn_file_actions_adddup2(&actions, errdes[1], STDERR_FILENO);
   } else {
     posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null",
@@ -144,18 +144,18 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
   // of its own
   std::vector<char*> environment;
   if (environment_.Length() > 0) {
-    size_t name_length = environment_.FindFirst('=') + 1;
-    for (char** variable = environ; *variable != NULL; variable++) {
+    size_t name_length = static_cast<size_t>(environment_.FindFirst('=')) + 1;
+    for (char** variable = environ; *variable != nullptr; variable++) {
       if (strncmp(*variable, environment_.String(), name_length) != 0) {
         environment.push_back(*variable);
       }
     }
     environment.push_back(const_cast<char*>(environment_.String()));
-    environment.push_back(NULL);
+    environment.push_back(nullptr);
   }
 
   pid_t pid = -1;
-  int result = posix_spawnp(&pid, argv[0], &actions, NULL, argv,
+  int result = posix_spawnp(&pid, argv[0], &actions, nullptr, argv,
                             environment.empty() ? environ : environment.data());
   posix_spawn_file_actions_destroy(&actions);
   free(static_cast<void*>(argv));
@@ -194,7 +194,7 @@ thread_id PipeMgr::pipe(int* outdes) const {
 
   // stderr goes nowhere (Haiku's version made a pipe for it and closed it,
   // which made a program writing there fail on a broken pipe)
-  thread_id app_thread = spawn(outdes, NULL);
+  thread_id app_thread = spawn(outdes, nullptr);
   if (app_thread < 0) {
     close(outdes[0]);
     close(outdes[1]);
@@ -207,7 +207,7 @@ void PipeMgr::pipe() const {
   // Runs the program to its end; its output goes into the output file or
   // nowhere (Haiku's version made pipes nobody read, which a program writing
   // more than a pipe holds would have waited on forever)
-  thread_id app_thread = spawn(NULL, NULL);
+  thread_id app_thread = spawn(nullptr, nullptr);
   if (app_thread >= 0) {
     status_t exit_code;
     wait_for_thread(app_thread, &exit_code);

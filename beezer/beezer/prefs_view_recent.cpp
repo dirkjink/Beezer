@@ -47,8 +47,9 @@
 #include <libngui/TextView.hpp>
 
 #include <algorithm>
+#include <string>
 
-#include <stdlib.h>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -61,7 +62,8 @@ PrefsViewRecent::PrefsViewRecent(gfx::Rect frame)
 void PrefsViewRecent::render() {
   auto section = [this](float top, const char* text) {
     auto view = std::make_unique<BStringView>(
-        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
+        "", text);
     view->SetFont(section_font_);
     view->ResizeToPreferred();
     return add(std::move(view));
@@ -69,8 +71,10 @@ void PrefsViewRecent::render() {
   auto number = [this](float top, const char* name, const char* label) {
     float str_w = StringWidth(label) + 6;
     auto control = std::make_unique<BTextControl>(
-        gfx::Rect{3 * margin_, top,
-                  3 * margin_ + str_w + StringWidth("WWW") + 8, top + 1},
+        gfx::Rect{.x0 = 3 * margin_,
+                  .y0 = top,
+                  .x1 = 3 * margin_ + str_w + StringWidth("WWW") + 8,
+                  .y1 = top + 1},
         name, label, "", nullptr);
     control->TextView()->SetMaxBytes(2);
     control->TextView()->DisallowChar(keys::kInsert);
@@ -84,7 +88,8 @@ void PrefsViewRecent::render() {
              "PrefsViewRecent:recentArkView", str(s_prefs_recent_numark));
   float top = recent_ark_view_->Frame().y1 + v_gap_ + 2;
   auto show_path_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{3 * margin_, top, 3 * margin_ + 1, top + 1},
+      gfx::Rect{
+          .x0 = 3 * margin_, .y0 = top, .x1 = 3 * margin_ + 1, .y1 = top + 1},
       "PrefsViewRecent:showPathChk", str(s_prefs_recent_showpath), nullptr);
   show_path_chk->ResizeToPreferred();
   show_path_chk_ = add(std::move(show_path_chk));

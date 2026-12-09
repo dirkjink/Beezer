@@ -40,8 +40,7 @@ BevelView::BevelView(gfx::Rect frame, const char* name, BevelType bevel_mode,
                      BResizingMode resize_mask, BViewFlags flags)
     : BView(frame, name, resize_mask,
             flags | BViewFlag::WillDraw | BViewFlag::FrameEvents),
-      bevel_type_(bevel_mode),
-      edge_thickness_(bt_no_bevel_thickness) {
+      bevel_type_(bevel_mode) {
   set_colors(background_color);
 }
 

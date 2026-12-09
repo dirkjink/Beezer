@@ -44,7 +44,7 @@ StaticBitmapView::StaticBitmapView(gfx::Rect frame, const char* name,
   SetViewUIColor(BColorWhich::PanelBackground);
 }
 
-StaticBitmapView::~StaticBitmapView() {}
+StaticBitmapView::~StaticBitmapView() = default;
 
 void StaticBitmapView::Draw(DrawContext& context) {
   if (!bitmap_) {
@@ -52,9 +52,10 @@ void StaticBitmapView::Draw(DrawContext& context) {
   }
 
   const gfx::Rect pixels = bitmap_->Bounds();
-  context.canvas.DrawImage(bitmap_->Image(),
-                           {0, 0, pixels.Width(), pixels.Height()},
-                           {0, 0, pixels.Width(), pixels.Height()});
+  context.canvas.DrawImage(
+      bitmap_->Image(),
+      {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
+      {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()});
 }
 
 void StaticBitmapView::GetPreferredSize(float* width, float* height) {

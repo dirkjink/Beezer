@@ -35,11 +35,14 @@
 #include <libngui/IconUtils.hpp>
 #include <libngui/MimeType.hpp>
 
+#include <array>
 #include <cmath>
 #include <fstream>
 #include <iterator>
 #include <mutex>
+#include <string>
 #include <string_view>
+#include <vector>
 
 #include <unistd.h>
 
@@ -58,59 +61,61 @@ struct IconName {
   std::string_view file;
 };
 
-constexpr IconName icon_files[] = {
-    {"BEOS:ICON", "Startup_New"},
-    {"Img:New", "File_Archive_Template"},
-    {"Img:OpenRecent", "Startup_Open_Recent2"},
-    {"Img:Prefs", "Prefs_Interface4"},
-    {"Img:Tools", "Toolbox"},
-    {"Img:Search", "Toolbar_Search"},
-    {"Img:SearchDisabled", "Toolbar_Search_Disabled"},
-    {"Img:Extract", "Prefs_Extract"},
-    {"Img:ExtractDisabled", "Prefs_Extract_Disabled"},
-    {"Img:View", "Toolbar_View"},
-    {"Img:ViewDisabled", "Toolbar_View_Disabled"},
-    {"Img:Add", "Toolbar_Add"},
-    {"Img:AddDisabled", "Toolbar_Add_Disabled"},
-    {"Img:Delete", "Toolbar_Delete"},
-    {"Img:DeleteDisabled", "Toolbar_Delete_Disabled"},
-    {"Img:DeleteStatus", "Archive_Delete"},
-    {"Img:TestStatus", "Archive_Test"},
-    {"Img:ArchiveInfo", "Archive_Info"},
-    {"Img:Comment", "Archive_Comment"},
-    {"Img:SearchArchive", "Archive_Search"},
-    {"Img:ExtractStatus", "Archive_Extract"},
-    {"Img:AddStatus", "Archive_Add"},
-    {"Img:FileSplitter", "Split"},
-    {"Img:FileJoiner", "Join"},
-    {"Img:WarnAlert", "WarnAlert"},
-    {"Img:PlusSign", "plus"},
-    {"Img:MinusSign", "minus2"},
-    {"Img:Prefs_State", "Prefs_State"},
-    {"Img:Prefs_Windows", "Prefs_Windows"},
-    {"Img:Prefs_Extract", "Prefs_Extract"},
-    {"Img:Prefs_Add", "Prefs_Add"},
-    {"Img:Prefs_Interface", "Prefs_Interface"},
-    {"Img:Prefs_Recent", "Prefs_Recent"},
-    {"Img:Prefs_Misc", "Prefs_Misc"},
-};
+constexpr auto icon_files = std::to_array<IconName>({
+    {.resource = "BEOS:ICON", .file = "Startup_New"},
+    {.resource = "Img:New", .file = "File_Archive_Template"},
+    {.resource = "Img:OpenRecent", .file = "Startup_Open_Recent2"},
+    {.resource = "Img:Prefs", .file = "Prefs_Interface4"},
+    {.resource = "Img:Tools", .file = "Toolbox"},
+    {.resource = "Img:Search", .file = "Toolbar_Search"},
+    {.resource = "Img:SearchDisabled", .file = "Toolbar_Search_Disabled"},
+    {.resource = "Img:Extract", .file = "Prefs_Extract"},
+    {.resource = "Img:ExtractDisabled", .file = "Prefs_Extract_Disabled"},
+    {.resource = "Img:View", .file = "Toolbar_View"},
+    {.resource = "Img:ViewDisabled", .file = "Toolbar_View_Disabled"},
+    {.resource = "Img:Add", .file = "Toolbar_Add"},
+    {.resource = "Img:AddDisabled", .file = "Toolbar_Add_Disabled"},
+    {.resource = "Img:Delete", .file = "Toolbar_Delete"},
+    {.resource = "Img:DeleteDisabled", .file = "Toolbar_Delete_Disabled"},
+    {.resource = "Img:DeleteStatus", .file = "Archive_Delete"},
+    {.resource = "Img:TestStatus", .file = "Archive_Test"},
+    {.resource = "Img:ArchiveInfo", .file = "Archive_Info"},
+    {.resource = "Img:Comment", .file = "Archive_Comment"},
+    {.resource = "Img:SearchArchive", .file = "Archive_Search"},
+    {.resource = "Img:ExtractStatus", .file = "Archive_Extract"},
+    {.resource = "Img:AddStatus", .file = "Archive_Add"},
+    {.resource = "Img:FileSplitter", .file = "Split"},
+    {.resource = "Img:FileJoiner", .file = "Join"},
+    {.resource = "Img:WarnAlert", .file = "WarnAlert"},
+    {.resource = "Img:PlusSign", .file = "plus"},
+    {.resource = "Img:MinusSign", .file = "minus2"},
+    {.resource = "Img:Prefs_State", .file = "Prefs_State"},
+    {.resource = "Img:Prefs_Windows", .file = "Prefs_Windows"},
+    {.resource = "Img:Prefs_Extract", .file = "Prefs_Extract"},
+    {.resource = "Img:Prefs_Add", .file = "Prefs_Add"},
+    {.resource = "Img:Prefs_Interface", .file = "Prefs_Interface"},
+    {.resource = "Img:Prefs_Recent", .file = "Prefs_Recent"},
+    {.resource = "Img:Prefs_Misc", .file = "Prefs_Misc"},
+});
 
 std::mutex icon_directory_lock;
 std::filesystem::path cached_icon_directory;
 
 std::filesystem::path executable_directory() {
-  char buffer[B_PATH_NAME_LENGTH];
-  const ssize_t length = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+  std::array<char, B_PATH_NAME_LENGTH> buffer{};
+  const ssize_t length =
+      readlink("/proc/self/exe", buffer.data(), sizeof(buffer) - 1);
   if (length <= 0) {
     return std::filesystem::current_path();
   }
-  return std::filesystem::path(std::string(buffer, (size_t)length))
+  return std::filesystem::path(std::string(buffer.data(), (size_t)length))
       .parent_path();
 }
 
 std::shared_ptr<BBitmap> new_icon(int width, int height) {
-  return std::make_shared<BBitmap>(gfx::Rect{0, 0, (float)width, (float)height},
-                                   BColorSpace::RGBA32);
+  return std::make_shared<BBitmap>(
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = (float)width, .y1 = (float)height},
+      BColorSpace::RGBA32);
 }
 
 }  // namespace

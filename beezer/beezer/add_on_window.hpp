@@ -93,9 +93,9 @@ class AddOnWindow : public BWindow {
   static int32 creator(void* arg);
 
   // Private members
-  BevelView *back_view_, *back_view_main_, *back_view_alt_, *add_view_;
+  BevelView *back_view_, *back_view_main_, *back_view_alt_{nullptr}, *add_view_;
   BTextControl *file_name_, *password_;
-  BMenuField *ark_type_field_, *ark_settings_menu_field_;
+  BMenuField *ark_type_field_, *ark_settings_menu_field_{nullptr};
   BPopUpMenu* ark_type_pop_up_;
   std::vector<std::pair<std::string, std::string>> ark_types_;
   BButton *help_btn_, *create_btn_;
@@ -104,13 +104,13 @@ class AddOnWindow : public BWindow {
   BarberPole* barber_pole_;
   BString archive_dir_path_;
   std::unique_ptr<Archiver> archiver_;
-  BDirectory* temp_dir_;
+  BDirectory* temp_dir_{nullptr};
   BString temp_dir_path_;
   std::vector<std::string> paths_;
 
-  bool ready_mode_, in_progress_, quit_now_;
-  volatile bool cancel_;
-  float str_width_of_ark_types_;
+  bool ready_mode_{true}, in_progress_{false}, quit_now_{false};
+  volatile bool cancel_{false};
+  float str_width_of_ark_types_{0};
 };
 
 }  // namespace beezer_app

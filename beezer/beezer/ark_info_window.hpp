@@ -64,7 +64,7 @@ class ArkInfoWindow : public BWindow {
 
   // Private members
   BEntry entry_;
-  bool valid_;
+  bool valid_{false};
   BStatusBar* compress_ratio_bar_;
   BStringView *file_name_str_, *compressed_size_str_, *original_size_str_,
       *file_count_str_, *folder_count_str_, *total_count_str_, *type_str_,

@@ -57,7 +57,7 @@ class ArchiverProbe : public ArchiverType {
  public:
   void check_entries() const {
     for (int32 i = 0; i < this->entries_list_.CountItems(); i++) {
-      const ArchiveEntry* entry =
+      const auto* entry =
           static_cast<const ArchiveEntry*>(this->entries_list_.ItemAt(i));
       fuzz_check(entry != nullptr);
       fuzz_check(entry->path_str != nullptr);
@@ -70,14 +70,15 @@ class ArchiverProbe : public ArchiverType {
   // file and folder has a row with its full path, a folder's row is a super
   // item. The rows are the caller's.
   void fill_and_check_lists() {
-    BList file_rows, folder_rows;
+    BList file_rows;
+    BList folder_rows;
     this->fill_lists(&file_rows, &folder_rows);
     BList* files;
     BList* folders;
     this->get_lists(files, folders);
     for (BList* list : {files, folders}) {
       for (int32 i = 0; i < list->CountItems(); i++) {
-        HashEntry* entry = static_cast<HashEntry*>(list->ItemAt(i));
+        auto* entry = static_cast<HashEntry*>(list->ItemAt(i));
         fuzz_check(entry != nullptr);
         ListEntry* row = entry->clv_item;
         if (row == nullptr) {

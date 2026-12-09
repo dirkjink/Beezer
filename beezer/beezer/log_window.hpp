@@ -43,7 +43,7 @@ namespace beezer_app {
 class LogWindow : public BWindow {
  public:
   LogWindow(const BMessenger& caller_window, const char* title,
-            const char* log_text, const BFont* display_font = NULL);
+            const char* log_text, const BFont* display_font = nullptr);
 
   // Inherited hooks
   bool QuitRequested() override;

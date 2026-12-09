@@ -55,6 +55,6 @@ void find_chunks(const char* first_chunk_path_str, const char* separator,
 // joined file
 std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
                                      const char* separator,
-                                     BString* base_name = NULL);
+                                     BString* base_name = nullptr);
 
 }  // namespace beezer_app

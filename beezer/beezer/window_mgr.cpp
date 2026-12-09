@@ -36,6 +36,8 @@
 #include <libngui/Message.hpp>
 
 #include <algorithm>
+#include <string>
+#include <vector>
 
 namespace beezer_app {
 
@@ -67,9 +69,9 @@ bool WindowMgr::remove_window(const BMessenger& window) {
   bool result = false;
   {
     std::lock_guard<std::mutex> locker(lock_);
-    auto found = std::find_if(
-        windows_.begin(), windows_.end(),
-        [&window](const Window& known) { return known.messenger == window; });
+    auto found = std::ranges::find_if(windows_, [&window](const Window& known) {
+      return known.messenger == window;
+    });
     if (found != windows_.end()) {
       windows_.erase(found);
       result = true;

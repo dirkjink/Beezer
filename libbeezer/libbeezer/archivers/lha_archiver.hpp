@@ -31,6 +31,8 @@
 
 #include <libbeezer/archiver.hpp>
 
+#include <array>
+
 #include <stdio.h>
 
 namespace beezer::details {
@@ -72,18 +74,18 @@ class LhaArchiver : public Archiver {
   status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
                        volatile bool* cancel);
 
-  bool supports_folder_entity() const override;
-  bool can_partially_open() const override;
-  bool can_create_archives() const override;
-  bool can_add_files() const override;
-  bool can_delete_files() const override;
+  [[nodiscard]] bool supports_folder_entity() const override;
+  [[nodiscard]] bool can_partially_open() const override;
+  [[nodiscard]] bool can_create_archives() const override;
+  [[nodiscard]] bool can_add_files() const override;
+  [[nodiscard]] bool can_delete_files() const override;
 
  private:
   // Private hooks
   int8 month_str_to_num(const char* month) const;
   void set_mime_type();
 
-  char lha_path_[B_PATH_NAME_LENGTH];
+  std::array<char, B_PATH_NAME_LENGTH> lha_path_{};
   // NewGUI port: the lha is lhasa, which lists, tests and extracts only (Linux
   // distributions ship it as lha; LHa for UNIX is non-free)
   bool extract_only_;

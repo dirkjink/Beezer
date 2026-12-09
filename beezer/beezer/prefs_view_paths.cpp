@@ -53,6 +53,7 @@
 #include <libngui/TextView.hpp>
 
 #include <algorithm>
+#include <string>
 
 namespace beezer_app {
 
@@ -76,13 +77,14 @@ PrefsViewPaths::PrefsViewPaths(gfx::Rect frame)
   render();
 }
 
-PrefsViewPaths::~PrefsViewPaths() {}
+PrefsViewPaths::~PrefsViewPaths() = default;
 
 void PrefsViewPaths::render() {
   float right = Bounds().x1;
   auto section = [this](float left, float top, const char* text) {
     auto view = std::make_unique<BStringView>(
-        gfx::Rect{left, top, left + 1, top + 1}, "", text);
+        gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1}, "",
+        text);
     view->SetFont(section_font_);
     view->ResizeToPreferred();
     return add(std::move(view));
@@ -104,9 +106,9 @@ void PrefsViewPaths::render() {
                              const char* label, uint32 command,
                              BButton** button) {
     auto control = std::make_unique<BTextControl>(
-        gfx::Rect{left, top, field_right, top + 1}, name,
-        label != NULL ? label : "", "", nullptr);
-    if (label != NULL) {
+        gfx::Rect{.x0 = left, .y0 = top, .x1 = field_right, .y1 = top + 1},
+        name, label != nullptr ? label : "", "", nullptr);
+    if (label != nullptr) {
       control->SetDivider(divider);
       control->SetAlignment(BHorizontalAlignment::Right,
                             BHorizontalAlignment::Left);
@@ -117,9 +119,10 @@ void PrefsViewPaths::render() {
     BTextControl* added = add(std::move(control));
     gfx::Rect frame = added->Frame();
     *button = add(std::make_unique<BButton>(
-        gfx::Rect{frame.x1 + margin_, frame.y0 - 4,
-                  frame.x1 + margin_ + button_width,
-                  frame.y0 - 4 + button_height},
+        gfx::Rect{.x0 = frame.x1 + margin_,
+                  .y0 = frame.y0 - 4,
+                  .x1 = frame.x1 + margin_ + button_width,
+                  .y1 = frame.y0 - 4 + button_height},
         std::string(name) + "Btn", button_text.String(),
         std::make_unique<BMessage>(command)));
     return added;
@@ -137,7 +140,8 @@ void PrefsViewPaths::render() {
   // Where to extract: beside the archive or in a folder
   float top = add_path_view_->Frame().y1 + 2 * v_gap_ + 10;
   auto extract_str_view = std::make_unique<BStringView>(
-      gfx::Rect{3 * margin_, top, 3 * margin_ + 1, top + 1},
+      gfx::Rect{
+          .x0 = 3 * margin_, .y0 = top, .x1 = 3 * margin_ + 1, .y1 = top + 1},
       "PrefsViewPaths:extractStrView", str(s_prefs_paths_extract));
   extract_str_view->ResizeToPreferred();
   BStringView* extract_str = add(std::move(extract_str_view));
@@ -145,14 +149,16 @@ void PrefsViewPaths::render() {
   top = extract_str->Frame().y1 + v_gap_;
   float left = extract_str->Frame().x0 + 3 * margin_;
   auto ark_dir_opt = std::make_unique<BRadioButton>(
-      gfx::Rect{left, top, left + 1, top + 1}, "PrefsViewPaths:arkDirOpt",
-      str(s_prefs_paths_arkdir), std::make_unique<BMessage>(M_ARK_DIR));
+      gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1},
+      "PrefsViewPaths:arkDirOpt", str(s_prefs_paths_arkdir),
+      std::make_unique<BMessage>(M_ARK_DIR));
   ark_dir_opt->ResizeToPreferred();
   ark_dir_opt_ = add(std::move(ark_dir_opt));
   top = ark_dir_opt_->Frame().y1 + v_gap_ + 1;
   auto use_dir_opt = std::make_unique<BRadioButton>(
-      gfx::Rect{left, top, left + 1, top + 1}, "PrefsViewPaths:useDirOpt",
-      str(s_prefs_paths_usedir), std::make_unique<BMessage>(M_USE_DIR));
+      gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1},
+      "PrefsViewPaths:useDirOpt", str(s_prefs_paths_usedir),
+      std::make_unique<BMessage>(M_USE_DIR));
   use_dir_opt->ResizeToPreferred();
   use_dir_opt_ = add(std::move(use_dir_opt));
   use_dir_opt_->SetValue(kControlOn);
@@ -161,7 +167,7 @@ void PrefsViewPaths::render() {
       std::max(use_dir_opt_->Frame().x1 + 4, 3 * margin_ + divider);
   extract_path_view_ = make_path_field(
       extract_left, use_dir_opt_->Frame().y0, "PrefsViewPaths:extractPathView",
-      NULL, M_SELECT_EXTRACT_PATH, &extract_path_btn_);
+      nullptr, M_SELECT_EXTRACT_PATH, &extract_path_btn_);
 
   // The favorite paths
   BStringView* fav_str_view = section(
@@ -171,8 +177,8 @@ void PrefsViewPaths::render() {
       str(s_prefs_paths_favorite));
 
   auto gen_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{3 * margin_, 0, 3 * margin_ + 1, 1}, "PrefsViewPaths:genChk",
-      str(s_prefs_paths_generate), nullptr);
+      gfx::Rect{.x0 = 3 * margin_, .y0 = 0, .x1 = 3 * margin_ + 1, .y1 = 1},
+      "PrefsViewPaths:genChk", str(s_prefs_paths_generate), nullptr);
   gen_chk->ResizeToPreferred();
   float gen_height = gen_chk->Frame().Height();
 
@@ -180,8 +186,10 @@ void PrefsViewPaths::render() {
   float list_top = fav_str_view->Frame().y1 + v_gap_ + margin_;
   float list_bottom = Bounds().y1 - margin_ - scroll_bar - gen_height - 6;
   auto fav_list_view = std::make_unique<BListView>(
-      gfx::Rect{5 * margin_, list_top, field_right - scroll_bar - margin_,
-                std::max(list_bottom, list_top + 20)},
+      gfx::Rect{.x0 = 5 * margin_,
+                .y0 = list_top,
+                .x1 = field_right - scroll_bar - margin_,
+                .y1 = std::max(list_bottom, list_top + 20)},
       "PrefsViewPaths:favListView", BListViewType::SingleSelection,
       kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::Navigable | BViewFlag::FrameEvents);
@@ -193,13 +201,16 @@ void PrefsViewPaths::render() {
   gfx::Rect scroll_frame = scroll_view->Frame();
   add(std::move(scroll_view));
 
-  gen_chk->MoveTo({gen_chk->Frame().x0, scroll_frame.y1 + v_gap_ + 4});
+  gen_chk->MoveTo(
+      {.x = gen_chk->Frame().x0, .y = scroll_frame.y1 + v_gap_ + 4});
   gen_chk_ = add(std::move(gen_chk));
 
   // Adding and removing favorites
   auto add_btn = std::make_unique<ImageButton>(
-      gfx::Rect{scroll_frame.x1 + margin_, scroll_frame.y0 + 1,
-                scroll_frame.x1 + margin_ + 21, scroll_frame.y0 + 22},
+      gfx::Rect{.x0 = scroll_frame.x1 + margin_,
+                .y0 = scroll_frame.y0 + 1,
+                .x1 = scroll_frame.x1 + margin_ + 21,
+                .y1 = scroll_frame.y0 + 22},
       "PrefsViewPaths:addBnt", nullptr,
       BitmapPool::load_app_vector("Img:PlusSign", 20, 20), nullptr,
       std::make_unique<BMessage>(M_ADD_CLICKED), false,
@@ -207,8 +218,10 @@ void PrefsViewPaths::render() {
   add_btn_ = add(std::move(add_btn));
   gfx::Rect add_frame = add_btn_->Frame();
   auto remove_btn = std::make_unique<ImageButton>(
-      gfx::Rect{add_frame.x0, add_frame.y1 + 2 * margin_ - 3, add_frame.x1,
-                add_frame.y1 + 2 * margin_ - 3 + 21},
+      gfx::Rect{.x0 = add_frame.x0,
+                .y0 = add_frame.y1 + 2 * margin_ - 3,
+                .x1 = add_frame.x1,
+                .y1 = add_frame.y1 + 2 * margin_ - 3 + 21},
       "PrefsViewPaths:removeBtn", nullptr,
       BitmapPool::load_app_vector("Img:MinusSign", 20, 20), nullptr,
       std::make_unique<BMessage>(M_REMOVE_CLICKED), false,
@@ -281,7 +294,7 @@ void PrefsViewPaths::MessageReceived(BMessage* message) {
     case M_SELECT_EXTRACT_PATH:
     case M_ADD_CLICKED: {
       // NewGUI port: the system's folder dialog
-      if (open_panel_ == NULL) {
+      if (open_panel_ == nullptr) {
         open_panel_ = std::make_unique<BFilePanel>(
             BFilePanelMode::Open, BMessenger(this), std::string_view(),
             BNodeFlavor::Directory, false);

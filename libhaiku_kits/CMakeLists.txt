@@ -38,6 +38,11 @@ set_target_properties(libhaiku_kits PROPERTIES
     CXX_EXTENSIONS ON
     # Haiku's code, checked by Haiku: not by this workspace's clang-tidy
     CXX_CLANG_TIDY "")
+# Haiku's build does not warn about implicit narrowing conversions, and its
+# code relies on them (int32 from ssize_t, uint32 from size_t); the kits stay
+# comparable with Haiku instead of gaining casts. Only for the kits' own
+# sources: their headers, which Beezer's code includes, build without one.
+target_compile_options(libhaiku_kits PRIVATE -Wno-conversion)
 
 # libroot for the host (src/build/libroot)
 set(libhaiku_kits_libroot_sources

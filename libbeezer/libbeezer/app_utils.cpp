@@ -31,10 +31,13 @@
 
 #include <String.h>
 
-#include <ctype.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <array>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <optional>
+#include <string>
 
 namespace beezer {
 
@@ -46,21 +49,21 @@ BString string_from_bytes(int64 v) {
   // will be optimized by the compiler
   BString str;
   if (v > -1) {
-    char buf[50];
+    std::array<char, 50> buf{};
     if (v > (1024LL * 1024LL * 1024LL * 1024LL)) {
-      sprintf(buf, "%.2f TiB",
+      sprintf(buf.data(), "%.2f TiB",
               ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL));
     } else if (v > (1024LL * 1024LL * 1024LL)) {
-      sprintf(buf, "%.2f GiB", ((double)v) / (1024LL * 1024LL * 1024LL));
+      sprintf(buf.data(), "%.2f GiB", ((double)v) / (1024LL * 1024LL * 1024LL));
     } else if (v > (1024LL * 1024LL)) {
-      sprintf(buf, "%.2f MiB", ((double)v) / (1024LL * 1024LL));
+      sprintf(buf.data(), "%.2f MiB", ((double)v) / (1024LL * 1024LL));
     } else if (v > (1024LL)) {
-      sprintf(buf, "%.2f KiB", ((double)v) / 1024LL);
+      sprintf(buf.data(), "%.2f KiB", ((double)v) / 1024LL);
     } else {
-      sprintf(buf, "%lld bytes", (long long)v);
+      sprintf(buf.data(), "%lld bytes", (long long)v);
     }
 
-    str = buf;
+    str = buf.data();
   } else {
     str = "-";
   }
@@ -83,7 +86,7 @@ int32 last_occurrence(const char* str, char what_char) {
   return count;
 }
 
-int32 count_chars_in_front(char* str, char what_char) {
+int32 count_chars_in_front(const char* str, char what_char) {
   // Simply count "whatChar"s in the beginning of "str" without modifying "str"
   // pointer
   int32 count = 0;
@@ -107,7 +110,7 @@ const char* final_path_component(const char* path) {
   // simply increment the pointer, but removing a trailing slash involves making
   // copy of the path that is being returned, then manipulating it, we avoid
   // that for sake of speed.
-  int32 len = static_cast<int32>(strlen(path));
+  auto len = static_cast<int32>(strlen(path));
 
   // NewGUI port: not before the start of an empty path
   if (len > 0 && path[len - 1] == '/') {
@@ -129,7 +132,7 @@ const char* final_path_component(const char* path) {
 const char* leaf_from_path(const char* path) {
   // Return the filename (pointer to where filename starts rather) from a full
   // path string
-  int32 len = static_cast<int32>(strlen(path));
+  auto len = static_cast<int32>(strlen(path));
 
   while (len > 0) {
     if (path[--len] == '/') {
@@ -148,15 +151,15 @@ char* parent_path(const char* path_str, bool truncate_slash) {
   // Returns the parent path given a path,
   // e.g: "be/book" is passed, "be" will be returned
   //      if, "dir" is passed then "" will be returned and NOT NULL!
-  int32 parent_len = static_cast<int32>(strlen(path_str) -
-                                        strlen(final_path_component(path_str)));
-  char* parent = NULL;
+  auto parent_len = static_cast<int32>(strlen(path_str) -
+                                       strlen(final_path_component(path_str)));
+  char* parent = nullptr;
   if (parent_len > 0) {
-    parent = (char*)malloc(parent_len + 1);
+    parent = (char*)malloc(static_cast<size_t>(parent_len) + 1);
     if (path_str[parent_len - 1] == '/' && truncate_slash == true) {
       parent_len--;
     }
-    strncpy(parent, path_str, parent_len);
+    strncpy(parent, path_str, static_cast<size_t>(parent_len));
   } else {
     parent = (char*)malloc(1);
   }
@@ -165,14 +168,14 @@ char* parent_path(const char* path_str, bool truncate_slash) {
   return parent;
 }
 
-char* extension(const char* file_name, int ext_len) {
-  // Return the extension in lowercase, without '.' in front -- freeing left to
-  // the caller. Only a dot among the last extLen + 1 characters counts, as
-  // before; the extension is at most extLen characters long. NewGUI port:
-  // Haiku's version read before the name when it had no dot, and extLen
-  // characters after the dot even when the name ended earlier ("b.c"); it also
-  // leaked its buffer when there was no extension
-  int32 len = static_cast<int32>(strlen(file_name));
+std::optional<std::string> extension(const char* file_name, int ext_len) {
+  // Return the extension in lowercase, without '.' in front. Only a dot among
+  // the last extLen + 1 characters counts, as before; the extension is at most
+  // extLen characters long. NewGUI port: Haiku's version read before the name
+  // when it had no dot, and extLen characters after the dot even when the name
+  // ended earlier ("b.c"); it also leaked its buffer when there was no
+  // extension
+  auto len = static_cast<int32>(strlen(file_name));
   int32 dot = -1;
   for (int32 i = len - 1; i >= 0 && i >= len - ext_len - 1; i--) {
     if (file_name[i] == '.') {
@@ -182,18 +185,14 @@ char* extension(const char* file_name, int ext_len) {
   }
 
   if (dot < 0) {
-    return NULL;
+    return std::nullopt;
   }
 
-  char* m = new char[ext_len + 1];
-  int32 i = 0L;
-  for (; i < ext_len && file_name[dot + 1 + i] != '\0'; i++) {
-    m[i] = static_cast<char>(
+  std::string m;
+  for (int32 i = 0; i < ext_len && file_name[dot + 1 + i] != '\0'; i++) {
+    m += static_cast<char>(
         tolower(static_cast<unsigned char>(file_name[dot + 1 + i])));
   }
-
-  m[i] = 0;
-
   return m;
 }
 

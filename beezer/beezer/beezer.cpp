@@ -62,8 +62,10 @@
 #include <libngui/Message.hpp>
 
 #include <filesystem>
+#include <string>
+#include <vector>
 
-#include <stdlib.h>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -72,9 +74,7 @@ namespace beezer_app {
 #endif
 
 Beezer::Beezer(int argc, char** argv)
-    : BApplication(K_APP_SIGNATURE, argc, argv),
-      n_windows_(0L),
-      quitting_(false) {
+    : BApplication(K_APP_SIGNATURE, argc, argv) {
   // NewGUI port: the desktop finds Beezer's desktop file, its name and icon,
   // for its windows and notifications by this ID (Wayland's app_id, X11's
   // WM_CLASS; data/desktop); before UsePlatform(), which hands it on, and the
@@ -82,7 +82,7 @@ Beezer::Beezer(int argc, char** argv)
   (void)SetAppMetadata("Beezer", BEEZER_VERSION, BEEZER_APP_ID);
   // NewGUI port: the size Haiku's version took for screens larger than 640x480
   // (NewGUI has no BScreen; MoveOnScreen() keeps a window on a smaller one)
-  default_window_rect_ = gfx::Rect{0, 0, 711, 501};
+  default_window_rect_ = gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 711, .y1 = 501};
   new_window_rect_ = default_window_rect_;
 
   // Very important, critically ordered!
@@ -115,7 +115,7 @@ Beezer::Beezer(int argc, char** argv)
 Beezer::~Beezer() {
   open_file_panel_.reset();
   create_file_panel_.reset();
-  glob_bitmap_pool = NULL;
+  glob_bitmap_pool = nullptr;
   close_prefs();
 }
 
@@ -336,8 +336,8 @@ void Beezer::ArgvReceived(std::span<const std::string> arguments) {
 
   // The archives named on the command line (NewGUI passes the arguments after
   // the program's name)
-  for (size_t i = 0; i < arguments.size(); i++) {
-    BEntry entry(arguments[i].c_str(), true);
+  for (const auto& argument : arguments) {
+    BEntry entry(argument.c_str(), true);
     BPath path;
     if (entry.Exists() && entry.GetPath(&path) == B_OK) {
       register_window(path.Path());
@@ -393,7 +393,7 @@ BMessenger Beezer::register_window(const char* path) {
     new_window_rect_ = default_window_rect_;
   }
 
-  if (path != NULL) {
+  if (path != nullptr) {
     // Try and locate the window that has this file open, if so activate THAT
     // window and return
     BMessenger window = window_for_path(path);
@@ -438,7 +438,7 @@ BMessenger Beezer::window_for_path(const char* path) const {
     return found->second;
   }
 
-  return BMessenger();
+  return {};
 }
 
 BMessenger Beezer::create_window(const char* path) {
@@ -466,7 +466,7 @@ BMessenger Beezer::create_window(const char* path) {
   auto messenger = BLooper::Run(std::move(window));
   if (!messenger) {
     n_windows_--;
-    return BMessenger();
+    return {};
   }
 
   window_mgr_->add_window(*messenger, str(s_untitled));
@@ -496,7 +496,7 @@ void Beezer::show_startup_window(bool startup) {
 }
 
 void Beezer::show_open_panel() {
-  if (open_file_panel_ == NULL) {
+  if (open_file_panel_ == nullptr) {
     open_file_panel_ = std::make_unique<BFilePanel>(
         BFilePanelMode::Open, BMessenger(this),
         prefs_paths.GetString(pf_def_open_path, ""), BNodeFlavor::File, true);
@@ -510,7 +510,7 @@ void Beezer::show_create_panel() {
   // NewGUI port: the system's save dialog, with a filter for each archive type;
   // the name's extension tells the type (Haiku's panel had a menu of the types,
   // which set the extension)
-  if (create_file_panel_ == NULL) {
+  if (create_file_panel_ == nullptr) {
     create_file_panel_ = std::make_unique<BFilePanel>(
         BFilePanelMode::Save, BMessenger(this),
         prefs_paths.GetString(pf_def_open_path, ""), BNodeFlavor::File, false,
@@ -543,7 +543,7 @@ void Beezer::create_archive(const BMessage* message) {
   std::string type = archive_type_for_new_name(name);
   status_t result;
   std::unique_ptr<Archiver> ark(new_archiver(type.c_str(), true, &result));
-  if (ark == NULL || result == BZR_BINARY_MISSING) {
+  if (ark == nullptr || result == BZR_BINARY_MISSING) {
     return;
   }
 
@@ -563,7 +563,7 @@ void Beezer::init_paths() {
   find_directory(B_USER_SETTINGS_DIRECTORY, &settings_path, true);
   BDirectory settings_dir(settings_path.Path());
   if (!settings_dir.Contains(K_SETTINGS_DIR_NAME)) {
-    settings_dir.CreateDirectory(K_SETTINGS_DIR_NAME, NULL);
+    settings_dir.CreateDirectory(K_SETTINGS_DIR_NAME, nullptr);
   }
 
   settings_path.Append(K_SETTINGS_DIR_NAME);

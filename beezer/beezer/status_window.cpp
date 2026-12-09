@@ -53,7 +53,8 @@ namespace beezer_app {
 
 StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
                            const char* text, volatile bool* cancel)
-    : BWindow(gfx::Rect{0, 0, 301, 1}, title, BWindowLook::Modal,
+    : BWindow(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 301, .y1 = 1}, title,
+              BWindowLook::Modal,
               caller_window.IsValid() ? BWindowFeel::ModalSubset
                                       : BWindowFeel::Normal,
               BWindowFlag::NotResizable | BWindowFlag::NotZoomable |
@@ -65,18 +66,21 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
 
   SharedBitmap icon = BitmapPool::load_app_vector("Img:WarnAlert", 32, 32);
   auto icon_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{0, 0, 32, 32}, "StatusWindow:iconView", icon);
-  icon_view->SetExplicitMinSize({32, 32});
-  icon_view->SetExplicitMaxSize({32, 32});
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "StatusWindow:iconView",
+      icon);
+  icon_view->SetExplicitMinSize({.w = 32, .h = 32});
+  icon_view->SetExplicitMaxSize({.w = 32, .h = 32});
   auto title_str_view = std::make_unique<HeadingView>(
       "StatusWindow:StringView", title, startup_main_heading);
-  auto barber_pole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
-                                                  "StatusWindow::BarberPole");
+  auto barber_pole = std::make_unique<BarberPole>(
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 2, .y1 = 2},
+      "StatusWindow::BarberPole");
   barber_pole_ = barber_pole.get();
-  float pole_width, pole_height;
+  float pole_width;
+  float pole_height;
   barber_pole_->GetPreferredSize(&pole_width, &pole_height);
-  barber_pole_->SetExplicitMinSize({pole_width, 16});
-  barber_pole_->SetExplicitMaxSize({pole_width, 16});
+  barber_pole_->SetExplicitMinSize({.w = pole_width, .h = 16});
+  barber_pole_->SetExplicitMaxSize({.w = pole_width, .h = 16});
   auto text_label =
       std::make_unique<BStringView>("StatusWindow:StringView", text);
 
@@ -95,7 +99,7 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
       .End()
       .SetInsets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
 
-  if (cancel != NULL) {
+  if (cancel != nullptr) {
     layout.AddGroup(BOrientation::Horizontal, 0)
         .AddGlue()
         .Add(std::make_unique<BButton>(

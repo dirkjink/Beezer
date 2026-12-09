@@ -43,9 +43,7 @@ namespace beezer_app {
 BarberPole::BarberPole(gfx::Rect frame, const char* name)
     : BevelView(frame, name, bt_inset, kFollowLeftTop,
                 BViewFlag::WillDraw | BViewFlag::PulseNeeded),
-      pole_image_(load_png(image_directory() / "BarberPole.png")),
-      image_width_(8),
-      image_height_(66) {
+      pole_image_(load_png(image_directory() / "BarberPole.png")) {
   if (pole_image_) {
     image_width_ = pole_image_->Bounds().Width();
     image_height_ = pole_image_->Bounds().Height();
@@ -61,13 +59,17 @@ void BarberPole::Draw(DrawContext& context) {
   if (pole_image_) {
     const gfx::Rect bounds = Bounds();
     context.canvas.Save();
-    context.canvas.ClipRect({edge_thickness_, edge_thickness_,
-                             bounds.x1 - edge_thickness_,
-                             bounds.y1 - edge_thickness_});
+    context.canvas.ClipRect({.x0 = edge_thickness_,
+                             .y0 = edge_thickness_,
+                             .x1 = bounds.x1 - edge_thickness_,
+                             .y1 = bounds.y1 - edge_thickness_});
     context.canvas.DrawImage(
-        pole_image_->Image(), {0, 0, image_width_, image_height_},
-        {edge_thickness_, -y_, edge_thickness_ + image_width_,
-         image_height_ - y_});
+        pole_image_->Image(),
+        {.x0 = 0, .y0 = 0, .x1 = image_width_, .y1 = image_height_},
+        {.x0 = edge_thickness_,
+         .y0 = -y_,
+         .x1 = edge_thickness_ + image_width_,
+         .y1 = image_height_ - y_});
     context.canvas.Restore();
   }
 
@@ -98,7 +100,7 @@ void BarberPole::AttachedToWindow() {
 void BarberPole::set_value(bool animate, bool adjust_pulse) {
   animate_ = animate;
   if (animate_) {
-    if (adjust_pulse && Window() != NULL) {
+    if (adjust_pulse && Window() != nullptr) {
       Window()->SetPulseRate(
           Window()->PulseRate() > Clock::Time::zero()
               ? Window()->PulseRate()
@@ -107,7 +109,7 @@ void BarberPole::set_value(bool animate, bool adjust_pulse) {
 
     Show();
   } else {
-    if (adjust_pulse && Window() != NULL) {
+    if (adjust_pulse && Window() != nullptr) {
       Window()->SetPulseRate(Clock::Time::zero());
     }
 

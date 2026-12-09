@@ -46,14 +46,17 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <array>
+#include <cstdio>
+#include <cstdlib>
+#include <utility>
+
 #include <sys/stat.h>
 #include <unistd.h>
 
 namespace beezer_app {
 
-typedef struct stat StatStruct;
+using StatStruct = struct stat;
 
 // Global object declares
 BLocker fs_utils_locker("_fs_utils_lock");
@@ -66,13 +69,13 @@ status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
   }
 
   // Create sub-directory (further on will copy into subDir -- see loop below)
-  char sub_dir_leaf[B_FILE_NAME_LENGTH];
-  src_dir->GetName(sub_dir_leaf);
+  std::array<char, B_FILE_NAME_LENGTH> sub_dir_leaf{};
+  src_dir->GetName(sub_dir_leaf.data());
   BDirectory sub_dir;
 
   // If there already exists a folder under the name of subDirLeaf, then use it
-  dest_dir->CreateDirectory(sub_dir_leaf, &sub_dir);
-  sub_dir.SetTo(dest_dir, sub_dir_leaf);
+  dest_dir->CreateDirectory(sub_dir_leaf.data(), &sub_dir);
+  sub_dir.SetTo(dest_dir, sub_dir_leaf.data());
   if (sub_dir.InitCheck() !=
       B_OK) {        // a file with the subDirLeaf name exists, don't bother
     return B_ERROR;  // clobbering it, just quit we have already overcome
@@ -172,7 +175,7 @@ BString create_temp_directory(const char* prefix, BDirectory** created_dir,
                               bool create_now) {
   BAutolock autolocker(&fs_utils_locker);
   if (!autolocker.IsLocked()) {
-    return NULL;
+    return nullptr;
   }
 
   BString prefix_str = "bzr_";
@@ -189,10 +192,10 @@ BString create_temp_directory(const char* prefix, BDirectory** created_dir,
   BString temp_dir_name = tmp_path.Path();
   temp_dir_name << "/" << prefix_str << "XXXXXX";
   char* name = temp_dir_name.LockBuffer(0);
-  bool made = mkdtemp(name) != NULL;
+  bool made = mkdtemp(name) != nullptr;
   temp_dir_name.UnlockBuffer();
   if (made == false) {
-    return BString();
+    return {};
   }
 
   if (create_now) {
@@ -213,12 +216,13 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
     return B_ERROR;
   }
 
-  char dest_leaf[B_FILE_NAME_LENGTH];
-  src_entry->GetName(dest_leaf);
+  std::array<char, B_FILE_NAME_LENGTH> dest_leaf{};
+  src_entry->GetName(dest_leaf.data());
 
   if (progress) {
-    BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
-    (void)update_message.AddString("text", dest_leaf);
+    BMessage update_message(BZR_UPDATE_PROGRESS);
+    BMessage reply('DUMB');
+    (void)update_message.AddString("text", dest_leaf.data());
     (void)update_message.AddFloat("delta", 1.0f);
     (void)progress->SendMessage(update_message, &reply);
   }
@@ -227,12 +231,13 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
   {
     BSymLink src_link;
     BSymLink new_link;
-    char link_path[MAXPATHLEN];
+    std::array<char, MAXPATHLEN> link_path{};
 
     src_link.SetTo(src_entry);
-    src_link.ReadLink(link_path, MAXPATHLEN - 1);
+    src_link.ReadLink(link_path.data(), MAXPATHLEN - 1);
 
-    if (dest_dir->CreateSymLink(dest_leaf, link_path, &new_link) == B_OK) {
+    if (dest_dir->CreateSymLink(dest_leaf.data(), link_path.data(),
+                                &new_link) == B_OK) {
       return BZR_DONE;
     } else {
       return B_ERROR;
@@ -249,13 +254,13 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
 
     size_t buf_size = min_buffer_size;
 
-    if ((off_t)buf_size < src_stat.st_size) {
+    if (std::cmp_less(buf_size, src_stat.st_size)) {
       // File is bigger than buffer size; find an optimal buffer size for
       // copying
       system_info sys_info;
       get_system_info(&sys_info);
 
-      size_t free_size = static_cast<size_t>(
+      auto free_size = static_cast<size_t>(
           (sys_info.max_pages - sys_info.used_pages) * B_PAGE_SIZE);
       buf_size = free_size / 4;                // take 1/4 of RAM max
       buf_size -= buf_size % (16UL * 1024UL);  // Round to 16 KB boundaries
@@ -267,7 +272,7 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
     }
 
     BFile dest_file;
-    status_t err = dest_file.SetTo(dest_dir, dest_leaf,
+    status_t err = dest_file.SetTo(dest_dir, dest_leaf.data(),
                                    B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
     if (err != B_OK) {
       return err;
@@ -279,7 +284,7 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
         dest_file.Unset();
 
         BEntry dest_entry;
-        if (dest_dir->FindEntry(dest_leaf, &dest_entry) == B_OK) {
+        if (dest_dir->FindEntry(dest_leaf.data(), &dest_entry) == B_OK) {
           dest_entry.Remove();
         }
 
@@ -313,28 +318,30 @@ status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
 void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
                      size_t buf_size) {
   src_node->RewindAttrs();
-  char name[256];
-  while (src_node->GetNextAttrName(name) == B_OK) {
+  std::array<char, 256> name{};
+  while (src_node->GetNextAttrName(name.data()) == B_OK) {
     attr_info info;
-    if (src_node->GetAttrInfo(name, &info) != B_OK) {
+    if (src_node->GetAttrInfo(name.data(), &info) != B_OK) {
       continue;
     }
 
     ssize_t bytes;
-    ssize_t num_to_read = (ssize_t)info.size;
+    auto num_to_read = (ssize_t)info.size;
 
     for (off_t offset = 0; num_to_read > 0; offset += bytes) {
-      size_t chunk_size = (size_t)num_to_read;
+      auto chunk_size = (size_t)num_to_read;
       if (chunk_size > buf_size) {
         chunk_size = buf_size;
       }
 
-      bytes = src_node->ReadAttr(name, info.type, offset, buffer, chunk_size);
+      bytes = src_node->ReadAttr(name.data(), info.type, offset, buffer,
+                                 chunk_size);
       if (bytes <= 0) {
         break;
       }
 
-      dest_node->WriteAttr(name, info.type, offset, buffer, (size_t)bytes);
+      dest_node->WriteAttr(name.data(), info.type, offset, buffer,
+                           (size_t)bytes);
       num_to_read -= bytes;
     }
   }
@@ -350,11 +357,11 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
   }
 
   off_t size;
-  char dest_leaf[B_FILE_NAME_LENGTH];
-  src_entry->GetName(dest_leaf);
+  std::array<char, B_FILE_NAME_LENGTH> dest_leaf{};
+  src_entry->GetName(dest_leaf.data());
   src_entry->GetSize(&size);
 
-  BString output_name = dest_leaf;
+  BString output_name = dest_leaf.data();
 
   if (src_entry->IsFile() == false) {  // Handle reading of file
     return BZR_ERROR;
@@ -382,12 +389,12 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
 
   size_t buf_size = min_buffer_size;
 
-  if ((off_t)buf_size < src_stat.st_size) {
+  if (std::cmp_less(buf_size, src_stat.st_size)) {
     // File is bigger than buffer size; find an optimal buffer size for copying
     system_info sys_info;
     get_system_info(&sys_info);
 
-    size_t free_size = static_cast<size_t>(
+    auto free_size = static_cast<size_t>(
         (sys_info.max_pages - sys_info.used_pages) * B_PAGE_SIZE);
     buf_size = free_size / 4;                // take 1/4 of RAM max
     buf_size -= buf_size % (16UL * 1024UL);  // Round to 16 KB boundaries
@@ -406,8 +413,8 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
   for (uint16 i = 0; i < fragment_count; i++) {
     BFile dest_file;
     BString dest_file_name;
-    dest_file_name.SetToFormat("%s%s%0*d", dest_leaf, sep_string, (int)width,
-                               i + 1);
+    dest_file_name.SetToFormat("%s%s%0*d", dest_leaf.data(), sep_string,
+                               (int)width, i + 1);
 
     status_t err = dest_file.SetTo(dest_dir, dest_file_name.String(),
                                    B_READ_WRITE | B_CREATE_FILE | B_ERASE_FILE);
@@ -451,7 +458,8 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
         ssize_t result = dest_file.Write(buffer, (size_t)bytes);
 
         if (progress) {
-          BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+          BMessage update_message(BZR_UPDATE_PROGRESS);
+          BMessage reply('DUMB');
           (void)update_message.AddString("text", dest_file_name.String());
           (void)update_message.AddFloat("delta", (float)result);
           (void)progress->SendMessage(update_message, &reply);
@@ -460,7 +468,7 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
         if (result != bytes) {
           return BZR_ERROR;
         } else {
-          bytes_written += bytes;
+          bytes_written += static_cast<uint64>(bytes);
         }
       } else {
         break;
@@ -474,8 +482,8 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
     // Copy attributes only for the first file
     if (i == 0) {
       BString buf_file_name;
-      buf_file_name.SetToFormat("%s%s%0*d", dest_leaf, sep_string, (int)width,
-                                1);
+      buf_file_name.SetToFormat("%s%s%0*d", dest_leaf.data(), sep_string,
+                                (int)width, 1);
       dest_file.Unset();
       status_t err =
           dest_file.SetTo(dest_dir, buf_file_name.String(), B_READ_WRITE);

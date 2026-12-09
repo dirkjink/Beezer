@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace beezer {
@@ -17,8 +18,8 @@ namespace beezer {
 namespace {
 
 std::string extension_of(const char* name, int length = 4) {
-  std::unique_ptr<char[]> result(extension(name, length));
-  return result ? result.get() : "<none>";
+  const std::optional<std::string> result = extension(name, length);
+  return result.value_or("<none>");
 }
 
 TEST(AppUtils, ExtensionIsLowercaseAndShort) {
@@ -61,10 +62,8 @@ TEST(AppUtils, PathsAndCounts) {
   EXPECT_STREQ(leaf_from_path("dir/sub/c.png"), "c.png");
   EXPECT_STREQ(final_path_component("dir/sub/"), "sub/");
   EXPECT_EQ(last_occurrence("dir/sub/c.png", '/'), 2);
-  char spaces[] = "   testing:";
-  EXPECT_EQ(count_chars_in_front(spaces, ' '), 3);
-  char dashes[] = "--x";
-  EXPECT_EQ(count_chars_in_front(dashes, '-'), 2);
+  EXPECT_EQ(count_chars_in_front("   testing:", ' '), 3);
+  EXPECT_EQ(count_chars_in_front("--x", '-'), 2);
 
   std::unique_ptr<char, decltype(&free)> parent(
       parent_path("dir/sub/c.png", true), &free);

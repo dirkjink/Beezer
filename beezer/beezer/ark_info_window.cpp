@@ -50,8 +50,9 @@
 #include <libngui/StatusBar.hpp>
 #include <libngui/StringView.hpp>
 
-#include <stdio.h>
-#include <time.h>
+#include <array>
+#include <cstdio>
+#include <ctime>
 
 namespace beezer_app {
 
@@ -64,7 +65,7 @@ std::unique_ptr<BStringView> label(const char* name, const char* text,
   if (right_aligned) {
     view->SetAlignment(BHorizontalAlignment::Right);
   }
-  view->SetExplicitMaxSize({kSizeUnlimited, kSizeUnset});
+  view->SetExplicitMaxSize({.w = kSizeUnlimited, .h = kSizeUnset});
   return view;
 }
 
@@ -72,13 +73,12 @@ std::unique_ptr<BStringView> label(const char* name, const char* text,
 
 ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
                              Archiver* archiver, const BEntry* entry)
-    : BWindow(gfx::Rect{30, 30, 441, 281}, str(s_ark_info_window_title),
-              BWindowLook::Floating,
+    : BWindow(gfx::Rect{.x0 = 30, .y0 = 30, .x1 = 441, .y1 = 281},
+              str(s_ark_info_window_title), BWindowLook::Floating,
               caller_window.IsValid() ? BWindowFeel::ModalSubset
                                       : BWindowFeel::Normal,
               BWindowFlag::NotZoomable | BWindowFlag::AutoUpdateSizeLimits),
-      entry_(*entry),
-      valid_(false) {
+      entry_(*entry) {
   if (caller_window.IsValid()) {
     (void)AddToSubset(caller_window);
   }
@@ -86,7 +86,8 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
   SharedBitmap info_bmp =
       BitmapPool::load_app_vector("Img:ArchiveInfo", 32, 32);
   auto info_bmp_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{0, 0, 32, 32}, "ArkInfoWindow:iconView", info_bmp);
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "ArkInfoWindow:iconView",
+      info_bmp);
 
   // Add the file name string view (align it vertically with the icon view)
   auto file_name_str =
@@ -124,8 +125,8 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
   auto modified = label("ArkInfoWindow:ModifiedStr", "-", false);
   modified_str_ = modified.get();
 
-  BGridLayout* info_layout = NULL;
-  BGridLayout* detail_layout = NULL;
+  BGridLayout* info_layout = nullptr;
+  BGridLayout* detail_layout = nullptr;
   BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
       .AddGroup(BOrientation::Horizontal)
       .Add(std::move(info_bmp_view), 0.0f)
@@ -190,7 +191,7 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
 bool ArkInfoWindow::QuitRequested() {
   if (prefs_windows.find_bool_def(pf_ark_info_wnd, true)) {
     (void)prefs_windows.SetPoint(pf_ark_info_wnd_frame,
-                                 {Frame().x0, Frame().y0});
+                                 {.x = Frame().x0, .y = Frame().y0});
   }
 
   return BWindow::QuitRequested();
@@ -206,13 +207,13 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   }
   valid_ = true;
 
-  BList* file_list = NULL;
-  BList* dir_list = NULL;
+  BList* file_list = nullptr;
+  BList* dir_list = nullptr;
   archiver->get_lists(file_list, dir_list);
 
-  char name_buf[B_FILE_NAME_LENGTH];
-  entry_.GetName(name_buf);
-  file_name_str_->SetText(name_buf);
+  std::array<char, B_FILE_NAME_LENGTH> name_buf{};
+  entry_.GetName(name_buf.data());
+  file_name_str_->SetText(name_buf.data());
 
   BString buf;
   buf = "";
@@ -239,17 +240,19 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
 
   // NewGUI port: Linux file systems may not know when a file was created; then
   // it is its last status change, which is what Haiku's storage kit gives there
-  time_t mod_time = 0, cr_time = 0;
-  tm mod_tm, cr_tm;
+  time_t mod_time = 0;
+  time_t cr_time = 0;
+  tm mod_tm;
+  tm cr_tm;
   entry_.GetModificationTime(&mod_time);
   entry_.GetCreationTime(&cr_time);
   localtime_r(&mod_time, &mod_tm);
   localtime_r(&cr_time, &cr_tm);
-  char date_time_buf[256];
-  strftime(date_time_buf, 256, "%A, %B %d %Y, %I:%M:%S %p", &mod_tm);
-  modified_str_->SetText(date_time_buf);
-  strftime(date_time_buf, 256, "%A, %B %d %Y, %I:%M:%S %p", &cr_tm);
-  created_str_->SetText(date_time_buf);
+  std::array<char, 256> date_time_buf{};
+  strftime(date_time_buf.data(), 256, "%A, %B %d %Y, %I:%M:%S %p", &mod_tm);
+  modified_str_->SetText(date_time_buf.data());
+  strftime(date_time_buf.data(), 256, "%A, %B %d %Y, %I:%M:%S %p", &cr_tm);
+  created_str_->SetText(date_time_buf.data());
 
   off_t compressed_size = 0;
   entry_.GetSize(&compressed_size);
@@ -287,10 +290,10 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
                     // don't report -ve
     buf = "n/a";
   } else {
-    char ratio_buf[16];
-    snprintf(ratio_buf, sizeof(ratio_buf), "%.1f", ratio);
+    std::array<char, 16> ratio_buf{};
+    snprintf(ratio_buf.data(), sizeof(ratio_buf), "%.1f", ratio);
     buf = "";
-    buf << ratio_buf << "%";
+    buf << ratio_buf.data() << "%";
   }
   compress_ratio_bar_->Update(ratio > 0 ? ratio : 0, std::nullopt,
                               std::string_view(buf.String()));

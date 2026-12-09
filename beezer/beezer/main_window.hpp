@@ -122,7 +122,7 @@ class MainWindow : public BWindow {
   void start_thread(thread_func function, const char* name, BMessage* data);
   bool thread_finished();
   void ask(std::unique_ptr<BAlert> alert, uint32 answer_command,
-           const BMessage* context = NULL);
+           const BMessage* context = nullptr);
   void tell(std::unique_ptr<BAlert> alert) const;
   void log(const char* text, bool new_line = true, bool capitalize = false,
            bool trim = true) const;
@@ -202,8 +202,9 @@ class MainWindow : public BWindow {
   int32 add_items_from_list(BList* list, int32 start);
   int32 add_folders_from_list(BList* list, int32 start);
   int32 add_folder_to_message(ListEntry* item, BMessage* message,
-                              bool count_only_files, BList* file_list = NULL,
-                              BList* dir_list = NULL, bool skip_files = false);
+                              bool count_only_files, BList* file_list = nullptr,
+                              BList* dir_list = nullptr,
+                              bool skip_files = false);
   bool drag_selection(gfx::Point where);
   void count_complete(BMessage* message);
   void check_add_size();
@@ -213,26 +214,27 @@ class MainWindow : public BWindow {
   void start_add();
 
   // Private members
-  MainMenu* main_menu_;
-  ToolBar* tool_bar_;
-  InfoBar* info_bar_;
-  BSplitView* split_view_;
-  BevelView* output_back_view_;
-  LogTextView* log_text_view_;
+  MainMenu* main_menu_{nullptr};
+  ToolBar* tool_bar_{nullptr};
+  InfoBar* info_bar_{nullptr};
+  BSplitView* split_view_{nullptr};
+  BevelView* output_back_view_{nullptr};
+  LogTextView* log_text_view_{nullptr};
   ImageButton *new_button_, *open_button_, *search_button_, *view_button_,
       *add_button_, *delete_button_, *extract_button_;
-  BeezerListView* list_view_;
+  BeezerListView* list_view_{nullptr};
   std::unique_ptr<SelectDirPanel> extract_to_panel_;
   std::unique_ptr<BFilePanel> add_panel_;
-  Archiver* archiver_;
+  Archiver* archiver_{nullptr};
   BPath archive_path_;
   BEntry archive_entry_;
   entry_ref archive_ref_;
-  bool log_hidden_, bad_archive_, create_mode_, add_started_, opening_,
-      quit_when_done_;
-  BDirectory* temp_dir_;
+  bool log_hidden_{false}, bad_archive_{false}, create_mode_{false},
+      add_started_{false}, opening_{false}, quit_when_done_{false};
+  BDirectory* temp_dir_{nullptr};
   BString temp_dir_path_;
-  BList *file_list_, *dir_list_, added_file_list_, added_dir_list_;
+  BList *file_list_{nullptr}, *dir_list_{nullptr}, added_file_list_,
+      added_dir_list_;
   std::vector<ListEntry*> delete_file_list_, delete_dir_list_;
   std::unique_ptr<BMessage> pending_delete_;
   WindowMgr* window_mgr_;
@@ -241,22 +243,22 @@ class MainWindow : public BWindow {
   std::unique_ptr<BMessage> cached_ui_state_, cached_ark_state_,
       search_settings_msg_;
   BMessenger search_wnd_;
-  off_t archive_size_;
-  float tool_bar_height_, info_bar_height_;
+  off_t archive_size_{0};
+  float tool_bar_height_{0}, info_bar_height_{0};
   BMessenger progress_wnd_, status_wnd_;
   std::unique_ptr<StatusWindow> open_status_wnd_;
   std::unique_ptr<BMessageRunner> open_timer_;
-  int32 running_threads_;
-  volatile bool public_thread_cancel_;
+  int32 running_threads_{0};
+  volatile bool public_thread_cancel_{false};
 
   // The add operation while it asks its questions
   std::unique_ptr<BMessage> add_message_;
   std::vector<std::string> add_paths_;
-  size_t add_index_;
-  int32 add_skipped_;
+  size_t add_index_{0};
+  int32 add_skipped_{0};
   BString add_parent_path_;
-  bool add_into_folder_;
-  int32 drag_count_;
+  bool add_into_folder_{false};
+  int32 drag_count_{0};
 };
 
 }  // namespace beezer_app

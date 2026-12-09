@@ -48,9 +48,10 @@
 #include <libngui/Messenger.hpp>
 
 #include <algorithm>
+#include <array>
+#include <cstdlib>
 
 #include <malloc.h>
-#include <stdlib.h>
 #include <unistd.h>
 
 namespace beezer::details {
@@ -68,7 +69,7 @@ Z7Archiver::Z7Archiver() {
 
   error_ = BZR_DONE;
   // Detect 7z binary
-  if (is_binary_found(z7_path_, BZR_ARK) == false) {
+  if (is_binary_found(z7_path_.data(), BZR_ARK) == false) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -76,9 +77,18 @@ Z7Archiver::Z7Archiver() {
 
 status_t Z7Archiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
-  char line_string[len], attr_str[len], size_str[len], packed_str[len],
-      day_str[len], month_str[len], year_str[len], hour_str[len],
-      minute_str[len], second_str[len], date_str[90], path_str[len];
+  std::array<char, len> line_string{};
+  std::array<char, len> attr_str{};
+  std::array<char, len> size_str{};
+  std::array<char, len> packed_str{};
+  std::array<char, len> day_str{};
+  std::array<char, len> month_str{};
+  std::array<char, len> year_str{};
+  std::array<char, len> hour_str{};
+  std::array<char, len> minute_str{};
+  std::array<char, len> second_str{};
+  std::array<char, 90> date_str{};
+  std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it. The rows are those
@@ -87,8 +97,8 @@ status_t Z7Archiver::read_open(FILE* fp) {
   // other lines
   bool in_table = false;
 
-  while (fgets(line_string, len, fp)) {
-    if (strncmp(line_string, "-------------------", 19) == 0) {
+  while (fgets(line_string.data(), len, fp)) {
+    if (strncmp(line_string.data(), "-------------------", 19) == 0) {
       if (in_table) {
         break;
       }
@@ -99,31 +109,34 @@ status_t Z7Archiver::read_open(FILE* fp) {
       continue;
     }
 
-    strip_newline(line_string);
+    strip_newline(line_string.data());
     packed_str[0] = 0;
 
-    clear_fields({attr_str, size_str, packed_str, day_str, month_str, year_str,
-                  hour_str, minute_str, second_str, path_str});
-    sscanf(line_string,
+    clear_fields({attr_str.data(), size_str.data(), packed_str.data(),
+                  day_str.data(), month_str.data(), year_str.data(),
+                  hour_str.data(), minute_str.data(), second_str.data(),
+                  path_str.data()});
+    sscanf(line_string.data(),
            "%[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]:%[0-9] %[^ ] %[0-9] %[0-9]",
-           year_str, month_str, day_str, hour_str, minute_str, second_str,
-           attr_str, size_str, packed_str);
+           year_str.data(), month_str.data(), day_str.data(), hour_str.data(),
+           minute_str.data(), second_str.data(), attr_str.data(),
+           size_str.data(), packed_str.data());
 
     // packed size is not there if file is in solid block with others, only
     // first from block has packed size which shows size for whole block.
-    if (!strcmp(packed_str, "")) {
-      strcpy(packed_str, "0");
+    if (!strcmp(packed_str.data(), "")) {
+      strcpy(packed_str.data(), "0");
     }
 
     // file name always starts from 53rd char (NewGUI port: only if the line
     // reaches it, cut to the buffer and always terminated; Haiku's version read
     // past a shorter line, and strncpy() left a name of the buffer's length
     // unterminated)
-    size_t line_length = strlen(line_string);
-    const char* name = line_length > 53 ? line_string + 53 : "";
+    size_t line_length = strlen(line_string.data());
+    const char* name = line_length > 53 ? line_string.data() + 53 : "";
     size_t name_length =
         std::min(strlen(name), sizeof(path_str) - 2);  // room for "/" and NUL
-    memcpy(path_str, name, name_length);
+    memcpy(path_str.data(), name, name_length);
     path_str[name_length] = '\0';
     if (path_str[0] == '\0') {
       continue;
@@ -131,25 +144,28 @@ status_t Z7Archiver::read_open(FILE* fp) {
 
     struct tm time_struct;
     time_t time_value;
-    make_time(&time_struct, &time_value, day_str, month_str, year_str, hour_str,
-              minute_str, second_str);
+    make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
+              year_str.data(), hour_str.data(), minute_str.data(),
+              second_str.data());
     // NewGUI port: the listing is in UTC (open() runs 7za with TZ=UTC); the
     // date shows in local time
     time_value = timegm(&time_struct);
     localtime_r(&time_value, &time_struct);
-    format_date(date_str, 60, &time_struct);
+    format_date(date_str.data(), 60, &time_struct);
 
     // Check if it's directory
-    if (strstr(attr_str, "D") != NULL) {
+    if (strstr(attr_str.data(), "D") != nullptr) {
       // Beezer's window will not show empty directory if it doesn't have "/" at
       // the and of name :(
-      strcpy(path_str + strlen(path_str), "/");
+      strcpy(path_str.data() + strlen(path_str.data()), "/");
 
       entries_list_.AddItem(new ArchiveEntry(
-          true, path_str, size_str, packed_str, date_str, time_value, "", ""));
+          true, path_str.data(), size_str.data(), packed_str.data(),
+          date_str.data(), time_value, "", ""));
     } else {
       entries_list_.AddItem(new ArchiveEntry(
-          false, path_str, size_str, packed_str, date_str, time_value, "", ""));
+          false, path_str.data(), size_str.data(), packed_str.data(),
+          date_str.data(), time_value, "", ""));
     }
   }
 
@@ -161,7 +177,7 @@ status_t Z7Archiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   archive_path_.SetTo(ref);
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << z7_path_ << "l" << archive_path_.Path();
+  pipe_mgr_ << z7_path_.data() << "l" << archive_path_.Path();
   // NewGUI port: 7-Zip 23 converts the times to local time with the offset of
   // today, not of the file's date (a date in summer shows an hour early in
   // winter); in UTC there is nothing to convert, and read_open() reads the
@@ -169,8 +185,9 @@ status_t Z7Archiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   pipe_mgr_.set_environment("TZ", "UTC");
 
   FILE* out;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle 7zip unloadable error here
@@ -224,7 +241,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
   pipe_mgr_.flush_args();
   BString combo("-o");
   combo << dir_path.Path();
-  pipe_mgr_ << z7_path_ << "x" << "-bb1" << combo.String();
+  pipe_mgr_ << z7_path_.data() << "x" << "-bb1" << combo.String();
 
   if (progress)  // Only enable extract options when user is NOT viewing
   {
@@ -252,16 +269,17 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcards(path_string);
     }
   }
 
   FILE* out;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle 7zip unloadable error here
@@ -270,7 +288,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
   if (progress) {
     resume_thread(tid);
   } else {
-    wait_reading_away(tid, outdes);
+    wait_reading_away(tid, outdes.data());
   }
 
   close(errdes[1]);
@@ -301,24 +319,24 @@ status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
 
   // Reads output of 7zip while extracting files and updates progress window
   // (thru messenger)
-  char line_string[928];
+  std::array<char, 928> line_string{};
   BString buf;
 
-  while (fgets(line_string, 927, fp)) {
+  while (fgets(line_string.data(), 927, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    strip_newline(line_string);
-    buf = line_string;
+    strip_newline(line_string.data());
+    buf = line_string.data();
     int32 found = buf.FindFirst("Extracting");
 
     // NewGUI port: 7-Zip 23 names the file after "- ", and starts with
     // "Extracting archive: <path>"
-    if (strncmp(line_string, "Extracting archive:", 19) == 0) {
+    if (strncmp(line_string.data(), "Extracting archive:", 19) == 0) {
       continue;
     }
-    if (found == 0 || strncmp(line_string, "- ", 2) == 0) {
+    if (found == 0 || strncmp(line_string.data(), "- ", 2) == 0) {
       BString error;
       if (found == 0) {
         buf.ReplaceFirst("Extracting  ", "");
@@ -333,9 +351,9 @@ status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
       }
 
       send_progress(progress, leaf_from_path(buf.String()),
-                    error.Length() > 0 ? error.String() : NULL);
+                    error.Length() > 0 ? error.String() : nullptr);
     } else if (buf.FindFirst("No files to process") == 0) {
-      send_progress(progress, NULL, "Files not found");
+      send_progress(progress, nullptr, "Files not found");
       exit_code = BZR_ERROR;
     }
   }
@@ -348,12 +366,12 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << z7_path_ << "t" << "-bb1";
+  pipe_mgr_ << z7_path_.data() << "t" << "-bb1";
 
   // 0.07: Added password input while testing, also
   //        Added "-bd" flag to disable percentage display in output
@@ -367,11 +385,12 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
   pipe_mgr_ << "-bd" << combo.String() << archive_path_.Path();
 
   FILE* out;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle 7zip unloadable error here
+    output_str = nullptr;  // Handle 7zip unloadable error here
     return B_ERROR;
   }
 
@@ -406,20 +425,20 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
 
   bool started_actual_test = false;
   bool err_flag = false;
-  char line_string[999];
+  std::array<char, 999> line_string{};
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
-    strip_newline(line_string);
-    full_output_str << line_string << "\n";
+    strip_newline(line_string.data());
+    full_output_str << line_string.data() << "\n";
 
     // Skip blank lines
-    if (strlen(line_string) > 1) {
-      char* testing_str = line_string;
+    if (strlen(line_string.data()) > 1) {
+      char* testing_str = line_string.data();
       testing_str += count_chars_in_front(testing_str, ' ');
 
       // NewGUI port: 7-Zip 23. "Testing archive:" comes before "Testing",
@@ -458,7 +477,7 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
         // 23 lists, "--" and "Name = value")
         if (strncmp(testing_str, "No files to process", 19) != 0 &&
             strcmp(testing_str, "--") != 0 &&
-            strstr(testing_str, " = ") == NULL) {
+            strstr(testing_str, " = ") == nullptr) {
           // most possibly an error as test has started and it isn't one of the
           // above lines
           err_flag = true;
@@ -468,7 +487,7 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
     }
   }
 
-  output_str = new char[full_output_str.Length() + 1];
+  output_str = new char[static_cast<size_t>(full_output_str.Length()) + 1];
   strcpy(output_str, full_output_str.String());
 
   return exit_code;
@@ -512,10 +531,10 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
 
   pipe_mgr_.flush_args();
 
-  char level[16];
+  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
-  sprintf(level, "-mx%.1s", ratio_menu->FindMarked()->Label().c_str());
-  pipe_mgr_ << z7_path_ << "a" << "-bb1" << level;
+  sprintf(level.data(), "-mx%.1s", ratio_menu->FindMarked()->Label().c_str());
+  pipe_mgr_ << z7_path_.data() << "a" << "-bb1" << level.data();
 
   if (is_marked(multi_threaded_label)) {
     pipe_mgr_ << "-mmt";
@@ -547,9 +566,9 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << path_string;
     }
   }
@@ -557,13 +576,14 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
   // 7z[a] outputs everything to stderr! so 7zip worker redirects everything to
   // stdout
   FILE* out;
-  int outdes[2], errdes[2];
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
 
   if (relative_path) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle 7zip unloadable error here
@@ -593,23 +613,24 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
                               BMessenger* progress, volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
-  BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+  BMessage update_message(BZR_UPDATE_PROGRESS);
+  BMessage reply('DUMB');
   (void)update_message.AddFloat("delta", 1.0);
 
-  char line_string[999];
+  std::array<char, 999> line_string{};
   bool no_error = false;
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
-    strip_newline(line_string);
+    strip_newline(line_string.data());
     bool new_format =
-        strncmp(line_string, "+ ", 2) == 0;  // NewGUI port: 7-Zip 23
-    if (new_format || strncmp(line_string, "Compressing  ", 13) == 0) {
-      BString file_path = text_after(line_string, new_format ? 2 : 13);
+        strncmp(line_string.data(), "+ ", 2) == 0;  // NewGUI port: 7-Zip 23
+    if (new_format || strncmp(line_string.data(), "Compressing  ", 13) == 0) {
+      BString file_path = text_after(line_string.data(), new_format ? 2 : 13);
       const char* file_name = final_path_component(file_path.String());
 
       // Don't update progress bar for folders
@@ -619,7 +640,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
       }
 
       (void)added_paths->AddString(path_field, file_path.String());
-    } else if (strncmp(line_string, "Everything is Ok", 16) == 0) {
+    } else if (strncmp(line_string.data(), "Everything is Ok", 16) == 0) {
       no_error = true;
     }
   }
@@ -738,7 +759,7 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
@@ -751,24 +772,25 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << z7_path_ << "d" << "-bb1" << archive_path_.Path();
+  pipe_mgr_ << z7_path_.data() << "d" << "-bb1" << archive_path_.Path();
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcard_set(path_string);
     }
   }
 
   // 7z outputs everything to stderr!
   FILE* out;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle 7zip unloadable error here
+    output_str = nullptr;  // Handle 7zip unloadable error here
     return B_ERROR;
   }
 
@@ -800,26 +822,26 @@ status_t Z7Archiver::read_delete(FILE* fp, char*& output_str,
   BString full_output_str;
 
   const int32 len = B_PATH_NAME_LENGTH + sizeof("Delete ") - 1 + 2;
-  char line_string[len];
+  std::array<char, len> line_string{};
 
-  while (fgets(line_string, len - 1, fp)) {
+  while (fgets(line_string.data(), len - 1, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    strip_newline(line_string);
-    full_output_str << line_string << "\n";
+    strip_newline(line_string.data());
+    full_output_str << line_string.data() << "\n";
 
-    if (strstr(line_string, "Everything is Ok") == line_string) {
+    if (strstr(line_string.data(), "Everything is Ok") == line_string.data()) {
       exit_code = BZR_DONE;
     }
 
-    if (strstr(line_string, "Error:") == line_string) {
+    if (strstr(line_string.data(), "Error:") == line_string.data()) {
       exit_code = BZR_ERRSTREAM_FOUND;
     }
   }
 
-  output_str = new char[full_output_str.Length() + 1];
+  output_str = new char[static_cast<size_t>(full_output_str.Length()) + 1];
   strcpy(output_str, full_output_str.String());
   return exit_code;
 }
@@ -829,7 +851,7 @@ status_t Z7Archiver::create(BPath* archive_path, const char* rel_path,
                             BMessenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
-  archive_path_.SetTo(archive_path->Path(), NULL, true);
+  archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
   status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);

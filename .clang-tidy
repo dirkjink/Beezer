@@ -11,12 +11,17 @@
 #   _PrivateMethod() in the headers Beezer's classes derive from.
 # - performance-enum-size: the flag types are uint32 as in Haiku and travel
 #   in BMessages; a smaller type would change the API and the ABI.
+# - modernize-use-std-print: std::print needs <print>, which the libstdc++
+#   of GCC 13, Beezer's oldest compiler (docs/TOOLSET.md), does not have.
 Checks: >
   -*,
   bugprone-*,
+  modernize-*,
   performance-*,
   readability-identifier-naming,
   -bugprone-easily-swappable-parameters,
+  -modernize-use-trailing-return-type,
+  -modernize-use-std-print,
   -bugprone-reserved-identifier,
   -performance-enum-size
 WarningsAsErrors: '*'

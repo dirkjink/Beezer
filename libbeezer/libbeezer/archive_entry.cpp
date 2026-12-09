@@ -34,10 +34,10 @@
 
 #include <SupportDefs.h>
 
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace beezer {
 
@@ -46,31 +46,31 @@ ArchiveEntry::ArchiveEntry()
     // freed
     : is_dir(false),
       time_value(0),
-      name_str(NULL),
-      path_str(NULL),
-      size_str(NULL),
-      packed_str(NULL),
-      ratio_str(NULL),
-      date_str(NULL),
-      method_str(NULL),
-      crc_str(NULL),
-      dir_str(NULL) {}
+      name_str(nullptr),
+      path_str(nullptr),
+      size_str(nullptr),
+      packed_str(nullptr),
+      ratio_str(nullptr),
+      date_str(nullptr),
+      method_str(nullptr),
+      crc_str(nullptr),
+      dir_str(nullptr) {}
 
 ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
                            const char* packed, const char* date,
                            time_t timestamp, const char* method,
                            const char* crc)
-    : dir_str(NULL) {
+    : dir_str(nullptr) {
   is_dir = dir;
   name_str = strdup(
       leaf_from_path(path));  // Never call FinalPathComponent here - only use
   path_str = strdup(path);    // leaf_from_path() bug fixed
 
   // Get path of parent directory
-  int32 len = static_cast<int32>(strlen(path) - strlen(name_str));
+  auto len = static_cast<int32>(strlen(path) - strlen(name_str));
   if (len > 0) {
-    dir_str = (char*)malloc(len + 1);
-    strncpy(dir_str, path, len);
+    dir_str = (char*)malloc(static_cast<size_t>(len) + 1);
+    strncpy(dir_str, path, static_cast<size_t>(len));
     dir_str[len] = 0;
   }
 
@@ -85,13 +85,13 @@ ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
   if (method) {
     method_str = strdup(method);
   } else {
-    method_str = NULL;
+    method_str = nullptr;
   }
 
   if (crc) {
     crc_str = strdup(crc);
   } else {
-    crc_str = NULL;
+    crc_str = nullptr;
   }
 }
 
@@ -126,7 +126,7 @@ ArchiveEntry::~ArchiveEntry() {
 }
 
 void ArchiveEntry::recalculate_ratio() {
-  float ratio = static_cast<float>(100 * (atof(size_str) - atof(packed_str)));
+  auto ratio = static_cast<float>(100 * (atof(size_str) - atof(packed_str)));
   if (ratio >
       0) {  // to prevent 0 bytes 0 packed files (like those in BeBookmarks.zip)
     ratio = static_cast<float>(ratio / atof(size_str));

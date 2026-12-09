@@ -37,8 +37,8 @@
 #include <string>
 #include <thread>
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <cstdio>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -51,8 +51,7 @@ using details::UiEnvironment;
 
 std::string read_file(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
-  return std::string(std::istreambuf_iterator<char>(in),
-                     std::istreambuf_iterator<char>());
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
 class SplitJoinTest : public testing::Test {

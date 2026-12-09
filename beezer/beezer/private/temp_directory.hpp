@@ -35,8 +35,8 @@ class TempDirectory {
   TempDirectory(const TempDirectory&) = delete;
   TempDirectory& operator=(const TempDirectory&) = delete;
 
-  const std::string& path() const { return path_; }
-  std::string child(const std::string& name) const {
+  [[nodiscard]] const std::string& path() const { return path_; }
+  [[nodiscard]] std::string child(const std::string& name) const {
     return path_ + "/" + name;
   }
 

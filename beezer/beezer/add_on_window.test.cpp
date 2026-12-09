@@ -35,6 +35,7 @@
 #include <libngui/test/GTest.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <fstream>
 #include <functional>
@@ -43,8 +44,8 @@
 #include <thread>
 #include <vector>
 
-#include <stdio.h>
-#include <stdlib.h>
+#include <cstdio>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -58,9 +59,9 @@ using details::UiEnvironment;
 std::string shell(const std::string& command) {
   std::string output;
   if (FILE* pipe = popen((command + " 2>&1").c_str(), "r")) {
-    char buffer[256];
-    while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-      output += buffer;
+    std::array<char, 256> buffer{};
+    while (fgets(buffer.data(), sizeof(buffer), pipe) != nullptr) {
+      output += buffer.data();
     }
     pclose(pipe);
   }
@@ -101,7 +102,7 @@ class AddOnWindowTest : public testing::Test {
       (void)messenger_.SendMessage(kQuitRequested);
       (void)details::wait_until_closed(window_);
     }
-    set_settings_directory(NULL);
+    set_settings_directory(nullptr);
   }
 
   void open(const std::vector<std::string>& paths) {
@@ -198,8 +199,7 @@ TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder) {
       shell("unzip -p '" + temp_.child("source/Archive.zip") + "' two.txt"),
       "two\n");
   std::vector<uint32> commands = app_.commands();
-  EXPECT_NE(std::find(commands.begin(), commands.end(), (uint32)M_CLOSE_ADDON),
-            commands.end());
+  EXPECT_NE(std::ranges::find(commands, (uint32)M_CLOSE_ADDON), commands.end());
 }
 
 TEST_F(AddOnWindowTest, AddsFilesOfSeveralFoldersBelowTheirCommonFolder) {
@@ -301,7 +301,7 @@ TEST_F(AddOnWindowTest, WaitsForDroppedFiles) {
   // files from the file manager, dropped on the window
   auto event = [&](uint32 what, const char* path = nullptr) {
     BMessage message(what);
-    (void)message.AddPoint("where", gfx::Point{100, 40});
+    (void)message.AddPoint("where", gfx::Point{.x = 100, .y = 40});
     if (path != nullptr) {
       (void)message.AddString("path", path);
     }
@@ -344,10 +344,12 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
   details::set_up_new_gui();
   {
     // "beezer --create one.txt"
-    std::string program = "beezer", create = "--create",
-                file = temp.child("one.txt");
-    char* argv[] = {program.data(), create.data(), file.data()};
-    Beezer app(3, argv);
+    std::string program = "beezer";
+    std::string create = "--create";
+    std::string file = temp.child("one.txt");
+    auto argv =
+        std::to_array<char*>({program.data(), create.data(), file.data()});
+    Beezer app(3, argv.data());
     (void)prefs_misc.SetString(pf_default_ark, "zip");
     Driver driver(app);
     (void)driver.WaitForIdle();
@@ -391,10 +393,12 @@ TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed) {
         "' && zip -q first.zip one.txt && zip -q second.zip one.txt");
   details::set_up_new_gui();
   {
-    std::string program = "beezer", first = temp.child("first.zip"),
-                second = temp.child("second.zip");
-    char* argv[] = {program.data(), first.data(), second.data()};
-    Beezer app(3, argv);
+    std::string program = "beezer";
+    std::string first = temp.child("first.zip");
+    std::string second = temp.child("second.zip");
+    auto argv =
+        std::to_array<char*>({program.data(), first.data(), second.data()});
+    Beezer app(3, argv.data());
     Driver driver(app);
     (void)driver.WaitForIdle();
     EXPECT_EQ(app.count_main_windows(), 2)

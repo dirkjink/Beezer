@@ -53,6 +53,7 @@
 #include <libngui/PopUpMenu.hpp>
 
 #include <cmath>
+#include <string>
 
 namespace beezer_app {
 
@@ -71,7 +72,7 @@ void HeadingView::Draw(DrawContext& context) {
                  height.ascent);
   Look().DrawLabel(context, text_,
                    Palette::Current().Get(BColorWhich::PanelBackground), {},
-                   gfx::Point{0, y}, &color_);
+                   gfx::Point{.x = 0, .y = y}, &color_);
 }
 
 void HeadingView::GetPreferredSize(float* width, float* height) {
@@ -91,19 +92,19 @@ std::unique_ptr<BView> separator_line(const char* name,
                                       const gfx::Color& color) {
   auto view = std::make_unique<BView>(name, BViewFlag::WillDraw);
   view->SetViewColor(color);
-  view->SetExplicitMinSize({0, 1});
-  view->SetExplicitMaxSize({kSizeUnlimited, 1});
+  view->SetExplicitMinSize({.w = 0, .h = 1});
+  view->SetExplicitMaxSize({.w = kSizeUnlimited, .h = 1});
   return view;
 }
 
 }  // namespace
 
 StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
-    : BWindow(gfx::Rect{10, 10, 11, 101}, K_APP_TITLE, BWindowLook::Titled,
+    : BWindow(gfx::Rect{.x0 = 10, .y0 = 10, .x1 = 11, .y1 = 101}, K_APP_TITLE,
+              BWindowLook::Titled,
               BWindowFlag::NotResizable | BWindowFlag::NotZoomable |
                   BWindowFlag::AutoUpdateSizeLimits),
-      recent_mgr_(recent_mgr),
-      wants_to_show_(false) {
+      recent_mgr_(recent_mgr) {
   auto heading = std::make_unique<HeadingView>(
       "StartupWindow:HeadingView", str(s_welcome_to), startup_main_heading);
   heading_view_ = heading.get();
@@ -123,9 +124,11 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
         std::make_unique<BMessage>(command), false, background, below_icon,
         false, true, true);
     // NewGUI port: at least the toolbar's width, more if the label needs it
-    float width, height;
+    float width;
+    float height;
     created->GetPreferredSize(&width, &height);
-    created->SetExplicitMinSize({std::fmax(toolbar_width, width), kSizeUnset});
+    created->SetExplicitMinSize(
+        {.w = std::fmax(toolbar_width, width), .h = kSizeUnset});
     return created;
   };
   auto create_btn = button("StartupWindow:New", s_toolbar_new,
@@ -183,7 +186,7 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
   // Restore from prefs
   if (prefs_windows.find_bool_def(pf_welcome_wnd, true)) {
     if (auto frame = prefs_windows.FindRect(pf_welcome_wnd_frame)) {
-      MoveTo({frame->x0, frame->y0});
+      MoveTo({.x = frame->x0, .y = frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
   }
@@ -217,7 +220,8 @@ void StartupWindow::show_menu_below(std::unique_ptr<BPopUpMenu> menu,
   // At the left bottom corner of the button; the menu is destroyed when it
   // closed
   const gfx::Rect frame = button->Frame();
-  const gfx::Point screen_pt = ConvertToScreen(gfx::Point{frame.x0, frame.y1});
+  const gfx::Point screen_pt =
+      ConvertToScreen(gfx::Point{.x = frame.x0, .y = frame.y1});
   BPopUpMenu::GoOptions options;
   options.autoInvoke = true;
   (void)BPopUpMenu::Go(std::move(menu), screen_pt, options);
@@ -244,7 +248,7 @@ void StartupWindow::MessageReceived(BMessage* message) {
 
     case msg_file_open_recent: {
       show_menu_below(
-          recent_mgr_->build_pop_up_menu(NULL, "refs", AppMessenger()),
+          recent_mgr_->build_pop_up_menu(nullptr, "refs", AppMessenger()),
           open_recent_btn_);
       break;
     }

@@ -53,14 +53,14 @@ class PrefsView : public BevelView {
   ~PrefsView() override;
 
   // Additional hooks
-  const char* description() const;
-  const char* title() const;
+  [[nodiscard]] const char* description() const;
+  [[nodiscard]] const char* title() const;
   virtual bool is_checked(BCheckBox* chk_box) const;
   virtual void render();
   virtual void save();
   virtual void load();
   virtual void set_bitmap(SharedBitmap bmp);
-  virtual SharedBitmap bitmap() const;
+  [[nodiscard]] virtual SharedBitmap bitmap() const;
 
  protected:
   // Protected hooks
@@ -75,7 +75,7 @@ class PrefsView : public BevelView {
   }
 
   // Protected members
-  BButton* revert_btn_;
+  BButton* revert_btn_{nullptr};
   float margin_;
   float v_gap_;
   BFont section_font_;

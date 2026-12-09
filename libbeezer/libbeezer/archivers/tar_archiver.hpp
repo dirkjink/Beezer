@@ -31,6 +31,8 @@
 
 #include <libbeezer/archiver.hpp>
 
+#include <array>
+
 #include <stdio.h>
 
 namespace beezer::details {
@@ -74,11 +76,11 @@ class TarArchiver : public Archiver {
   static bool is_tar_file(const char* path);
 
   BList hidden_columns(BList* column_list) const override;
-  bool can_replace_files() const override;
-  bool can_partially_open() const override;
+  [[nodiscard]] bool can_replace_files() const override;
+  [[nodiscard]] bool can_partially_open() const override;
 
  private:
-  char tar_path_[B_PATH_NAME_LENGTH];
+  std::array<char, B_PATH_NAME_LENGTH> tar_path_{};
 };
 
 }  // namespace beezer::details

@@ -42,7 +42,10 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
-#include <stdlib.h>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
 #include <strings.h>
 
 namespace beezer_app {
@@ -83,9 +86,10 @@ void show_archiver_errors(status_t result) {
 
 void toggle_archiver_menu_item(const Archiver* archiver,
                                const BMessage* message) {
-  const BMenuItem* source =
-      static_cast<const BMenuItem*>(message->GetPointer("source", NULL));
-  if (archiver == NULL || archiver->settings_menu() == NULL || source == NULL) {
+  const auto* source =
+      static_cast<const BMenuItem*>(message->GetPointer("source", nullptr));
+  if (archiver == nullptr || archiver->settings_menu() == nullptr ||
+      source == nullptr) {
     return;
   }
 
@@ -95,7 +99,7 @@ void toggle_archiver_menu_item(const Archiver* archiver,
     menus.pop_back();
     for (int32 i = 0; i < menu->CountItems(); i++) {
       BMenuItem* item = menu->ItemAt(i);
-      if (item->Submenu() != NULL) {
+      if (item->Submenu() != nullptr) {
         menus.push_back(item->Submenu());
       } else if (item == source && menu->IsRadioMode() == false) {
         item->SetMarked(!item->IsMarked());
@@ -140,21 +144,21 @@ std::string archive_type_for_new_name(std::string& name) {
   const std::vector<std::pair<std::string, std::string>> types =
       archive_types_and_extensions();
   if (types.empty()) {
-    return std::string();
+    return {};
   }
 
   // The longest extension the name ends with (".tar.gz" before ".gz")
-  const std::pair<std::string, std::string>* found = NULL;
+  const std::pair<std::string, std::string>* found = nullptr;
   for (const auto& type : types) {
     const std::string& extension = type.second;
     if (name.size() > extension.size() &&
         strcasecmp(name.c_str() + name.size() - extension.size(),
                    extension.c_str()) == 0 &&
-        (found == NULL || extension.size() > found->second.size())) {
+        (found == nullptr || extension.size() > found->second.size())) {
       found = &type;
     }
   }
-  if (found != NULL) {
+  if (found != nullptr) {
     return found->first;
   }
 

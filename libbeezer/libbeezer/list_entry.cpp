@@ -31,14 +31,14 @@
 
 #include <libngui/ColumnTypes.hpp>
 
-#include <stdlib.h>
+#include <cstdlib>
 
 namespace beezer {
 
 ListEntryNameField::ListEntryNameField(const char* name,
                                        std::shared_ptr<const BBitmap> icon,
                                        bool folder)
-    : BStringField(name != NULL ? name : ""),
+    : BStringField(name != nullptr ? name : ""),
       icon_(std::move(icon)),
       folder_(folder) {}
 
@@ -90,8 +90,9 @@ void ListEntry::set_file_fields(const char* ratio, const char* directory,
   SetField(std::make_unique<BSizeField>((uint64)(m_packed > 0 ? m_packed : 0)),
            field_packed);
   SetField(std::make_unique<BStringField>(ratio_str_.String()), field_ratio);
-  SetField(std::make_unique<BStringField>(directory != NULL ? directory : ""),
-           field_path);
+  SetField(
+      std::make_unique<BStringField>(directory != nullptr ? directory : ""),
+      field_path);
   SetField(std::make_unique<BDateField>(time_value), field_date);
   SetField(std::make_unique<BStringField>(method_str_.String()), field_method);
   SetField(std::make_unique<BStringField>(crc_str_.String()), field_crc);
@@ -121,9 +122,8 @@ uint32 ListEntry::outline_level() const { return level_; }
 bool ListEntry::starts_expanded() const { return expanded_; }
 
 const char* ListEntry::name() const {
-  const BStringField* field =
-      static_cast<const BStringField*>(GetField(field_name));
-  return field != NULL ? field->String().data() : "";
+  const auto* field = static_cast<const BStringField*>(GetField(field_name));
+  return field != nullptr ? field->String().data() : "";
 }
 
 }  // namespace beezer

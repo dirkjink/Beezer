@@ -35,6 +35,7 @@
 #include <libbeezer/newgui.hpp>
 #include <libngui/ColumnListView.hpp>
 
+#include <array>
 #include <functional>
 #include <string>
 #include <vector>
@@ -107,9 +108,9 @@ class BeezerListView : public BColumnListView {
   void all_rows(BRow* parent, std::vector<BRow*>& rows) const;
 
   // Private members
-  BPopUpMenu* context_menu_;
-  bool send_selection_message_;
-  BColumn* columns_[8];
+  BPopUpMenu* context_menu_{nullptr};
+  bool send_selection_message_{true};
+  std::array<BColumn*, 8> columns_{};
   std::function<bool(gfx::Point)> drag_handler_;
 };
 

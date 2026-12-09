@@ -7,10 +7,11 @@
 
 #include <libbeezer/archiver.hpp>
 
+#include <array>
 #include <memory>
 
-#include <stdlib.h>
-#include <string.h>
+#include <cstdlib>
+#include <cstring>
 
 namespace beezer {
 
@@ -31,15 +32,15 @@ Archiver* new_zip_archiver();
 
 namespace {
 
-typedef Archiver* (*ArchiverFactory)();
+using ArchiverFactory = Archiver* (*)();
 
 // The archivers Haiku's build installed as add-ons (arj stayed disabled there),
 // in the order of their names in the add-on directory
-const ArchiverFactory archiver_factories[] = {
-    details::new_z7_archiver,   details::new_bzip_archiver,
-    details::new_gzip_archiver, details::new_lha_archiver,
-    details::new_rar_archiver,  details::new_tar_archiver,
-    details::new_xz_archiver,   details::new_zip_archiver};
+const auto archiver_factories = std::to_array<ArchiverFactory>(
+    {details::new_z7_archiver, details::new_bzip_archiver,
+     details::new_gzip_archiver, details::new_lha_archiver,
+     details::new_rar_archiver, details::new_tar_archiver,
+     details::new_xz_archiver, details::new_zip_archiver});
 
 }  // namespace
 
@@ -55,7 +56,7 @@ Archiver* archiver_for_mime(const char* mime_type) {
     }
   }
 
-  return NULL;
+  return nullptr;
 }
 
 Archiver* archiver_for_type(const char* archiver_type) {
@@ -66,7 +67,7 @@ Archiver* archiver_for_type(const char* archiver_type) {
     }
   }
 
-  return NULL;
+  return nullptr;
 }
 
 BList archivers_installed(BList* extension_strings) {

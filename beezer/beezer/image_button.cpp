@@ -40,6 +40,7 @@
 #include <libngui/PopUpMenu.hpp>
 #include <libngui/Window.hpp>
 
+#include <array>
 #include <cmath>
 
 namespace beezer_app {
@@ -57,8 +58,8 @@ ImageButton::ImageButton(gfx::Rect frame, const char* name, const char* text,
                          bool borders, bool small_font, bool hover_highlight,
                          BResizingMode resize_mask, BViewFlags flags)
     : BView(frame, name, resize_mask, flags),
-      button_text_(text != NULL ? text : ""),
-      handler_(NULL),
+      button_text_(text != nullptr ? text : ""),
+      handler_(nullptr),
       click_bitmap_(std::move(small_icon)),
       disabled_bitmap_(std::move(disabled)),
       click_message_(std::move(message)),
@@ -82,8 +83,8 @@ ImageButton::ImageButton(const char* name, const char* text,
                          const gfx::Color& bg_color, TextPosition text_pos,
                          bool borders, bool small_font, bool hover_highlight)
     : BView(name, BViewFlag::WillDraw),
-      button_text_(text != NULL ? text : ""),
-      handler_(NULL),
+      button_text_(text != nullptr ? text : ""),
+      handler_(nullptr),
       click_bitmap_(std::move(small_icon)),
       disabled_bitmap_(std::move(disabled)),
       click_message_(std::move(message)),
@@ -124,11 +125,14 @@ void ImageButton::init_object() {
   SetViewColor(back_color_);
 }
 
-ImageButton::~ImageButton() {}
+ImageButton::~ImageButton() = default;
 
 gfx::Rect ImageButton::triangle_rect() const {
   const gfx::Rect bounds = Bounds();
-  return {bounds.x1 - context_width - 2, bounds.y0, bounds.x1, bounds.y1};
+  return {.x0 = bounds.x1 - context_width - 2,
+          .y0 = bounds.y0,
+          .x1 = bounds.x1,
+          .y1 = bounds.y1};
 }
 
 void ImageButton::Draw(DrawContext& context) {
@@ -158,25 +162,29 @@ void ImageButton::Draw(DrawContext& context) {
   if (text_position_ == below_icon && !button_text_.empty()) {
     icon_x = std::floor(content_width / 2.0f - icon_size / 2.0f);
   }
-  if (icon != NULL) {
+  if (icon != nullptr) {
     const gfx::Rect pixels = icon->Bounds();
     canvas.DrawImage(
-        icon->Image(), {0, 0, pixels.Width(), pixels.Height()},
-        {icon_x + shift, margin_height_ + shift, icon_x + shift + icon_size,
-         margin_height_ + shift + icon_size});
+        icon->Image(),
+        {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
+        {.x0 = icon_x + shift,
+         .y0 = margin_height_ + shift,
+         .x1 = icon_x + shift + icon_size,
+         .y1 = margin_height_ + shift + icon_size});
   }
 
   if (!button_text_.empty()) {
     gfx::Point where;
     const bool has_icon = click_bitmap_ || disabled_bitmap_;
     if (text_position_ == right_of_icon) {
-      where = {has_icon ? 2 * margin_width_ + icon_size : margin_width_,
-               margin_height_ + font_placement_};
+      where = {.x = has_icon ? 2 * margin_width_ + icon_size : margin_width_,
+               .y = margin_height_ + font_placement_};
     } else {
-      where = {
-          std::floor(content_width / 2.0f - StringWidth(button_text_) / 2.0f),
-          (has_icon ? icon_size + margin_height_ + 1 : margin_height_ + 1) +
-              font_placement_};
+      where = {.x = std::floor(content_width / 2.0f -
+                               StringWidth(button_text_) / 2.0f),
+               .y = (has_icon ? icon_size + margin_height_ + 1
+                              : margin_height_ + 1) +
+                    font_placement_};
     }
     where.x += shift;
     where.y += shift;
@@ -185,7 +193,7 @@ void ImageButton::Draw(DrawContext& context) {
       // Be's engraved look of a disabled label
       const gfx::Color white = white_color;
       Look().DrawLabel(context, button_text_, back_color_, {},
-                       {where.x + 1, where.y + 1}, &white);
+                       {.x = where.x + 1, .y = where.y + 1}, &white);
     }
     const gfx::Color text_color =
         is_enabled_ ? black_color : TintColor(back_color_, kDisabledLabelTint);
@@ -195,10 +203,10 @@ void ImageButton::Draw(DrawContext& context) {
 
   if (pop_up_menu_) {
     draw_context_menu_triangle(
-        canvas, {bounds.x1 - context_width +
-                     (drawing_triangle_ && pushed ? 1.0f : 0.0f),
-                 std::floor(bounds.Height() / 2.0f - 5) +
-                     (drawing_triangle_ && pushed ? 1.0f : 0.0f)});
+        canvas, {.x = bounds.x1 - context_width +
+                      (drawing_triangle_ && pushed ? 1.0f : 0.0f),
+                 .y = std::floor(bounds.Height() / 2.0f - 5) +
+                      (drawing_triangle_ && pushed ? 1.0f : 0.0f)});
   }
 
   // Darkening the pushed down button (only when borders are on); Haiku's
@@ -208,9 +216,13 @@ void ImageButton::Draw(DrawContext& context) {
     if (pop_up_menu_ && !drawing_triangle_) {
       inside.x1 -= context_width + 3;
     }
-    inside = {inside.x0 + 2, inside.y0 + 2, inside.x1 - 2, inside.y1 - 2};
-    canvas.FillRect(inside,
-                    gfx::Paint{.color = gfx::Color{0, 0, 0, 25.0f / 255.0f}});
+    inside = {.x0 = inside.x0 + 2,
+              .y0 = inside.y0 + 2,
+              .x1 = inside.x1 - 2,
+              .y1 = inside.y1 - 2};
+    canvas.FillRect(
+        inside, gfx::Paint{.color = gfx::Color{
+                               .r = 0, .g = 0, .b = 0, .a = 25.0f / 255.0f}});
   }
 }
 
@@ -268,17 +280,20 @@ void ImageButton::draw_context_menu_triangle(gfx::Canvas& canvas,
   // Draws the down-pointing triangle: its outline, then a light edge on the
   // upper and the left side and a darker one on the right side
   const gfx::Color slightly_darker = offset_color(dark_edge1_, -30);
-  const gfx::Point points[] = {{top_left.x + 0.5f, top_left.y + 0.5f},
-                               {top_left.x + 8.5f, top_left.y + 0.5f},
-                               {top_left.x + 4.5f, top_left.y + 9.5f}};
+  const auto points = std::to_array<gfx::Point>(
+      {{.x = top_left.x + 0.5f, .y = top_left.y + 0.5f},
+       {.x = top_left.x + 8.5f, .y = top_left.y + 0.5f},
+       {.x = top_left.x + 4.5f, .y = top_left.y + 9.5f}});
   canvas.StrokePolyline(points, true, gfx::Paint{.color = slightly_darker});
   draw_pixel_line(canvas, top_left.x + 1, top_left.y + 1, top_left.x + 7,
                   top_left.y + 1, light_edge_);
-  const gfx::Point light[] = {{top_left.x + 2.5f, top_left.y + 2.5f},
-                              {top_left.x + 4.5f, top_left.y + 7.5f}};
+  const auto light = std::to_array<gfx::Point>(
+      {{.x = top_left.x + 2.5f, .y = top_left.y + 2.5f},
+       {.x = top_left.x + 4.5f, .y = top_left.y + 7.5f}});
   canvas.StrokePolyline(light, false, gfx::Paint{.color = light_edge_});
-  const gfx::Point dark[] = {{top_left.x + 6.5f, top_left.y + 2.5f},
-                             {top_left.x + 5.5f, top_left.y + 6.5f}};
+  const auto dark = std::to_array<gfx::Point>(
+      {{.x = top_left.x + 6.5f, .y = top_left.y + 2.5f},
+       {.x = top_left.x + 5.5f, .y = top_left.y + 6.5f}});
   canvas.StrokePolyline(dark, false,
                         gfx::Paint{.color = offset_color(light_edge2_, -18)});
 }
@@ -290,7 +305,7 @@ void ImageButton::MouseMoved(gfx::Point /*point*/, BMouseTransit transit,
   // MouseDown())
   const bool inside =
       transit == BMouseTransit::Entered || transit == BMouseTransit::Inside;
-  if (inside && Window() != NULL && !Window()->IsActive() && !is_pushed_) {
+  if (inside && Window() != nullptr && !Window()->IsActive() && !is_pushed_) {
     return;
   }
 
@@ -337,7 +352,7 @@ void ImageButton::MouseUp(gfx::Point point) {
   }
 
   BMessenger target =
-      handler_ != NULL ? BMessenger(handler_) : BMessenger(Window());
+      handler_ != nullptr ? BMessenger(handler_) : BMessenger(Window());
   (void)target.SendMessage(*click_message_);
 }
 
@@ -350,22 +365,22 @@ void ImageButton::WindowActivated(bool state) {
 }
 
 void ImageButton::show_context_menu() {
-  if (context_menu_ == NULL) {
+  if (context_menu_ == nullptr) {
     return;
   }
 
   // Below the button, at its left edge
   const gfx::Point screen_pt =
-      ConvertToScreen(gfx::Point{1, Bounds().Height() + 1});
+      ConvertToScreen(gfx::Point{.x = 1, .y = Bounds().Height() + 1});
   BMessenger target =
-      handler_ != NULL ? BMessenger(handler_) : BMessenger(Window());
+      handler_ != nullptr ? BMessenger(handler_) : BMessenger(Window());
   BPopUpMenu::GoOptions options;
   (void)context_menu_->Go(
       screen_pt, options, [this, target](BMenuItem* selected_item) {
         is_pushed_ = false;
         drawing_triangle_ = false;
         Invalidate();
-        if (selected_item == NULL || selected_item->Message() == NULL) {
+        if (selected_item == nullptr || selected_item->Message() == nullptr) {
           return;
         }
 

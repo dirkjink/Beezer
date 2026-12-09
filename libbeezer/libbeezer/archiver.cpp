@@ -45,21 +45,25 @@
 #include <libngui/MenuItem.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <array>
+#include <csignal>
+#include <cstdlib>
+#include <optional>
+#include <string>
 #include <thread>
+#include <vector>
 
-#include <signal.h>
-#include <stdlib.h>
 #include <strings.h>
 #include <unistd.h>
 
 namespace beezer {
 
 Archiver::Archiver() {
-  settings_directory_path_ = NULL;
-  settings_menu_ = NULL;
-  cached_path_ = NULL;
-  hash_table_ = NULL;
-  temp_dir_path_ = NULL;
+  settings_directory_path_ = nullptr;
+  settings_menu_ = nullptr;
+  cached_path_ = nullptr;
+  hash_table_ = nullptr;
+  temp_dir_path_ = nullptr;
   folding_level_ = 3;
   password_required_ = false;
 
@@ -77,7 +81,7 @@ Archiver::~Archiver() {
   free((char*)type_str_);
   free((char*)extension_str_);
   free((char*)settings_directory_path_);
-  if (temp_dir_path_ != NULL) {
+  if (temp_dir_path_ != nullptr) {
     free((char*)temp_dir_path_);
   }
 
@@ -97,9 +101,9 @@ Archiver::~Archiver() {
 }
 
 inline void Archiver::reset_cache() {
-  if (cached_path_ != NULL) {
+  if (cached_path_ != nullptr) {
     free((char*)cached_path_);
-    cached_path_ = NULL;
+    cached_path_ = nullptr;
   }
 }
 
@@ -181,8 +185,8 @@ void Archiver::wait_reading_away(thread_id tid, int* outdes) const {
 
   const int read_end = outdes[0];
   std::thread reader([read_end]() {
-    char buffer[4096];
-    while (read(read_end, buffer, sizeof(buffer)) > 0);
+    std::array<char, 4096> buffer{};
+    while (read(read_end, buffer.data(), sizeof(buffer)) > 0);
   });
 
   status_t exit_code;
@@ -204,7 +208,8 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
     }
   }
 
-  BList file_list, dir_list;
+  BList file_list;
+  BList dir_list;
   int32 i = 0L;
 
   // First time opening, CountItems() will be zero, thereby we won't delete and
@@ -219,9 +224,8 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
 
   // Create the file items in our list
   for (; i < entry_count; i++) {
-    ArchiveEntry* entry =
-        reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
-    if (entry->dir_str != NULL) {
+    auto* entry = reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
+    if (entry->dir_str != nullptr) {
       add_dir_path_to_table(&dir_list, entry->dir_str);
     }
 
@@ -230,7 +234,7 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
       HashEntry* item = add_file_path_to_table(&file_list, entry->path_str);
 
       // Get rid of trailing slash
-      if (entry->dir_str != NULL) {
+      if (entry->dir_str != nullptr) {
         entry->dir_str[strlen(entry->dir_str) - 1] = '\0';
       }
 
@@ -244,7 +248,7 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
           atoll(entry->packed_str), entry->time_value);
 
       // If file doesn't exist simply set its HashItem to have its listentry
-      if (item != NULL) {
+      if (item != nullptr) {
         item->clv_item = list_item;
       } else {
         // Or else update old listentry with new one
@@ -252,7 +256,7 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
         // to update
         HashEntry* existing_item = hash_table_->find(entry->path_str);
         ListEntry* existing_entry =
-            existing_item != NULL ? existing_item->clv_item : NULL;
+            existing_item != nullptr ? existing_item->clv_item : nullptr;
         if (existing_entry && existing_entry->is_super_item() == false) {
           existing_item->clv_item->update(list_item);
         }
@@ -273,14 +277,14 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
   // Create folder items also add to hash table for quick finding & uniqueness
   int32 unique_dir_count = dir_list.CountItems();
   for (i = 0L; i < unique_dir_count; i++) {
-    HashEntry* item = reinterpret_cast<HashEntry*>(dir_list.ItemAtFast(i));
+    auto* item = reinterpret_cast<HashEntry*>(dir_list.ItemAtFast(i));
     const char* dir_path = item->path_str;
 
-    if (item->clv_item != NULL) {
+    if (item->clv_item != nullptr) {
       continue;
     }
 
-    uint32 level = last_occurrence(dir_path, '/');
+    const auto level = static_cast<uint32>(last_occurrence(dir_path, '/'));
 
     // Try to determine whether to show the dir item expanded or not as quick as
     // possible
@@ -295,9 +299,9 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
 
     // Get parent's path without the slash (true = truncate slash)
     char* parent_dir_path = parent_path(dir_path, true);
-    ListEntry* item_entry = new ListEntry(
-        level, true, expand, folder_bmp_, leaf_from_path(dir_path), NULL,
-        parent_dir_path, NULL, NULL, dir_path, 0, 0, 0);
+    auto* item_entry = new ListEntry(
+        level, true, expand, folder_bmp_, leaf_from_path(dir_path), nullptr,
+        parent_dir_path, nullptr, nullptr, dir_path, 0, 0, 0);
     item->clv_item = item_entry;
     free((char*)parent_dir_path);
   }
@@ -314,15 +318,15 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
 }
 
 inline int Archiver::compare_hash_entries(const void* a, const void* b) {
-  HashEntry* x(reinterpret_cast<HashEntry*>(&a));
-  HashEntry* y(reinterpret_cast<HashEntry*>(&b));
+  auto* x(reinterpret_cast<HashEntry*>(&a));
+  auto* y(reinterpret_cast<HashEntry*>(&b));
   return strcasecmp(x->path_str, y->path_str);
 }
 
 void Archiver::add_dir_path_to_table(BList* dir_list, const char* path) {
   // Check with previous path (For consecutive files of same folder - quick
   // check and exit)
-  if (cached_path_ != NULL && strcmp(cached_path_, path) == 0) {
+  if (cached_path_ != nullptr && strcmp(cached_path_, path) == 0) {
     return;
   }
 
@@ -340,14 +344,14 @@ void Archiver::add_dir_path_to_table(BList* dir_list, const char* path) {
   // Break folders from the path, add each folder to the hash table.
   // e.g. bebook/art/deskbar/ will be added as 3 items: bebook, bebook/art,
   // bebook/art/deskbar
-  int32 len = static_cast<int32>(strlen(path));
+  auto len = static_cast<int32>(strlen(path));
   for (int32 i = 0; i < len; i++) {
     if (path[i] != '/') {
       continue;
     }
 
-    char* t = new char[i + 1];
-    strncpy(t, path, i);
+    char* t = new char[static_cast<size_t>(i) + 1];
+    strncpy(t, path, static_cast<size_t>(i));
     t[i] = '\0';
 
     bool insert_failed;
@@ -384,48 +388,40 @@ HashEntry* Archiver::add_file_path_to_table(BList* file_list,
     }
   }
 
-  return NULL;
+  return nullptr;
 }
 
 std::shared_ptr<const BBitmap> Archiver::bitmap_for_extension(
     const char* str) const {
   // It seems this is fine, implementing a hashmap or similar structure won't
   // give a significant speed boost according to NathanW of BeShare
-  char* extn = extension(str, 4);
+  const std::optional<std::string> extn = extension(str, 4);
   std::shared_ptr<const BBitmap> icon = binary_bmp_;
   if (extn) {
-    if (strcmp(extn, "htm") == 0 || strcmp(extn, "html") == 0) {
+    if (*extn == "htm" || *extn == "html") {
       icon = html_bmp_;
-    } else if (strcmp(extn, "cpp") == 0 || strcmp(extn, "c") == 0 ||
-               strcmp(extn, "h") == 0 || strcmp(extn, "py") == 0 ||
-               strcmp(extn, "rb") == 0) {
+    } else if (*extn == "cpp" || *extn == "c" || *extn == "h" ||
+               *extn == "py" || *extn == "rb") {
       icon = source_bmp_;
-    } else if (strcmp(extn, "txt") == 0 || strcmp(extn, "sh") == 0 ||
-               strcmp(extn, "doc") == 0) {
+    } else if (*extn == "txt" || *extn == "sh" || *extn == "doc") {
       icon = text_bmp_;
-    } else if (strcmp(extn, "bmp") == 0 || strcmp(extn, "gif") == 0 ||
-               strcmp(extn, "png") == 0 || strcmp(extn, "jpg") == 0 ||
-               strcmp(extn, "jpeg") == 0 || strcmp(extn, "tga") == 0 ||
-               strcmp(extn, "tiff") == 0) {
+    } else if (*extn == "bmp" || *extn == "gif" || *extn == "png" ||
+               *extn == "jpg" || *extn == "jpeg" || *extn == "tga" ||
+               *extn == "tiff") {
       icon = image_bmp_;
-    } else if (strcmp(extn, "z") == 0 || strcmp(extn, "zip") == 0 ||
-               strcmp(extn, "gz") == 0 || strcmp(extn, "gzip") == 0 ||
-               strcmp(extn, "tgz") == 0 || strcmp(extn, "xz") == 0 ||
-               strcmp(extn, "txz") == 0) {
+    } else if (*extn == "z" || *extn == "zip" || *extn == "gz" ||
+               *extn == "gzip" || *extn == "tgz" || *extn == "xz" ||
+               *extn == "txz") {
       icon = archive_bmp_;
-    } else if (strcmp(extn, "wav") == 0 || strcmp(extn, "mp3") == 0 ||
-               strcmp(extn, "mp2") == 0 || strcmp(extn, "aiff") == 0 ||
-               strcmp(extn, "riff") == 0 || strcmp(extn, "ogg") == 0 ||
-               strcmp(extn, "mod") == 0 || strcmp(extn, "mid") == 0 ||
-               strcmp(extn, "midi") == 0) {
+    } else if (*extn == "wav" || *extn == "mp3" || *extn == "mp2" ||
+               *extn == "aiff" || *extn == "riff" || *extn == "ogg" ||
+               *extn == "mod" || *extn == "mid" || *extn == "midi") {
       icon = audio_bmp_;
-    } else if (strcmp(extn, "pdf") == 0) {
+    } else if (*extn == "pdf") {
       icon = pdf_bmp_;
-    } else if (strcmp(extn, "pkg") == 0) {
+    } else if (*extn == "pkg") {
       icon = package_bmp_;
     }
-
-    delete[] extn;
   }
 
   return icon;
@@ -561,7 +557,7 @@ bool Archiver::password_required() const {
 }
 
 status_t Archiver::get_comment(char*& comment_str) {
-  comment_str = NULL;
+  comment_str = nullptr;
   return BZR_DONE;
 }
 
@@ -575,7 +571,7 @@ bool Archiver::is_binary_found(char* file_path, const char* file_name) const {
   // for the bin directories)
   const char* search_path = getenv("PATH");
   BString paths =
-      search_path != NULL ? search_path : "/usr/local/bin:/usr/bin:/bin";
+      search_path != nullptr ? search_path : "/usr/local/bin:/usr/bin:/bin";
   int32 start = 0;
   while (start <= paths.Length()) {
     int32 end = paths.FindFirst(':', start);
@@ -605,7 +601,7 @@ bool Archiver::is_binary_found(char* file_path, const char* file_name) const {
 }
 
 void Archiver::set_settings_directory_path(const char* path) {
-  if (settings_directory_path_ != NULL) {
+  if (settings_directory_path_ != nullptr) {
     free((char*)settings_directory_path_);
   }
 
@@ -660,7 +656,7 @@ void Archiver::save_settings_menu() {
   // Make sure our settings folder exists!
   // Now when the app launches if there is NO folder our m_settingsDirectoryPath
   // would be NULL in which case don't bother creating/saving
-  if (settings_directory_path_ == NULL) {
+  if (settings_directory_path_ == nullptr) {
     return;
   }
 
@@ -685,7 +681,7 @@ void Archiver::save_settings_menu() {
 
 void Archiver::load_settings_menu() {
   build_default_menu();
-  if (!settings_menu_ || settings_directory_path_ == NULL) {
+  if (!settings_menu_ || settings_directory_path_ == nullptr) {
     return;
   }
 
@@ -716,7 +712,7 @@ void Archiver::load_settings_menu() {
 }
 
 void Archiver::get_settings_state(BMessage& state) const {
-  if (settings_menu_ != NULL) {
+  if (settings_menu_ != nullptr) {
     marked_items_of(settings_menu_, state);
   }
 }
@@ -729,37 +725,39 @@ void Archiver::set_settings_state(const BMessage& state) {
 
 void Archiver::mark_settings_item(const char* label, bool marked) {
   BMenuItem* item =
-      settings_menu_ != NULL ? settings_menu_->FindItem(label) : NULL;
-  if (item == NULL || item->Submenu() != NULL) {
+      settings_menu_ != nullptr ? settings_menu_->FindItem(label) : nullptr;
+  if (item == nullptr || item->Submenu() != nullptr) {
     return;
   }
 
   // In a radio menu only marking counts: marking one unmarks the others
-  if (marked || item->Menu() == NULL || item->Menu()->IsRadioMode() == false) {
+  if (marked || item->Menu() == nullptr ||
+      item->Menu()->IsRadioMode() == false) {
     item->SetMarked(marked);
   }
 }
 
 bool Archiver::is_marked(const char* label) const {
   BMenuItem* item =
-      settings_menu_ != NULL ? settings_menu_->FindItem(label) : NULL;
-  return item != NULL && item->IsMarked();
+      settings_menu_ != nullptr ? settings_menu_->FindItem(label) : nullptr;
+  return item != nullptr && item->IsMarked();
 }
 
 void Archiver::send_progress(BMessenger* progress, const char* text,
                              const char* error) const {
   // Haiku's archivers sent BZR_UPDATE_PROGRESS with a delta of one, the text
   // and an error if there was one, and waited for the reply
-  if (progress == NULL) {
+  if (progress == nullptr) {
     return;
   }
 
-  BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+  BMessage update_message(BZR_UPDATE_PROGRESS);
+  BMessage reply('DUMB');
   (void)update_message.AddFloat("delta", 1.0f);
-  if (text != NULL) {
+  if (text != nullptr) {
     (void)update_message.AddString("text", text);
   }
-  if (error != NULL) {
+  if (error != nullptr) {
     (void)update_message.AddString("error", error);
   }
   (void)progress->SendMessage(update_message, &reply);
@@ -769,7 +767,7 @@ int32 Archiver::count_paths(BMessage* message) const {
   // The number of paths (strings) in the field kPath, 0 without the field, -1
   // if it holds something else (Haiku's archivers asked GetInfo() and returned
   // BZR_UNKNOWN for that)
-  if (message == NULL) {
+  if (message == nullptr) {
     return 0;
   }
 
@@ -787,7 +785,7 @@ const char* Archiver::path_at(BMessage* message, int32 index) const {
   // The strings of a message are std::strings, so the view's data ends with a
   // null
   auto path = message->FindString(path_field, index);
-  return path ? path->data() : NULL;
+  return path ? path->data() : nullptr;
 }
 
 void Archiver::make_time(struct tm* time_struct, time_t* time_value,

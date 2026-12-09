@@ -66,7 +66,7 @@ class PrefsWindow : public BWindow {
   // Private members
   gfx::Rect panel_frame_;
   std::vector<PrefsView*> panel_list_;
-  PrefsView* current_panel_;
+  PrefsView* current_panel_{nullptr};
   BevelView* back_view_;
   BListView* list_view_;
   BTextView* desc_text_view_;

@@ -443,7 +443,7 @@ status_t ArjArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
     }
   }
 
-  outputStr = new char[fullOutputStr.Length() + 1];
+  outputStr = new char[static_cast<size_t>(fullOutputStr.Length()) + 1];
   strcpy(outputStr, fullOutputStr.String());
 
   return exitCode;

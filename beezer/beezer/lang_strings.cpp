@@ -34,6 +34,8 @@
 
 #include <OS.h>
 
+#include <array>
+
 namespace beezer_app {
 
 static int current_language = lang_english;
@@ -42,7 +44,7 @@ const char* str_r5(int which_lang, int language);
 
 // The long texts are split over lines on purpose; the array has one entry per
 // string NOLINTBEGIN(bugprone-suspicious-missing-comma)
-static const char* english_strings[num_strings] = {
+static const std::array<const char*, num_strings> english_strings = {
     "English",
     "Untitled",
     "Developer info…",
@@ -667,15 +669,15 @@ const char* get_language_name(int which_lang, bool native) {
 
     default:
       debugger("bad language index!");
-      return 0;
+      return nullptr;
   }
 }
 
 const char* str_r5(int which_lang, int language) {
-  const char** base = NULL;
+  const char* const* base = nullptr;
   switch ((language < 0) ? current_language : language) {
     case lang_english:
-      base = english_strings;
+      base = english_strings.data();
       break;
     default:
       break;
@@ -683,7 +685,7 @@ const char* str_r5(int which_lang, int language) {
 
   return ((base) && (which_lang >= 0) && (which_lang < num_strings))
              ? base[which_lang]
-             : NULL;
+             : nullptr;
 }
 
 }  // namespace beezer_app

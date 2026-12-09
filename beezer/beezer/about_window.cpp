@@ -43,8 +43,10 @@
 #include <libngui/Message.hpp>
 #include <libngui/gfx/LinearGradient.hpp>
 
+#include <array>
 #include <chrono>
 #include <cmath>
+#include <string>
 
 namespace beezer_app {
 
@@ -60,27 +62,28 @@ void MarqueeView::Draw(DrawContext& context) {
   const gfx::Color background = ViewColor().value_or(white_color);
   gfx::Color clear = background;
   clear.a = 0;
-  const gfx::GradientStop stops[] = {{0.0f, background}, {1.0f, clear}};
-  auto gradient = gfx::LinearGradient::Create(
-      {bounds.x0, bounds.y0}, {bounds.x0, bounds.y0 + 12}, stops);
+  const auto stops =
+      std::to_array<gfx::GradientStop>({{.offset = 0.0f, .color = background},
+                                        {.offset = 1.0f, .color = clear}});
+  auto gradient =
+      gfx::LinearGradient::Create({.x = bounds.x0, .y = bounds.y0},
+                                  {.x = bounds.x0, .y = bounds.y0 + 12}, stops);
   if (!gradient) {
     return;
   }
   gfx::Paint fade;
   fade.gradient = *gradient;
-  context.canvas.FillRect({bounds.x0, bounds.y0, bounds.x1, bounds.y0 + 12},
-                          fade);
+  context.canvas.FillRect(
+      {.x0 = bounds.x0, .y0 = bounds.y0, .x1 = bounds.x1, .y1 = bounds.y0 + 12},
+      fade);
 }
 
 AboutWindow::AboutWindow(const std::string& compile_time_str)
-    : BWindow(gfx::Rect{0, 0, 320, 375}, str(s_about_title), BWindowLook::Modal,
-              BWindowFeel::ModalApp,
+    : BWindow(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 320, .y1 = 375},
+              str(s_about_title), BWindowLook::Modal, BWindowFeel::ModalApp,
               // NewGUI has no B_NOT_MINIMIZABLE (a modal window has no minimize
               // button anyway)
-              BWindowFlag::NotZoomable | BWindowFlag::NotResizable),
-      back_view_(NULL),
-      text_view_(NULL),
-      end_y_(0) {
+              BWindowFlag::NotZoomable | BWindowFlag::NotResizable) {
   const gfx::Rect bounds(Bounds());
   auto back_view = std::make_unique<BView>(bounds, "AboutWindow:BackView",
                                            kFollowAll, BViewFlag::WillDraw);
@@ -99,8 +102,10 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
   }
 
   auto text_view = std::make_unique<MarqueeView>(
-      gfx::Rect{15, 130, bounds.x1 - 15, bounds.y1 - 45},
-      "AboutWindow:CreditsView", gfx::Rect{0, 0, bounds.x1 - 2 * 15 - 5, 0},
+      gfx::Rect{
+          .x0 = 15, .y0 = 130, .x1 = bounds.x1 - 15, .y1 = bounds.y1 - 45},
+      "AboutWindow:CreditsView",
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = bounds.x1 - 2 * 15 - 5, .y1 = 0},
       kFollowLeftTop);
   text_view_ = text_view.get();
   back_view_->AddChild(std::move(text_view));
@@ -147,14 +152,13 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
   text_view_->SetText(line_feeds_.String());
   text_view_->Insert(line_feeds_.Length(), format_str.String());
 
-  const char* sub_headings[] = {
-      str(s_about_programming), str(s_about_column_list_view),
-      str(s_about_splitpane),   str(s_about_urlview),
-      str(s_about_beshare),     str(s_about_7_zip),
-      str(s_about_doc_updates), str(s_about_disclaimer)};
-  const char* main_headings[] = {str(s_about_credits),
-                                 str(s_about_legal_mumbo_jumbo),
-                                 str(s_about_special_thanks)};
+  const auto sub_headings = std::to_array<const char*>(
+      {str(s_about_programming), str(s_about_column_list_view),
+       str(s_about_splitpane), str(s_about_urlview), str(s_about_beshare),
+       str(s_about_7_zip), str(s_about_doc_updates), str(s_about_disclaimer)});
+  const auto main_headings = std::to_array<const char*>(
+      {str(s_about_credits), str(s_about_legal_mumbo_jumbo),
+       str(s_about_special_thanks)});
 
   // Search and color sub headings, then main headings
   BString temp(text_view_->Text().data(),
@@ -207,7 +211,7 @@ void AboutWindow::MessageReceived(BMessage* message) {
   // Control the scrolling view
   text_view_->ScrollBy(0, 1);
   if (text_view_->Bounds().y1 > end_y_) {
-    text_view_->ScrollTo({0, 0});
+    text_view_->ScrollTo({.x = 0, .y = 0});
   }
 }
 
