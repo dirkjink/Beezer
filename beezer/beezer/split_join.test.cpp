@@ -58,7 +58,7 @@ class SplitJoinTest : public testing::Test {
  protected:
   void SetUp() override {
     for (int i = 0; i < 1000; i++) {
-      content_ += static_cast<char>('a' + (i * 7) % 26);
+      content_ += static_cast<char>('a' + ((i * 7) % 26));
     }
     std::ofstream(temp_.child("data.bin"), std::ios::binary) << content_;
     ASSERT_EQ(create_directory(temp_.child("pieces").c_str(), 0755), B_OK);
@@ -76,14 +76,15 @@ class SplitJoinTest : public testing::Test {
     return false;
   }
 
-  void set_text(WindowRef& window, const char* name, const std::string& text) {
+  static void set_text(WindowRef& window, const char* name,
+                       const std::string& text) {
     (void)window.Find(name).With<BTextControl>([&text](BTextControl& control) {
       control.SetText(text);
       return true;
     });
   }
 
-  void uncheck(WindowRef& window, const char* name) {
+  static void uncheck(WindowRef& window, const char* name) {
     (void)window.Find(name).With<BCheckBox>([](BCheckBox& box) {
       box.SetValue(kControlOff);
       return true;
@@ -167,7 +168,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
         << piece;
   }
   EXPECT_EQ(std::filesystem::file_size(temp_.child("pieces/data.bin_04")),
-            100u);
+            100U);
 
   // the script joins them
   std::string script = temp_.child("pieces/_Create_data.bin");

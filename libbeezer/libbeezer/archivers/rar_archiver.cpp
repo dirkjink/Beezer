@@ -69,7 +69,7 @@ RarArchiver::RarArchiver() {
   error_ = BZR_DONE;
 
   // Detect rar binary
-  if (is_binary_found(unrar_path_.data(), BZR_UNARK) == false) {
+  if (!is_binary_found(unrar_path_.data(), BZR_UNARK)) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -98,7 +98,7 @@ status_t RarArchiver::read_open(FILE* fp) {
   // NewGUI port: ends when fgets() reads nothing (Haiku's version parsed the
   // last line again)
   while (fgets(line_string.data(), len, fp) != nullptr) {
-    if (strstr(line_string.data(), "--------")) {
+    if (strstr(line_string.data(), "--------") != nullptr) {
       parse_line = !parse_line;
     } else if (parse_line) {
       strip_newline(line_string.data());
@@ -215,22 +215,22 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   dir_entry.SetTo(ref_to_dir);
   status_t exit_code = BZR_DONE;
-  if (progress)  // Perform output directory checking only when a messenger is
-                 // passed
+  if (progress != nullptr)  // Perform output directory checking only when a
+                            // messenger is passed
   {
-    if (dir_entry.Exists() == false || dir_entry.IsDirectory() == false) {
+    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
       return BZR_EXTRACT_DIR_INIT_ERROR;
     }
   }
 
   BPath dir_path(ref_to_dir);
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -241,7 +241,8 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   pipe_mgr_.flush_args();
   pipe_mgr_ << unrar_path_.data() << "x" << "-idp" << "-c-";
 
-  if (progress)  // Only enable extract options when user is NOT viewing
+  if (progress !=
+      nullptr)  // Only enable extract options when user is NOT viewing
   {
     if (is_marked(no_overwrite_label)) {
       pipe_mgr_ << "-o-";
@@ -295,7 +296,7 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     return B_ERROR;  // Handle rar unloadable error here
   }
 
-  if (progress) {
+  if (progress != nullptr) {
     resume_thread(tid);
   } else {
     wait_reading_away(tid, outdes.data());
@@ -304,7 +305,7 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[1]);
   close(outdes[1]);
 
-  if (progress) {
+  if (progress != nullptr) {
     out = fdopen(outdes[0], "r");
     exit_code = read_extract(out, progress, cancel);
     fclose(out);
@@ -331,13 +332,13 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 }
 
 status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
-                                   volatile bool* cancel) {
+                                   const volatile bool* cancel) {
   // Reads output of rar while extracting files and updates progress window
   // (thru messenger)
   std::array<char, 728> line_string{};
 
-  while (fgets(line_string.data(), 727, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 727, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 
@@ -348,7 +349,7 @@ status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
       line_str.Remove(found, line_str.Length() - found);
 
       const char* file_name = leaf_from_path(line_str.String());
-      if (file_name && strlen(file_name) > 0) {
+      if ((file_name != nullptr) && strlen(file_name) > 0) {
         send_progress(progress, file_name);
       }
     }
@@ -361,7 +362,7 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -424,7 +425,8 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t RarArchiver::read_test(FILE* fp, char*& output_str,
-                                BMessenger* progress, volatile bool* cancel) {
+                                BMessenger* progress,
+                                const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // arj -t
@@ -433,8 +435,8 @@ status_t RarArchiver::read_test(FILE* fp, char*& output_str,
   int32 line_count = -1;
   BString full_output_str;
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }

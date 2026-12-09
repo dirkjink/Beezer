@@ -50,14 +50,13 @@ const char* const tracker_signature = "application/x-vnd.Be-TRAK";
 
 //! \a bytes as text with a binary unit ("1.50 MiB", "512 bytes"); "-" for a
 //! negative size.
-extern LIBBEEZER_EXPORT BString string_from_bytes(int64 bytes);
+extern LIBBEEZER_EXPORT BString string_from_bytes(int64 v);
 //! The number of \a what_char at the start of \a str.
 extern LIBBEEZER_EXPORT int32 count_chars_in_front(const char* str,
                                                    char what_char);
 //! The number of \a whatChar in \a buffer (the archivers count the slashes of a
 //! path).
-extern LIBBEEZER_EXPORT int32 last_occurrence(const char* buffer,
-                                              char what_char);
+extern LIBBEEZER_EXPORT int32 last_occurrence(const char* str, char what_char);
 //! The extension of \a file_name in lower case, without the dot, at most \a
 //! ext_len characters; none if there is no dot among the last \a ext_len + 1
 //! characters.

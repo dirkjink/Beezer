@@ -153,7 +153,7 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
   // of libbeezer/tests/data, with the same files and dates, and the test is
   // skipped without one.
   void create(BMessenger* progress = nullptr) {
-    if (archiver_->can_create_archives() == false) {
+    if (!archiver_->can_create_archives()) {
       const std::string ready =
           std::string(BEEZER_TEST_DATA_DIR) + "/archive" + GetParam().extension;
       if (!BEntry(ready.c_str()).Exists()) {
@@ -346,7 +346,7 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
   // a pipe holds; if Beezer did not
   //   read their output while nobody watches the progress, the program would
   //   block on the full pipe and the operation would hang.
-  if (archiver_->can_create_archives() == false) {
+  if (!archiver_->can_create_archives()) {
     GTEST_SKIP() << GetParam().type << " cannot make archives here";
   }
 
@@ -428,8 +428,8 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
   // other entries,
   //   and an add that is not reported would leave the window's list out of step
   //   with the archive.
-  if (!GetParam().can_delete || archiver_->can_delete_files() == false ||
-      archiver_->can_add_files() == false) {
+  if (!GetParam().can_delete || !archiver_->can_delete_files() ||
+      !archiver_->can_add_files()) {
     GTEST_SKIP() << GetParam().type << " cannot delete or add here";
   }
   create();
@@ -630,9 +630,9 @@ TEST(Archivers, OpensACompressedFile) {
     ASSERT_EQ(
         system(("cd '" + temp.path() + "' && " + program + " a.txt").c_str()),
         0);
-    const std::string extension = std::string(type) == "gzip"    ? ".gz"
-                                  : std::string(type) == "bzip2" ? ".bz2"
-                                                                 : ".xz";
+    const std::map<std::string, std::string> extensions = {
+        {"gzip", ".gz"}, {"bzip2", ".bz2"}, {"xz", ".xz"}};
+    const std::string extension = extensions.at(type);
 
     archiver->load_settings_menu();
     archiver->set_temp_directory_path(temp.path().c_str());

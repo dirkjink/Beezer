@@ -64,7 +64,7 @@ const char* BeezerStringView::text() const { return text_.c_str(); }
 
 void BeezerStringView::AttachedToWindow() {
   // The background of the parent
-  if (Parent()) {
+  if (Parent() != nullptr) {
     SetViewColor(Parent()->ViewColor());
   }
 
@@ -88,7 +88,7 @@ void BeezerStringView::send_mouse_events_to(BView* view) {
 }
 
 void BeezerStringView::MouseDown(gfx::Point point) {
-  if (mouse_target_view_) {
+  if (mouse_target_view_ != nullptr) {
     mouse_target_view_->MouseDown(point);
   }
 

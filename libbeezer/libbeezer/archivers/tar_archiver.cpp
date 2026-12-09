@@ -67,7 +67,7 @@ TarArchiver::TarArchiver() {
   set_archive_extension(".tar");
 
   error_ = BZR_DONE;
-  if (is_binary_found(tar_path_.data(), BZR_TAR) == false) {
+  if (!is_binary_found(tar_path_.data(), BZR_TAR)) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -77,7 +77,7 @@ TarArchiver::TarArchiver(bool /*isBeingDerived*/) {
   // This extra constructor is used by derived add-ons, here we
   // don't add file-types and extensions
   error_ = BZR_DONE;
-  if (is_binary_found(tar_path_.data(), BZR_TAR) == false) {
+  if (!is_binary_found(tar_path_.data(), BZR_TAR)) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -108,7 +108,7 @@ status_t TarArchiver::read_open(FILE* fp) {
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it
 
-  while (fgets(line_string.data(), len, fp)) {
+  while (fgets(line_string.data(), len, fp) != nullptr) {
     strip_newline(line_string.data());
 
     clear_fields({perm_str.data(), owner_str.data(), size_str.data(),
@@ -207,22 +207,22 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   dir_entry.SetTo(ref_to_dir);
   status_t exit_code = BZR_DONE;
-  if (progress)  // Perform output directory checking only when a messenger is
-                 // passed
+  if (progress != nullptr)  // Perform output directory checking only when a
+                            // messenger is passed
   {
-    if (dir_entry.Exists() == false || dir_entry.IsDirectory() == false) {
+    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
       return BZR_EXTRACT_DIR_INIT_ERROR;
     }
   }
 
   BPath dir_path(ref_to_dir);
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -252,7 +252,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     return B_ERROR;  // Handle unloadable error here
   }
 
-  if (progress) {
+  if (progress != nullptr) {
     resume_thread(tid);
   } else {
     wait_reading_away(tid, outdes.data());
@@ -261,7 +261,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[1]);
   close(outdes[1]);
 
-  if (progress) {
+  if (progress != nullptr) {
     out = fdopen(outdes[0], "r");
     exit_code = read_extract(out, progress, cancel);
     fclose(out);
@@ -281,13 +281,13 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 }
 
 status_t TarArchiver::read_extract(FILE* fp, BMessenger* progress,
-                                   volatile bool* cancel) {
+                                   const volatile bool* cancel) {
   // Reads output while extracting files and updates progress window (thru
   // messenger)
   std::array<char, 999> line_string{};
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 
@@ -310,9 +310,9 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
                           BMessage* message, BMessage* added_paths,
                           BMessenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
-  if (create_mode == false) {
+  if (!create_mode) {
     BEntry archive_entry(&archive_ref_, true);
-    if (archive_entry.Exists() == false) {
+    if (!archive_entry.Exists()) {
       return BZR_ARCHIVE_PATH_INIT_ERROR;
     }
   }
@@ -341,7 +341,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
-  if (relative_path) {
+  if (relative_path != nullptr) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
@@ -375,13 +375,14 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
 }
 
 status_t TarArchiver::read_add(FILE* fp, BMessage* added_paths,
-                               BMessenger* progress, volatile bool* cancel) {
+                               BMessenger* progress,
+                               const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
   std::array<char, 999> line_string{};
 
-  while (fgets(line_string.data(), 998, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 998, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
@@ -391,7 +392,7 @@ status_t TarArchiver::read_add(FILE* fp, BMessage* added_paths,
 
     // Don't update progress bar for folders
     if (file_name[0] != '\0' && file_name[strlen(file_name) - 1] != '/' &&
-        progress) {
+        (progress != nullptr)) {
       send_progress(progress, file_name);
     }
 
@@ -406,13 +407,13 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
                                    volatile bool* cancel) {
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -470,7 +471,9 @@ status_t TarArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
                                   BMessenger* /*progress*/,
                                   volatile bool* /*cancel*/) {
   std::array<char, 999> line_string{};
-  while (!feof(fp) && fgets(line_string.data(), 998, fp));
+  while ((feof(fp) == 0) && (fgets(line_string.data(), 998, fp) != nullptr)) {
+    ;
+  }
 
   return BZR_DONE;
 }

@@ -52,7 +52,7 @@ class XzArchiver : public TarArchiver {
   status_t read_open(FILE* fp);
 
   status_t read_extract(FILE* fp, BMessenger* progress, volatile bool* cancel);
-  status_t extract(entry_ref* dir, BMessage* list, BMessenger* progress,
+  status_t extract(entry_ref* dir, BMessage* message, BMessenger* progress,
                    volatile bool* cancel) override;
 
   status_t test(char*& output_str, BMessenger* progress,
@@ -60,7 +60,7 @@ class XzArchiver : public TarArchiver {
 
   status_t read_add(FILE* fp, BMessage* added_paths, BMessenger* progress,
                     volatile bool* cancel);
-  status_t add(bool create_mode, const char* rel_path, BMessage* list,
+  status_t add(bool create_mode, const char* relative_path, BMessage* message,
                BMessage* added_paths, BMessenger* progress,
                volatile bool* cancel) override;
 
@@ -68,21 +68,21 @@ class XzArchiver : public TarArchiver {
                   BMessage* file_list, BMessage* added_paths,
                   BMessenger* progress, volatile bool* cancel) override;
 
-  status_t delete_files(char*& output_str, BMessage* list, BMessenger* progress,
-                        volatile bool* cancel) override;
+  status_t delete_files(char*& output_str, BMessage* message,
+                        BMessenger* progress, volatile bool* cancel) override;
   status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
                        volatile bool* cancel);
 
   [[nodiscard]] bool needs_temp_directory() const override;
   [[nodiscard]] bool can_add_files() const override;
   BList hidden_columns(BList* columns) const override;
-  BString output_file_name(const char* full_file_name) const;
+  static BString output_file_name(const char* full_file_name);
 
  private:
   // Private helper functions
   void compress_from_temp();
-  BString init_tar_file_path(char* file_name);
-  void send_progress_message(BMessenger* progress) const;
+  BString init_tar_file_path(char* leaf);
+  static void send_progress_message(BMessenger* progress);
 
   std::array<char, B_PATH_NAME_LENGTH> xz_path_{};
   std::array<char, B_PATH_NAME_LENGTH> tar_file_path_{};

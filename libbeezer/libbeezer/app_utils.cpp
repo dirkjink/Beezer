@@ -75,7 +75,7 @@ int32 last_occurrence(const char* str, char what_char) {
   // Move "str" to the last occurrence of "whatChar" also count and return
   // number of occurrences
   int32 count = 0L;
-  while (*str) {
+  while (*str != 0) {
     if (*str == what_char) {
       count++;
     }
@@ -156,7 +156,7 @@ char* parent_path(const char* path_str, bool truncate_slash) {
   char* parent = nullptr;
   if (parent_len > 0) {
     parent = (char*)malloc(static_cast<size_t>(parent_len) + 1);
-    if (path_str[parent_len - 1] == '/' && truncate_slash == true) {
+    if (path_str[parent_len - 1] == '/' && truncate_slash) {
       parent_len--;
     }
     strncpy(parent, path_str, static_cast<size_t>(parent_len));

@@ -201,12 +201,12 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
   }
 
   std::lock_guard<std::mutex> locker(lock);
-  ASSERT_EQ(dialogs.size(), 2u);
+  ASSERT_EQ(dialogs.size(), 2U);
   EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Save);
   EXPECT_EQ(dialogs[0].title, str(s_create_panel_title));
   EXPECT_NE(dialogs[0].location.find("Untitled.zip"), std::string::npos)
       << dialogs[0].location;
-  EXPECT_GE(dialogs[0].filters.size(), 5u) << "a filter for each archive type";
+  EXPECT_GE(dialogs[0].filters.size(), 5U) << "a filter for each archive type";
   // the patterns as SDL's dialogs take them (SDL's validate_list()): extensions
   // of letters, digits, "-", "_" and ".", separated by ";", or "*"; SDL refuses
   // any other pattern, and no dialog opens

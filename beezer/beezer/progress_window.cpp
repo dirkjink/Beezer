@@ -163,7 +163,7 @@ void ProgressWindow::MessageReceived(BMessage* message) {
     case BZR_UPDATE_PROGRESS: {
       BString file_count_update_str;
       file_count_update_str << progress_count_++ << " of " << file_count_;
-      status_bar_->Update(1.0f, message->GetString("text", ""),
+      status_bar_->Update(1.0F, message->GetString("text", ""),
                           file_count_update_str.String());
       (void)message->SendReply(BMessage('repl'));
       break;
@@ -180,7 +180,7 @@ void ProgressWindow::MessageReceived(BMessage* message) {
       // file even in a tar.gzip (which has many files) thus the status won't
       // fill fully hence, we do this for it - but maybe we shouldn't be doing
       // it ... don't know Hmm, we don't do it for canceled operations
-      if (cancel_ == false) {
+      if (!cancel_) {
         float current_value = status_bar_->CurrentValue();
         float max_value = status_bar_->MaxValue();
         if (current_value < max_value) {

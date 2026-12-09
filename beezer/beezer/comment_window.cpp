@@ -99,16 +99,16 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
       .AddGroup(BOrientation::Horizontal)
       .AddStrut(30)
-      .Add(std::move(comment_bmp_view), 0.0f)
-      .Add(std::move(file_name_str), 1.0f)
+      .Add(std::move(comment_bmp_view), 0.0F)
+      .Add(std::move(file_name_str), 1.0F)
       .AddGlue()
       .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
       .End()
       .Add(std::move(scroll_view))
       .AddGroup(BOrientation::Horizontal)
       .AddGlue()
-      .Add(std::move(close_button), 0.0f)
-      .Add(std::move(save_button), 0.0f)
+      .Add(std::move(close_button), 0.0F)
+      .Add(std::move(save_button), 0.0F)
       .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
       .End();
 
@@ -141,7 +141,7 @@ void CommentWindow::MessageReceived(BMessage* message) {
       // BMessage
       BMessage save_message(msg_save_comment);
       std::string_view comment_str = text_view_->Text();
-      if (comment_str.empty() == false) {
+      if (!comment_str.empty()) {
         (void)save_message.AddString(comment_content_field, comment_str);
       }
       (void)caller_window_.SendMessage(save_message);

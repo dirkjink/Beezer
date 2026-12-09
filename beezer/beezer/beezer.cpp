@@ -120,8 +120,7 @@ Beezer::~Beezer() {
 }
 
 void Beezer::ReadyToRun() {
-  if (n_windows_ == 0 && startup_wnd_.IsValid() == false &&
-      add_on_wnd_.IsValid() == false) {
+  if (n_windows_ == 0 && !startup_wnd_.IsValid() && !add_on_wnd_.IsValid()) {
     show_startup_window(true);
   }
 }
@@ -147,7 +146,7 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     case msg_edit_preferences: {
-      if (prefs_wnd_.IsValid() == false) {
+      if (!prefs_wnd_.IsValid()) {
         auto prefs_wnd = std::make_unique<PrefsWindow>();
         prefs_wnd->Show();
         if (auto messenger = BLooper::Run(std::move(prefs_wnd))) {
@@ -177,7 +176,7 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     case msg_tools_file_splitter: {
-      if (split_wnd_.IsValid() == false) {
+      if (!split_wnd_.IsValid()) {
         auto split_wnd = std::make_unique<FileSplitterWindow>(
             split_files_mgr_.get(), split_dirs_mgr_.get());
         split_wnd->Show();
@@ -209,7 +208,7 @@ void Beezer::MessageReceived(BMessage* message) {
 
     case M_CLOSE_ADDON: {
       add_on_wnd_ = BMessenger();
-      if (n_windows_ == 0 && startup_wnd_.IsValid() == false) {
+      if (n_windows_ == 0 && !startup_wnd_.IsValid()) {
         (void)PostMessage(kQuitRequested);
       }
       break;
@@ -221,7 +220,7 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     case msg_tools_file_joiner: {
-      if (join_wnd_.IsValid() == false) {
+      if (!join_wnd_.IsValid()) {
         auto join_wnd =
             std::make_unique<FileJoinerWindow>(split_dirs_mgr_.get());
         join_wnd->Show();
@@ -240,7 +239,7 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     case msg_file_about: {
-      if (about_wnd_.IsValid() == false) {
+      if (!about_wnd_.IsValid()) {
         auto about_wnd = std::make_unique<AboutWindow>(BEEZER_BUILD_DATE);
         about_wnd->Show();
         if (auto messenger = BLooper::Run(std::move(about_wnd))) {
@@ -259,7 +258,7 @@ void Beezer::MessageReceived(BMessage* message) {
 
     case ngui::kCancel: {
       // The open panel was closed without a choice, or after one
-      if (n_windows_ == 0 && startup_wnd_.IsValid() == false &&
+      if (n_windows_ == 0 && !startup_wnd_.IsValid() &&
           message->GetInt32("old_what", 0) != (int32)kRefsReceived) {
         (void)PostMessage(kQuitRequested);
       }
@@ -302,7 +301,7 @@ void Beezer::MessageReceived(BMessage* message) {
     case msg_addon_help: {
       BPath help_file_path(docs_path_.c_str(), "Index.html");
       BEntry help_file_entry(help_file_path.Path(), true);
-      if (help_file_entry.Exists() == false) {
+      if (!help_file_entry.Exists()) {
         (void)BAlert::Go(std::make_unique<BAlert>(
             "error", str(s_help_file_not_found), str(s_ok), "", "",
             BButtonWidth::AsUsual, BAlertType::Stop));
@@ -327,7 +326,7 @@ void Beezer::RefsReceived(BMessage* message) {
 void Beezer::ArgvReceived(std::span<const std::string> arguments) {
   // "--create <files>": QuickCreate, an archive of the files (Haiku's Tracker
   // add-on)
-  if (arguments.empty() == false &&
+  if (!arguments.empty() &&
       (arguments[0] == "--create" || arguments[0] == "-c")) {
     show_add_on_window(
         std::vector<std::string>(arguments.begin() + 1, arguments.end()));
@@ -416,9 +415,8 @@ void Beezer::un_register_window() {
   // and if its the last window, bring back the startup window (if prefs allows
   // it or else quit)
   if (n_windows_ == 0) {
-    if (quitting_ == false &&
-        prefs_misc.find_bool_def(pf_welcome_on_quit, true)) {
-      if (startup_wnd_.IsValid() == false) {
+    if (!quitting_ && prefs_misc.find_bool_def(pf_welcome_on_quit, true)) {
+      if (!startup_wnd_.IsValid()) {
         show_startup_window(false);
       }
     } else {
@@ -455,7 +453,7 @@ BMessenger Beezer::create_window(const char* path) {
   auto window = std::make_unique<MainWindow>(
       new_window_rect_, window_mgr_.get(), recent_mgr_.get(),
       extract_mgr_.get(), rule_mgr_.get());
-  if (path) {
+  if (path != nullptr) {
     window->load_settings_from_archive(path);
   } else {
     window->load_default_settings();  // in case of creating an archive
@@ -470,7 +468,7 @@ BMessenger Beezer::create_window(const char* path) {
   }
 
   window_mgr_->add_window(*messenger, str(s_untitled));
-  if (path) {
+  if (path != nullptr) {
     // NewGUI port: the window opens the archive on its own; if it cannot, it
     // closes (Haiku's version waited for its answer)
     window_paths_[path] = *messenger;
@@ -485,7 +483,7 @@ BMessenger Beezer::create_window(const char* path) {
 void Beezer::show_startup_window(bool startup) {
   auto startup_wnd =
       std::make_unique<StartupWindow>(recent_mgr_.get(), startup);
-  if (startup_wnd->wants_to_show() == false) {
+  if (!startup_wnd->wants_to_show()) {
     return;
   }
 

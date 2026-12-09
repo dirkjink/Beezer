@@ -97,7 +97,7 @@ class LIBBEEZER_EXPORT HashTable {
   //! \a copyInput false the table takes \a str (new[]) instead of copying it,
   //! if it adds it.
   HashEntry* insert(char* str, bool* was_found = nullptr,
-                    bool copy_input = true);
+                    bool copy_item = true);
   //! The entry of \a str, or NULL.
   HashEntry* find(const char* str);
   //! The first entry of bucket \a bucket (0 to table_size() - 1), or NULL; the

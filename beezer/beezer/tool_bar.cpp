@@ -95,8 +95,8 @@ void ToolBar::render_edges(gfx::Canvas& canvas) {
   const gfx::Color mid_col_dark = dark_edge2_;
 
   float right_limit;
-  if (is_hidden_ == false &&
-      prefs_interface.find_bool_def(pf_full_length_bars, false) == false) {
+  if (!is_hidden_ &&
+      !prefs_interface.find_bool_def(pf_full_length_bars, false)) {
     right_limit = pt_to_draw_.x - 3;
   } else {
     right_limit = right;
@@ -137,7 +137,7 @@ float ToolBar::add_separator_item(bool final_separator) {
       add_separator_view(pt_to_draw_.x, 0, 1, dark_edge2_, "ToolBar:Separator");
   pt_to_draw_.x++;
 
-  if (final_separator == false) {
+  if (!final_separator) {
     BView* sep_view_edge2 = add_separator_view(pt_to_draw_.x, 0, 1, light_edge_,
                                                "ToolBar:SeparatorEdge");
     pt_to_draw_.x++;
@@ -149,7 +149,7 @@ float ToolBar::add_separator_item(bool final_separator) {
     final_sep_ = sep_view;
 
     // If full length bars are needed by user then hide the final separators
-    if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+    if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
       final_sep_edge_->Hide();
       final_sep_->Hide();
     }
@@ -234,9 +234,8 @@ bool ToolBar::is_enabled() const { return is_enabled_; }
 float ToolBar::height() const {
   if (is_hidden_) {
     return Frame().Height() - static_cast<float>(vert_gap_);
-  } else {
-    return Frame().Height();
   }
+  return Frame().Height();
 }
 
 void ToolBar::redraw() {
@@ -246,7 +245,7 @@ void ToolBar::redraw() {
   }
 
   // If full length bars are needed by user then hide the final separators
-  if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+  if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
     final_sep_edge_->Hide();
     final_sep_->Hide();
   } else {

@@ -162,13 +162,14 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
       gfx::Rect{.x0 = ui_margin,
                 .y0 = 2 * ui_margin,
                 .x1 = main_width - ui_margin,
-                .y1 = 2 * ui_margin + 1},
+                .y1 = (2 * ui_margin) + 1},
       "AddOnWindow:fileName", str(s_ta_archive_name), "", nullptr,
       follow_left_right);
   file_name->SetModificationMessage(
       std::make_unique<BMessage>(M_FILENAME_CHANGED));
   file_name->ResizeToPreferred();
-  file_name->ResizeTo(main_width - 2 * ui_margin, file_name->Frame().Height());
+  file_name->ResizeTo(main_width - (2 * ui_margin),
+                      file_name->Frame().Height());
   file_name->SetDivider(divider);
   for (char character : {':', '*', '?'}) {
     file_name->TextView()->DisallowChar(static_cast<uint8>(character));
@@ -198,7 +199,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   ark_type_field_->ResizeToPreferred();
   ark_type_field_->SetDivider(divider + 2);
 
-  if (ark_types_.empty() == false) {
+  if (!ark_types_.empty()) {
     std::string ark_type(prefs_misc.GetString(pf_default_ark, ""));
     BMenuItem* item =
         ark_type.empty() ? nullptr : ark_type_pop_up_->FindItem(ark_type);
@@ -231,7 +232,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
                   std::make_unique<BTextControl>(
                       gfx::Rect{.x0 = ui_margin,
                                 .y0 = password_top,
-                                .x1 = divider + 2 * ui_margin + 80,
+                                .x1 = divider + (2 * ui_margin) + 80,
                                 .y1 = password_top + 1},
                       "AddOnWindow:Password", str(s_ta_password), "", nullptr));
   password_->ResizeToPreferred();
@@ -291,8 +292,8 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
     auto drop_str = std::make_unique<BeezerStringView>(
         gfx::Rect{.x0 = 2 * ui_margin,
                   .y0 = 4 * ui_margin,
-                  .x1 = 2 * ui_margin + 1,
-                  .y1 = 4 * ui_margin + 1},
+                  .x1 = (2 * ui_margin) + 1,
+                  .y1 = (4 * ui_margin) + 1},
         "AddOnWindow:DropStr", str(s_ta_prompt_drop));
     BFont font = BFont::Bold();
     font.SetSize(BFont::Plain().Size() + 4);
@@ -307,7 +308,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
     BeezerStringView* drop = add(back_view_alt_, std::move(drop_str));
 
     // Resize window
-    ResizeTo(std::max(350.0f, drop->Frame().x1 + 2 * ui_margin + 2),
+    ResizeTo(std::max(350.0F, drop->Frame().x1 + (2 * ui_margin) + 2),
              Frame().Height());
   }
 
@@ -320,7 +321,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
                                   .y1 = bounds.y1 - 1},
                         "AddOnWindow:StatusStr", "", follow_left_right_bottom));
   status_str_->SetViewColor(background_color);
-  status_str_->SetFontSize(std::min(10.0f, BFont::Plain().Size() - 1));
+  status_str_->SetFontSize(std::min(10.0F, BFont::Plain().Size() - 1));
   gfx::Rect status_frame = status_str_->Frame();
   float width;
   float height;
@@ -360,7 +361,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   add_view_->ResizeTo(add_view_->Frame().Width(), pole_frame.y1 + ui_margin);
   add_view_->Hide();
 
-  ResizeTo(Frame().Width(), password_->Frame().y1 + 3 * ui_margin +
+  ResizeTo(Frame().Width(), password_->Frame().y1 + (3 * ui_margin) +
                                 button_height + status_str_->Frame().Height() +
                                 12);
 
@@ -369,10 +370,11 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
 
   // Constrain the size of the window: as wide as the buttons need, the height
   // fixed (NewGUI has no B_NOT_V_RESIZABLE, the size limits keep it)
-  float w = std::max(3 * ui_margin + 2 * button_width + 16, Bounds().Width());
+  float w =
+      std::max((3 * ui_margin) + (2 * button_width) + 16, Bounds().Width());
   SetSizeLimits(w, kSizeUnlimited, Bounds().Height(), Bounds().Height());
 
-  if (paths.empty() == false && ark_types_.empty() == false) {
+  if (!paths.empty() && !ark_types_.empty()) {
     set_paths(paths);
   }
 
@@ -384,7 +386,7 @@ AddOnWindow::~AddOnWindow() {
   // NewGUI port: the application hears of it here (Haiku's Quit() told it). The
   // settings menu goes with the window's views; the archiver does not touch it.
   archiver_.reset();
-  if (temp_dir_) {
+  if (temp_dir_ != nullptr) {
     remove_directory(temp_dir_);
     delete temp_dir_;
   }
@@ -399,7 +401,7 @@ bool AddOnWindow::QuitRequested() {
   // NewGUI port: the question does not wait; the window closes when the archive
   // is done (or canceled)
   if (in_progress_) {
-    if (quit_now_ == false) {
+    if (!quit_now_) {
       auto alert = std::make_unique<BAlert>(
           "Quit", str(s_force_addon_close_warning), str(s_dont_force_close),
           str(s_force_close), "", BButtonWidth::AsUsual, BAlertType::Warning);
@@ -432,7 +434,7 @@ void AddOnWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_addon_create: {
-      if (in_progress_ == false) {
+      if (!in_progress_) {
         start_creating();
       } else {
         // Cancel: the window closes when the thread is done
@@ -444,7 +446,7 @@ void AddOnWindow::MessageReceived(BMessage* message) {
     }
 
     case msg_answer_force_close: {
-      if (in_progress_ == false) {
+      if (!in_progress_) {
         (void)PostMessage(kQuitRequested);
       } else if (message->GetInt32("which", 0) == 1L) {
         cancel_ = true;
@@ -483,9 +485,8 @@ void AddOnWindow::MessageReceived(BMessage* message) {
     case kSimpleData: {
       // Files dropped on the window, while it waits for them (NewGUI: their
       // paths in "paths")
-      if (ready_mode_ == false && in_progress_ == false &&
-          ark_types_.empty() == false && message->WasDropped() &&
-          message->HasData("paths")) {
+      if (!ready_mode_ && !in_progress_ && !ark_types_.empty() &&
+          message->WasDropped() && message->HasData("paths")) {
         std::vector<std::string> paths;
         for (int32 i = 0; auto value = message->FindString("paths", i); i++) {
           paths.emplace_back(*value);
@@ -559,7 +560,7 @@ void AddOnWindow::start_creating() {
   SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
   ResizeBy(0, grow);
   SetSizeLimits(
-      std::max(3 * ui_margin + 2 * button_width + 16, Bounds().Width()),
+      std::max((3 * ui_margin) + (2 * button_width) + 16, Bounds().Width()),
       kSizeUnlimited, Bounds().Height(), Bounds().Height());
   adding_file_str_->SetText(str(s_ta_adding));
   barber_pole_->set_value(true, false);
@@ -594,13 +595,13 @@ void AddOnWindow::create_done(const BMessage* message) {
   SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
   ResizeBy(0, -shrink);
   SetSizeLimits(
-      std::max(3 * ui_margin + 2 * button_width + 16, Bounds().Width()),
+      std::max((3 * ui_margin) + (2 * button_width) + 16, Bounds().Width()),
       kSizeUnlimited, Bounds().Height(), Bounds().Height());
   create_btn_->SetLabel(str(s_ta_create));
   create_btn_->SetEnabled(true);
   SetDefaultButton(create_btn_);
   enable_controls(true);
-  if (archiver_ && archiver_->supports_password() == false) {
+  if (archiver_ && !archiver_->supports_password()) {
     password_->SetEnabled(false);
   }
   update_status(str(s_ta_error));
@@ -631,7 +632,7 @@ void AddOnWindow::enable_controls(bool enable) {
   file_name_->SetEnabled(enable);
   ark_type_field_->SetEnabled(enable);
 
-  if (ark_settings_menu_field_) {
+  if (ark_settings_menu_field_ != nullptr) {
     ark_settings_menu_field_->SetEnabled(enable);
   }
 
@@ -639,11 +640,11 @@ void AddOnWindow::enable_controls(bool enable) {
 }
 
 void AddOnWindow::create_archiver_and_menus() {
-  if (ready_mode_ == false) {
+  if (!ready_mode_) {
     return;
   }
 
-  if (ark_settings_menu_field_) {
+  if (ark_settings_menu_field_ != nullptr) {
     (void)back_view_main_->RemoveChild(ark_settings_menu_field_);
     ark_settings_menu_field_ = nullptr;
   }
@@ -754,9 +755,9 @@ void AddOnWindow::validate_data() {
   }
 
   bool valid = true;
-  if (ready_mode_ == true) {
+  if (ready_mode_) {
     BEntry entry(archive_path().c_str(), false);
-    if (entry.Exists() == true) {
+    if (entry.Exists()) {
       update_status(str(s_ta_overwrite));
     } else {
       update_status(str(s_ta_ready));
@@ -767,14 +768,13 @@ void AddOnWindow::validate_data() {
     const std::string name = archive_path();
     std::filesystem::path archive_path(name);
     archive_dir_path_ = archive_path.parent_path().c_str();
-    bool bad_name = archive_path.is_absolute() == false ||
-                    archive_path.has_filename() == false ||
+    bool bad_name = !archive_path.is_absolute() ||
+                    !archive_path.has_filename() ||
                     name.find("//") !=
                         std::string::npos;  // error as it is like /boot//a.zip
 
     BEntry dir_entry(archive_dir_path_.String(), false);
-    if (bad_name || dir_entry.Exists() == false ||
-        dir_entry.IsDirectory() == false) {
+    if (bad_name || !dir_entry.Exists() || !dir_entry.IsDirectory()) {
       update_status(str(s_ta_dir_missing));
       valid = false;
     }
@@ -784,7 +784,7 @@ void AddOnWindow::validate_data() {
     }
   } else {
     valid = false;
-    if (ark_types_.empty() == false) {
+    if (!ark_types_.empty()) {
       update_status(str(s_ta_not_ready));
     }
   }
@@ -821,7 +821,7 @@ void AddOnWindow::set_paths(const std::vector<std::string>& paths) {
   }
 
   BMenuItem* marked = ark_type_pop_up_->FindMarked();
-  int32 index = marked ? ark_type_pop_up_->IndexOf(marked) : 0;
+  int32 index = (marked != nullptr) ? ark_type_pop_up_->IndexOf(marked) : 0;
   replace_extension_with(ark_types_[static_cast<size_t>(index)].second.c_str());
   ready_mode_ = true;
 }

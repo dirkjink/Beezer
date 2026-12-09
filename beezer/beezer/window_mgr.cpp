@@ -101,12 +101,13 @@ int32 WindowMgr::count_windows() const {
   return (int32)windows_.size();
 }
 
-void WindowMgr::update_from(const BMessenger& source_wnd, bool update_be_app) {
+void WindowMgr::update_from(const BMessenger& source_wnd,
+                            bool update_be_app) const {
   update_from(source_wnd, BMessage(msg_broadcast_status), update_be_app);
 }
 
 void WindowMgr::update_from(const BMessenger& source_wnd,
-                            const BMessage& message, bool update_be_app) {
+                            const BMessage& message, bool update_be_app) const {
   for (const Window& window : windows()) {
     if (window.messenger != source_wnd) {
       (void)window.messenger.SendMessage(message);

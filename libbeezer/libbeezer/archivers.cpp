@@ -76,11 +76,11 @@ BList archivers_installed(BList* extension_strings) {
   BList installed_ark_list;
   for (ArchiverFactory factory : archiver_factories) {
     std::unique_ptr<Archiver> ark(factory());
-    if (ark->can_create_archives() == false) {
+    if (!ark->can_create_archives()) {
       continue;
     }
     installed_ark_list.AddItem((void*)strdup(ark->archive_type()));
-    if (extension_strings) {
+    if (extension_strings != nullptr) {
       extension_strings->AddItem((void*)strdup(ark->archive_extension()));
     }
   }

@@ -78,10 +78,10 @@ void PrefsViewAdd::render() {
   // as high as it needs, as wide as the page (Haiku's version did not shrink it
   // either)
   replace_field_->ResizeToPreferred();
-  replace_field_->ResizeTo(Bounds().x1 - 2 * margin_,
+  replace_field_->ResizeTo(Bounds().x1 - (2 * margin_),
                            replace_field_->Frame().Height());
 
-  float top = replace_field_->Frame().y1 + 2 * margin_;
+  float top = replace_field_->Frame().y1 + (2 * margin_);
   auto warn_mb_chk = std::make_unique<BCheckBox>(
       gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
       "PrefsViewAdd:warnMBChk", str(s_prefs_add_warnmb),
@@ -149,14 +149,16 @@ void PrefsViewAdd::load() {
     item->SetMarked(true);
   }
   bool warn = prefs_add.find_bool_def(pf_warn_before_add, true);
-  warn_mb_chk_->SetValue(warn);
+  warn_mb_chk_->SetValue(static_cast<int32>(warn));
   toggle_mb_view(warn);
 
   BString buf;
   buf << prefs_add.find_int16_def(pf_warn_amount, 100);
   mb_view_->SetText(buf.String());
-  sort_chk_->SetValue(prefs_add.find_bool_def(pf_sort_after_add, true));
-  drop_chk_->SetValue(prefs_add.find_bool_def(pf_confirm_drop_add, true));
+  sort_chk_->SetValue(
+      static_cast<int32>(prefs_add.find_bool_def(pf_sort_after_add, true)));
+  drop_chk_->SetValue(
+      static_cast<int32>(prefs_add.find_bool_def(pf_confirm_drop_add, true)));
 }
 
 void PrefsViewAdd::MessageReceived(BMessage* message) {

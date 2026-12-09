@@ -117,7 +117,7 @@ void BevelView::FrameResized(float new_width, float new_height) {
 float BevelView::edge_thickness() const { return edge_thickness_; }
 
 void BevelView::AttachedToWindow() {
-  if (Parent()) {
+  if (Parent() != nullptr) {
     const gfx::Color parent_color =
         Parent()->ViewColor().value_or(background_color);
     SetViewColor(parent_color);

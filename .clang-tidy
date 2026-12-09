@@ -2,26 +2,32 @@
 # Checks from clang-tidy versions newer than the minimum in docs/TOOLSET.md that
 # contradict this convention are excluded by name: IDEs bundle newer
 # clang-tidy versions than CI.
-# The check groups are NewGUI's of its port phase (bugprone-*,
-# performance-*) plus the naming rules of CONVENTION.md, section 5; the
-# other groups of the template follow in the last stage (CONVENTION.md,
-# section "Beezer"). Left out:
-# - bugprone-easily-swappable-parameters: off in the template as well.
+# The template's check groups bugprone-*, modernize-*, performance-* and
+# readability-*; its other groups follow one by one (CONVENTION.md, section
+# "Beezer"). Left out:
+# - bugprone-easily-swappable-parameters, modernize-use-trailing-return-type,
+#   readability-magic-numbers, readability-identifier-length: off in the
+#   template as well.
 # - bugprone-reserved-identifier: Haiku's API defines names such as
 #   _PrivateMethod() in the headers Beezer's classes derive from.
 # - performance-enum-size: the flag types are uint32 as in Haiku and travel
 #   in BMessages; a smaller type would change the API and the ABI.
 # - modernize-use-std-print: std::print needs <print>, which the libstdc++
 #   of GCC 13, Beezer's oldest compiler (docs/TOOLSET.md), does not have.
+# - readability-function-cognitive-complexity: until the 19 functions of
+#   Haiku's code above the limit are split (CONVENTION.md, section "Beezer").
 Checks: >
   -*,
   bugprone-*,
   modernize-*,
   performance-*,
-  readability-identifier-naming,
+  readability-*,
   -bugprone-easily-swappable-parameters,
   -modernize-use-trailing-return-type,
   -modernize-use-std-print,
+  -readability-magic-numbers,
+  -readability-identifier-length,
+  -readability-function-cognitive-complexity,
   -bugprone-reserved-identifier,
   -performance-enum-size
 WarningsAsErrors: '*'

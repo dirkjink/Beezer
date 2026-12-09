@@ -81,7 +81,7 @@ class FileSplitterWindow : public BWindow {
   void create_self_joiner();
 
   // Thread functions
-  static int32 splitter(void* data);
+  static int32 splitter(void* arg);
 
   // Private members
   BevelView *back_view_, *inner_view_;

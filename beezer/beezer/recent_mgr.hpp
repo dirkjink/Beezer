@@ -58,8 +58,8 @@ enum RecentItemType {
 
 class RecentMgr {
  public:
-  RecentMgr(int32 max_num_paths, Preferences* pref, RecentItemType item_type,
-            bool show_full_path);
+  RecentMgr(int32 max_num_paths, Preferences* pref,
+            RecentItemType allowed_path_type, bool show_full_path);
   virtual ~RecentMgr();
 
   // Public hooks

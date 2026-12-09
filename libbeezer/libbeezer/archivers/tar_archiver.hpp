@@ -48,16 +48,17 @@ class TarArchiver : public Archiver {
   status_t open(entry_ref* ref, BMessage* file_list) override;
   status_t read_open(FILE* fp);
 
-  status_t read_extract(FILE* fp, BMessenger* progress, volatile bool* cancel);
-  status_t extract(entry_ref* dir, BMessage* list, BMessenger* progress,
+  static status_t read_extract(FILE* fp, BMessenger* progress,
+                               const volatile bool* cancel);
+  status_t extract(entry_ref* dir, BMessage* message, BMessenger* progress,
                    volatile bool* cancel) override;
 
   status_t test(char*& output_str, BMessenger* progress,
                 volatile bool* cancel) override;
 
-  status_t read_add(FILE* fp, BMessage* added_paths, BMessenger* progress,
-                    volatile bool* cancel);
-  status_t add(bool create_mode, const char* rel_path, BMessage* list,
+  static status_t read_add(FILE* fp, BMessage* added_paths,
+                           BMessenger* progress, const volatile bool* cancel);
+  status_t add(bool create_mode, const char* relative_path, BMessage* message,
                BMessage* added_paths, BMessenger* progress,
                volatile bool* cancel) override;
 
@@ -65,17 +66,17 @@ class TarArchiver : public Archiver {
                   BMessage* file_list, BMessage* added_paths,
                   BMessenger* progress, volatile bool* cancel) override;
 
-  status_t delete_files(char*& output_str, BMessage* list, BMessenger* progress,
-                        volatile bool* cancel) override;
-  status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
-                       volatile bool* cancel);
+  status_t delete_files(char*& output_str, BMessage* message,
+                        BMessenger* progress, volatile bool* cancel) override;
+  static status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
+                              volatile bool* cancel);
 
   // NewGUI port: whether the file is a tar archive, by the "ustar" at offset
   // 257 (what Haiku's MIME sniffer looks for, which the compressing archivers
   // asked through update_mime_info())
   static bool is_tar_file(const char* path);
 
-  BList hidden_columns(BList* column_list) const override;
+  BList hidden_columns(BList* columns) const override;
   [[nodiscard]] bool can_replace_files() const override;
   [[nodiscard]] bool can_partially_open() const override;
 

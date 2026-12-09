@@ -115,7 +115,7 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
 
   SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
   barber_pole_->set_value(true, false);
-  if (cancel) {
+  if (cancel != nullptr) {
     *cancel = false;
   }
 
@@ -126,7 +126,7 @@ void StatusWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case msg_stop_operation: {
       barber_pole_->set_value(false, false);
-      if (cancel_) {
+      if (cancel_ != nullptr) {
         *cancel_ = true;
       }
 

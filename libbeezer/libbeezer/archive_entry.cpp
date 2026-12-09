@@ -82,13 +82,13 @@ ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
   ratio_str = (char*)malloc(8);
   recalculate_ratio();
 
-  if (method) {
+  if (method != nullptr) {
     method_str = strdup(method);
   } else {
     method_str = nullptr;
   }
 
-  if (crc) {
+  if (crc != nullptr) {
     crc_str = strdup(crc);
   } else {
     crc_str = nullptr;
@@ -96,36 +96,36 @@ ArchiveEntry::ArchiveEntry(bool dir, const char* path, const char* size,
 }
 
 ArchiveEntry::~ArchiveEntry() {
-  if (name_str) {
+  if (name_str != nullptr) {
     free(name_str);
   }
-  if (path_str) {
+  if (path_str != nullptr) {
     free(path_str);
   }
-  if (dir_str) {
+  if (dir_str != nullptr) {
     free(dir_str);
   }
-  if (size_str) {
+  if (size_str != nullptr) {
     free(size_str);
   }
-  if (packed_str) {
+  if (packed_str != nullptr) {
     free(packed_str);
   }
-  if (ratio_str) {
+  if (ratio_str != nullptr) {
     free(ratio_str);
   }
-  if (date_str) {
+  if (date_str != nullptr) {
     free(date_str);
   }
-  if (method_str) {
+  if (method_str != nullptr) {
     free(method_str);
   }
-  if (crc_str) {
+  if (crc_str != nullptr) {
     free(crc_str);
   }
 }
 
-void ArchiveEntry::recalculate_ratio() {
+void ArchiveEntry::recalculate_ratio() const {
   auto ratio = static_cast<float>(100 * (atof(size_str) - atof(packed_str)));
   if (ratio >
       0) {  // to prevent 0 bytes 0 packed files (like those in BeBookmarks.zip)

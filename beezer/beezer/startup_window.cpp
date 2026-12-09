@@ -67,9 +67,9 @@ HeadingView::HeadingView(const char* name, const char* text,
 void HeadingView::Draw(DrawContext& context) {
   FontHeight height;
   GetFontHeight(&height);
-  const float y =
-      std::floor((Bounds().Height() - (height.ascent + height.descent)) / 2.0f +
-                 height.ascent);
+  const float y = std::floor(
+      ((Bounds().Height() - (height.ascent + height.descent)) / 2.0F) +
+      height.ascent);
   Look().DrawLabel(context, text_,
                    Palette::Current().Get(BColorWhich::PanelBackground), {},
                    gfx::Point{.x = 0, .y = y}, &color_);
@@ -192,7 +192,7 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
   }
 
   int8 startup_action = prefs_misc.find_int8_def(pf_startup, 0);
-  if (startup_action == 0 || startup == false) {
+  if (startup_action == 0 || !startup) {
     wants_to_show_ = true;
   } else if (startup_action == 1) {
     (void)AppMessenger().SendMessage(msg_file_new);

@@ -66,10 +66,11 @@ void PrefsViewState::render() {
     return add(std::move(view));
   };
   auto check_box = [this](float top, const char* name, const char* label) {
-    auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{
-            .x0 = 3 * margin_, .y0 = top, .x1 = 3 * margin_ + 1, .y1 = top + 1},
-        name, label, nullptr);
+    auto box = std::make_unique<BCheckBox>(gfx::Rect{.x0 = 3 * margin_,
+                                                     .y0 = top,
+                                                     .x1 = (3 * margin_) + 1,
+                                                     .y1 = top + 1},
+                                           name, label, nullptr);
     box->ResizeToPreferred();
     return add(std::move(box));
   };
@@ -82,7 +83,7 @@ void PrefsViewState::render() {
                 "PrefsViewState:storeArkChk", str(s_prefs_state_ark));
   BStringView* restore_str_view =
       section(store_ark_chk_->Frame().y1 + v_gap_ +
-                  store_ark_chk_->Frame().Height() / 2,
+                  (store_ark_chk_->Frame().Height() / 2),
               str(s_prefs_state_restore));
   restore_ui_chk_ =
       check_box(restore_str_view->Frame().y1 + v_gap_,
@@ -102,10 +103,14 @@ void PrefsViewState::save() {
 }
 
 void PrefsViewState::load() {
-  store_ui_chk_->SetValue(prefs_state.find_bool_def(pf_store_ui, false));
-  restore_ui_chk_->SetValue(prefs_state.find_bool_def(pf_restore_ui, true));
-  store_ark_chk_->SetValue(prefs_state.find_bool_def(pf_store_ark, false));
-  restore_ark_chk_->SetValue(prefs_state.find_bool_def(pf_restore_ark, true));
+  store_ui_chk_->SetValue(
+      static_cast<int32>(prefs_state.find_bool_def(pf_store_ui, false)));
+  restore_ui_chk_->SetValue(
+      static_cast<int32>(prefs_state.find_bool_def(pf_restore_ui, true)));
+  store_ark_chk_->SetValue(
+      static_cast<int32>(prefs_state.find_bool_def(pf_store_ark, false)));
+  restore_ark_chk_->SetValue(
+      static_cast<int32>(prefs_state.find_bool_def(pf_restore_ark, true)));
 }
 
 }  // namespace beezer_app

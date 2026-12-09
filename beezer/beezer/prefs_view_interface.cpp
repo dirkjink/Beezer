@@ -116,16 +116,18 @@ void PrefsViewInterface::render() {
       check_box(margin_, margin_, "PrefsViewInterface:fullLenBars",
                 str(s_prefs_interface_fullbars));
   BStringView* color_str_view =
-      section(full_length_bars_chk_->Frame().y1 + margin_ + 2 * v_gap_,
+      section(full_length_bars_chk_->Frame().y1 + margin_ + (2 * v_gap_),
               str(s_prefs_interface_colors));
 
   // The color well: the chosen color in a frame
   float top = color_str_view->Frame().y1 + margin_;
-  auto outer_view = std::make_unique<BevelView>(
-      gfx::Rect{
-          .x0 = 3 * margin_, .y0 = top, .x1 = 3 * margin_ + 31, .y1 = top + 31},
-      "PrefsViewInterface:outerView", bt_deep, kFollowLeftTop,
-      BViewFlag::WillDraw);
+  auto outer_view =
+      std::make_unique<BevelView>(gfx::Rect{.x0 = 3 * margin_,
+                                            .y0 = top,
+                                            .x1 = (3 * margin_) + 31,
+                                            .y1 = top + 31},
+                                  "PrefsViewInterface:outerView", bt_deep,
+                                  kFollowLeftTop, BViewFlag::WillDraw);
   float boundary = outer_view->edge_thickness();
   gfx::Rect outer_frame = outer_view->Frame();
   auto color_well = std::make_unique<BView>(
@@ -150,7 +152,7 @@ void PrefsViewInterface::render() {
                                   std::make_unique<BMessage>(M_ITEM_CHANGE)));
   color_pop_up_->SetLabelFromMarked(true);
   color_field_ = add(std::make_unique<BMenuField>(
-      gfx::Rect{.x0 = outer_frame.x1 + 3 * margin_,
+      gfx::Rect{.x0 = outer_frame.x1 + (3 * margin_),
                 .y0 = outer_frame.y0 + 2,
                 .x1 = Bounds().x1 - margin_,
                 .y1 = outer_frame.y0 + 3},
@@ -168,7 +170,7 @@ void PrefsViewInterface::render() {
 
   // The main window's defaults
   BStringView* def_str_view =
-      section(color_control_->Frame().y1 + 2 * margin_ + 2 * v_gap_,
+      section(color_control_->Frame().y1 + (2 * margin_) + (2 * v_gap_),
               str(s_prefs_interface_defaults));
   toolbar_chk_ = check_box(3 * margin_, def_str_view->Frame().y1 + v_gap_,
                            "PrefsViewInterface:toolbarChk",
@@ -230,8 +232,8 @@ void PrefsViewInterface::save() {
 }
 
 void PrefsViewInterface::load() {
-  full_length_bars_chk_->SetValue(
-      prefs_interface.find_bool_def(pf_full_length_bars, false));
+  full_length_bars_chk_->SetValue(static_cast<int32>(
+      prefs_interface.find_bool_def(pf_full_length_bars, false)));
   if (BMenuItem* item = color_pop_up_->ItemAt(
           prefs_interface.find_int16_def(pf_color_index, 0))) {
     item->SetMarked(true);
@@ -244,9 +246,10 @@ void PrefsViewInterface::load() {
 
   // The main window's defaults from its settings file
   BMessage msg = read_main_window_settings();
-  toolbar_chk_->SetValue(msg.GetBool(tool_bar_field, true));
-  infobar_chk_->SetValue(msg.GetBool(info_bar_field, true));
-  action_log_chk_->SetValue(msg.GetBool(splitter_field, true));
+  toolbar_chk_->SetValue(static_cast<int32>(msg.GetBool(tool_bar_field, true)));
+  infobar_chk_->SetValue(static_cast<int32>(msg.GetBool(info_bar_field, true)));
+  action_log_chk_->SetValue(
+      static_cast<int32>(msg.GetBool(splitter_field, true)));
   if (BMenuItem* item =
           folding_pop_up_->ItemAt(msg.GetInt8(folding_field, 3))) {
     item->SetMarked(true);
@@ -263,7 +266,7 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_COLOR_CHANGE: {
       BMenuItem* item = color_pop_up_->FindMarked();
-      if (!item) {
+      if (item == nullptr) {
         break;
       }
 
@@ -280,7 +283,7 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
       // the menu's item (on this window's thread)
       auto* item = static_cast<BMenuItem*>(
           const_cast<void*>(message->GetPointer("source", nullptr)));
-      if (item) {
+      if (item != nullptr) {
         update_color_control(item);
       }
       break;

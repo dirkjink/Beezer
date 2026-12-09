@@ -48,19 +48,26 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* bytes,
       (void)ark.read_open(output.get());
       break;
     case 1:
-      (void)ark.read_extract(output.get(), nullptr, &results.cancel);
+      (void)beezer::details::ArchiverProbe<
+          beezer::details::LhaArchiver>::read_extract(output.get(), nullptr,
+                                                      &results.cancel);
       break;
     case 2:
-      (void)ark.read_test(output.get(), results.output, nullptr,
-                          &results.cancel);
+      (void)beezer::details::ArchiverProbe<
+          beezer::details::LhaArchiver>::read_test(output.get(), results.output,
+                                                   nullptr, &results.cancel);
       break;
     case 3:
-      (void)ark.read_add(output.get(), &results.added_paths, nullptr,
-                         &results.cancel);
+      (void)beezer::details::ArchiverProbe<
+          beezer::details::LhaArchiver>::read_add(output.get(),
+                                                  &results.added_paths, nullptr,
+                                                  &results.cancel);
       break;
     case 4:
-      (void)ark.read_delete(output.get(), results.output, nullptr,
-                            &results.cancel);
+      (void)beezer::details::ArchiverProbe<
+          beezer::details::LhaArchiver>::read_delete(output.get(),
+                                                     results.output, nullptr,
+                                                     &results.cancel);
       break;
     default:
       (void)ark.read_err_stream(output.get(), nullptr);

@@ -158,9 +158,9 @@ void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
     // For a folder item, either it must exist AND be a folder or it must not
     // exist
     BEntry dummy_entry(path.Path(), true);
-    if (dummy_entry.Exists() == true) {
-      if ((type_ == rit_file && dummy_entry.IsFile() == false) ||
-          (type_ == rit_folder && dummy_entry.IsDirectory() == false)) {
+    if (dummy_entry.Exists()) {
+      if ((type_ == rit_file && !dummy_entry.IsFile()) ||
+          (type_ == rit_folder && !dummy_entry.IsDirectory())) {
         can_add_in_menu = false;
       }
     } else if (type_ !=
@@ -170,7 +170,7 @@ void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
 
     if (can_add_in_menu) {
       const char* display_path = path.Path();
-      if (show_full_path_ == false) {
+      if (!show_full_path_) {
         display_path = path.Leaf();
       }
 
@@ -189,7 +189,7 @@ void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
 
 void RecentMgr::save_prefs() {
   // Save the recent path to preferences
-  if (!prefs_) {
+  if (prefs_ == nullptr) {
     return;
   }
 
@@ -207,7 +207,7 @@ void RecentMgr::save_prefs() {
 }
 
 void RecentMgr::load_prefs() {
-  if (!prefs_) {
+  if (prefs_ == nullptr) {
     return;
   }
 

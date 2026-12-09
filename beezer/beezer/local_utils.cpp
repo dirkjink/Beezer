@@ -65,7 +65,9 @@ bool start_detached(const char* program, const char* argument) {
 
   std::thread([pid]() {
     int status;
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR);
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+      ;
+    }
   }).detach();
   return true;
 }
@@ -79,7 +81,7 @@ bool open_entry(const char* temp_dir_path, const char* entry_path,
   extracted_file_path << entry_path;
 
   BEntry entry(extracted_file_path.String());
-  if (entry.Exists() == false) {
+  if (!entry.Exists()) {
     return false;
   }
 
@@ -87,7 +89,7 @@ bool open_entry(const char* temp_dir_path, const char* entry_path,
   entry.GetPath(&path_of_entry);
 
   // Take appropriate action, either open/open with...
-  if (open_with == false) {
+  if (!open_with) {
     return start_detached("xdg-open", path_of_entry.Path());
   }
 
@@ -109,13 +111,15 @@ void open_with_desktop(const char* path) {
 
   std::thread([pid]() {
     int status;
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR);
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+      ;
+    }
   }).detach();
 }
 
 void open_folder(const char* path) {
   BEntry entry(path);
-  if (entry.Exists() == true) {
+  if (entry.Exists()) {
     start_detached("xdg-open", path);
   }
 }
@@ -134,9 +138,9 @@ BString comma_format_string(off_t num) {
     }
 
     size_t number_index = 0;
-    while (num_str[number_index]) {
+    while (num_str[number_index] != 0) {
       bytes += num_str[number_index++];
-      if (--chars_till_comma == 0 && num_str[number_index]) {
+      if (--chars_till_comma == 0 && (num_str[number_index] != 0)) {
         bytes += ',';
         chars_till_comma = 3;
       }
@@ -149,20 +153,20 @@ BString comma_format_string(off_t num) {
 }
 
 int64 bytes_from_string(char* text) {
-  if (!text) {
+  if (text == nullptr) {
     return 0;
   }
 
   // Converts string to bytes, "text" needs to be 10.2 KB or 2 MB etc.
   char* end;
-  double val = strtod(text, &end);  // Bytes
-  if (strstr(text, "KiB")) {        // KB
+  double val = strtod(text, &end);       // Bytes
+  if (strstr(text, "KiB") != nullptr) {  // KB
     val *= kb_size;
-  } else if (strstr(text, "MiB")) {  // MB
+  } else if (strstr(text, "MiB") != nullptr) {  // MB
     val *= mb_size;
-  } else if (strstr(text, "GiB")) {  // GB
+  } else if (strstr(text, "GiB") != nullptr) {  // GB
     val *= gb_size;
-  } else if (strstr(text, "TiB")) {  // TB
+  } else if (strstr(text, "TiB") != nullptr) {  // TB
     val *= tb_size;
   }
 

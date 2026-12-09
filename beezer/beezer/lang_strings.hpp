@@ -37,14 +37,14 @@ namespace beezer_app {
 #define B_UTF8_OPEN_QUOTE "\xE2\x80\x9C"
 #define B_UTF8_CLOSE_QUOTE "\xE2\x80\x9D"
 
-extern const char* str_r5(int which_string, int which_language = -1);
+extern const char* str_r5(int which_lang, int which_language = -1);
 
 // The string in the current language. A function, not Haiku's macro
 // str(X): the macro replaced the member str() of <sstream> in every file
 // that included this header first.
 inline const char* str(int which_string) { return str_r5(which_string); }
 extern void set_language(int which_language);
-extern const char* get_language_name(int which_language, bool in_native_tongue);
+extern const char* get_language_name(int which_language, bool native);
 extern int get_language();
 
 enum LanguageNames { lang_english = 0, num_languages };

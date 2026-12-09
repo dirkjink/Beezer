@@ -70,7 +70,7 @@ XzArchiver::XzArchiver() : TarArchiver(true) {
   set_archive_extension(".tar.xz");
 
   error_ = BZR_DONE;
-  if (is_binary_found(xz_path_.data(), BZR_ARK) == false) {
+  if (!is_binary_found(xz_path_.data(), BZR_ARK)) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -100,8 +100,7 @@ status_t XzArchiver::read_open(FILE* fp) {
 
     if (fields[0] == "name" && fields.size() >= 2) {
       name = fields[1];
-    } else if (fields[0] == "file" && fields.size() >= 7 &&
-               name.empty() == false) {
+    } else if (fields[0] == "file" && fields.size() >= 7 && !name.empty()) {
       // The file inside is the archive's name without ".xz" (or ".lzma"), as xz
       // -d names it
       std::string path_string = name.substr(name.rfind('/') + 1);
@@ -167,8 +166,7 @@ status_t XzArchiver::open(entry_ref* ref, BMessage* file_list) {
 
   tar_ark_ = false;
   if (strcmp(mime_buf.data(), "application/tar") == 0 ||
-      strcmp(mime_buf.data(), "application/x-tar") == 0 ||
-      is_tar_extension == true) {
+      strcmp(mime_buf.data(), "application/x-tar") == 0 || is_tar_extension) {
     tar_ark_ = true;
     BEntry dest_entry(dest_path.String(), false);
     entry_ref dest_ref;
@@ -180,84 +178,80 @@ status_t XzArchiver::open(entry_ref* ref, BMessage* file_list) {
     strcpy(ark_file_path_.data(), archive_path_.Path());
     archive_ref_ = *ref;
     return exit_code;
-  } else  // its a pure GZip
-  {
-    pipe_mgr_.flush_args();
-    pipe_mgr_ << xz_path_.data() << "--robot" << "--list"
-              << archive_path_.Leaf();
-
-    FILE* out;
-    FILE* err;
-    std::array<int, 2> outdes{};
-    std::array<int, 2> errdes{};
-
-    BPath parent_path;
-    archive_path_.GetParent(&parent_path);
-    pipe_mgr_.set_working_directory(parent_path.Path());
-    thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
-
-    if (tid == B_ERROR || tid == B_NO_MEMORY) {
-      return B_ERROR;  // Handle unloadable error here
-    }
-
-    resume_thread(tid);
-
-    close(errdes[1]);
-    close(outdes[1]);
-
-    // As in Haiku's version, opening succeeds whatever the program said
-    out = fdopen(outdes[0], "r");
-    (void)read_open(out);
-
-    fclose(out);
-
-    err = fdopen(errdes[0], "r");
-    (void)Archiver::read_err_stream(err, nullptr);
-    fclose(err);
   }
+  // its a pure GZip
+  pipe_mgr_.flush_args();
+  pipe_mgr_ << xz_path_.data() << "--robot" << "--list" << archive_path_.Leaf();
+
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+
+  BPath parent_path;
+  archive_path_.GetParent(&parent_path);
+  pipe_mgr_.set_working_directory(parent_path.Path());
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+
+  if (tid == B_ERROR || tid == B_NO_MEMORY) {
+    return B_ERROR;  // Handle unloadable error here
+  }
+
+  resume_thread(tid);
+
+  close(errdes[1]);
+  close(outdes[1]);
+
+  // As in Haiku's version, opening succeeds whatever the program said
+  out = fdopen(outdes[0], "r");
+  (void)read_open(out);
+
+  fclose(out);
+
+  err = fdopen(errdes[0], "r");
+  (void)Archiver::read_err_stream(err, nullptr);
+  fclose(err);
 
   return BZR_DONE;
 }
 
 status_t XzArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
                              BMessenger* progress, volatile bool* cancel) {
-  if (tar_ark_ == false) {
+  if (!tar_ark_) {
     BPath dest_path(ref_to_dir);
     if (strcmp(dest_path.Path(), temp_directory_path()) == 0) {
       return BZR_DONE;  // as we already have unpacked it in temp, don't repeat
-    } else {
-      BString dest_file_path = dest_path.Path();
-      dest_file_path << '/' << output_file_name(archive_path_.Leaf());
-
-      // NewGUI port: the program's output goes into the file directly; Haiku's
-      // version ran
-      // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a
-      // name turned into other commands
-      pipe_mgr_.flush_args();
-      pipe_mgr_ << xz_path_.data() << "-c" << "-d" << archive_path_.Path();
-      pipe_mgr_.set_output_file(dest_file_path.String());
-      pipe_mgr_.pipe();
-
-      if (progress) {
-        send_progress_message(progress);
-      }
-
-      return BZR_DONE;
     }
-  } else {
-    archive_path_ = tar_file_path_.data();
-    status_t exit_code =
-        TarArchiver::extract(ref_to_dir, message, progress, cancel);
-    archive_path_ = ark_file_path_.data();
-    return exit_code;
+    BString dest_file_path = dest_path.Path();
+    dest_file_path << '/' << output_file_name(archive_path_.Leaf());
+
+    // NewGUI port: the program's output goes into the file directly; Haiku's
+    // version ran
+    // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a
+    // name turned into other commands
+    pipe_mgr_.flush_args();
+    pipe_mgr_ << xz_path_.data() << "-c" << "-d" << archive_path_.Path();
+    pipe_mgr_.set_output_file(dest_file_path.String());
+    pipe_mgr_.pipe();
+
+    if (progress != nullptr) {
+      send_progress_message(progress);
+    }
+
+    return BZR_DONE;
   }
+  archive_path_ = tar_file_path_.data();
+  status_t exit_code =
+      TarArchiver::extract(ref_to_dir, message, progress, cancel);
+  archive_path_ = ark_file_path_.data();
+  return exit_code;
 }
 
 status_t XzArchiver::test(char*& output_str, BMessenger* progress,
                           volatile bool* /*cancel*/) {
   // Setup the archive testing process
   BEntry archive_entry(archive_path_.Path(), true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -299,7 +293,7 @@ status_t XzArchiver::test(char*& output_str, BMessenger* progress,
 status_t XzArchiver::add(bool create_mode, const char* relative_path,
                          BMessage* message, BMessage* added_paths,
                          BMessenger* progress, volatile bool* cancel) {
-  if (tar_ark_ == true) {
+  if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
     status_t exit_code = TarArchiver::add(create_mode, relative_path, message,
                                           added_paths, progress, cancel);
@@ -307,14 +301,13 @@ status_t XzArchiver::add(bool create_mode, const char* relative_path,
 
     compress_from_temp();
     return exit_code;
-  } else {
-    return BZR_NOT_SUPPORTED;
   }
+  return BZR_NOT_SUPPORTED;
 }
 
 status_t XzArchiver::delete_files(char*& output_str, BMessage* message,
                                   BMessenger* progress, volatile bool* cancel) {
-  if (tar_ark_ == true) {
+  if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
     status_t exit_code =
         TarArchiver::delete_files(output_str, message, progress, cancel);
@@ -322,9 +315,8 @@ status_t XzArchiver::delete_files(char*& output_str, BMessage* message,
 
     compress_from_temp();
     return exit_code;
-  } else {
-    return BZR_NOT_SUPPORTED;
   }
+  return BZR_NOT_SUPPORTED;
 }
 
 status_t XzArchiver::create(BPath* archive_path, const char* rel_path,
@@ -379,7 +371,7 @@ void XzArchiver::build_default_menu() {
   settings_menu_->AddItem(std::move(ratio_menu));
 }
 
-BString XzArchiver::output_file_name(const char* full_file_name) const {
+BString XzArchiver::output_file_name(const char* full_file_name) {
   // Given a full filename (with extension) this function removes
   // if the filename ends with one of the extensions in extns[], otherwise it
   // returns the full filename
@@ -408,12 +400,11 @@ BString XzArchiver::output_file_name(const char* full_file_name) const {
 }
 
 BList XzArchiver::hidden_columns(BList* columns) const {
-  if (tar_ark_ == true) {
+  if (tar_ark_) {
     return TarArchiver::hidden_columns(columns);
-  } else {
-    BList no_hidden_columns;
-    return no_hidden_columns;
   }
+  BList no_hidden_columns;
+  return no_hidden_columns;
 }
 
 void XzArchiver::compress_from_temp() {
@@ -440,7 +431,7 @@ BString XzArchiver::init_tar_file_path(char* leaf) {
   return dest_path;
 }
 
-void XzArchiver::send_progress_message(BMessenger* progress) const {
+void XzArchiver::send_progress_message(BMessenger* progress) {
   // the bar moves one step, without a text
   if (progress == nullptr) {
     return;
@@ -448,16 +439,15 @@ void XzArchiver::send_progress_message(BMessenger* progress) const {
 
   BMessage update_message(BZR_UPDATE_PROGRESS);
   BMessage reply('DUMB');
-  (void)update_message.AddFloat("delta", 1.0f);
+  (void)update_message.AddFloat("delta", 1.0F);
   (void)progress->SendMessage(update_message, &reply);
 }
 
 bool XzArchiver::can_add_files() const {
-  if (tar_ark_ == false) {
+  if (!tar_ark_) {
     return false;
-  } else {
-    return TarArchiver::can_add_files();
   }
+  return TarArchiver::can_add_files();
 }
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)

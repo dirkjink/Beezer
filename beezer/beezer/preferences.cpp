@@ -76,13 +76,13 @@ void Preferences::close() {
 
 void Preferences::write_prefs() {
   // Serialize contents of "prefs" to a file on disk
-  if (prefs_path_str_.Length() > 0 && IsEmpty() == false) {
+  if (prefs_path_str_.Length() > 0 && !IsEmpty()) {
     // Create settings directory if need be
     BPath file_path(prefs_path_str_.String());
     BPath settings_dir_path;
     file_path.GetParent(&settings_dir_path);
     BEntry settings_dir_entry(settings_dir_path.Path(), true);
-    if (settings_dir_entry.Exists() == false) {
+    if (!settings_dir_entry.Exists()) {
       create_directory(settings_dir_path.Path(), 0777);
     }
 
@@ -121,8 +121,8 @@ void Preferences::read_prefs() {
 
 void Preferences::SetColor(const char* name, const gfx::Color& color) {
   auto component = [](float value) -> uint32 {
-    return (uint32)std::lround(std::fmin(std::fmax(value, 0.0f), 1.0f) *
-                               255.0f);
+    return (uint32)std::lround(std::fmin(std::fmax(value, 0.0F), 1.0F) *
+                               255.0F);
   };
   (void)SetInt32(
       name, (int32)((component(color.r) << 24) | (component(color.g) << 16) |

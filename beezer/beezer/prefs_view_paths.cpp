@@ -138,16 +138,16 @@ void PrefsViewPaths::render() {
                       M_SELECT_ADD_PATH, &add_path_btn_);
 
   // Where to extract: beside the archive or in a folder
-  float top = add_path_view_->Frame().y1 + 2 * v_gap_ + 10;
+  float top = add_path_view_->Frame().y1 + (2 * v_gap_) + 10;
   auto extract_str_view = std::make_unique<BStringView>(
       gfx::Rect{
-          .x0 = 3 * margin_, .y0 = top, .x1 = 3 * margin_ + 1, .y1 = top + 1},
+          .x0 = 3 * margin_, .y0 = top, .x1 = (3 * margin_) + 1, .y1 = top + 1},
       "PrefsViewPaths:extractStrView", str(s_prefs_paths_extract));
   extract_str_view->ResizeToPreferred();
   BStringView* extract_str = add(std::move(extract_str_view));
 
   top = extract_str->Frame().y1 + v_gap_;
-  float left = extract_str->Frame().x0 + 3 * margin_;
+  float left = extract_str->Frame().x0 + (3 * margin_);
   auto ark_dir_opt = std::make_unique<BRadioButton>(
       gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1},
       "PrefsViewPaths:arkDirOpt", str(s_prefs_paths_arkdir),
@@ -164,7 +164,7 @@ void PrefsViewPaths::render() {
   use_dir_opt_->SetValue(kControlOn);
 
   float extract_left =
-      std::max(use_dir_opt_->Frame().x1 + 4, 3 * margin_ + divider);
+      std::max(use_dir_opt_->Frame().x1 + 4, (3 * margin_) + divider);
   extract_path_view_ = make_path_field(
       extract_left, use_dir_opt_->Frame().y0, "PrefsViewPaths:extractPathView",
       nullptr, M_SELECT_EXTRACT_PATH, &extract_path_btn_);
@@ -177,7 +177,7 @@ void PrefsViewPaths::render() {
       str(s_prefs_paths_favorite));
 
   auto gen_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{.x0 = 3 * margin_, .y0 = 0, .x1 = 3 * margin_ + 1, .y1 = 1},
+      gfx::Rect{.x0 = 3 * margin_, .y0 = 0, .x1 = (3 * margin_) + 1, .y1 = 1},
       "PrefsViewPaths:genChk", str(s_prefs_paths_generate), nullptr);
   gen_chk->ResizeToPreferred();
   float gen_height = gen_chk->Frame().Height();
@@ -219,9 +219,9 @@ void PrefsViewPaths::render() {
   gfx::Rect add_frame = add_btn_->Frame();
   auto remove_btn = std::make_unique<ImageButton>(
       gfx::Rect{.x0 = add_frame.x0,
-                .y0 = add_frame.y1 + 2 * margin_ - 3,
+                .y0 = add_frame.y1 + (2 * margin_) - 3,
                 .x1 = add_frame.x1,
-                .y1 = add_frame.y1 + 2 * margin_ - 3 + 21},
+                .y1 = add_frame.y1 + (2 * margin_) - 3 + 21},
       "PrefsViewPaths:removeBtn", nullptr,
       BitmapPool::load_app_vector("Img:MinusSign", 20, 20), nullptr,
       std::make_unique<BMessage>(M_REMOVE_CLICKED), false,
@@ -256,7 +256,7 @@ void PrefsViewPaths::load() {
 
   if (prefs_paths.HasBool(pf_use_ark_dir)) {
     bool use_ark_dir = prefs_paths.GetBool(pf_use_ark_dir, false);
-    if (use_ark_dir == true) {
+    if (use_ark_dir) {
       ark_dir_opt_->SetValue(kControlOn);
     } else {
       use_dir_opt_->SetValue(kControlOn);
@@ -272,7 +272,8 @@ void PrefsViewPaths::load() {
     }
   }
 
-  gen_chk_->SetValue(prefs_paths.find_bool_def(pf_gen_path, true));
+  gen_chk_->SetValue(
+      static_cast<int32>(prefs_paths.find_bool_def(pf_gen_path, true)));
 }
 
 void PrefsViewPaths::AttachedToWindow() {

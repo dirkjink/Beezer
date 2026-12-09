@@ -71,7 +71,7 @@ LhaArchiver::LhaArchiver() {
   error_ = BZR_DONE;
   extract_only_ = false;
   // Detect lha binary
-  if (is_binary_found(lha_path_.data(), BZR_ARK) == false) {
+  if (!is_binary_found(lha_path_.data(), BZR_ARK)) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -86,11 +86,11 @@ LhaArchiver::LhaArchiver() {
   }
 }
 
-bool LhaArchiver::can_create_archives() const { return extract_only_ == false; }
+bool LhaArchiver::can_create_archives() const { return !extract_only_; }
 
-bool LhaArchiver::can_add_files() const { return extract_only_ == false; }
+bool LhaArchiver::can_add_files() const { return !extract_only_; }
 
-bool LhaArchiver::can_delete_files() const { return extract_only_ == false; }
+bool LhaArchiver::can_delete_files() const { return !extract_only_; }
 
 status_t LhaArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
@@ -175,7 +175,7 @@ status_t LhaArchiver::read_open(FILE* fp) {
 
     // Stupid lha! for directories and some other files reports time in-place of
     // year, fix that with current system year
-    if (strstr(year_str.data(), ":")) {
+    if (strstr(year_str.data(), ":") != nullptr) {
       sprintf(year_str.data(), "%d", mod_tm.tm_year);
     }
 
@@ -248,22 +248,22 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   dir_entry.SetTo(ref_to_dir);
   status_t exit_code = BZR_DONE;
-  if (progress)  // Perform output directory checking only when a messenger is
-                 // passed
+  if (progress != nullptr)  // Perform output directory checking only when a
+                            // messenger is passed
   {
-    if (dir_entry.Exists() == false || dir_entry.IsDirectory() == false) {
+    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
       return BZR_EXTRACT_DIR_INIT_ERROR;
     }
   }
 
   BPath dir_path(ref_to_dir);
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -295,7 +295,7 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     return B_ERROR;  // Handle lha unloadable error here
   }
 
-  if (progress) {
+  if (progress != nullptr) {
     resume_thread(tid);
   } else {
     wait_reading_away(tid, outdes.data());
@@ -304,7 +304,7 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[1]);
   close(outdes[1]);
 
-  if (progress) {
+  if (progress != nullptr) {
     out = fdopen(outdes[0], "r");
     exit_code = read_extract(out, progress, cancel);
     fclose(out);
@@ -324,14 +324,14 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 }
 
 status_t LhaArchiver::read_extract(FILE* fp, BMessenger* progress,
-                                   volatile bool* cancel) {
+                                   const volatile bool* cancel) {
   // Reads output of lha while extracting files and updates progress window
   // (thru messenger)
   std::array<char, 928> line_string{};
   BString buf;
 
-  while (fgets(line_string.data(), 927, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), 927, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 
@@ -353,7 +353,7 @@ status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -407,7 +407,8 @@ status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t LhaArchiver::read_test(FILE* fp, char*& output_str,
-                                BMessenger* progress, volatile bool* cancel) {
+                                BMessenger* progress,
+                                const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // lha -t
@@ -428,14 +429,15 @@ status_t LhaArchiver::read_test(FILE* fp, char*& output_str,
       break;
     }
 
-    if (cancel && *cancel == true) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
     if (c == '\r') {
       continue;
-    } else if (c == '\n') {
+    }
+    if (c == '\n') {
       full_output_str << buf.String() << "\n";
       int32 found = buf.FindLast("- Tested");
 
@@ -510,7 +512,7 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
-  if (relative_path) {
+  if (relative_path != nullptr) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
@@ -545,7 +547,8 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
 }
 
 status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
-                               BMessenger* progress, volatile bool* cancel) {
+                               BMessenger* progress,
+                               const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
 
@@ -563,14 +566,15 @@ status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
       break;
     }
 
-    if (cancel && *cancel == true) {
+    if ((cancel != nullptr) && *cancel) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
     if (c == '\r') {
       continue;
-    } else if (c == '\n') {
+    }
+    if (c == '\n') {
       int32 found = buf.FindLast("- Frozen(");
       if (found > 0) {
         buf.Truncate(found - 1);
@@ -593,13 +597,13 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
 
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
-  if (archive_entry.Exists() == false) {
+  if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   int32 count = 0L;
-  if (message) {
+  if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
       return BZR_UNKNOWN;
@@ -656,12 +660,13 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
 }
 
 status_t LhaArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
-                                  BMessenger* progress, volatile bool* cancel) {
+                                  BMessenger* progress,
+                                  const volatile bool* cancel) {
   const int32 len = B_PATH_NAME_LENGTH + sizeof("Delete ") - 1 + 2;
   std::array<char, len> line_string{};
 
-  while (fgets(line_string.data(), len - 1, fp)) {
-    if (cancel && *cancel == true) {
+  while (fgets(line_string.data(), len - 1, fp) != nullptr) {
+    if ((cancel != nullptr) && *cancel) {
       return BZR_CANCEL_ARCHIVER;
     }
 
@@ -704,7 +709,7 @@ status_t LhaArchiver::create(BPath* archive_path, const char* rel_path,
   return result;
 }
 
-int8 LhaArchiver::month_str_to_num(const char* month) const {
+int8 LhaArchiver::month_str_to_num(const char* month) {
   // Converts "Jan", "Feb" etc to 1, 2 etc.
   if (strcasecmp(month, "Jan") == 0) {
     return 1;

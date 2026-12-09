@@ -78,9 +78,8 @@ void PipeMgr::set_environment(const char* name, const char* value) {
 }
 
 status_t PipeMgr::add_arg(const char* arg) {
-  return (arg_list_.AddItem(reinterpret_cast<void*>(strdup(arg))) == true
-              ? B_OK
-              : B_ERROR);
+  return (arg_list_.AddItem(reinterpret_cast<void*>(strdup(arg))) ? B_OK
+                                                                  : B_ERROR);
 }
 
 void PipeMgr::set_working_directory(const char* path) {

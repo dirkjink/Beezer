@@ -92,20 +92,21 @@ void InfoBar::AttachedToWindow() {
   FontHeight fnt_ht;
   GetFontHeight(&fnt_ht);
   float norm_font_height =
-      fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0f;
+      fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
 
   // Use realistic maximums for now, later figure a way to resize this
   // dynamically
   float one_x = StringWidth(str(s_infobar_files)) + StringWidth(str(s_of)) +
-                2 * StringWidth(" 9999999");  // 99 million files
+                (2 * StringWidth(" 9999999"));  // 99 million files
   float two_x = StringWidth(str(s_infobar_bytes)) + StringWidth(str(s_of)) +
                 StringWidth("(100%)") +
-                2 * StringWidth(" 1099511627776");  // 1 TB
+                (2 * StringWidth(" 1099511627776"));  // 1 TB
 
-  const float top = std::floor(bounds.Height() / 2 - norm_font_height / 2 - 1);
-  const float bottom =
-      std::ceil(bounds.Height() / 2 - norm_font_height / 2 + norm_font_height) +
-      1;
+  const float top =
+      std::floor((bounds.Height() / 2) - (norm_font_height / 2) - 1);
+  const float bottom = std::ceil((bounds.Height() / 2) -
+                                 (norm_font_height / 2) + norm_font_height) +
+                       1;
   const float files_left =
       barber_pole_->Frame().x1 + static_cast<float>(horiz_gap_) + 6;
   auto files_str = std::make_unique<BeezerStringView>(
@@ -139,7 +140,7 @@ void InfoBar::AttachedToWindow() {
 
 void InfoBar::update_files_display(int32 selected_count, int32 total_count,
                                    bool set_total_count) {
-  if (set_total_count == true) {
+  if (set_total_count) {
     files_total_ = total_count;
   }
 
@@ -149,7 +150,7 @@ void InfoBar::update_files_display(int32 selected_count, int32 total_count,
 
 void InfoBar::update_bytes_display(int64 selected_bytes, int64 total_bytes,
                                    bool set_total_bytes) {
-  if (set_total_bytes == true) {
+  if (set_total_bytes) {
     total_bytes_ = total_bytes;
   }
 
@@ -189,8 +190,8 @@ void InfoBar::render_edges(gfx::Canvas& canvas) {
   const gfx::Color mid_col_dark = dark_edge2_;
 
   float right_limit;
-  if (is_hidden_ == false &&
-      prefs_interface.find_bool_def(pf_full_length_bars, false) == false) {
+  if (!is_hidden_ &&
+      !prefs_interface.find_bool_def(pf_full_length_bars, false)) {
     right_limit = final_x_ - 2;
   } else {
     right_limit = right;
@@ -267,7 +268,7 @@ void InfoBar::add_separator_item(float x, bool final_separator) {
       add_separator_view(x, 0, 1, dark_edge2_, "InfoBar:Separator");
   x++;
 
-  if (final_separator == false) {
+  if (!final_separator) {
     BView* sep_view_edge2 =
         add_separator_view(x, 0, 1, light_edge_, "InfoBar:SeparatorEdge");
     x++;
@@ -279,7 +280,7 @@ void InfoBar::add_separator_item(float x, bool final_separator) {
     final_sep_ = sep_view;
 
     // If full length bars are needed by user then hide the final separators
-    if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+    if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
       final_sep_edge_->Hide();
       final_sep_->Hide();
     }
@@ -301,9 +302,8 @@ BarberPole* InfoBar::load_indicator() const { return barber_pole_; }
 float InfoBar::height() const {
   if (is_hidden_) {
     return Frame().Height() - static_cast<float>(vert_gap_);
-  } else {
-    return Frame().Height();
   }
+  return Frame().Height();
 }
 
 void InfoBar::redraw() {
@@ -313,7 +313,7 @@ void InfoBar::redraw() {
   }
 
   // If full length bars are needed by user then hide the final separators
-  if (prefs_interface.find_bool_def(pf_full_length_bars, false) == true) {
+  if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
     final_sep_edge_->Hide();
     final_sep_->Hide();
   } else {
