@@ -14,8 +14,6 @@
 #   in BMessages; a smaller type would change the API and the ABI.
 # - modernize-use-std-print: std::print needs <print>, which the libstdc++
 #   of GCC 13, Beezer's oldest compiler (docs/TOOLSET.md), does not have.
-# - readability-function-cognitive-complexity: until the 19 functions of
-#   Haiku's code above the limit are split (CONVENTION.md, section "Beezer").
 Checks: >
   -*,
   bugprone-*,
@@ -27,7 +25,6 @@ Checks: >
   -modernize-use-std-print,
   -readability-magic-numbers,
   -readability-identifier-length,
-  -readability-function-cognitive-complexity,
   -bugprone-reserved-identifier,
   -performance-enum-size
 WarningsAsErrors: '*'
@@ -46,6 +43,9 @@ ExcludeHeaderFilterRegex: '.*/RegExString/.*'
 # A function that overrides one of NewGUI's (MessageReceived(), Draw())
 # keeps the base class's name: the check does not report overrides.
 CheckOptions:
+  # GoogleTest's EXPECT_* and ASSERT_* expand to if and else: counted, they
+  # make every longer test too complex (CONVENTION.md, section 10).
+  readability-function-cognitive-complexity.IgnoreMacros: true
   # A std::expected may be discarded, as Haiku discards a status_t
   # (message.AddString(...)): the API leaves it to the caller and does not
   # declare [[nodiscard]]. The standard functions whose result is the point

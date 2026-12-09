@@ -108,6 +108,62 @@ class MainWindow : public BWindow {
   bool is_busy() const;
 
  private:
+  // Parts of the destructor: the interface and archiver settings into the
+  // archive's attributes, and the archiver's entries that never got into the
+  // list
+  void save_state_to_archive();
+  void delete_unlisted_entries();
+
+  // The handlers of MessageReceived()'s messages
+  void on_add_folders(BMessage* message);
+  void on_add_items(BMessage* message);
+  void on_update_recent();
+  void on_open_requested(BMessage* message);
+  void on_create_requested(BMessage* message);
+  void on_open_slow();
+  void on_open_part_two(BMessage* message);
+  void on_open_finished();
+  void on_answer_open_errors(BMessage* message);
+  void on_test_done(BMessage* message);
+  void on_answer_test(BMessage* message);
+  void on_delete_done(BMessage* message);
+  void on_enter(BMessage* message);
+  void on_answer_view_many(BMessage* message);
+  void on_view_done(BMessage* message);
+  void on_actions_extract();
+  void on_recent_extract_item(BMessage* message);
+  void on_extract_to(BMessage* message);
+  void on_extract_done(BMessage* message);
+  void on_actions_add();
+  void on_ngui(BMessage* message);
+  void on_add(BMessage* message);
+  void on_count_complete(BMessage* message);
+  void on_simple_data(BMessage* message);
+  void on_answer_drop_add(BMessage* message);
+  void on_answer_add_size(BMessage* message);
+  void on_ready_to_add(BMessage* message);
+  void on_add_done(BMessage* message);
+  void on_add_folders_list(BMessage* message);
+  void on_add_items_list(BMessage* message);
+  void on_answer_delete(BMessage* message);
+  void on_save_comment(BMessage* message);
+  void on_file_archive_info();
+  void on_file_password();
+  void on_answer_password(BMessage* message);
+  void on_answer_password_error(BMessage* message);
+  void on_answer_new_folder(BMessage* message);
+  void on_actions_search_archive();
+  void on_answer_search_error();
+  void on_edit_copy();
+  void on_got_focus();
+  void on_answer_save_default(BMessage* message);
+  void on_answer_save_archive(BMessage* message);
+  void on_save_ark_as_default();
+  void on_answer_save_ark_default(BMessage* message);
+  void on_save_ark_to_archive();
+  void on_answer_save_ark_archive(BMessage* message);
+  void on_answer_file_delete(BMessage* message);
+
   // Thread functions
   static int32 extractor(void* arg);
   static int32 tester(void* arg);
@@ -177,6 +233,14 @@ class MainWindow : public BWindow {
   void show_extract_panel(uint32 what);
   void show_add_panel();
   void delete_files_from_archive();
+  // A selected entry into the deletion message and lists: the number of
+  // entries to delete; the expanded folders whose sub-items are selected only
+  // after the walk go into hack_entries
+  int32 add_file_to_delete(ListEntry* sel_entry, BMessage* message,
+                           BList* file_list);
+  int32 add_folder_to_delete(ListEntry* sel_entry, BMessage* message,
+                             BList* file_list, BList* dir_list,
+                             std::vector<ListEntry*>* hack_entries);
   void start_delete();
   void cancel_delete();
   void delete_done(BMessage* message);
@@ -211,6 +275,10 @@ class MainWindow : public BWindow {
   void check_add_size();
   void prepare_add();
   void confirm_next_add();
+  // The question whether existing is to be replaced by the entry of the same
+  // name; last_button is the label of the button that replaces
+  BString replace_question(const ListEntry& existing, BEntry& entry,
+                           const char* name, const char** last_button) const;
   void confirm_add_answer(int32 which);
   void start_add();
 

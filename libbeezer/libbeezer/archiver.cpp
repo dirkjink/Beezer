@@ -200,32 +200,12 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
   // Reset cache before filling our lists - bug fixed
   reset_cache();
 
-  // Dynamically size hash table for improved performance
-  int32 entry_count = entries_list_.CountItems();
-  if (hash_table_ == nullptr) {
-    hash_table_ = new HashTable(
-        HashTable::optimal_size(static_cast<int32>(entry_count * 3.5L)));
-    if (hash_table_ == nullptr) {
-      debugger("couldn't alloc hash table");
-    }
-  }
+  const int32 entry_count = entries_list_.CountItems();
+  prepare_hash_table(entry_count);
 
   BList file_list;
   BList dir_list;
-  int32 i = 0L;
-
-  // First time opening, CountItems() will be zero, thereby we won't delete and
-  // reallocate hash table
-  if (!can_partially_open() && hash_table_->count_items() > 0) {
-    hash_table_->delete_table();
-    hash_table_ = new HashTable(
-        HashTable::optimal_size(static_cast<int32>(entry_count * 3.5L)));
-    file_list_.MakeEmpty();
-    folder_list_.MakeEmpty();
-  }
-
-  // Create the file items in our list
-  for (; i < entry_count; i++) {
+  for (int32 i = 0; i < entry_count; i++) {
     auto* entry = reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
     if (entry->dir_str != nullptr) {
       add_dir_path_to_table(&dir_list, entry->dir_str);
@@ -233,80 +213,14 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
 
     // Don't call with folder items to filepath table function
     if (!entry->is_dir) {
-      HashEntry* item = add_file_path_to_table(&file_list, entry->path_str);
-
-      // Get rid of trailing slash
-      if (entry->dir_str != nullptr) {
-        entry->dir_str[strlen(entry->dir_str) - 1] = '\0';
-      }
-
-      // Check for folders without any files, in which case ArchiveEntry will
-      // exist but will have its fileName as "" (not NULL but "")
-      ListEntry* list_item;
-      list_item = new ListEntry(
-          0UL, false, false, bitmap_for_extension(entry->name_str),
-          entry->name_str, entry->ratio_str, entry->dir_str, entry->method_str,
-          entry->crc_str, entry->path_str, atoll(entry->size_str),
-          atoll(entry->packed_str), entry->time_value);
-
-      // If file doesn't exist simply set its HashItem to have its listentry
-      if (item != nullptr) {
-        item->clv_item = list_item;
-      } else {
-        // Or else update old listentry with new one
-        // NewGUI port: an empty path was never added, so there may be no entry
-        // to update
-        HashEntry* existing_item = hash_table_->find(entry->path_str);
-        ListEntry* existing_entry =
-            existing_item != nullptr ? existing_item->clv_item : nullptr;
-        if ((existing_entry != nullptr) && !existing_entry->is_super_item()) {
-          existing_item->clv_item->update(list_item);
-        }
-
-        // Now if existingEntry is NULL that means there exists a folder and
-        // file with the same name in the archive, we don't handle such an odd
-        // situation
-
-        delete list_item;
-      }
+      add_file_entry(&file_list, entry);
     }
 
     delete entry;
   }
 
   entries_list_.MakeEmpty();
-
-  // Create folder items also add to hash table for quick finding & uniqueness
-  int32 unique_dir_count = dir_list.CountItems();
-  for (i = 0L; i < unique_dir_count; i++) {
-    auto* item = reinterpret_cast<HashEntry*>(dir_list.ItemAtFast(i));
-    const char* dir_path = item->path_str;
-
-    if (item->clv_item != nullptr) {
-      continue;
-    }
-
-    const auto level = static_cast<uint32>(last_occurrence(dir_path, '/'));
-
-    // Try to determine whether to show the dir item expanded or not as quick as
-    // possible
-    bool expand = false;
-    if (folding_level_ == 3) {
-      expand = true;
-    } else if (folding_level_ == 1 || folding_level_ == 2) {
-      if ((int8)level < folding_level_) {
-        expand = true;
-      }
-    }
-
-    // Get parent's path without the slash (true = truncate slash)
-    char* parent_dir_path = parent_path(dir_path, true);
-    auto* item_entry = new ListEntry(
-        level, true, expand, folder_bmp_, leaf_from_path(dir_path), nullptr,
-        parent_dir_path, nullptr, nullptr, dir_path, 0, 0, 0);
-    item->clv_item = item_entry;
-    free(parent_dir_path);
-  }
+  add_folder_entries(&dir_list);
 
   if (files != nullptr) {
     files->AddList(&file_list);
@@ -317,6 +231,99 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
 
   file_list_.AddList(&file_list);
   folder_list_.AddList(&dir_list);
+}
+
+void Archiver::prepare_hash_table(int32 entry_count) {
+  // Dynamically size hash table for improved performance
+  if (hash_table_ == nullptr) {
+    hash_table_ = new HashTable(
+        HashTable::optimal_size(static_cast<int32>(entry_count * 3.5L)));
+    if (hash_table_ == nullptr) {
+      debugger("couldn't alloc hash table");
+    }
+  }
+
+  // First time opening, CountItems() will be zero, thereby we won't delete and
+  // reallocate hash table
+  if (!can_partially_open() && hash_table_->count_items() > 0) {
+    hash_table_->delete_table();
+    hash_table_ = new HashTable(
+        HashTable::optimal_size(static_cast<int32>(entry_count * 3.5L)));
+    file_list_.MakeEmpty();
+    folder_list_.MakeEmpty();
+  }
+}
+
+void Archiver::add_file_entry(BList* file_list, ArchiveEntry* entry) {
+  HashEntry* item = add_file_path_to_table(file_list, entry->path_str);
+
+  // Get rid of trailing slash
+  if (entry->dir_str != nullptr) {
+    entry->dir_str[strlen(entry->dir_str) - 1] = '\0';
+  }
+
+  // Check for folders without any files, in which case ArchiveEntry will
+  // exist but will have its fileName as "" (not NULL but "")
+  ListEntry* list_item;
+  list_item = new ListEntry(
+      0UL, false, false, bitmap_for_extension(entry->name_str), entry->name_str,
+      entry->ratio_str, entry->dir_str, entry->method_str, entry->crc_str,
+      entry->path_str, atoll(entry->size_str), atoll(entry->packed_str),
+      entry->time_value);
+
+  // If file doesn't exist simply set its HashItem to have its listentry
+  if (item != nullptr) {
+    item->clv_item = list_item;
+  } else {
+    // Or else update old listentry with new one
+    // NewGUI port: an empty path was never added, so there may be no entry
+    // to update
+    HashEntry* existing_item = hash_table_->find(entry->path_str);
+    ListEntry* existing_entry =
+        existing_item != nullptr ? existing_item->clv_item : nullptr;
+    if ((existing_entry != nullptr) && !existing_entry->is_super_item()) {
+      existing_item->clv_item->update(list_item);
+    }
+
+    // Now if existingEntry is NULL that means there exists a folder and
+    // file with the same name in the archive, we don't handle such an odd
+    // situation
+
+    delete list_item;
+  }
+}
+
+void Archiver::add_folder_entries(BList* dir_list) {
+  // Create folder items also add to hash table for quick finding & uniqueness
+  for (int32 i = 0; i < dir_list->CountItems(); i++) {
+    auto* item = reinterpret_cast<HashEntry*>(dir_list->ItemAtFast(i));
+    const char* dir_path = item->path_str;
+
+    if (item->clv_item != nullptr) {
+      continue;
+    }
+
+    const auto level = static_cast<uint32>(last_occurrence(dir_path, '/'));
+    const bool expand = is_folded_open(level);
+
+    // Get parent's path without the slash (true = truncate slash)
+    char* parent_dir_path = parent_path(dir_path, true);
+    auto* item_entry = new ListEntry(
+        level, true, expand, folder_bmp_, leaf_from_path(dir_path), nullptr,
+        parent_dir_path, nullptr, nullptr, dir_path, 0, 0, 0);
+    item->clv_item = item_entry;
+    free(parent_dir_path);
+  }
+}
+
+bool Archiver::is_folded_open(uint32 level) const {
+  // Try to determine whether to show the dir item expanded or not as quick as
+  // possible
+  if (folding_level_ == 3) {
+    return true;
+  }
+  return (folding_level_ == 1 || folding_level_ == 2) &&
+         (int8)level < folding_level_;
 }
 
 inline int Archiver::compare_hash_entries(const void* a, const void* b) {
@@ -788,6 +795,30 @@ const char* Archiver::path_at(BMessage* message, int32 index) {
   // null
   auto path = message->FindString(path_field, index);
   return path ? path->data() : nullptr;
+}
+
+status_t Archiver::check_extract(entry_ref* ref_to_dir, BMessage* message,
+                                 bool check_dir, int32* count) const {
+  if (check_dir) {
+    BEntry dir_entry(ref_to_dir);
+    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
+      return BZR_EXTRACT_DIR_INIT_ERROR;
+    }
+  }
+
+  BEntry archive_entry(&archive_ref_, true);
+  if (!archive_entry.Exists()) {
+    return BZR_ARCHIVE_PATH_INIT_ERROR;
+  }
+
+  *count = count_paths(message);
+  return *count < 0 ? BZR_UNKNOWN : BZR_DONE;
+}
+
+void Archiver::trim_trailing_spaces(BString& str) {
+  while (str.Length() > 0 && str[str.Length() - 1] == ' ') {
+    str.RemoveLast(" ");
+  }
 }
 
 void Archiver::make_time(struct tm* time_struct, time_t* time_value,

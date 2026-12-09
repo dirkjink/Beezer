@@ -418,92 +418,33 @@ bool FileJoinerWindow::QuitRequested() {
 void FileJoinerWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_JOIN_NOW: {
-      if (!join_in_progress_) {
-        update_data();
-        toggle_window_height(true);
-        cancel_ = false;
-        auto* data = new BMessage('join');
-        (void)data->AddString("chunk", chunk_path_str_.String());
-        (void)data->AddString("folder", dir_path_str_.String());
-        (void)data->AddString("separator", separator_str_.String());
-        (void)data->AddPointer("cancel", (const void*)&cancel_);
-        (void)data->AddMessenger("window", BMessenger(this));
-        thread_id thread =
-            spawn_thread(joiner, "_joiner", B_NORMAL_PRIORITY, (void*)data);
-        if (thread < 0) {
-          delete data;
-          break;
-        }
-        resume_thread(thread);
-        join_btn_->SetLabel(str(s_cancel));
-        join_in_progress_ = true;
-        SetDefaultButton(nullptr);
-      } else {
-        cancel_ = true;
-        join_btn_->SetEnabled(false);
-      }
+      on_join_now();
       break;
     }
 
     case msg_answer_force_close: {
-      if (message->GetInt32("which", 0) == 1L && join_in_progress_) {
-        cancel_ = true;
-        join_btn_->SetEnabled(false);
-      } else if (!join_in_progress_) {
-        (void)PostMessage(kQuitRequested);
-      }
+      on_answer_force_close(message);
       break;
     }
 
     case M_SELECT_JOIN_FILE: {
-      if (file_panel_ == nullptr) {
-        file_panel_ = std::make_unique<BFilePanel>(
-            BFilePanelMode::Open, BMessenger(this), std::string_view(),
-            BNodeFlavor::File, false,
-            std::make_unique<BMessage>(M_JOIN_FILE_SELECTED));
-        file_panel_->SetTitle(str(s_join_file_select_title));
-      }
-      (void)file_panel_->Show();
+      on_select_join_file();
       break;
     }
 
     case M_JOIN_FILE_SELECTED:
     case kSimpleData: {
-      // Also handle drag 'n drop (NewGUI: the paths in "paths")
-      BEntry entry(std::string(message->GetString("paths", "")).c_str(), true);
-      BPath file_path;
-      if (entry.GetPath(&file_path) != B_OK) {
-        break;
-      }
-      file_path_view_->SetText(file_path.Path());
-      file_path.GetParent(&file_path);
-      folder_path_view_->SetText(file_path.Path());
-      update_data();
-      refresh_info();
+      on_join_file_selected(message);
       break;
     }
 
     case M_SELECT_JOIN_FOLDER: {
-      if (dir_panel_ == nullptr) {
-        dir_panel_ = std::make_unique<SelectDirPanel>(
-            BMessenger(this), std::string_view(),
-            std::make_unique<BMessage>(M_JOIN_FOLDER_SELECTED));
-        dir_panel_->SetButtonLabel(BFilePanelButton::Default,
-                                   str(s_split_folder_select));
-        dir_panel_->SetTitle(str(s_join_folder_select_title));
-      }
-      (void)dir_panel_->Show();
+      on_select_join_folder();
       break;
     }
 
     case M_JOIN_FOLDER_SELECTED: {
-      std::string path(message->GetString("paths", ""));
-      if (path.empty()) {
-        break;
-      }
-      folder_path_view_->SetText(path);
-      update_data();
-      // No need to call refresh info when output file folder is selected
+      on_join_folder_selected(message);
       break;
     }
 
@@ -525,26 +466,12 @@ void FileJoinerWindow::MessageReceived(BMessage* message) {
     }
 
     case M_CALC_COMPLETE: {
-      // only the last calculation counts
-      if (message->GetInt32("generation", -1) != calc_generation_) {
-        break;
-      }
-
-      no_of_pieces_ = message->GetInt32(count_field, 0);
-      total_size_ = message->GetInt64(size_field, 0);
-      size_str_->SetText(locale_string_from_bytes(total_size_).String());
-      BString count_str;
-      count_str << no_of_pieces_;
-      pieces_str_->set_text(count_str.String());
-      update_data();
+      on_calc_complete(message);
       break;
     }
 
     case M_SEPARATOR_CHANGED: {
-      separator_str_ = std::string(separator_view_->Text()).c_str();
-      if (separator_str_.Length() > 0) {
-        refresh_info();
-      }
+      on_separator_changed();
       break;
     }
 
@@ -564,57 +491,7 @@ void FileJoinerWindow::MessageReceived(BMessage* message) {
     }
 
     case M_OPERATION_COMPLETE: {
-      join_in_progress_ = false;
-      join_btn_->SetEnabled(true);
-      SetDefaultButton(join_btn_);
-      status_t result = message->GetInt32(result_field, BZR_ERROR);
-      toggle_window_height(false);
-      status_bar_->Reset();
-
-      std::unique_ptr<BAlert> alert;
-      if (result == BZR_DONE) {
-        alert = std::make_unique<BAlert>("Done", str(s_join_success), str(s_ok),
-                                         "", "", BButtonWidth::AsUsual,
-                                         BAlertType::Info);
-      } else if (result == BZR_CANCEL) {
-        alert = std::make_unique<BAlert>(
-            "Cancel", str(s_join_cancel), str(s_ok), "", "",
-            BButtonWidth::AsUsual, BAlertType::Warning);
-      } else {
-        alert = std::make_unique<BAlert>("Error", str(s_join_error), str(s_ok),
-                                         "", "", BButtonWidth::AsUsual,
-                                         BAlertType::Stop);
-      }
-
-      // In case of no-errors with input files and output dirs, save them to
-      // recent lists
-      if (result == BZR_DONE || result == BZR_CANCEL) {
-        recent_split_dirs_->add_path(dir_path_str_.String());
-        update_recent_menus();
-      }
-
-      // Find and delete source files if needed and only if the join operation
-      // was successful!
-      if (result == BZR_DONE && delete_chk_->Value() == kControlOn) {
-        delete_chunks(chunk_path_str_.String(), separator_str_.String());
-      }
-
-      // Disable buttons as needed, etc. after pieces are deleted etc it will be
-      // disabled or else enabled
-      refresh_info();
-      update_data();
-      join_btn_->SetLabel(str(s_join));
-      alert->SetShortcut(0L, keys::kEscape);
-      (void)BAlert::Go(std::move(alert));
-
-      if (open_chk_->Value() == kControlOn) {
-        open_folder(dir_path_str_.String());
-      }
-
-      if (quit_now_ ||
-          (result == BZR_DONE && close_chk_->Value() == kControlOn)) {
-        (void)PostMessage(kQuitRequested);
-      }
+      on_operation_complete(message);
       break;
     }
 
@@ -627,6 +504,164 @@ void FileJoinerWindow::MessageReceived(BMessage* message) {
     default:
       BWindow::MessageReceived(message);
       break;
+  }
+}
+
+void FileJoinerWindow::on_join_now() {
+  if (!join_in_progress_) {
+    update_data();
+    toggle_window_height(true);
+    cancel_ = false;
+    auto* data = new BMessage('join');
+    (void)data->AddString("chunk", chunk_path_str_.String());
+    (void)data->AddString("folder", dir_path_str_.String());
+    (void)data->AddString("separator", separator_str_.String());
+    (void)data->AddPointer("cancel", (const void*)&cancel_);
+    (void)data->AddMessenger("window", BMessenger(this));
+    thread_id thread =
+        spawn_thread(joiner, "_joiner", B_NORMAL_PRIORITY, (void*)data);
+    if (thread < 0) {
+      delete data;
+      return;
+    }
+    resume_thread(thread);
+    join_btn_->SetLabel(str(s_cancel));
+    join_in_progress_ = true;
+    SetDefaultButton(nullptr);
+  } else {
+    cancel_ = true;
+    join_btn_->SetEnabled(false);
+  }
+}
+
+void FileJoinerWindow::on_answer_force_close(BMessage* message) {
+  if (message->GetInt32("which", 0) == 1L && join_in_progress_) {
+    cancel_ = true;
+    join_btn_->SetEnabled(false);
+  } else if (!join_in_progress_) {
+    (void)PostMessage(kQuitRequested);
+  }
+}
+
+void FileJoinerWindow::on_select_join_file() {
+  if (file_panel_ == nullptr) {
+    file_panel_ = std::make_unique<BFilePanel>(
+        BFilePanelMode::Open, BMessenger(this), std::string_view(),
+        BNodeFlavor::File, false,
+        std::make_unique<BMessage>(M_JOIN_FILE_SELECTED));
+    file_panel_->SetTitle(str(s_join_file_select_title));
+  }
+  (void)file_panel_->Show();
+}
+
+void FileJoinerWindow::on_join_file_selected(BMessage* message) {
+  // Also handle drag 'n drop (NewGUI: the paths in "paths")
+  BEntry entry(std::string(message->GetString("paths", "")).c_str(), true);
+  BPath file_path;
+  if (entry.GetPath(&file_path) != B_OK) {
+    return;
+  }
+  file_path_view_->SetText(file_path.Path());
+  file_path.GetParent(&file_path);
+  folder_path_view_->SetText(file_path.Path());
+  update_data();
+  refresh_info();
+}
+
+void FileJoinerWindow::on_select_join_folder() {
+  if (dir_panel_ == nullptr) {
+    dir_panel_ = std::make_unique<SelectDirPanel>(
+        BMessenger(this), std::string_view(),
+        std::make_unique<BMessage>(M_JOIN_FOLDER_SELECTED));
+    dir_panel_->SetButtonLabel(BFilePanelButton::Default,
+                               str(s_split_folder_select));
+    dir_panel_->SetTitle(str(s_join_folder_select_title));
+  }
+  (void)dir_panel_->Show();
+}
+
+void FileJoinerWindow::on_join_folder_selected(BMessage* message) {
+  std::string path(message->GetString("paths", ""));
+  if (path.empty()) {
+    return;
+  }
+  folder_path_view_->SetText(path);
+  update_data();
+  // No need to call refresh info when output file folder is selected
+}
+
+void FileJoinerWindow::on_calc_complete(BMessage* message) {
+  // only the last calculation counts
+  if (message->GetInt32("generation", -1) != calc_generation_) {
+    return;
+  }
+
+  no_of_pieces_ = message->GetInt32(count_field, 0);
+  total_size_ = message->GetInt64(size_field, 0);
+  size_str_->SetText(locale_string_from_bytes(total_size_).String());
+  BString count_str;
+  count_str << no_of_pieces_;
+  pieces_str_->set_text(count_str.String());
+  update_data();
+}
+
+void FileJoinerWindow::on_separator_changed() {
+  separator_str_ = std::string(separator_view_->Text()).c_str();
+  if (separator_str_.Length() > 0) {
+    refresh_info();
+  }
+}
+
+void FileJoinerWindow::on_operation_complete(BMessage* message) {
+  join_in_progress_ = false;
+  join_btn_->SetEnabled(true);
+  SetDefaultButton(join_btn_);
+  status_t result = message->GetInt32(result_field, BZR_ERROR);
+  toggle_window_height(false);
+  status_bar_->Reset();
+
+  std::unique_ptr<BAlert> alert;
+  if (result == BZR_DONE) {
+    alert =
+        std::make_unique<BAlert>("Done", str(s_join_success), str(s_ok), "", "",
+                                 BButtonWidth::AsUsual, BAlertType::Info);
+  } else if (result == BZR_CANCEL) {
+    alert = std::make_unique<BAlert>("Cancel", str(s_join_cancel), str(s_ok),
+                                     "", "", BButtonWidth::AsUsual,
+                                     BAlertType::Warning);
+  } else {
+    alert =
+        std::make_unique<BAlert>("Error", str(s_join_error), str(s_ok), "", "",
+                                 BButtonWidth::AsUsual, BAlertType::Stop);
+  }
+
+  // In case of no-errors with input files and output dirs, save them to
+  // recent lists
+  if (result == BZR_DONE || result == BZR_CANCEL) {
+    recent_split_dirs_->add_path(dir_path_str_.String());
+    update_recent_menus();
+  }
+
+  // Find and delete source files if needed and only if the join operation
+  // was successful!
+  if (result == BZR_DONE && delete_chk_->Value() == kControlOn) {
+    delete_chunks(chunk_path_str_.String(), separator_str_.String());
+  }
+
+  // Disable buttons as needed, etc. after pieces are deleted etc it will be
+  // disabled or else enabled
+  refresh_info();
+  update_data();
+  join_btn_->SetLabel(str(s_join));
+  alert->SetShortcut(0L, keys::kEscape);
+  (void)BAlert::Go(std::move(alert));
+
+  if (open_chk_->Value() == kControlOn) {
+    open_folder(dir_path_str_.String());
+  }
+
+  if (quit_now_ || (result == BZR_DONE && close_chk_->Value() == kControlOn)) {
+    (void)PostMessage(kQuitRequested);
   }
 }
 

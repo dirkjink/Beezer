@@ -202,32 +202,16 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
 
 status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
                               BMessenger* progress, volatile bool* cancel) {
-  BEntry dir_entry;
-  entry_ref dir_ref;
+  // The folder is checked only for an extraction, which has a messenger
+  int32 count = 0;
+  const status_t check =
+      check_extract(ref_to_dir, message, progress != nullptr, &count);
+  if (check != BZR_DONE) {
+    return check;
+  }
 
-  dir_entry.SetTo(ref_to_dir);
   status_t exit_code = BZR_DONE;
-  if (progress != nullptr)  // Perform output directory checking only when a
-                            // messenger is passed
-  {
-    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
-      return BZR_EXTRACT_DIR_INIT_ERROR;
-    }
-  }
-
   BPath dir_path(ref_to_dir);
-  BEntry archive_entry(&archive_ref_, true);
-  if (!archive_entry.Exists()) {
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
-  }
-
-  int32 count = 0L;
-  if (message != nullptr) {
-    count = count_paths(message);
-    if (count < 0) {
-      return BZR_UNKNOWN;
-    }
-  }
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();

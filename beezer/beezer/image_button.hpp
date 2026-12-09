@@ -105,6 +105,10 @@ class ImageButton : public BView {
                                           gfx::Point top_left_point);
   virtual void show_context_menu();
   [[nodiscard]] gfx::Rect triangle_rect() const;
+  // The parts of Draw(): shift moves the content of a pressed button
+  void draw_icon(gfx::Canvas& canvas, float content_width, float shift) const;
+  void draw_label(DrawContext& context, float content_width, float shift) const;
+  void draw_pushed_shade(gfx::Canvas& canvas, const gfx::Rect& bounds) const;
   void init_object();
 
   // Protected members

@@ -75,6 +75,33 @@ RarArchiver::RarArchiver() {
   }
 }
 
+bool RarArchiver::merge_volume_duplicate(const char* path, const char* ratio,
+                                         const char* packed) {
+  bool is_dup = false;
+  for (int i = 0; i < entries_list_.CountItems(); i++) {
+    auto* entry = reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAt(i));
+    if (strcmp(path, entry->path_str) != 0) {
+      continue;
+    }
+    is_dup = true;
+    // Files that span multiple volumes show a ratio of -->, <->, or <--
+    // Recalculate the packed size and ratio
+    if (ratio[1] == '-') {
+      // NewGUI port: the sum in a string of its own (Haiku's version wrote it
+      // over the old one, which a longer sum overran), unsigned so that it
+      // cannot overflow
+      std::array<char, 32> sum{};
+      snprintf(sum.data(), sizeof(sum), "%llu",
+               strtoull(entry->packed_str, nullptr, 10) +
+                   strtoull(packed, nullptr, 10));
+      free(entry->packed_str);
+      entry->packed_str = strdup(sum.data());
+      entry->recalculate_ratio();
+    }
+  }
+  return is_dup;
+}
+
 status_t RarArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
   std::array<char, len> line_string{};
@@ -139,27 +166,8 @@ status_t RarArchiver::read_open(FILE* fp) {
       }
 
       // Filter duplicates from multipart volume listings
-      bool is_dup = false;
-      for (int i = 0; i < entries_list_.CountItems(); i++) {
-        auto* entry = reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAt(i));
-        if (path_string.Compare(entry->path_str) == 0) {
-          is_dup = true;
-          // Files that span multiple volumes show a ratio of -->, <->, or <--
-          // Recalculate the packed size and ratio
-          if (ratio_str[1] == '-') {
-            // NewGUI port: the sum in a string of its own (Haiku's version
-            // wrote it over the old one, which a longer sum overran), unsigned
-            // so that it cannot overflow
-            std::array<char, 32> sum{};
-            snprintf(sum.data(), sizeof(sum), "%llu",
-                     strtoull(entry->packed_str, nullptr, 10) +
-                         strtoull(packed_str.data(), nullptr, 10));
-            free(entry->packed_str);
-            entry->packed_str = strdup(sum.data());
-            entry->recalculate_ratio();
-          }
-        }
-      }
+      const bool is_dup = merge_volume_duplicate(
+          path_string.String(), ratio_str.data(), packed_str.data());
 
       if (!is_dup) {
         entries_list_.AddItem(new ArchiveEntry(
@@ -210,32 +218,16 @@ status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
 
 status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
                               BMessenger* progress, volatile bool* cancel) {
-  BEntry dir_entry;
-  entry_ref dir_ref;
+  // The folder is checked only for an extraction, which has a messenger
+  int32 count = 0;
+  const status_t check =
+      check_extract(ref_to_dir, message, progress != nullptr, &count);
+  if (check != BZR_DONE) {
+    return check;
+  }
 
-  dir_entry.SetTo(ref_to_dir);
   status_t exit_code = BZR_DONE;
-  if (progress != nullptr)  // Perform output directory checking only when a
-                            // messenger is passed
-  {
-    if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
-      return BZR_EXTRACT_DIR_INIT_ERROR;
-    }
-  }
-
   BPath dir_path(ref_to_dir);
-  BEntry archive_entry(&archive_ref_, true);
-  if (!archive_entry.Exists()) {
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
-  }
-
-  int32 count = 0L;
-  if (message != nullptr) {
-    count = count_paths(message);
-    if (count < 0) {
-      return BZR_UNKNOWN;
-    }
-  }
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();
@@ -460,11 +452,7 @@ status_t RarArchiver::read_test(FILE* fp, char*& output_str,
         }
 
         path_str.RemoveLast("OK");
-        while (path_str.Length() > 0 &&
-               path_str[path_str.Length() - 1] ==
-                   ' ') {  // Trim right hand side spaces
-          path_str.RemoveLast(" ");
-        }
+        trim_trailing_spaces(path_str);
 
         if (path_str.ByteAt(path_str.Length() - 1) != '/') {
           send_progress(progress, final_path_component(

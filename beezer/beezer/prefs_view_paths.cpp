@@ -294,76 +294,12 @@ void PrefsViewPaths::MessageReceived(BMessage* message) {
     case M_SELECT_ADD_PATH:
     case M_SELECT_EXTRACT_PATH:
     case M_ADD_CLICKED: {
-      // NewGUI port: the system's folder dialog
-      if (open_panel_ == nullptr) {
-        open_panel_ = std::make_unique<BFilePanel>(
-            BFilePanelMode::Open, BMessenger(this), std::string_view(),
-            BNodeFlavor::Directory, false);
-        open_panel_->SetButtonLabel(BFilePanelButton::Default,
-                                    str(s_prefs_paths_select));
-      }
-
-      const char* title = str(s_prefs_paths_fav_title);
-      if (message->what == M_SELECT_OPEN_PATH) {
-        title = str(s_prefs_paths_open_title);
-      } else if (message->what == M_SELECT_ADD_PATH) {
-        title = str(s_prefs_paths_add_title);
-      } else if (message->what == M_SELECT_EXTRACT_PATH) {
-        title = str(s_prefs_paths_extract_title);
-      }
-
-      auto panel_message = std::make_unique<BMessage>(M_PATH_SELECTED);
-      (void)panel_message->AddInt32(path_target, (int32)message->what);
-      open_panel_->SetMessage(std::move(panel_message));
-      open_panel_->SetTitle(title);
-      (void)open_panel_->Show();
+      on_select_open_path(message);
       break;
     }
 
     case M_PATH_SELECTED: {
-      std::string path(message->GetString("paths", ""));
-      if (path.empty()) {
-        break;
-      }
-
-      switch ((uint32)message->GetInt32(path_target, 0)) {
-        case M_SELECT_OPEN_PATH:
-          open_path_view_->SetText(path);
-          break;
-        case M_SELECT_ADD_PATH:
-          add_path_view_->SetText(path);
-          break;
-        case M_SELECT_EXTRACT_PATH:
-          extract_path_view_->SetText(path);
-          break;
-        case M_ADD_CLICKED: {
-          // check if the path is already not there in the list, only then add
-          // it
-          for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {
-            if (static_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text() ==
-                path) {
-              BString err_string = str(s_prefs_paths_not_unique);
-              err_string.ReplaceAll("%s", path.c_str());
-              auto err_alert = std::make_unique<BAlert>(
-                  "error", err_string.String(), str(s_ok));
-              err_alert->SetShortcut(0L, keys::kEscape);
-              (void)BAlert::Go(std::move(err_alert));
-              return;
-            }
-          }
-
-          int32 sel_index = fav_list_view_->CurrentSelection(0L);
-          if (sel_index >= 0) {
-            fav_list_view_->AddItem(std::make_unique<BStringItem>(path),
-                                    sel_index);
-          } else {
-            fav_list_view_->AddItem(std::make_unique<BStringItem>(path));
-          }
-          break;
-        }
-        default:
-          break;
-      }
+      on_path_selected(message);
       break;
     }
 
@@ -378,21 +314,96 @@ void PrefsViewPaths::MessageReceived(BMessage* message) {
     }
 
     case M_REMOVE_CLICKED: {
-      int32 sel_index = fav_list_view_->CurrentSelection(0L);
-      if (sel_index >= 0L) {
-        (void)fav_list_view_->RemoveItem(sel_index);
-        if (fav_list_view_->CountItems() - 1 >= sel_index) {
-          fav_list_view_->Select(sel_index, false);
-        } else if (fav_list_view_->CountItems() > 0) {
-          fav_list_view_->Select(fav_list_view_->CountItems() - 1, false);
-        }
-      }
+      on_remove_clicked();
       break;
     }
 
     default:
       PrefsView::MessageReceived(message);
       break;
+  }
+}
+
+void PrefsViewPaths::on_select_open_path(BMessage* message) {
+  // NewGUI port: the system's folder dialog
+  if (open_panel_ == nullptr) {
+    open_panel_ = std::make_unique<BFilePanel>(
+        BFilePanelMode::Open, BMessenger(this), std::string_view(),
+        BNodeFlavor::Directory, false);
+    open_panel_->SetButtonLabel(BFilePanelButton::Default,
+                                str(s_prefs_paths_select));
+  }
+
+  const char* title = str(s_prefs_paths_fav_title);
+  if (message->what == M_SELECT_OPEN_PATH) {
+    title = str(s_prefs_paths_open_title);
+  } else if (message->what == M_SELECT_ADD_PATH) {
+    title = str(s_prefs_paths_add_title);
+  } else if (message->what == M_SELECT_EXTRACT_PATH) {
+    title = str(s_prefs_paths_extract_title);
+  }
+
+  auto panel_message = std::make_unique<BMessage>(M_PATH_SELECTED);
+  (void)panel_message->AddInt32(path_target, (int32)message->what);
+  open_panel_->SetMessage(std::move(panel_message));
+  open_panel_->SetTitle(title);
+  (void)open_panel_->Show();
+}
+
+void PrefsViewPaths::on_path_selected(BMessage* message) {
+  std::string path(message->GetString("paths", ""));
+  if (path.empty()) {
+    return;
+  }
+
+  switch ((uint32)message->GetInt32(path_target, 0)) {
+    case M_SELECT_OPEN_PATH:
+      open_path_view_->SetText(path);
+      break;
+    case M_SELECT_ADD_PATH:
+      add_path_view_->SetText(path);
+      break;
+    case M_SELECT_EXTRACT_PATH:
+      extract_path_view_->SetText(path);
+      break;
+    case M_ADD_CLICKED: {
+      // check if the path is already not there in the list, only then add
+      // it
+      for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {
+        if (static_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text() ==
+            path) {
+          BString err_string = str(s_prefs_paths_not_unique);
+          err_string.ReplaceAll("%s", path.c_str());
+          auto err_alert =
+              std::make_unique<BAlert>("error", err_string.String(), str(s_ok));
+          err_alert->SetShortcut(0L, keys::kEscape);
+          (void)BAlert::Go(std::move(err_alert));
+          return;
+        }
+      }
+
+      int32 sel_index = fav_list_view_->CurrentSelection(0L);
+      if (sel_index >= 0) {
+        fav_list_view_->AddItem(std::make_unique<BStringItem>(path), sel_index);
+      } else {
+        fav_list_view_->AddItem(std::make_unique<BStringItem>(path));
+      }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+void PrefsViewPaths::on_remove_clicked() {
+  int32 sel_index = fav_list_view_->CurrentSelection(0L);
+  if (sel_index >= 0L) {
+    (void)fav_list_view_->RemoveItem(sel_index);
+    if (fav_list_view_->CountItems() - 1 >= sel_index) {
+      fav_list_view_->Select(sel_index, false);
+    } else if (fav_list_view_->CountItems() > 0) {
+      fav_list_view_->Select(fav_list_view_->CountItems() - 1, false);
+    }
   }
 }
 
