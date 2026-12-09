@@ -84,7 +84,7 @@ bool open_entry(const char* temp_dir_path, const char* entry_path,
   extracted_file_path << temp_dir_path << "/";
   extracted_file_path << entry_path;
 
-  BEntry const entry(extracted_file_path.String());
+  const BEntry entry(extracted_file_path.String());
   if (!entry.Exists()) {
     return false;
   }
@@ -122,7 +122,7 @@ void open_with_desktop(const char* path) {
 }
 
 void open_folder(const char* path) {
-  BEntry const entry(path);
+  const BEntry entry(path);
   if (entry.Exists()) {
     start_detached("xdg-open", path);
   }

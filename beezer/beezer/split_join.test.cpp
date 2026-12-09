@@ -135,7 +135,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   // joining script
   auto splitter = std::make_unique<FileSplitterWindow>(&files_, &dirs_);
   splitter->Show();
-  BMessenger const split_messenger = *BLooper::Run(std::move(splitter));
+  const BMessenger split_messenger = *BLooper::Run(std::move(splitter));
   WindowRef split = driver_.Window(str(s_file_splitter_title));
   ASSERT_TRUE(split.IsValid());
   EXPECT_IMAGE_SNAPSHOT(split, "FileSplitterWindow",
@@ -176,7 +176,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
             100U);
 
   // the script joins them
-  std::string const script = temp_.child("pieces/_Create_data.bin");
+  const std::string script = temp_.child("pieces/_Create_data.bin");
   ASSERT_TRUE(BEntry(script.c_str()).Exists());
   EXPECT_EQ(system(("'" + script + "'").c_str()), 0);
   EXPECT_EQ(read_file(temp_.child("pieces/data.bin")), content_);
@@ -185,7 +185,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   // Join: the first piece, into another folder
   auto joiner = std::make_unique<FileJoinerWindow>(&dirs_);
   joiner->Show();
-  BMessenger const join_messenger = *BLooper::Run(std::move(joiner));
+  const BMessenger join_messenger = *BLooper::Run(std::move(joiner));
   WindowRef join = driver_.Window(str(s_file_joiner_title));
   ASSERT_TRUE(join.IsValid());
   EXPECT_IMAGE_SNAPSHOT(join, "FileJoinerWindow", details::window_snapshot());
@@ -221,7 +221,7 @@ TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames) {
 
   auto splitter = std::make_unique<FileSplitterWindow>(&files_, &dirs_);
   splitter->Show();
-  BMessenger const split_messenger = *BLooper::Run(std::move(splitter));
+  const BMessenger split_messenger = *BLooper::Run(std::move(splitter));
   WindowRef split = driver_.Window(str(s_file_splitter_title));
   ASSERT_TRUE(split.IsValid());
   BMessage file(msg_tools_file_splitter);
@@ -249,7 +249,7 @@ TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames) {
   EXPECT_TRUE(details::wait_until_closed(split));
 
   std::filesystem::remove(temp_.child("pieces/" + name));
-  std::string const script = temp_.child("pieces/_Create_" + name);
+  const std::string script = temp_.child("pieces/_Create_" + name);
   ASSERT_TRUE(BEntry(script.c_str()).Exists());
   // run from another folder, as a user would start it
   setenv("BEEZER_TEST_SCRIPT", script.c_str(), 1);

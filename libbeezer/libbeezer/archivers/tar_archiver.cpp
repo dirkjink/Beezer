@@ -151,7 +151,7 @@ status_t TarArchiver::read_open(FILE* fp) {
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
     // file
-    int32 const path_length = path_string.Length() - 1;
+    const int32 path_length = path_string.Length() - 1;
     if ((path_length >= 0 && path_string[path_length] == '/') ||
         perm_str[0] == 'd') {
       entries_list_.AddItem(new ArchiveEntry(
@@ -183,7 +183,7 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -218,7 +218,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   }
 
   status_t exit_code = BZR_DONE;
-  BPath const dir_path(ref_to_dir);
+  const BPath dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();
@@ -237,7 +237,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   FILE* out;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -302,7 +302,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
                           BMessenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
   if (!create_mode) {
-    BEntry const archive_entry(&archive_ref_, true);
+    const BEntry archive_entry(&archive_ref_, true);
     if (!archive_entry.Exists()) {
       return BZR_ARCHIVE_PATH_INIT_ERROR;
     }
@@ -336,7 +336,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
     pipe_mgr_.set_working_directory(relative_path);
   }
 
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -346,7 +346,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   close(errdes[1]);
   close(outdes[1]);
 
-  BString const output_str;
+  const BString output_str;
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_add(out, added_paths, progress, cancel);
   if (exit_code != BZR_CANCEL_ARCHIVER) {
@@ -397,7 +397,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
                                    BMessenger* progress,
                                    volatile bool* cancel) {
   // Setup deleting process
-  BEntry const archive_entry(&archive_ref_, true);
+  const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
@@ -428,7 +428,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     output_str = nullptr;  // Handle unloadable error here
@@ -476,13 +476,13 @@ status_t TarArchiver::create(BPath* archive_path, const char* rel_path,
   // meaning we have everything ready and only need to create the leaf (by add)
   archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
-  status_t const result =
+  const status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
   if (result == BZR_DONE) {
-    BEntry const temp_entry(archive_path_.Path(), true);
+    const BEntry temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
     }

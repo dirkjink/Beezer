@@ -325,8 +325,8 @@ void BeezerListView::show_context_menu() {
   gfx::Point where;
   uint32 buttons;
   ScrollView()->GetMouse(&where, &buttons);
-  BMessenger const window(Window());
-  BPopUpMenu::GoOptions const options;
+  const BMessenger window(Window());
+  const BPopUpMenu::GoOptions options;
   (void)context_menu_->Go(
       ScrollView()->ConvertToScreen(where), options,
       [window](BMenuItem* selected_item) {
@@ -437,7 +437,7 @@ std::vector<ListEntry*> BeezerListView::visible_entries() const {
 void BeezerListView::select_sub_items(ListEntry* super_item) {
   // The visible entries below the folder (NewGUI selects visible rows only);
   // one message at the end
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
   if (super_item->IsExpanded()) {
@@ -457,7 +457,7 @@ void BeezerListView::select_sub_items(ListEntry* super_item) {
 }
 
 void BeezerListView::deselect_sub_items(ListEntry* super_item) {
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
   visible_rows(super_item, rows);
@@ -482,7 +482,7 @@ void BeezerListView::select_sub_items_of_selection(bool select) {
 }
 
 void BeezerListView::invert_selection() {
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
   visible_rows(nullptr, rows);
@@ -504,7 +504,7 @@ void BeezerListView::invert_selection() {
 }
 
 void BeezerListView::select_all() {
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
   visible_rows(nullptr, rows);
@@ -521,7 +521,7 @@ void BeezerListView::select_all() {
 
 void BeezerListView::select_all_ex(bool super_items) {
   // Only folders (superItems) or only files
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   BColumnListView::DeselectAll();
   std::vector<BRow*> rows;
@@ -536,7 +536,7 @@ void BeezerListView::select_all_ex(bool super_items) {
 }
 
 void BeezerListView::DeselectAll() {
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   BColumnListView::DeselectAll();
   send_selection_message_ = t;
@@ -544,7 +544,7 @@ void BeezerListView::DeselectAll() {
 }
 
 void BeezerListView::toggle_all_super_items(bool expand) {
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
   all_rows(nullptr, rows);
@@ -563,7 +563,7 @@ void BeezerListView::toggle_all_super_items(bool expand) {
 }
 
 void BeezerListView::toggle_selected_super_items(bool expand) {
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
   for (ListEntry* item : selection()) {
     if (item->is_super_item()) {
@@ -640,7 +640,7 @@ int32 BeezerListView::search(const BMessage* message,
   // window's message: in all entries (folders expanded), the visible ones or
   // the selection; returns how many matched, -1 with errorString for a wrong
   // regular expression
-  bool const t = send_selection_message_;
+  const bool t = send_selection_message_;
   send_selection_message_ = false;
 
   auto expression_type =
@@ -649,13 +649,13 @@ int32 BeezerListView::search(const BMessage* message,
   int32 field = message->GetInt32(search_field_field, field_name);
   bool invert_selection = message->GetBool(invert_selection_field, false);
   bool ignore_case = message->GetBool(ignore_case_field, true);
-  bool const add_to_selection = message->GetBool(add_to_selection_field, false);
-  bool const search_selection = message->GetBool(search_selection_field, false);
-  bool const all_files = message->GetBool(all_files_field, false);
+  const bool add_to_selection = message->GetBool(add_to_selection_field, false);
+  const bool search_selection = message->GetBool(search_selection_field, false);
+  const bool all_files = message->GetBool(all_files_field, false);
   error_string.clear();
 
   if (expression_type == kRegexpMatch) {
-    RegExp const reg_expr(expression.c_str());
+    const RegExp reg_expr(expression.c_str());
     if (reg_expr.InitCheck() != B_OK) {
       error_string =
           reg_expr.ErrorString() != nullptr ? reg_expr.ErrorString() : "";
@@ -676,7 +676,7 @@ int32 BeezerListView::search(const BMessage* message,
   }
 
   auto matches = [&](ListEntry* entry) {
-    RegExString const text(field_text(entry, field).c_str());
+    const RegExString text(field_text(entry, field).c_str());
     return text.Matches(expression.c_str(), !ignore_case, expression_type) ^
            invert_selection;
   };

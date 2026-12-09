@@ -64,10 +64,10 @@ PrefsViewMisc::PrefsViewMisc(gfx::Rect frame)
 void PrefsViewMisc::render() {
   BString startup_label = str(s_prefs_misc_startup);
   startup_label.ReplaceAll("%s", K_APP_TITLE);
-  float const max_width = std::max(StringWidth(str(s_prefs_misc_allclose)),
+  const float max_width = std::max(StringWidth(str(s_prefs_misc_allclose)),
                                    StringWidth(startup_label.String())) +
                           5;
-  float const right = Bounds().x1 - margin_;
+  const float right = Bounds().x1 - margin_;
   auto menu_field = [this, right](
                         float top, const char* name, const char* label,
                         std::unique_ptr<BPopUpMenu> menu, float divider) {
@@ -108,7 +108,7 @@ void PrefsViewMisc::render() {
   quit_field_->SetAlignment(BHorizontalAlignment::Right);
 
   // Other controls
-  float const top = quit_field_->Frame().y1 + (2 * margin_);
+  const float top = quit_field_->Frame().y1 + (2 * margin_);
   auto comment_chk = std::make_unique<BCheckBox>(
       gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
       "PrefsViewMisc:commentChk", str(s_prefs_misc_comments), nullptr);

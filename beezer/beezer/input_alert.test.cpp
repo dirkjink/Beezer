@@ -80,9 +80,9 @@ TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText) {
   // Why it matters: The text typed into the alert must reach Beezer unchanged,
   // and OK must not
   //   let an empty answer through.
-  WindowRef const alert = show("");
+  const WindowRef alert = show("");
   ASSERT_TRUE(alert.IsValid());
-  ViewRef const ok = alert.FindByLabel("OK");
+  const ViewRef ok = alert.FindByLabel("OK");
   EXPECT_FALSE(ok.IsEnabled()) << "OK needs text";
 
   ASSERT_TRUE(
@@ -108,7 +108,7 @@ TEST_F(InputAlertTest, EscapeIsTheFirstButton) {
   // Why it matters: Escape must mean the first button (Cancel); mapped to
   // another button it would
   //   act on a prompt the user meant to dismiss.
-  WindowRef const alert = show("old");
+  const WindowRef alert = show("old");
   ASSERT_TRUE(alert.IsValid());
   EXPECT_TRUE(alert.FindByLabel("OK").IsEnabled());
   ASSERT_TRUE(driver_.Key(keys::kEscape).has_value());
@@ -122,7 +122,7 @@ TEST_F(InputAlertTest, ClearIsTheMiddleButton) {
   // Why it matters: The callers tell the buttons apart by their index only;
   // mixed-up indexes
   //   would make Beezer do something else than the button pressed says.
-  WindowRef const alert = show("old");
+  const WindowRef alert = show("old");
   ASSERT_TRUE(driver_.Click(alert.FindByLabel("Clear")).has_value());
   EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"1 old"}));

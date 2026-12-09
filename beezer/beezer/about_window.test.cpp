@@ -63,11 +63,11 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
   // text); only a
   //   snapshot shows that the port draws it in Be's look as Haiku's Beezer did.
   open();
-  WindowRef const window = driver_.Window(str(s_about_title));
+  const WindowRef window = driver_.Window(str(s_about_title));
   ASSERT_TRUE(window.IsValid());
   EXPECT_EQ(window.Frame().Width(), 320);
 
-  ViewRef const credits = window.Find("AboutWindow:CreditsView");
+  const ViewRef credits = window.Find("AboutWindow:CreditsView");
   ASSERT_TRUE(credits.IsValid());
   EXPECT_NE(credits.Text().find("2026-12-01"), std::string::npos);
   EXPECT_NE(credits.Text().find("Version " BEEZER_VERSION), std::string::npos)
@@ -95,8 +95,8 @@ TEST_F(AboutWindowTest, CreditsScroll) {
   // runner fired at another
   //   rate or not at all, the credits would jump or stand still.
   open();
-  WindowRef const window = driver_.Window(str(s_about_title));
-  ViewRef const credits = window.Find("AboutWindow:CreditsView");
+  const WindowRef window = driver_.Window(str(s_about_title));
+  const ViewRef credits = window.Find("AboutWindow:CreditsView");
   float before = -1;
   float after = -1;
   ASSERT_TRUE(
@@ -118,7 +118,7 @@ TEST_F(AboutWindowTest, ClickCloses) {
   // window, and the application must
   //   be told it is gone so that it can show it again.
   open();
-  WindowRef const window = driver_.Window(str(s_about_title));
+  const WindowRef window = driver_.Window(str(s_about_title));
   // the window closes when the button goes down, so the release that follows
   // may find it gone already (then ClickAt() reports an error)
   (void)driver_.ClickAt(window, {.x = 160, .y = 60});

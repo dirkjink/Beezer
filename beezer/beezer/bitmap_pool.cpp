@@ -195,12 +195,12 @@ BitmapPool::~BitmapPool() {
 }
 
 void BitmapPool::set_icon_directory(const std::filesystem::path& directory) {
-  std::lock_guard<std::mutex> const locker(icon_directory_lock);
+  const std::lock_guard<std::mutex> locker(icon_directory_lock);
   cached_icon_directory = directory;
 }
 
 std::filesystem::path BitmapPool::icon_directory() {
-  std::lock_guard<std::mutex> const locker(icon_directory_lock);
+  const std::lock_guard<std::mutex> locker(icon_directory_lock);
   if (cached_icon_directory.empty()) {
     cached_icon_directory =
         data_directory(executable_directory()) / "icons" / "beezer";

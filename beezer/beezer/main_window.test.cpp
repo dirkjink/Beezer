@@ -346,7 +346,7 @@ class MainWindowTest : public testing::Test {
         })) {
       return false;
     }
-    ViewRef const button = alert.FindByLabel(label);
+    const ViewRef button = alert.FindByLabel(label);
     if (!button.IsValid()) {
       return false;
     }
@@ -384,7 +384,7 @@ class MainWindowTest : public testing::Test {
         if (item.type != "text/uri-list") {
           continue;
         }
-        std::string const list(reinterpret_cast<const char*>(item.data.data()),
+        const std::string list(reinterpret_cast<const char*>(item.data.data()),
                                item.data.size());
         std::istringstream lines(list);
         for (std::string line; std::getline(lines, line);) {
@@ -815,7 +815,7 @@ TEST_F(MainWindowTest, ShowsTheCommentAndSavesIt) {
     comment = driver_.Window(str(s_comment_window_title));
     return comment.IsValid();
   }));
-  ViewRef const text = comment.Find("CommentWindow:TextView");
+  const ViewRef text = comment.Find("CommentWindow:TextView");
   EXPECT_NE(text.With<BTextView>(
                     [](BTextView& view) { return std::string(view.Text()); })
                 .value_or(std::string())

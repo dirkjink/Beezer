@@ -100,15 +100,15 @@ void InfoBar::AttachedToWindow() {
 
   FontHeight fnt_ht;
   GetFontHeight(&fnt_ht);
-  float const norm_font_height =
+  const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
 
   // Use realistic maximums for now, later figure a way to resize this
   // dynamically
-  float const one_x = StringWidth(str(s_infobar_files)) +
+  const float one_x = StringWidth(str(s_infobar_files)) +
                       StringWidth(str(s_of)) +
                       (2 * StringWidth(" 9999999"));  // 99 million files
-  float const two_x = StringWidth(str(s_infobar_bytes)) +
+  const float two_x = StringWidth(str(s_infobar_bytes)) +
                       StringWidth(str(s_of)) + StringWidth("(100%)") +
                       (2 * StringWidth(" 1099511627776"));  // 1 TB
 
@@ -227,7 +227,7 @@ void InfoBar::MouseDown(gfx::Point point) {
 }
 
 void InfoBar::toggle() {
-  int32 const separator_count = separator_list_.CountItems();
+  const int32 separator_count = separator_list_.CountItems();
   if (!is_hidden_) {
     barber_pole_->Hide();
     for (int32 i = 0L; i < separator_count; i++) {

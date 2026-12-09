@@ -41,7 +41,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* bytes,
   }
 
   ArchiverProbe<GZipArchiver> ark;
-  ReaderResults const results;
+  const ReaderResults results;
   switch (data[0] % 2) {
     case 0:
       (void)ark.read_open(output.get());

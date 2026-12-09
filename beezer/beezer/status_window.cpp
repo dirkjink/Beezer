@@ -68,7 +68,7 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
     (void)AddToSubset(caller_window);
   }
 
-  SharedBitmap const icon =
+  const SharedBitmap icon =
       BitmapPool::load_app_vector("Img:WarnAlert", 32, 32);
   auto icon_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "StatusWindow:iconView",

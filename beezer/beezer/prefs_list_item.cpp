@@ -77,9 +77,9 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
                              gfx::Rect frame, const gfx::Color& /*textColor*/,
                              bool complete) {
   gfx::Canvas& canvas = context.canvas;
-  gfx::Color const background = owner->ViewColor().value_or(background_color);
+  const gfx::Color background = owner->ViewColor().value_or(background_color);
   if (IsSelected() || complete) {
-    gfx::Color const color = IsSelected() ? sel_back_color_ : background;
+    const gfx::Color color = IsSelected() ? sel_back_color_ : background;
     canvas.FillRect(frame, gfx::Paint{.color = color});
 
     // lighten top 2 lines, darken bottom 2 lines (cool effect!!)
@@ -88,7 +88,7 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
                     TintColor(color, kLighten2Tint));
     draw_pixel_line(canvas, frame.x0, frame.y0 + 1, right, frame.y0 + 1,
                     TintColor(color, kLighten1Tint));
-    gfx::Color const special_dark1 =
+    const gfx::Color special_dark1 =
         offset_color(TintColor(color, kDarken1Tint), 10);
     draw_pixel_line(canvas, frame.x0, frame.y1 - 2, right, frame.y1 - 2,
                     special_dark1);

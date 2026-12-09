@@ -27,7 +27,7 @@ namespace fs = std::filesystem;
 
 std::string quoted(const std::string& text) {
   std::string quoted = "'";
-  for (char const c : text) {
+  for (const char c : text) {
     quoted += c == '\'' ? std::string("'\\''") : std::string(1, c);
   }
   return quoted + "'";
@@ -41,7 +41,7 @@ int run_command(const std::string& command, const std::string& output) {
 }
 
 std::string read_file(const std::string& path) {
-  std::ifstream const file(path);
+  const std::ifstream file(path);
   std::stringstream text;
   text << file.rdbuf();
   return text.str();
@@ -88,7 +88,7 @@ TEST(DataDirectory, IsBesideTheProgramInTheBuildTree) {
   // unpacked release and
   //   installed; it finds its icons, pictures and manual in each place only if
   //   this choice is right.
-  beezer_app::details::TempDirectory const temp;
+  const beezer_app::details::TempDirectory temp;
   const fs::path build = fs::path(temp.path()) / "build";
   fs::create_directories(build / "icons" / "beezer");
   EXPECT_EQ(beezer_app::BitmapPool::data_directory(build), build);

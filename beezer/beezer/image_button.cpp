@@ -381,7 +381,7 @@ void ImageButton::MouseUp(gfx::Point point) {
     return;
   }
 
-  BMessenger const target =
+  const BMessenger target =
       handler_ != nullptr ? BMessenger(handler_) : BMessenger(Window());
   (void)target.SendMessage(*click_message_);
 }
@@ -402,9 +402,9 @@ void ImageButton::show_context_menu() {
   // Below the button, at its left edge
   const gfx::Point screen_pt =
       ConvertToScreen(gfx::Point{.x = 1, .y = Bounds().Height() + 1});
-  BMessenger const target =
+  const BMessenger target =
       handler_ != nullptr ? BMessenger(handler_) : BMessenger(Window());
-  BPopUpMenu::GoOptions const options;
+  const BPopUpMenu::GoOptions options;
   (void)context_menu_->Go(
       screen_pt, options, [this, target](BMenuItem* selected_item) {
         is_pushed_ = false;

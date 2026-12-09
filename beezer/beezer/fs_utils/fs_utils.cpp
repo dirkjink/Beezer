@@ -81,7 +81,7 @@ BLocker fs_utils_locker("_fs_utils_lock");
 // NOLINTNEXTLINE(misc-no-recursion)
 status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
                         BMessenger* progress, volatile bool* cancel) {
-  BAutolock const auto_locker(&fs_utils_locker);
+  const BAutolock auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }
@@ -132,7 +132,7 @@ status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
 
 void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
                         off_t& total_size, const volatile bool* cancel) {
-  BAutolock const auto_locker(&fs_utils_locker);
+  const BAutolock auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return;
   }
@@ -169,7 +169,7 @@ void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
 }
 
 void remove_directory(BDirectory* dir) {
-  BAutolock const auto_locker(&fs_utils_locker);
+  const BAutolock auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return;
   }
@@ -181,14 +181,14 @@ void remove_directory(BDirectory* dir) {
   if (dir->GetEntry(&entry) != B_OK) {
     return;
   }
-  BPath const path(&entry);
+  const BPath path(&entry);
   std::error_code error;
   std::filesystem::remove_all(path.Path(), error);
 }
 
 BString create_temp_directory(const char* prefix, BDirectory** created_dir,
                               bool create_now) {
-  BAutolock const autolocker(&fs_utils_locker);
+  const BAutolock autolocker(&fs_utils_locker);
   if (!autolocker.IsLocked()) {
     return nullptr;
   }
@@ -207,7 +207,7 @@ BString create_temp_directory(const char* prefix, BDirectory** created_dir,
   BString temp_dir_name = tmp_path.Path();
   temp_dir_name << "/" << prefix_str << "XXXXXX";
   char* name = temp_dir_name.LockBuffer(0);
-  bool const made = mkdtemp(name) != nullptr;
+  const bool made = mkdtemp(name) != nullptr;
   temp_dir_name.UnlockBuffer();
   if (!made) {
     return {};
@@ -333,7 +333,7 @@ int number_width(uint16 fragment_count) {
 
 status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
                    BMessenger* progress, const volatile bool* cancel) {
-  BAutolock const auto_locker(&fs_utils_locker);
+  const BAutolock auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }
@@ -409,7 +409,7 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
                     BMessenger* progress, uint64 fragment_size,
                     uint16 fragment_count, char* sep_string,
                     BString& first_chunk_name, const volatile bool* cancel) {
-  BAutolock const auto_locker(&fs_utils_locker);
+  const BAutolock auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }

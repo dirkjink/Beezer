@@ -111,7 +111,7 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
   // NewGUI port: the picture is a file (data/images, Haiku's version had it as
   // a resource); without it the credits scroll on the panel's color (Haiku's
   // version told the user and closed)
-  if (std::shared_ptr<BBitmap> const title_bmp =
+  if (const std::shared_ptr<BBitmap> title_bmp =
           load_png(image_directory() / "AboutBox.png")) {
     back_view_->SetViewColor(white_color);
     back_view_->SetViewBitmap(*title_bmp);
@@ -140,7 +140,7 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
   // the no. of lines
   FontHeight fnt_ht;
   text_view_->GetFontHeight(&fnt_ht);
-  int32 const no_of_lines =
+  const int32 no_of_lines =
       (int32)(text_view_->Frame().Height() /
               (fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading));
   for (int32 i = 0; i < no_of_lines; i++) {
@@ -179,16 +179,16 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
        str(s_about_special_thanks)});
 
   // Search and color sub headings, then main headings
-  BString const temp(text_view_->Text().data(),
+  const BString temp(text_view_->Text().data(),
                      static_cast<int32>(text_view_->Text().size()));
   for (const char* heading : sub_headings) {
-    if (int32 const strt = temp.FindFirst(heading); strt != B_ERROR) {
+    if (const int32 strt = temp.FindFirst(heading); strt != B_ERROR) {
       text_view_->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
                                   kFontAll, &about_sub_heading);
     }
   }
   for (const char* heading : main_headings) {
-    if (int32 const strt = temp.FindFirst(heading); strt != B_ERROR) {
+    if (const int32 strt = temp.FindFirst(heading); strt != B_ERROR) {
       text_view_->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
                                   kFontAll, &about_main_heading);
     }

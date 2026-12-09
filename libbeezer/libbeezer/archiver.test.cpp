@@ -82,7 +82,7 @@ void write_file(const std::string& path, const std::string& content) {
 }
 
 std::string read_file(const std::string& path) {
-  std::ifstream const in(path, std::ios::binary);
+  const std::ifstream in(path, std::ios::binary);
   std::stringstream content;
   content << in.rdbuf();
   return content.str();
@@ -97,7 +97,7 @@ class ProgressLooper : public BLooper {
   void MessageReceived(BMessage* message) override {
     if (message->what == BZR_UPDATE_PROGRESS) {
       static std::mutex lock;
-      std::lock_guard<std::mutex> const locker(lock);
+      const std::lock_guard<std::mutex> locker(lock);
       texts_->emplace_back(message->GetString("text", ""));
       (void)message->SendReply(BMessage('DUMB'));
       return;
@@ -593,7 +593,7 @@ TEST(Archivers, KnowsTheirTypes) {
   //   the user chose it, and an unknown type must give no archiver rather than
   //   a wrong one.
   BList extensions;
-  BList const types = archivers_installed(&extensions);
+  const BList types = archivers_installed(&extensions);
   std::set<std::string> names;
   for (int32 i = 0; i < types.CountItems(); i++) {
     names.insert(static_cast<const char*>(types.ItemAt(i)));
@@ -633,7 +633,7 @@ TEST(Archivers, OpensACompressedFile) {
       continue;
     }
 
-    details::TempDirectory const temp;
+    const details::TempDirectory temp;
     write_file(temp.child("a.txt"), "alpha\n");
     const std::string program = std::string(type) == "bzip2" ? "bzip2" : type;
     ASSERT_EQ(
@@ -682,7 +682,7 @@ TEST(Archivers, ZipKeepsComments) {
   zip->load_settings_menu();
 
   // a name a shell would have run as a command (Haiku's version used system())
-  details::TempDirectory const temp;
+  const details::TempDirectory temp;
   write_file(temp.child("a.txt"), "alpha\n");
   const std::string archive = temp.child("we\"ird $(touch pwned).zip");
   BPath archive_path(archive.c_str());

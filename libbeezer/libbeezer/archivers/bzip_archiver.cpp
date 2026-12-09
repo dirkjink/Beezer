@@ -86,7 +86,7 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
-  BString const dest_path = init_tar_file_path(ref->name);
+  const BString dest_path = init_tar_file_path(ref->name);
   // NewGUI port: the program's output goes into the file directly; Haiku's
   // version ran
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
@@ -106,8 +106,8 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
 
   // 0.08 -- Check if extension is ".tar"
   bool is_tar_extension = false;
-  BString const extension_str = dest_path.String();
-  int32 const found = extension_str.IFindLast(".tar");
+  const BString extension_str = dest_path.String();
+  const int32 found = extension_str.IFindLast(".tar");
   if (found == extension_str.Length() - 4) {
     is_tar_extension = true;
   }
@@ -116,10 +116,10 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   if (strcmp(mime_buf.data(), "application/tar") == 0 ||
       strcmp(mime_buf.data(), "application/x-tar") == 0 || is_tar_extension) {
     tar_ark_ = true;
-    BEntry const dest_entry(dest_path.String(), false);
+    const BEntry dest_entry(dest_path.String(), false);
     entry_ref dest_ref;
     dest_entry.GetRef(&dest_ref);
-    status_t const exit_code = TarArchiver::open(&dest_ref, file_list);
+    const status_t exit_code = TarArchiver::open(&dest_ref, file_list);
 
     // Reset these as TarArchiver's open() would have changed them
     archive_path_.SetTo(ref);
@@ -134,20 +134,20 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   std::array<char, B_PATH_NAME_LENGTH> path_str{};
   time_t mod_time;
   tm mod_tm;
-  BEntry const archive_entry(archive_path_.Path(), true);
+  const BEntry archive_entry(archive_path_.Path(), true);
   archive_entry.GetModificationTime(&mod_time);
   localtime_r(&mod_time, &mod_tm);
   format_date(date_str.data(), 60, &mod_tm);
 
   off_t size;
-  BEntry const deflated_entry(dest_path.String(), false);
+  const BEntry deflated_entry(dest_path.String(), false);
   if (!deflated_entry.Exists()) {
     return BZR_ERRSTREAM_FOUND;
   }
 
   deflated_entry.GetSize(&size);
   sprintf(size_str.data(), "%lld", (long long)size);
-  BPath const temp_path(dest_path.String());
+  const BPath temp_path(dest_path.String());
   strcpy(path_str.data(), temp_path.Leaf());
 
   entries_list_.AddItem(new ArchiveEntry(false, temp_path.Leaf(),
@@ -160,7 +160,7 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
 status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
                                BMessenger* progress, volatile bool* cancel) {
   if (!tar_ark_) {
-    BPath const dest_path(ref_to_dir);
+    const BPath dest_path(ref_to_dir);
     if (strcmp(dest_path.Path(), temp_directory_path()) == 0) {
       return BZR_DONE;  // as we already have unpacked it in temp, don't repeat
     }
@@ -183,7 +183,7 @@ status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     return BZR_DONE;
   }
   archive_path_ = tar_file_path_.data();
-  status_t const exit_code =
+  const status_t exit_code =
       TarArchiver::extract(ref_to_dir, message, progress, cancel);
   archive_path_ = ark_file_path_.data();
   return exit_code;
@@ -192,7 +192,7 @@ status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
                             volatile bool* /*cancel*/) {
   // Setup the archive testing process
-  BEntry const archive_entry(archive_path_.Path(), true);
+  const BEntry archive_entry(archive_path_.Path(), true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
@@ -204,7 +204,7 @@ status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     output_str = nullptr;  // Handle unzip unloadable error here
@@ -237,7 +237,7 @@ status_t BZipArchiver::add(bool create_mode, const char* relative_path,
                            BMessenger* progress, volatile bool* cancel) {
   if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
-    status_t const exit_code = TarArchiver::add(
+    const status_t exit_code = TarArchiver::add(
         create_mode, relative_path, message, added_paths, progress, cancel);
     archive_path_ = ark_file_path_.data();
 
@@ -252,7 +252,7 @@ status_t BZipArchiver::delete_files(char*& output_str, BMessage* message,
                                     volatile bool* cancel) {
   if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
-    status_t const exit_code =
+    const status_t exit_code =
         TarArchiver::delete_files(output_str, message, progress, cancel);
     archive_path_ = ark_file_path_.data();
 
@@ -274,13 +274,13 @@ status_t BZipArchiver::create(BPath* archive_path, const char* rel_path,
   strcpy(ark_file_path_.data(), archive_path_.Path());
   init_tar_file_path((char*)archive_path->Leaf());
 
-  status_t const result =
+  const status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
   if (result == BZR_DONE) {
-    BEntry const temp_entry(archive_path_.Path(), true);
+    const BEntry temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
     }
@@ -320,7 +320,7 @@ BString BZipArchiver::output_file_name(const char* full_file_name) {
   // returns the full filename
   BString output_file_name = full_file_name;
 
-  int8 const extns_count = 2;
+  const int8 extns_count = 2;
   const auto extns = std::to_array<const char*>({".bz2", ".bz"});
 
   int32 found = -1;
@@ -332,7 +332,7 @@ BString BZipArchiver::output_file_name(const char* full_file_name) {
     output_file_name.Truncate(found);
   }
 
-  else if (int32 const tar_found = output_file_name.IFindLast(".tbz");
+  else if (const int32 tar_found = output_file_name.IFindLast(".tbz");
            tar_found > 0)  // special case
   {
     output_file_name.Truncate(tar_found);

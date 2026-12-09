@@ -203,7 +203,7 @@ status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle rar unloadable error here
@@ -238,7 +238,7 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   }
 
   status_t exit_code = BZR_DONE;
-  BPath const dir_path(ref_to_dir);
+  const BPath dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();
@@ -293,7 +293,7 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle rar unloadable error here
@@ -348,7 +348,7 @@ status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
     strip_newline(line_string.data());
     if (strncmp(line_string.data(), "Extracting  ", 12) == 0) {
       BString line_str = line_string.data();
-      int32 const found = line_str.FindLast("OK");
+      const int32 found = line_str.FindLast("OK");
       line_str.Remove(found, line_str.Length() - found);
 
       const char* file_name = leaf_from_path(line_str.String());
@@ -364,7 +364,7 @@ status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
 status_t RarArchiver::test(char*& output_str, BMessenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
-  BEntry const archive_entry(&archive_ref_, true);
+  const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
@@ -386,7 +386,7 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     output_str = nullptr;  // Handle lha unloadable error here

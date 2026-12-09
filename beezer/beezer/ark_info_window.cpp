@@ -95,7 +95,7 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
     (void)AddToSubset(caller_window);
   }
 
-  SharedBitmap const info_bmp =
+  const SharedBitmap info_bmp =
       BitmapPool::load_app_vector("Img:ArchiveInfo", 32, 32);
   auto info_bmp_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "ArkInfoWindow:iconView",
@@ -275,7 +275,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   compressed_size_str_->SetText(buf.String());
 
   // Compute the inflated size from archive entries
-  int32 const count = file_list->CountItems();
+  const int32 count = file_list->CountItems();
   off_t original_size = 0L;
   for (int32 i = 0; i < count; i++) {
     ListEntry* item = ((HashEntry*)file_list->ItemAtFast(i))->clv_item;
@@ -292,7 +292,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
 
   // Compute compression ratio (NewGUI port: none for an empty archive, Haiku's
   // divided by 0)
-  float const ratio =
+  const float ratio =
       original_size > 0
           ? static_cast<float>(
                 100 * static_cast<double>(original_size - compressed_size) /

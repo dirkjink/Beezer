@@ -97,7 +97,7 @@ void PrefsViewAdd::render() {
   warn_mb_chk->ResizeToPreferred();
   warn_mb_chk_ = add(std::move(warn_mb_chk));
 
-  gfx::Rect const warn_frame = warn_mb_chk_->Frame();
+  const gfx::Rect warn_frame = warn_mb_chk_->Frame();
   mb_view_ = add(std::make_unique<BTextControl>(
       gfx::Rect{.x0 = warn_frame.x1,
                 .y0 = warn_frame.y0 - 2,
@@ -156,7 +156,7 @@ void PrefsViewAdd::load() {
           replace_menu_->ItemAt(prefs_add.find_int8_def(pf_replace_files, 1))) {
     item->SetMarked(true);
   }
-  bool const warn = prefs_add.find_bool_def(pf_warn_before_add, true);
+  const bool warn = prefs_add.find_bool_def(pf_warn_before_add, true);
   warn_mb_chk_->SetValue(static_cast<int32>(warn));
   toggle_mb_view(warn);
 

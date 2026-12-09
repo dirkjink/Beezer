@@ -104,8 +104,8 @@ void LogTextView::MouseDown(gfx::Point point) {
 
   // Detect right click for context menu popup
   if (button == 2 && context_menu_ != nullptr && TextLength() > 0) {
-    BMessenger const window(Window());
-    BPopUpMenu::GoOptions const options;
+    const BMessenger window(Window());
+    const BPopUpMenu::GoOptions options;
     (void)context_menu_->Go(
         ConvertToScreen(point), options, [window](BMenuItem* selected_item) {
           if (selected_item != nullptr && selected_item->Message() != nullptr) {
@@ -124,7 +124,7 @@ void LogTextView::Copy() {
   int32 sel_end;
   GetSelection(&sel_start, &sel_end);
   if (sel_start == sel_end) {
-    std::string_view const text = Text();
+    const std::string_view text = Text();
     if (text.empty()) {
       return;
     }

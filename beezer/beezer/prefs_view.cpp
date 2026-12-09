@@ -73,7 +73,7 @@ bool PrefsView::is_checked(BCheckBox* chk_box) const {
 }
 
 void PrefsView::add_revert_button() {
-  gfx::Rect const bounds = Bounds();
+  const gfx::Rect bounds = Bounds();
   revert_btn_ = add(std::make_unique<BButton>(
       gfx::Rect{.x0 = bounds.x1 - margin_ - button_width,
                 .y0 = bounds.y1 - margin_ - button_height - 1,

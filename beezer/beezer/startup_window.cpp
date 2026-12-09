@@ -200,7 +200,7 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
     }
   }
 
-  int8 const startup_action = prefs_misc.find_int8_def(pf_startup, 0);
+  const int8 startup_action = prefs_misc.find_int8_def(pf_startup, 0);
   if (startup_action == 0 || !startup) {
     wants_to_show_ = true;
   } else if (startup_action == 1) {

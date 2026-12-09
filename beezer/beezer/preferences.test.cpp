@@ -47,7 +47,7 @@ TEST(Preferences, WritesAndReadsAgain) {
   // Why it matters: Beezer keeps its settings as one flattened message per
   // file; a lost value or
   //   ignored default would reset the user's settings at every start.
-  details::TempDirectory const temp;
+  const details::TempDirectory temp;
   {
     Preferences prefs(temp.child("settings").c_str(), "misc_settings");
     (void)prefs.SetBool("flag", true);
@@ -58,7 +58,7 @@ TEST(Preferences, WritesAndReadsAgain) {
     // written when it goes, into a folder made for it
   }
 
-  Preferences const prefs(temp.child("settings").c_str(), "misc_settings");
+  const Preferences prefs(temp.child("settings").c_str(), "misc_settings");
   EXPECT_STREQ(prefs.location(), temp.child("settings/misc_settings").c_str());
   EXPECT_TRUE(prefs.find_bool_def("flag", false));
   EXPECT_EQ(prefs.find_int8_def("startup", 0), 2);
@@ -74,9 +74,9 @@ TEST(Preferences, IgnoresBrokenFiles) {
   // Why it matters: A damaged or foreign settings file must not crash Beezer at
   // start; it falls
   //   back to its defaults instead.
-  details::TempDirectory const temp;
+  const details::TempDirectory temp;
   std::ofstream(temp.child("broken")) << "not a flattened message";
-  Preferences const prefs(temp.path().c_str(), "broken");
+  const Preferences prefs(temp.path().c_str(), "broken");
   EXPECT_TRUE(prefs.IsEmpty());
 }
 
@@ -93,7 +93,7 @@ TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
   //   returns, no longer write through the storage kit, whose statics may be
   //   gone by then. Writing there used freed memory and crashed or hung Beezer
   //   as it ended.
-  details::TempDirectory const temp;
+  const details::TempDirectory temp;
   {
     Preferences prefs(temp.path().c_str(), "misc_settings");
     (void)prefs.SetInt8("startup", 2);
@@ -107,7 +107,7 @@ TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
     (void)prefs.SetInt8("later", 3);
   }
 
-  Preferences const prefs(temp.path().c_str(), "misc_settings");
+  const Preferences prefs(temp.path().c_str(), "misc_settings");
   EXPECT_EQ(prefs.find_int8_def("startup", 0), 2);
   EXPECT_EQ(prefs.find_int8_def("later", 0), 0);
 }
@@ -125,7 +125,7 @@ TEST(RecentMgr, KeepsTheNewestFirstOnce) {
   // to the usual
   //   folders; duplicates, vanished files or the wrong command would make them
   //   useless or open the wrong thing.
-  details::TempDirectory const temp;
+  const details::TempDirectory temp;
   for (const char* name : {"a.zip", "b.zip", "c.zip"}) {
     std::ofstream(temp.child(name)) << "x";
   }
@@ -177,7 +177,7 @@ TEST(RuleMgr, TellsTheTypeByTheName) {
   // so Beezer knows an
   //   archive by its name; a wrong rule would open it with the wrong archiver
   //   or not at all.
-  details::TempDirectory const temp;
+  const details::TempDirectory temp;
   BDirectory directory(temp.path().c_str());
   RuleMgr rules(&directory, "_bzr_rules.txt");
   EXPECT_TRUE(BEntry(temp.child("_bzr_rules.txt").c_str()).Exists())

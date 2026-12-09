@@ -118,7 +118,7 @@ InputAlert::InputAlert(const char* title, const char* text,
   // (a filter as NewGUI's BAlert has, shortcuts need a modifier)
   AddCommonFilter(std::make_unique<BMessageFilter>(
       kKeyDown, [this](BMessage* message, BHandler**, BMessageFilter*) {
-        std::string_view const bytes = message->GetString("bytes", "");
+        const std::string_view bytes = message->GetString("bytes", "");
         if (bytes.size() != 1 || bytes[0] != keys::kEscape) {
           return BFilterResult::Dispatch;
         }

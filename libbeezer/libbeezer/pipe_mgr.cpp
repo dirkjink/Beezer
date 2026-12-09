@@ -63,7 +63,7 @@ PipeMgr::PipeMgr() = default;
 PipeMgr::~PipeMgr() { flush_args(); }
 
 void PipeMgr::flush_args() {
-  int32 const count = arg_list_.CountItems();
+  const int32 count = arg_list_.CountItems();
   for (int32 i = 0; i < count; i++) {
     free(arg_list_.RemoveItem((int32)0));
   }
@@ -102,7 +102,7 @@ void PipeMgr::set_output_file(const char* path) {
 
 thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
   // Construct the argv vector
-  int32 const argc = arg_list_.CountItems();
+  const int32 argc = arg_list_.CountItems();
   if (argc == 0) {
     return B_ERROR;
   }
@@ -146,7 +146,7 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
   // of its own
   std::vector<char*> environment;
   if (environment_.Length() > 0) {
-    size_t const name_length =
+    const size_t name_length =
         static_cast<size_t>(environment_.FindFirst('=')) + 1;
     for (char** variable = environ; *variable != nullptr; variable++) {
       if (strncmp(*variable, environment_.String(), name_length) != 0) {
@@ -158,7 +158,7 @@ thread_id PipeMgr::spawn(int* outdes, int* errdes) const {
   }
 
   pid_t pid = -1;
-  int const result =
+  const int result =
       posix_spawnp(&pid, argv[0], &actions, nullptr, argv,
                    environment.empty() ? environ : environment.data());
   posix_spawn_file_actions_destroy(&actions);
@@ -179,7 +179,7 @@ thread_id PipeMgr::pipe(int* outdes, int* errdes) const {
     return B_ERROR;
   }
 
-  thread_id const app_thread = spawn(outdes, errdes);
+  const thread_id app_thread = spawn(outdes, errdes);
   if (app_thread < 0) {
     // The callers close the pipes only when they got a process
     close(outdes[0]);
@@ -198,7 +198,7 @@ thread_id PipeMgr::pipe(int* outdes) const {
 
   // stderr goes nowhere (Haiku's version made a pipe for it and closed it,
   // which made a program writing there fail on a broken pipe)
-  thread_id const app_thread = spawn(outdes, nullptr);
+  const thread_id app_thread = spawn(outdes, nullptr);
   if (app_thread < 0) {
     close(outdes[0]);
     close(outdes[1]);
@@ -211,7 +211,7 @@ void PipeMgr::pipe() const {
   // Runs the program to its end; its output goes into the output file or
   // nowhere (Haiku's version made pipes nobody read, which a program writing
   // more than a pipe holds would have waited on forever)
-  thread_id const app_thread = spawn(nullptr, nullptr);
+  const thread_id app_thread = spawn(nullptr, nullptr);
   if (app_thread >= 0) {
     status_t exit_code;
     wait_for_thread(app_thread, &exit_code);

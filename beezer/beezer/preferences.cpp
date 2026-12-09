@@ -87,10 +87,10 @@ void Preferences::write_prefs() {
   // Serialize contents of "prefs" to a file on disk
   if (prefs_path_str_.Length() > 0 && !IsEmpty()) {
     // Create settings directory if need be
-    BPath const file_path(prefs_path_str_.String());
+    const BPath file_path(prefs_path_str_.String());
     BPath settings_dir_path;
     file_path.GetParent(&settings_dir_path);
-    BEntry const settings_dir_entry(settings_dir_path.Path(), true);
+    const BEntry settings_dir_entry(settings_dir_path.Path(), true);
     if (!settings_dir_entry.Exists()) {
       create_directory(settings_dir_path.Path(), 0777);
     }

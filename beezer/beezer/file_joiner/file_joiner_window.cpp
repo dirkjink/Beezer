@@ -103,7 +103,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
               BWindowFeel::Normal, BWindowFlag::NotZoomable),
 
       recent_split_dirs_(dirs) {
-  gfx::Rect const bounds = Bounds();
+  const gfx::Rect bounds = Bounds();
   auto back_view =
       std::make_unique<BevelView>(bounds, "FileJoinerWindow:BackView",
                                   bt_outset, kFollowAll, BViewFlag::WillDraw);
@@ -113,10 +113,10 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
 
   FontHeight fnt_ht;
   BFont::Plain().GetHeight(&fnt_ht);
-  float const norm_font_height =
+  const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
   BFont::Bold().GetHeight(&fnt_ht);
-  float const total_font_height =
+  const float total_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
   auto add = [](BView* parent, auto view) {
     auto* raw = view.get();
@@ -125,7 +125,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
   };
 
   // The picture and the description
-  SharedBitmap const join_bmp =
+  const SharedBitmap join_bmp =
       BitmapPool::load_app_vector("Img:FileJoiner", 32, 32);
   const float bmp_size = 32;
   add(back_view_, std::make_unique<BevelView>(
@@ -142,8 +142,8 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
                                     .x1 = bmp_size + (ui_margin * 5),
                                     .y1 = bmp_size + (ui_margin * 2)},
                           "FileJoinerWindow:splitBmpView", join_bmp));
-  gfx::Rect const bmp_frame = join_bmp_view->Frame();
-  float const description_top =
+  const gfx::Rect bmp_frame = join_bmp_view->Frame();
+  const float description_top =
       bmp_frame.y0 + (bmp_frame.Height() / 2) - norm_font_height;
   desc_str_ =
       add(back_view_, std::make_unique<BStringView>(
@@ -163,7 +163,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
   desc_str2_->ResizeToPreferred();
 
   // The inner part: the first piece, the folder, the separator, the options
-  float const inner_top = bmp_size + (4 * ui_margin) + 2 + ui_margin;
+  const float inner_top = bmp_size + (4 * ui_margin) + 2 + ui_margin;
   inner_view_ = add(back_view_, std::make_unique<BevelView>(
                                     gfx::Rect{.x0 = ui_margin,
                                               .y0 = inner_top,
@@ -171,8 +171,8 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
                                               .y1 = bounds.y1 - ui_margin},
                                     "FileJoinerWindow:InnerView", bt_no_bevel,
                                     follow_left_right, BViewFlag::WillDraw));
-  float const inner_width = inner_view_->Frame().Width();
-  float const path_right = inner_width - (2 * ui_margin) - button_width;
+  const float inner_width = inner_view_->Frame().Width();
+  const float path_right = inner_width - (2 * ui_margin) - button_width;
   BString button_text = str(s_prefs_paths_select);
   button_text << "...";
 
@@ -196,7 +196,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
   file_path_view_->SetDivider(divider);
   file_path_view_->SetModificationMessage(
       std::make_unique<BMessage>(M_UPDATE_DATA));
-  gfx::Rect const file_frame = file_path_view_->Frame();
+  const gfx::Rect file_frame = file_path_view_->Frame();
   select_file_btn_ =
       add(inner_view_,
           std::make_unique<BButton>(
@@ -207,7 +207,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
               "FileJoinerWindow:SelectFileBtn", button_text.String(),
               std::make_unique<BMessage>(M_SELECT_JOIN_FILE), follow_right));
 
-  float const folder_top = file_frame.y1 + ui_margin;
+  const float folder_top = file_frame.y1 + ui_margin;
   folder_field_ = add(
       inner_view_, std::make_unique<BMenuField>(gfx::Rect{.x0 = ui_margin,
                                                           .y0 = folder_top,
@@ -228,7 +228,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
   folder_path_view_->SetDivider(0);
   folder_path_view_->SetModificationMessage(
       std::make_unique<BMessage>(M_UPDATE_DATA));
-  gfx::Rect const folder_frame = folder_path_view_->Frame();
+  const gfx::Rect folder_frame = folder_path_view_->Frame();
   select_folder_btn_ =
       add(inner_view_,
           std::make_unique<BButton>(
@@ -239,7 +239,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
               "FileJoinerWindow:SelectFolderBtn", button_text.String(),
               std::make_unique<BMessage>(M_SELECT_JOIN_FOLDER), follow_right));
 
-  float const sep_top =
+  const float sep_top =
       std::max(folder_frame.y1, folder_field_->Frame().y1) + ui_margin + 2;
   separator_view_ = add(
       inner_view_,
@@ -251,7 +251,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
                                      str(s_split_separator), "_", nullptr));
   separator_view_->SetDivider(divider + 1);
   separator_view_->TextView()->SetMaxBytes(128);
-  for (char const character : {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+  for (const char character : {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
                                ':', '/', '\\', '*', '?'}) {
     separator_view_->TextView()->DisallowChar(static_cast<uint8>(character));
   }
@@ -259,7 +259,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
       std::make_unique<BMessage>(M_SEPARATOR_CHANGED));
 
   // The options, right of a line
-  gfx::Rect const sep_frame = separator_view_->Frame();
+  const gfx::Rect sep_frame = separator_view_->Frame();
   float line_left = sep_frame.x1 + (4 * ui_margin) + 2;
   auto* sep_view2 = add(inner_view_, std::make_unique<BevelView>(
                                          gfx::Rect{.x0 = line_left,
@@ -289,7 +289,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
       check_box("FileJoinerWindow:DeleteChk", str(s_delete_after_join), false);
   sep_view2->ResizeTo(2, delete_chk_->Frame().y1 + 2 - sep_view2->Frame().y0);
   inner_view_->ResizeTo(inner_width, delete_chk_->Frame().y1 + ui_margin);
-  float const inner_bottom = inner_view_->Frame().y1;
+  const float inner_bottom = inner_view_->Frame().y1;
 
   // The number of pieces and the size of the joined file
   add(back_view_,
@@ -299,7 +299,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
                                             .y1 = inner_bottom + ui_margin + 3},
                                   "FileJoinerWindow:SepView3", bt_inset,
                                   follow_left_right, BViewFlag::WillDraw));
-  float const info_top = inner_bottom + (3 * ui_margin) + 3;
+  const float info_top = inner_bottom + (3 * ui_margin) + 3;
   auto* no_pieces_str = add(
       back_view_, std::make_unique<BStringView>(
                       gfx::Rect{.x0 = 2 * ui_margin,
@@ -308,7 +308,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
                                 .y1 = info_top + 1},
                       "FileJoinerWindow:noPiecesStr", str(s_number_of_pieces)));
   no_pieces_str->ResizeToPreferred();
-  float const value_left = inner_view_->Frame().x0 + divider + 1 + ui_margin;
+  const float value_left = inner_view_->Frame().x0 + divider + 1 + ui_margin;
   pieces_str_ =
       add(back_view_, std::make_unique<BeezerStringView>(
                           gfx::Rect{.x0 = value_left - 3,
@@ -317,7 +317,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
                                     .y1 = no_pieces_str->Frame().y1 + 1},
                           "FileJoinerWindow:PiecesStr", "-"));
   pieces_str_->SetViewColor(background_color);
-  float const size_top = no_pieces_str->Frame().y1 + ui_margin - 1;
+  const float size_top = no_pieces_str->Frame().y1 + ui_margin - 1;
   auto* size_str = add(
       back_view_, std::make_unique<BStringView>(
                       gfx::Rect{.x0 = no_pieces_str->Frame().x0,
@@ -333,7 +333,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
                                             .y1 = size_str->Frame().y1},
                                   "FileJoinerWindow:SizeStr", "-"));
 
-  float const button_top = no_pieces_str->Frame().y0 + ui_margin;
+  const float button_top = no_pieces_str->Frame().y0 + ui_margin;
   refresh_btn_ =
       add(back_view_,
           std::make_unique<BButton>(
@@ -356,7 +356,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
   SetDefaultButton(join_btn_);
   join_btn_->SetEnabled(false);
 
-  float const line_top =
+  const float line_top =
       std::max(size_str_->Frame().y1, join_btn_->Frame().y1) + ui_margin;
   add(back_view_,
       std::make_unique<BevelView>(
@@ -364,7 +364,7 @@ FileJoinerWindow::FileJoinerWindow(RecentMgr* dirs)
               .x0 = -1, .y0 = line_top, .x1 = bounds.x1, .y1 = line_top + 2},
           "FileJoinerWindow:SepView4", bt_inset, follow_left_right,
           BViewFlag::WillDraw));
-  float const status_top = line_top + (2 * ui_margin) + 3;
+  const float status_top = line_top + (2 * ui_margin) + 3;
   status_bar_ = add(back_view_, std::make_unique<BStatusBar>(
                                     gfx::Rect{.x0 = 3 * ui_margin,
                                               .y0 = status_top,
@@ -489,8 +489,8 @@ void FileJoinerWindow::MessageReceived(BMessage* message) {
     }
 
     case BZR_UPDATE_PROGRESS: {
-      float const delta = message->GetFloat("delta", 0);
-      int const percent =
+      const float delta = message->GetFloat("delta", 0);
+      const int percent =
           (int)std::ceil(100 * ((status_bar_->CurrentValue() + delta) /
                                 status_bar_->MaxValue()));
       BString percent_str;
@@ -531,7 +531,7 @@ void FileJoinerWindow::on_join_now() {
     (void)data->AddString("separator", separator_str_.String());
     (void)data->AddPointer("cancel", (const void*)&cancel_);
     (void)data->AddMessenger("window", BMessenger(this));
-    thread_id const thread =
+    const thread_id thread =
         spawn_thread(joiner, "_joiner", B_NORMAL_PRIORITY, (void*)data);
     if (thread < 0) {
       delete data;
@@ -569,7 +569,7 @@ void FileJoinerWindow::on_select_join_file() {
 
 void FileJoinerWindow::on_join_file_selected(BMessage* message) {
   // Also handle drag 'n drop (NewGUI: the paths in "paths")
-  BEntry const entry(std::string(message->GetString("paths", "")).c_str(),
+  const BEntry entry(std::string(message->GetString("paths", "")).c_str(),
                      true);
   BPath file_path;
   if (entry.GetPath(&file_path) != B_OK) {
@@ -595,7 +595,7 @@ void FileJoinerWindow::on_select_join_folder() {
 }
 
 void FileJoinerWindow::on_join_folder_selected(BMessage* message) {
-  std::string const path(message->GetString("paths", ""));
+  const std::string path(message->GetString("paths", ""));
   if (path.empty()) {
     return;
   }
@@ -630,7 +630,7 @@ void FileJoinerWindow::on_operation_complete(BMessage* message) {
   join_in_progress_ = false;
   join_btn_->SetEnabled(true);
   SetDefaultButton(join_btn_);
-  status_t const result = message->GetInt32(result_field, BZR_ERROR);
+  const status_t result = message->GetInt32(result_field, BZR_ERROR);
   toggle_window_height(false);
   status_bar_->Reset();
 
@@ -685,11 +685,11 @@ void FileJoinerWindow::update_recent_menus() {
 }
 
 void FileJoinerWindow::update_data() {
-  std::string const source_path(file_path_view_->Text());
-  std::string const folder_path(folder_path_view_->Text());
-  BEntry const source_entry(source_path.c_str(), true);
+  const std::string source_path(file_path_view_->Text());
+  const std::string folder_path(folder_path_view_->Text());
+  const BEntry source_entry(source_path.c_str(), true);
   separator_view_->SetEnabled(source_entry.IsFile());
-  BEntry const output_dir(folder_path.c_str(), false);
+  const BEntry output_dir(folder_path.c_str(), false);
   chunk_path_str_ = source_path.c_str();
   separator_str_ = std::string(separator_view_->Text()).c_str();
   dir_path_str_ = folder_path.c_str();
@@ -710,7 +710,7 @@ void FileJoinerWindow::refresh_info() {
   (void)msg->AddString("separator", std::string(separator_view_->Text()));
   (void)msg->AddInt32("generation", calc_generation_);
   (void)msg->AddMessenger("window", BMessenger(this));
-  thread_id const thread =
+  const thread_id thread =
       spawn_thread(calcsize, "_calcsize", B_NORMAL_PRIORITY, (void*)msg);
   if (thread < 0) {
     delete msg;
@@ -729,7 +729,7 @@ void FileJoinerWindow::delete_chunks(const char* first_chunk_path_str,
 void FileJoinerWindow::toggle_window_height(bool expand) {
   // NewGUI port: at once (Haiku's version animated it); the height is fixed by
   // the size limits
-  float const height = expand ? show_progress_ : hide_progress_;
+  const float height = expand ? show_progress_ : hide_progress_;
   SetSizeLimits(min_width_, kSizeUnlimited, height, height);
   ResizeTo(Frame().Width(), height);
 }
@@ -738,11 +738,11 @@ int32 FileJoinerWindow::calcsize(void* arg) {
   // Thread that computes the number and total size of the pieces of the chosen
   // first piece, or of the files of a chosen folder
   std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
-  BMessenger const window = msg->GetMessenger("window", BMessenger());
+  const BMessenger window = msg->GetMessenger("window", BMessenger());
   int32 file_count = 0;
   off_t total_size = 0;
 
-  BEntry const entry(std::string(msg->GetString(path_field, "")).c_str(), true);
+  const BEntry entry(std::string(msg->GetString(path_field, "")).c_str(), true);
   if (entry.IsDirectory()) {
     BDirectory dir(&entry);
     BEntry child;
@@ -782,7 +782,7 @@ int32 FileJoinerWindow::joiner(void* arg) {
   BMessenger window = data->GetMessenger("window", BMessenger());
   volatile bool* cancel = static_cast<volatile bool*>(
       const_cast<void*>(data->GetPointer("cancel", nullptr)));
-  status_t const result = join_file(
+  const status_t result = join_file(
       std::string(data->GetString("chunk", "")).c_str(),
       std::string(data->GetString("folder", "")).c_str(),
       std::string(data->GetString("separator", "_")).c_str(), &window, cancel);

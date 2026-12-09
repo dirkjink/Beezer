@@ -61,9 +61,9 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
   // The first piece's name is "<base><separator><number>"; the next ones count
   // up with as many digits, as long as they are there
   std::vector<std::string> paths;
-  BString const first_chunk_path = first_chunk_path_str;
-  int32 const index = first_chunk_path.FindLast('/');
-  int32 const index2 = first_chunk_path.FindLast(separator);
+  const BString first_chunk_path = first_chunk_path_str;
+  const int32 index = first_chunk_path.FindLast('/');
+  const int32 index2 = first_chunk_path.FindLast(separator);
   if (separator[0] == '\0' || index2 <= 0 || index2 < index) {
     return paths;
   }
@@ -80,10 +80,10 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
     *base_name_out = base_name;
   }
 
-  int const width = number_string.Length();
-  int const start = atoi(
+  const int width = number_string.Length();
+  const int start = atoi(
       number_string.String());  // start from the number they choose eg 2 or 3
-  BDirectory const dir(dir_string.String());
+  const BDirectory dir(dir_string.String());
   for (int number = start;; number++) {
     BString cur_file_name;
     cur_file_name.SetToFormat("%s%s%0*d", base_name.String(), separator, width,
@@ -103,7 +103,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
                    const char* separator, BMessenger* progress,
                    const volatile bool* cancel) {
   BString base_name;
-  std::vector<std::string> const chunks =
+  const std::vector<std::string> chunks =
       chunk_paths(first_chunk_path_str, separator, &base_name);
   if (chunks.empty()) {
     return BZR_ERROR;
@@ -148,7 +148,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
       return BZR_ERROR;
     }
 
-    BString const chunk_name =
+    const BString chunk_name =
         chunk_path.substr(chunk_path.rfind('/') + 1).c_str();
     for (;;) {
       if ((cancel != nullptr) && *cancel) {

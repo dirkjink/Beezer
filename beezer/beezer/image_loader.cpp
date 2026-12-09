@@ -47,7 +47,7 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
     return nullptr;
   }
 
-  std::span<uint8> const bits = bitmap->Bits();
+  const std::span<uint8> bits = bitmap->Bits();
   if (png_image_finish_read(&image, nullptr, bits.data(), bitmap->BytesPerRow(),
                             nullptr) == 0) {
     return nullptr;
@@ -56,7 +56,7 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
 }
 
 std::filesystem::path image_directory() {
-  std::lock_guard<std::mutex> const locker(directory_lock);
+  const std::lock_guard<std::mutex> locker(directory_lock);
   if (cached_image_directory.empty()) {
     cached_image_directory =
         BitmapPool::icon_directory().parent_path().parent_path() / "images";
@@ -65,7 +65,7 @@ std::filesystem::path image_directory() {
 }
 
 void set_image_directory(const std::filesystem::path& directory) {
-  std::lock_guard<std::mutex> const locker(directory_lock);
+  const std::lock_guard<std::mutex> locker(directory_lock);
   cached_image_directory = directory;
 }
 

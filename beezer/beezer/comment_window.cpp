@@ -71,7 +71,7 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   }
 
   // Get comment icon, construct comment holding view etc.
-  SharedBitmap const comment_bmp =
+  const SharedBitmap comment_bmp =
       BitmapPool::load_app_vector("Img:Comment", 32, 32);
   auto comment_bmp_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
@@ -87,7 +87,7 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   text_view_ = text_view.get();
   text_view_->SetWordWrap(false);
   text_view_->SetText(comment_text != nullptr ? comment_text : "");
-  for (char const key : {keys::kInsert, keys::kEscape, keys::kDelete,
+  for (const char key : {keys::kInsert, keys::kEscape, keys::kDelete,
                          keys::kTab, keys::kFunctionKey, keys::kPageUp,
                          keys::kPageDown, keys::kHome, keys::kEnd}) {
     text_view_->DisallowChar(static_cast<unsigned char>(key));
@@ -148,7 +148,7 @@ void CommentWindow::MessageReceived(BMessage* message) {
       // comments We will just pass it the comment (if any) as a field in a
       // BMessage
       BMessage save_message(msg_save_comment);
-      std::string_view const comment_str = text_view_->Text();
+      const std::string_view comment_str = text_view_->Text();
       if (!comment_str.empty()) {
         (void)save_message.AddString(comment_content_field, comment_str);
       }
