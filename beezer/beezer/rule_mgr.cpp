@@ -83,7 +83,7 @@ RuleMgr::RuleMgr(BDirectory* rule_dir, const char* rule_file) {
 
 RuleMgr::~RuleMgr() {
   for (int32 i = 0; i < rule_list_->CountItems(); i++) {
-    delete (MimeRule*)rule_list_->ItemAtFast(i);
+    delete static_cast<MimeRule*>(rule_list_->ItemAtFast(i));
   }
   delete rule_list_;
   atomic_add(&m_run_count, -1);
@@ -139,7 +139,7 @@ BString RuleMgr::validate_file_type(BPath* file_path) const {
   // type is empty only if none is found.
   const BString file_name = file_path->Leaf();
   for (int32 i = 0; i < rule_list_->CountItems(); i++) {
-    auto* rule = (MimeRule*)rule_list_->ItemAtFast(i);
+    auto* rule = static_cast<MimeRule*>(rule_list_->ItemAtFast(i));
     const int32 found_index = file_name.IFindLast(rule->m_extension.String());
 
     // xyz.zip           .zip
@@ -158,7 +158,7 @@ BString RuleMgr::validate_file_type(BPath* file_path) const {
   const BNodeInfo node_info(&node);
   if (node_info.GetType(type.data()) == B_OK) {
     for (int32 i = 0; i < rule_list_->CountItems(); i++) {
-      auto* rule = (MimeRule*)rule_list_->ItemAtFast(i);
+      auto* rule = static_cast<MimeRule*>(rule_list_->ItemAtFast(i));
       if (strcmp(rule->m_mime.String(), type.data()) == 0) {
         return {type.data()};
       }

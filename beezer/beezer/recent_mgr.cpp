@@ -88,7 +88,7 @@ void RecentMgr::add_path(const char* path) {
   // NewGUI port: removes every copy (Haiku's version skipped the item after a
   // removed one)
   for (int32 i = paths_.CountItems() - 1; i >= 0; i--) {
-    const char* existing_path = (const char*)paths_.ItemAtFast(i);
+    const char* existing_path = static_cast<const char*>(paths_.ItemAtFast(i));
     if (strcmp(existing_path, path) == 0) {
       free(paths_.RemoveItem(i));
     }
@@ -110,7 +110,7 @@ void RecentMgr::remove_path(const char* path) {
   // NewGUI port: by the string (Haiku's version compared the pointer, which
   // never matched)
   for (int32 i = paths_.CountItems() - 1; i >= 0; i--) {
-    if (strcmp((const char*)paths_.ItemAtFast(i), path) == 0) {
+    if (strcmp(static_cast<const char*>(paths_.ItemAtFast(i)), path) == 0) {
       free(paths_.RemoveItem(i));
     }
   }
@@ -156,7 +156,7 @@ void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
       break;
     }
 
-    const BPath path((const char*)paths_.ItemAtFast(i));
+    const BPath path(static_cast<const char*>(paths_.ItemAtFast(i)));
     bool can_add_in_menu = true;
 
     // For a file item, the file MUST exist AND must be a file
@@ -205,7 +205,8 @@ void RecentMgr::save_prefs() {
       break;
     }
 
-    (void)prefs_->AddString(pf_recent_path, (const char*)paths_.ItemAtFast(i));
+    (void)prefs_->AddString(pf_recent_path,
+                            static_cast<const char*>(paths_.ItemAtFast(i)));
   }
 
   prefs_->write_prefs();

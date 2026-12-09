@@ -31,10 +31,12 @@
 
 #include <libbeezer/export.hpp>
 
-#include <List.h>
 #include <OS.h>
 #include <String.h>
 #include <SupportDefs.h>
+
+#include <string>
+#include <vector>
 
 namespace beezer {
 
@@ -92,11 +94,11 @@ class LIBBEEZER_EXPORT PipeMgr {
   //! B_ERROR.
   thread_id spawn(int* outdes, int* errdes) const;
 
-  BList arg_list_;             //!< The arguments, strdup()ed.
-  BString working_directory_,  //!< See set_working_directory().
-      input_file_,             //!< See set_input_file().
-      output_file_,            //!< See set_output_file().
-      environment_;            //!< "name=value" of set_environment().
+  std::vector<std::string> arg_list_;  //!< The arguments.
+  BString working_directory_,          //!< See set_working_directory().
+      input_file_,                     //!< See set_input_file().
+      output_file_,                    //!< See set_output_file().
+      environment_;                    //!< "name=value" of set_environment().
 };
 
 }  // namespace beezer

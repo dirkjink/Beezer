@@ -87,7 +87,7 @@ ImageButton* ToolBar::add_item(std::unique_ptr<ImageButton> button) {
 
   ImageButton* added = button.get();
   n_buttons_++;
-  button_list_.AddItem((void*)added);
+  button_list_.AddItem(added);
   AddChild(std::move(button));
   added->MoveTo(pt_to_draw_);
   pt_to_draw_.x += added->Frame().Width() + static_cast<float>(horiz_gap_);
@@ -150,7 +150,7 @@ float ToolBar::add_separator_item(bool final_separator) {
     BView* sep_view_edge2 = add_separator_view(pt_to_draw_.x, 0, 1, light_edge_,
                                                "ToolBar:SeparatorEdge");
     pt_to_draw_.x++;
-    separator_list_.AddItem((void*)sep_view_edge2);
+    separator_list_.AddItem(sep_view_edge2);
   }
 
   if (final_separator) {
@@ -164,8 +164,8 @@ float ToolBar::add_separator_item(bool final_separator) {
     }
   }
 
-  separator_list_.AddItem((void*)sep_view);
-  separator_list_.AddItem((void*)sep_view_edge1);
+  separator_list_.AddItem(sep_view);
+  separator_list_.AddItem(sep_view_edge1);
 
   pt_to_draw_.x++;
   return x_pt;  // Return the floating-point x coordinate
@@ -194,21 +194,21 @@ void ToolBar::toggle() {
   const int32 seperator_count = separator_list_.CountItems();
   if (!is_hidden_) {
     for (int32 i = 0L; i < button_count; i++) {
-      ((ImageButton*)button_list_.ItemAtFast(i))->Hide();
+      static_cast<ImageButton*>(button_list_.ItemAtFast(i))->Hide();
     }
 
     for (int32 i = 0L; i < seperator_count; i++) {
-      ((BView*)separator_list_.ItemAtFast(i))->Hide();
+      static_cast<BView*>(separator_list_.ItemAtFast(i))->Hide();
     }
 
     ResizeBy(0, -un_hidden_height_);
   } else {
     for (int32 i = 0L; i < button_count; i++) {
-      ((ImageButton*)button_list_.ItemAtFast(i))->Show();
+      static_cast<ImageButton*>(button_list_.ItemAtFast(i))->Show();
     }
 
     for (int32 i = 0L; i < seperator_count; i++) {
-      ((BView*)separator_list_.ItemAtFast(i))->Show();
+      static_cast<BView*>(separator_list_.ItemAtFast(i))->Show();
     }
 
     ResizeBy(0, un_hidden_height_);
@@ -234,7 +234,8 @@ void ToolBar::set_enabled(bool enable) {
   is_enabled_ = enable;
   const int32 button_count = button_list_.CountItems();
   for (int32 i = 0L; i < button_count; i++) {
-    ((ImageButton*)button_list_.ItemAtFast(i))->set_enabled(is_enabled_);
+    static_cast<ImageButton*>(button_list_.ItemAtFast(i))
+        ->set_enabled(is_enabled_);
   }
 }
 

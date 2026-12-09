@@ -406,7 +406,7 @@ void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
 
 status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
                     BMessenger* progress, uint64 fragment_size,
-                    uint16 fragment_count, char* sep_string,
+                    uint16 fragment_count, const char* sep_string,
                     BString& first_chunk_name, const volatile bool* cancel) {
   const BAutolock auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {

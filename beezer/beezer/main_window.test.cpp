@@ -50,6 +50,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -219,7 +220,8 @@ class MainWindowTest : public testing::Test {
   bool busy() {
     return list()
         .With<BeezerListView>([](BeezerListView& list) {
-          return static_cast<MainWindow*>(list.Window())->is_busy();
+          auto* window = dynamic_cast<MainWindow*>(list.Window());
+          return window == nullptr || window->is_busy();
         })
         .value_or(true);
   }
@@ -249,7 +251,7 @@ class MainWindowTest : public testing::Test {
                                      const std::vector<std::string>& path) {
     gfx::Point middle{.x = -1, .y = -1};
     (void)window.Find("MainMenu").Run([&](BView& view) {
-      auto* menu = static_cast<BMenu*>(&view);
+      auto* menu = dynamic_cast<BMenu*>(&view);
       for (size_t i = 0; i < path.size() && menu != nullptr; i++) {
         BMenuItem* item =
             path[i].empty() ? menu->ItemAt(0) : menu->FindItem(path[i]);
@@ -384,8 +386,10 @@ class MainWindowTest : public testing::Test {
         if (item.type != "text/uri-list") {
           continue;
         }
-        const std::string list(reinterpret_cast<const char*>(item.data.data()),
-                               item.data.size());
+        std::string list(item.data.size(), '\0');
+        std::ranges::transform(item.data, list.begin(), [](std::byte byte) {
+          return static_cast<char>(byte);
+        });
         std::istringstream lines(list);
         for (std::string line; std::getline(lines, line);) {
           if (!line.empty() && line.back() == '\r') {
@@ -444,8 +448,8 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive) {
     std::vector<std::string> names;
     names.reserve(static_cast<size_t>(list.CountRows()));
     for (int32 i = 0; i < list.CountRows(); i++) {
-      names.emplace_back(
-          static_cast<ListEntry*>(list.RowAt(i))->full_path.String());
+      const auto* entry = dynamic_cast<ListEntry*>(list.RowAt(i));
+      names.emplace_back(entry != nullptr ? entry->full_path.String() : "");
     }
     return names;
   });

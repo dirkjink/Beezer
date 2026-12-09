@@ -56,7 +56,7 @@ and its code would need casts for: its own sources build with
 exception. It builds without a warning. Every change to Haiku's code is
 listed in [libhaiku_kits/README.md](libhaiku_kits/README.md). Its tests keep
 Haiku's style too: `libhaiku_kits/.clang-format` turns the formatter off,
-`libhaiku_kits/.clang-tidy` the `modernize-*` and `readability-*` checks and `misc-const-correctness` and `misc-include-cleaner`.
+`libhaiku_kits/.clang-tidy` the `cppcoreguidelines-*`, `modernize-*` and `readability-*` checks and `misc-const-correctness` and `misc-include-cleaner`.
 Open Tracker's regular expressions in `beezer/beezer/RegExString` (their own
 license) are foreign code in the same way: clang-tidy skips them
 (`SKIP_LINTING`), they build with `-Wno-conversion`, and their own

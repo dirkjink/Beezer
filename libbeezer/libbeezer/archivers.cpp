@@ -37,7 +37,7 @@ const auto archiver_factories = std::to_array<ArchiverFactory>(
 Archiver* archiver_for_mime(const char* mime_type) {
   for (ArchiverFactory factory : archiver_factories) {
     std::unique_ptr<Archiver> ark(factory());
-    BList* mime_list = ark->mime_type_list();
+    const BList* mime_list = ark->mime_type_list();
     for (int32 i = 0; i < mime_list->CountItems(); i++) {
       if (strcmp(static_cast<const char*>(mime_list->ItemAt(i)), mime_type) ==
           0) {

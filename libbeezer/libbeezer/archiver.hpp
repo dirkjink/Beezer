@@ -98,10 +98,10 @@ class LIBBEEZER_EXPORT Archiver {
   //! The paths of the archive, made by fill_lists(); NULL before.
   [[nodiscard]] HashTable* table() const;
   //! The MIME types of the format (strings).
-  [[nodiscard]] BList* mime_type_list() const;
+  [[nodiscard]] const BList* mime_type_list() const;
   //! The details of the last error: the program's error output in the field
   //! kErrorString.
-  [[nodiscard]] BMessage* error_message() const;
+  [[nodiscard]] const BMessage* error_message() const;
   //! Sets the name of the format ("zip").
   void set_archive_type(const char* type);
   //! The name of the format ("zip").
@@ -112,7 +112,7 @@ class LIBBEEZER_EXPORT Archiver {
   [[nodiscard]] const char* archive_extension() const;
   //! All file and folder entries (HashEntry) fill_lists() has made, owned by
   //! the archiver.
-  void get_lists(BList*& file_list, BList*& folder_list) const;
+  void get_lists(BList*& file_list, BList*& folder_list);
   //! Turns the entries open() read into rows (ListEntry) and adds them to
   //! table(); the HashEntry objects of the new files and folders are also added
   //! to \a fileList and
@@ -152,9 +152,9 @@ class LIBBEEZER_EXPORT Archiver {
 
   //! Builds the settings menu of the format; the base class has none.
   virtual void build_default_menu();
-  //! The columns the format has no data for, as indices of ListEntryField; none
-  //! by default.
-  virtual BList hidden_columns(BList* column_list) const;
+  //! The columns the format has no data for, as ListEntryField values; none by
+  //! default.
+  [[nodiscard]] virtual std::vector<int32> hidden_columns() const;
   //! Whether the format has an archive comment (get_comment(), set_comment());
   //! false by default.
   [[nodiscard]] virtual bool supports_comment() const;
@@ -279,8 +279,9 @@ class LIBBEEZER_EXPORT Archiver {
   //! Removes the spaces at the end of \a str.
   static void trim_trailing_spaces(BString& str);
 
-  const char *type_str_,  //!< See archive_type().
-      *extension_str_,    //!< See archive_extension().
+  // Owned, from strdup()
+  char *type_str_,      //!< See archive_type().
+      *extension_str_,  //!< See archive_extension().
       *settings_directory_path_{
           nullptr},                //!< See set_settings_directory_path().
       *temp_dir_path_{nullptr};    //!< See temp_directory_path().
@@ -296,7 +297,6 @@ class LIBBEEZER_EXPORT Archiver {
 
  private:
   // Private functions
-  static int compare_hash_entries(const void* a, const void* b);
   void add_dir_path_to_table(BList* dir_list, const char* path);
   HashEntry* add_file_path_to_table(BList* file_list, const char* path);
   // The parts of fill_lists(): a hash table of the size for entry_count
@@ -313,7 +313,7 @@ class LIBBEEZER_EXPORT Archiver {
   // Private members
   HashTable* hash_table_{nullptr};
   BString password_;
-  const char* cached_path_{nullptr};
+  char* cached_path_{nullptr};  // Owned, from strdup()
   BList file_list_, folder_list_;
   std::shared_ptr<const BBitmap> folder_bmp_, binary_bmp_, html_bmp_, text_bmp_,
       source_bmp_, audio_bmp_, archive_bmp_, package_bmp_, pdf_bmp_, image_bmp_;

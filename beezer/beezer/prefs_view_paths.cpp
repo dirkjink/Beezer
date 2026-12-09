@@ -250,7 +250,7 @@ void PrefsViewPaths::save() {
   for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {
     (void)fav_path_msg.AddString(
         path_field,
-        static_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text());
+        dynamic_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text());
   }
   (void)prefs_paths.RemoveName(pf_fav_paths_msg);
   (void)prefs_paths.AddMessage(pf_fav_paths_msg, fav_path_msg);
@@ -379,7 +379,7 @@ void PrefsViewPaths::on_path_selected(BMessage* message) {
       // check if the path is already not there in the list, only then add
       // it
       for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {
-        if (static_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text() ==
+        if (dynamic_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text() ==
             path) {
           BString err_string = str(s_prefs_paths_not_unique);
           err_string.ReplaceAll("%s", path.c_str());

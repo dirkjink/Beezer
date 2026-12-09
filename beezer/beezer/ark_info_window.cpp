@@ -278,7 +278,8 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   const int32 count = file_list->CountItems();
   off_t original_size = 0L;
   for (int32 i = 0; i < count; i++) {
-    ListEntry* item = ((HashEntry*)file_list->ItemAtFast(i))->clv_item;
+    ListEntry* item =
+        static_cast<HashEntry*>(file_list->ItemAtFast(i))->clv_item;
     if (item != nullptr) {
       original_size += item->m_length;
     }

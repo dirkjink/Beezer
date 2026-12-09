@@ -90,7 +90,7 @@ bool RarArchiver::merge_volume_duplicate(const char* path, const char* ratio,
                                          const char* packed) {
   bool is_dup = false;
   for (int i = 0; i < entries_list_.CountItems(); i++) {
-    auto* entry = reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAt(i));
+    auto* entry = static_cast<ArchiveEntry*>(entries_list_.ItemAt(i));
     if (strcmp(path, entry->path_str) != 0) {
       continue;
     }
@@ -563,7 +563,7 @@ void RarArchiver::set_mime_type() {
   BNode node(archive_path_.Path());
   if (node.InitCheck() == B_OK) {
     BNodeInfo node_info(&node);
-    node_info.SetType((const char*)mime_list_.ItemAtFast(0L));
+    node_info.SetType(static_cast<const char*>(mime_list_.ItemAtFast(0L)));
   }
 }
 

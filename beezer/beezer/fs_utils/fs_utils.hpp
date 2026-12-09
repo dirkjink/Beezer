@@ -60,7 +60,7 @@ void remove_directory(BDirectory* dir);
 
 status_t split_file(BEntry* src, BDirectory* dest_dir, BMessenger* progress,
                     uint64 fragment_size, uint16 fragment_count,
-                    char* sep_string, BString& first_chunk_name,
+                    const char* sep_string, BString& first_chunk_name,
                     const volatile bool* cancel);
 
 }  // namespace beezer_app

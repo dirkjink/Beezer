@@ -45,6 +45,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -57,26 +59,46 @@ namespace beezer_app {
 
 namespace {
 
-// Starts \a program with \a argument and lets it run on its own; a thread waits
-// for it, so that no zombie is left
-bool start_detached(const char* program, const char* argument) {
-  const auto argv = std::to_array<const char*>({program, argument, nullptr});
-  pid_t pid = -1;
-  if (posix_spawnp(&pid, program, nullptr, nullptr,
-                   const_cast<char**>(argv.data()), environ) != 0) {
-    return false;
-  }
-
+// Lets the process run on its own; a thread waits for it, so that no zombie is
+// left
+void reap_detached(pid_t pid) {
   std::thread([pid]() {
     int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
       ;
     }
   }).detach();
+}
+
+// Starts \a program with \a argument and lets it run on its own
+bool start_detached(const char* program, const char* argument) {
+  const std::optional<pid_t> pid = spawn_program({program, argument});
+  if (!pid) {
+    return false;
+  }
+  reap_detached(*pid);
   return true;
 }
 
 }  // namespace
+
+std::optional<pid_t> spawn_program(std::vector<std::string> args) {
+  // posix_spawnp() takes the arguments as char*, though it changes none of
+  // them: they point into args, the function's own copy
+  std::vector<char*> argv;
+  argv.reserve(args.size() + 1);
+  for (std::string& arg : args) {
+    argv.push_back(arg.data());
+  }
+  argv.push_back(nullptr);
+
+  pid_t pid = -1;
+  if (argv[0] == nullptr || posix_spawnp(&pid, argv[0], nullptr, nullptr,
+                                         argv.data(), environ) != 0) {
+    return std::nullopt;
+  }
+  return pid;
+}
 
 bool open_entry(const char* temp_dir_path, const char* entry_path,
                 bool open_with) {
@@ -104,21 +126,12 @@ bool open_entry(const char* temp_dir_path, const char* entry_path,
 void open_with_desktop(const char* path) {
   // GNOME's chooser of applications (gio open --ask); without gio the default
   // application
-  const auto argv =
-      std::to_array<const char*>({"gio", "open", "--ask", path, nullptr});
-  pid_t pid = -1;
-  if (posix_spawnp(&pid, "gio", nullptr, nullptr,
-                   const_cast<char**>(argv.data()), environ) != 0) {
+  if (const std::optional<pid_t> pid =
+          spawn_program({"gio", "open", "--ask", path})) {
+    reap_detached(*pid);
+  } else {
     start_detached("xdg-open", path);
-    return;
   }
-
-  std::thread([pid]() {
-    int status = 0;
-    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
-      ;
-    }
-  }).detach();
 }
 
 void open_folder(const char* path) {
@@ -156,7 +169,7 @@ BString comma_format_string(off_t num) {
   return bytes;
 }
 
-int64 bytes_from_string(char* text) {
+int64 bytes_from_string(const char* text) {
   if (text == nullptr) {
     return 0;
   }

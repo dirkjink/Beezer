@@ -127,7 +127,7 @@ uint32 ListEntry::outline_level() const { return level_; }
 bool ListEntry::starts_expanded() const { return expanded_; }
 
 const char* ListEntry::name() const {
-  const auto* field = static_cast<const BStringField*>(GetField(field_name));
+  const auto* field = dynamic_cast<const BStringField*>(GetField(field_name));
   return field != nullptr ? field->String().data() : "";
 }
 

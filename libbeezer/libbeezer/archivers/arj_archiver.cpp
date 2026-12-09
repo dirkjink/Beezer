@@ -758,7 +758,7 @@ void ArjArchiver::SetMimeType() {
   BNode node(m_archivePath.Path());
   if (node.InitCheck() == B_OK) {
     BNodeInfo nodeInfo(&node);
-    nodeInfo.SetType((const char*)m_mimeList.ItemAtFast(0L));
+    nodeInfo.SetType(static_cast<const char*>(m_mimeList.ItemAtFast(0L)));
   }
 }
 

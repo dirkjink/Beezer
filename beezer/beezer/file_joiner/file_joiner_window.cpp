@@ -780,8 +780,7 @@ int32 FileJoinerWindow::joiner(void* arg) {
   // The thread that does controls the join process
   std::unique_ptr<BMessage> data(static_cast<BMessage*>(arg));
   BMessenger window = data->GetMessenger("window", BMessenger());
-  volatile bool* cancel = static_cast<volatile bool*>(
-      const_cast<void*>(data->GetPointer("cancel", nullptr)));
+  volatile bool* cancel = message_pointer<volatile bool>(*data, "cancel");
   const status_t result = join_file(
       std::string(data->GetString("chunk", "")).c_str(),
       std::string(data->GetString("folder", "")).c_str(),

@@ -35,6 +35,7 @@
 #include <libbeezer/archivers/bzip_strings.hpp>
 #include <libbeezer/archivers/factories.hpp>
 #include <libbeezer/archivers/tar_archiver.hpp>
+#include <libbeezer/list_entry.hpp>
 #include <libbeezer/shared.hpp>
 
 #include <Debug.h>
@@ -57,6 +58,7 @@
 #include <ctime>
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include <fcntl.h>
 #include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
@@ -271,7 +273,7 @@ status_t BZipArchiver::create(BPath* archive_path, const char* rel_path,
   // We only support creation of .tar.gz not pure .gz
   tar_ark_ = true;
   strcpy(ark_file_path_.data(), archive_path_.Path());
-  init_tar_file_path((char*)archive_path->Leaf());
+  init_tar_file_path(archive_path->Leaf());
 
   const status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
@@ -341,22 +343,13 @@ BString BZipArchiver::output_file_name(const char* full_file_name) {
   return output_file_name;
 }
 
-BList BZipArchiver::hidden_columns(BList* columns) const {
+std::vector<int32> BZipArchiver::hidden_columns() const {
   if (tar_ark_) {
-    return TarArchiver::hidden_columns(columns);
-  }  // Bzip2 needs to hide some columns, unlike gzip bzip2 doesn't have a list
-  // option hence we cannot get certain details namely packed, method, CRC -
-  // we hide these 3 columns Indices are: 0-name 1-size 2-packed 3-ratio
-  // 4-path 5-date 6-method 7-crc
-  BList avail_list(*columns);
-  avail_list.RemoveItems(0, 2);  // Remove 0 and 1
-
-  // Now list has 0-packed 1-ratio 2-path 3-date 4-method 5-crc
-  avail_list.RemoveItems(3, 1);  // Remove 3 we don't want to hide date
-
-  // Now list has 0-packed 1-ratio 2-path 3-method 4-crc <-- these columns are
-  // to be hidden
-  return avail_list;
+    return TarArchiver::hidden_columns();
+  }
+  // Unlike gzip, bzip2 has no list option, hence we cannot get the packed
+  // size, ratio, path, method and CRC
+  return {field_packed, field_ratio, field_path, field_method, field_crc};
 }
 
 void BZipArchiver::compress_from_temp() {
@@ -377,7 +370,7 @@ void BZipArchiver::compress_from_temp() {
   pipe_mgr_.pipe();
 }
 
-BString BZipArchiver::init_tar_file_path(char* leaf) {
+BString BZipArchiver::init_tar_file_path(const char* leaf) {
   BString dest_path = temp_directory_path();
   dest_path << "/" << output_file_name(leaf);
   strcpy(tar_file_path_.data(), dest_path.String());

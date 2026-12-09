@@ -108,23 +108,21 @@
 #include <array>
 #include <cerrno>
 #include <cstddef>
-#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <fcntl.h>
-#include <spawn.h>
 #include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's WEXITSTATUS, WIFEXITED
 #include <sys/statvfs.h>
 #include <sys/wait.h>
-#include <unistd.h>
 
 namespace beezer_app {
 
@@ -191,15 +189,13 @@ BString leaf_of(const char* path) {
 // Moves a file or folder to the desktop's trash (gio, as the file managers do);
 // false if that failed
 bool move_to_trash(const char* path) {
-  const auto argv = std::to_array<const char*>({"gio", "trash", path, nullptr});
-  pid_t pid = -1;
-  if (posix_spawnp(&pid, "gio", nullptr, nullptr,
-                   const_cast<char**>(argv.data()), environ) != 0) {
+  const std::optional<pid_t> pid = spawn_program({"gio", "trash", path});
+  if (!pid) {
     return false;
   }
 
   int status = 0;
-  while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+  while (waitpid(*pid, &status, 0) < 0 && errno == EINTR) {
     ;
   }
   return WIFEXITED(status) && WEXITSTATUS(status) == 0;
@@ -317,7 +313,7 @@ void MainWindow::delete_unlisted_entries() {
   }
   for (BList* list : {file_list_, dir_list_}) {
     for (int32 i = 0; i < list->CountItems(); i++) {
-      ListEntry* entry = ((HashEntry*)list->ItemAtFast(i))->clv_item;
+      ListEntry* entry = static_cast<HashEntry*>(list->ItemAtFast(i))->clv_item;
       if (entry != nullptr && !entry->m_added) {
         delete entry;
       }
@@ -970,7 +966,8 @@ void MainWindow::on_add_items(BMessage* message) {
   } else {
     // Calculate the total size of the archive
     for (int32 j = 0; j < total_items; j++) {
-      ListEntry* item = ((HashEntry*)file_list_->ItemAtFast(j))->clv_item;
+      ListEntry* item =
+          static_cast<HashEntry*>(file_list_->ItemAtFast(j))->clv_item;
       if (item != nullptr) {
         archive_size_ += item->m_length;
       }
@@ -1066,7 +1063,7 @@ void MainWindow::on_open_finished() {
   // Output that an error occurred while reading the archive
   if (bad_archive_) {
     // Mimetypes are correct but archive is corrupted/buggy
-    BMessage* msg = archiver_->error_message();
+    const BMessage* msg = archiver_->error_message();
     if (msg->HasString(error_string_field)) {
       log(str(s_loading_error), false, false, false);
       auto err_alert =
@@ -1475,7 +1472,8 @@ void MainWindow::on_add_items_list(BMessage* message) {
     // Calculate the total size of the archive (NewGUI port: the lists hold
     // hash entries, Haiku's version read them as list entries here)
     for (int32 j = 0; j < added_file_list_.CountItems(); j++) {
-      ListEntry* item = ((HashEntry*)added_file_list_.ItemAtFast(j))->clv_item;
+      ListEntry* item =
+          static_cast<HashEntry*>(added_file_list_.ItemAtFast(j))->clv_item;
       if (item != nullptr) {
         archive_size_ += item->m_length;
       }
@@ -1905,18 +1903,8 @@ void MainWindow::toggle_action_log() {
 
 void MainWindow::adjust_columns() {
   // Hide columns that the archiver doesn't have info about (NewGUI port: the
-  // archiver gets the field numbers in place of Haiku's column pointers and
-  // returns those to hide)
-  BList column_list;
-  for (intptr_t field = field_name; field <= field_crc; field++) {
-    // BList holds the numbers
-    // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    column_list.AddItem((void*)field);
-  }
-
-  const BList hidden_list = archiver_->hidden_columns(&column_list);
-  for (int32 i = 0; i < hidden_list.CountItems(); i++) {
-    auto field = (int32)(intptr_t)hidden_list.ItemAtFast(i);
+  // archiver returns their fields in place of Haiku's column pointers)
+  for (const int32 field : archiver_->hidden_columns()) {
     BColumn* column = list_view_->column_for(field);
     if (column != nullptr && column->IsVisible()) {
       toggle_column(field);
@@ -1929,18 +1917,11 @@ std::vector<std::pair<int32, std::string>> MainWindow::searchable_columns()
   // The columns the archiver has information for, by their fields (NewGUI port:
   // Haiku's search window got the column pointers and asked the archiver
   // itself)
-  BList column_list;
-  for (intptr_t field = field_name; field <= field_crc; field++) {
-    // BList holds the numbers
-    // NOLINTNEXTLINE(performance-no-int-to-ptr)
-    column_list.AddItem((void*)field);
-  }
-  const BList hidden_list = archiver_->hidden_columns(&column_list);
+  const std::vector<int32> hidden = archiver_->hidden_columns();
 
   std::vector<std::pair<int32, std::string>> columns;
   for (int32 field = field_name; field <= field_crc; field++) {
-    // NOLINTNEXTLINE(performance-no-int-to-ptr): as above
-    if (hidden_list.HasItem((void*)(intptr_t)field)) {
+    if (std::ranges::find(hidden, field) != hidden.end()) {
       continue;
     }
     std::string title;
@@ -2333,10 +2314,11 @@ void MainWindow::delete_files_from_archive() {
   }
 
   for (int32 i = 0; i < file_list.CountItems(); i++) {
-    delete_file_list_.push_back((ListEntry*)file_list.ItemAtFast(i));
+    delete_file_list_.push_back(
+        static_cast<ListEntry*>(file_list.ItemAtFast(i)));
   }
   for (int32 i = 0; i < dir_list.CountItems(); i++) {
-    delete_dir_list_.push_back((ListEntry*)dir_list.ItemAtFast(i));
+    delete_dir_list_.push_back(static_cast<ListEntry*>(dir_list.ItemAtFast(i)));
   }
 
   if (count == 0L) {
@@ -2831,7 +2813,8 @@ int32 MainWindow::add_folders_from_list(int32 index, int32* total_items) {
   }
 
   for (; index < limit; index++) {
-    ListEntry* dir_entry = ((HashEntry*)dir_list_->ItemAtFast(index))->clv_item;
+    ListEntry* dir_entry =
+        static_cast<HashEntry*>(dir_list_->ItemAtFast(index))->clv_item;
     if (dir_entry != nullptr && !dir_entry->m_added) {
       add_list_entry(dir_entry);
     }
@@ -2853,7 +2836,8 @@ int32 MainWindow::add_items_from_list(int32 index, int32* total_items) {
   }
 
   for (; index < limit; index++) {
-    ListEntry* item = ((HashEntry*)file_list_->ItemAtFast(index))->clv_item;
+    ListEntry* item =
+        static_cast<HashEntry*>(file_list_->ItemAtFast(index))->clv_item;
     if (item != nullptr && !item->m_added) {
       add_list_entry(item);
     }
@@ -3054,7 +3038,7 @@ int32 MainWindow::add_folders_from_list(BList* folder_list, int32 index) {
 
   for (; index < limit; index++) {
     ListEntry* dir_entry =
-        ((HashEntry*)folder_list->ItemAtFast(index))->clv_item;
+        static_cast<HashEntry*>(folder_list->ItemAtFast(index))->clv_item;
     if (dir_entry != nullptr && !dir_entry->m_added) {
       add_list_entry(dir_entry);
     }
@@ -3074,7 +3058,8 @@ int32 MainWindow::add_items_from_list(BList* file_list, int32 index) {
   }
 
   for (; index < limit; index++) {
-    ListEntry* item = ((HashEntry*)file_list->ItemAtFast(index))->clv_item;
+    ListEntry* item =
+        static_cast<HashEntry*>(file_list->ItemAtFast(index))->clv_item;
     if (item != nullptr && !item->m_added) {
       add_list_entry(item);
     }
@@ -3727,19 +3712,17 @@ void MainWindow::get_state(BMessage& msg) const {
 namespace {
 
 Archiver* archiver_of(const BMessage* message) {
-  return static_cast<Archiver*>(
-      const_cast<void*>(message->GetPointer(archiver_ptr_field, nullptr)));
+  return message_pointer<Archiver>(*message, archiver_ptr_field);
 }
 
 volatile bool* cancel_of(const BMessage* message) {
-  return static_cast<volatile bool*>(
-      const_cast<void*>(message->GetPointer(cancel_field, nullptr)));
+  return message_pointer<volatile bool>(*message, cancel_field);
 }
 
 }  // namespace
 
 int32 MainWindow::viewer(void* arg) {
-  std::unique_ptr<BMessage> message(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> message(static_cast<BMessage*>(arg));
   Archiver* ark = archiver_of(message.get());
   volatile bool* cancel = cancel_of(message.get());
   const BMessenger window =
@@ -3796,7 +3779,7 @@ int32 MainWindow::counter(void* arg) {
   // such as number of files, folders and size of directory etc.
   // We have put this up in a thread so that for large directories on slower
   // system it will keep the interface responsive
-  std::unique_ptr<BMessage> message(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> message(static_cast<BMessage*>(arg));
   volatile bool* cancel = cancel_of(message.get());
   const BMessenger window =
       message->GetMessenger(window_messenger, BMessenger());
@@ -3839,7 +3822,7 @@ int32 MainWindow::copier(void* arg) {
   // Copies files to kLaunchDir directory before adding to the archive
   // This is done so that files/folder can be added to any dir inside the
   // archive as we will be launching archive from kLaunchDir
-  std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
   status_t result = BZR_DONE;
   volatile bool* cancel = cancel_of(msg.get());
   const BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
@@ -3884,7 +3867,7 @@ int32 MainWindow::copier(void* arg) {
 
 int32 MainWindow::extractor(void* arg) {
   // Thread that does extraction
-  std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
   Archiver* ark = archiver_of(msg.get());
   volatile bool* cancel = cancel_of(msg.get());
   const BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
@@ -3912,7 +3895,7 @@ int32 MainWindow::extractor(void* arg) {
 
 int32 MainWindow::adder(void* arg) {
   // Thread that does adding of files to archive
-  std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
   Archiver* ark = archiver_of(msg.get());
   volatile bool* cancel = cancel_of(msg.get());
   const BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
@@ -3942,7 +3925,7 @@ int32 MainWindow::adder(void* arg) {
 
 int32 MainWindow::deletor(void* arg) {
   // Thread that does the deleting of files from archive
-  std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
   Archiver* ark = archiver_of(msg.get());
   volatile bool* cancel = cancel_of(msg.get());
   const BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
@@ -3967,7 +3950,7 @@ int32 MainWindow::deletor(void* arg) {
 
 int32 MainWindow::tester(void* arg) {
   // Thread that does the testing
-  std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
   Archiver* ark = archiver_of(msg.get());
   volatile bool* cancel = cancel_of(msg.get());
   const BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
@@ -3990,7 +3973,7 @@ int32 MainWindow::tester(void* arg) {
 
 int32 MainWindow::opener(void* arg) {
   // Thread that does the opening
-  std::unique_ptr<BMessage> msg(reinterpret_cast<BMessage*>(arg));
+  std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
   Archiver* ark = archiver_of(msg.get());
   const BMessenger window = msg->GetMessenger(window_messenger, BMessenger());
   entry_ref ref;
@@ -4172,7 +4155,7 @@ void MainWindow::empty_list_view_if_needed() {
   if (!archiver_->can_partially_open()) {
     for (BList* list : {file_list_, dir_list_}) {
       for (int32 i = 0; list != nullptr && i < list->CountItems(); i++) {
-        ((HashEntry*)list->ItemAtFast(i))->clv_item = nullptr;
+        static_cast<HashEntry*>(list->ItemAtFast(i))->clv_item = nullptr;
       }
     }
     list_view_->Clear();

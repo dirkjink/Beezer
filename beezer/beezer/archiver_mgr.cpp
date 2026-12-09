@@ -67,10 +67,11 @@ std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
   const BList ark_types = archivers_installed(ark_extensions);
   for (int32 i = 0; i < ark_types.CountItems(); i++) {
     auto click_msg = std::make_unique<BMessage>(msg_ark_type_selected);
-    (void)click_msg->AddString(text_field,
-                               (const char*)ark_extensions->ItemAtFast(i));
+    (void)click_msg->AddString(
+        text_field, static_cast<const char*>(ark_extensions->ItemAtFast(i)));
     auto ark_type_item = std::make_unique<BMenuItem>(
-        (const char*)ark_types.ItemAtFast(i), std::move(click_msg));
+        static_cast<const char*>(ark_types.ItemAtFast(i)),
+        std::move(click_msg));
     ark_type_item->SetTarget(target);
     ark_type_pop_up->AddItem(std::move(ark_type_item));
     free(ark_types.ItemAtFast(i));
@@ -140,8 +141,8 @@ archive_types_and_extensions() {
   BList extensions;
   const BList names = archivers_installed(&extensions);
   for (int32 i = 0; i < names.CountItems(); i++) {
-    types.emplace_back((const char*)names.ItemAtFast(i),
-                       (const char*)extensions.ItemAtFast(i));
+    types.emplace_back(static_cast<const char*>(names.ItemAtFast(i)),
+                       static_cast<const char*>(extensions.ItemAtFast(i)));
     free(names.ItemAtFast(i));
     free(extensions.ItemAtFast(i));
   }

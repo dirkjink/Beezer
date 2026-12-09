@@ -564,6 +564,26 @@ TEST_P(ArchiverTest, KeepsItsSettings) {
   }
 }
 
+TEST(ArchiverColumns, HidesTheColumnsAFormatHasNoDataFor) {
+  // What is tested: hidden_columns() of zip, tar and gzip.
+  // Success criteria: zip hides no column; tar, and gzip with a tar inside (as
+  //   it starts), hide the packed size, the ratio, the method and the CRC.
+  // Why it matters: Beezer hides these columns of the archive's list; a wrong
+  //   field shows an empty column or hides one with data.
+  const std::unique_ptr<Archiver> zip(archiver_for_type("zip"));
+  const std::unique_ptr<Archiver> tar(archiver_for_type("tar"));
+  const std::unique_ptr<Archiver> gzip(archiver_for_type("gzip"));
+  ASSERT_NE(zip, nullptr);
+  ASSERT_NE(tar, nullptr);
+  ASSERT_NE(gzip, nullptr);
+
+  const std::vector<int32> tar_hidden = {field_packed, field_ratio,
+                                         field_method, field_crc};
+  EXPECT_TRUE(zip->hidden_columns().empty());
+  EXPECT_EQ(tar->hidden_columns(), tar_hidden);
+  EXPECT_EQ(gzip->hidden_columns(), tar_hidden);
+}
+
 INSTANTIATE_TEST_SUITE_P(
     Archivers, ArchiverTest,
     testing::Values(ArchiverCase{"zip", ".zip", true, true},

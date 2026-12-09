@@ -71,7 +71,6 @@
 
 #include <fcntl.h>
 #include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup(), strnlen()
-#include <strings.h>
 #include <unistd.h>
 
 namespace beezer {
@@ -85,23 +84,23 @@ Archiver::~Archiver() {
   // then we will need to delete it, but this is not the case as
   // one-window-one-addon ONLY is what main app follows
 
-  free((char*)type_str_);
-  free((char*)extension_str_);
-  free((char*)settings_directory_path_);
+  free(type_str_);
+  free(extension_str_);
+  free(settings_directory_path_);
   if (temp_dir_path_ != nullptr) {
-    free((char*)temp_dir_path_);
+    free(temp_dir_path_);
   }
 
   const int32 entry_count = entries_list_.CountItems();
   for (int32 i = 0; i < entry_count; i++) {
-    delete reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
+    delete static_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
   }
 
   delete hash_table_;
 
   const int32 mime_count = mime_list_.CountItems();
   for (int32 i = 0; i < mime_count; i++) {
-    free(reinterpret_cast<char*>(mime_list_.ItemAtFast(i)));
+    free(static_cast<char*>(mime_list_.ItemAtFast(i)));
   }
 
   reset_cache();
@@ -109,7 +108,7 @@ Archiver::~Archiver() {
 
 inline void Archiver::reset_cache() {
   if (cached_path_ != nullptr) {
-    free((char*)cached_path_);
+    free(cached_path_);
     cached_path_ = nullptr;
   }
 }
@@ -125,14 +124,14 @@ void Archiver::set_temp_directory_path(const char* path) {
 const char* Archiver::temp_directory_path() const { return temp_dir_path_; }
 
 void Archiver::set_archive_type(const char* type) {
-  free((char*)type_str_);
+  free(type_str_);
   type_str_ = strdup(type);
 }
 
 const char* Archiver::archive_type() const { return type_str_; }
 
 void Archiver::set_archive_extension(const char* extension) {
-  free((char*)extension_str_);
+  free(extension_str_);
   extension_str_ = strdup(extension);
 }
 
@@ -140,13 +139,9 @@ const char* Archiver::archive_extension() const { return extension_str_; }
 
 HashTable* Archiver::table() const { return hash_table_; }
 
-BList* Archiver::mime_type_list() const {
-  return const_cast<BList*>(&mime_list_);
-}
+const BList* Archiver::mime_type_list() const { return &mime_list_; }
 
-BMessage* Archiver::error_message() const {
-  return const_cast<BMessage*>(&error_details_);
-}
+const BMessage* Archiver::error_message() const { return &error_details_; }
 
 void Archiver::set_icon_list(
     const std::vector<std::shared_ptr<const BBitmap>>& list) {
@@ -166,9 +161,9 @@ void Archiver::set_icon_list(
   image_bmp_ = icon(9);
 }
 
-void Archiver::get_lists(BList*& file_list, BList*& folder_list) const {
-  file_list = (BList*)&file_list_;
-  folder_list = (BList*)&folder_list_;
+void Archiver::get_lists(BList*& file_list, BList*& folder_list) {
+  file_list = &file_list_;
+  folder_list = &folder_list_;
 }
 
 void Archiver::terminate_thread(thread_id tid) {
@@ -213,7 +208,7 @@ void Archiver::fill_lists(BList* files, BList* dirs) {
   BList file_list;
   BList dir_list;
   for (int32 i = 0; i < entry_count; i++) {
-    auto* entry = reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
+    auto* entry = static_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
     if (entry->dir_str != nullptr) {
       add_dir_path_to_table(&dir_list, entry->dir_str);
     }
@@ -303,7 +298,7 @@ void Archiver::add_file_entry(BList* file_list, ArchiveEntry* entry) {
 void Archiver::add_folder_entries(BList* dir_list) {
   // Create folder items also add to hash table for quick finding & uniqueness
   for (int32 i = 0; i < dir_list->CountItems(); i++) {
-    auto* item = reinterpret_cast<HashEntry*>(dir_list->ItemAtFast(i));
+    auto* item = static_cast<HashEntry*>(dir_list->ItemAtFast(i));
     const char* dir_path = item->path_str;
 
     if (item->clv_item != nullptr) {
@@ -331,12 +326,6 @@ bool Archiver::is_folded_open(uint32 level) const {
   }
   return (folding_level_ == 1 || folding_level_ == 2) &&
          (int8)level < folding_level_;
-}
-
-inline int Archiver::compare_hash_entries(const void* a, const void* b) {
-  auto* x(reinterpret_cast<HashEntry*>(&a));
-  auto* y(reinterpret_cast<HashEntry*>(&b));
-  return strcasecmp(x->path_str, y->path_str);
 }
 
 void Archiver::add_dir_path_to_table(BList* dir_list, const char* path) {
@@ -389,17 +378,17 @@ HashEntry* Archiver::add_file_path_to_table(BList* file_list,
   if (strlen(path) > 0) {
     if (can_replace_files()) {
       bool insert_failed = false;
-      hash_table_->insert((char*)path, &insert_failed,
+      hash_table_->insert(path, &insert_failed,
                           true);  // copy path into hashtable
       if (!insert_failed) {
         HashEntry* added_item = hash_table_->last_added_entry();
-        file_list->AddItem((void*)added_item);
+        file_list->AddItem(added_item);
 
         return added_item;
       }
     } else {
-      HashEntry* added_item = hash_table_->force_insert((char*)path, true);
-      file_list->AddItem((void*)added_item);
+      HashEntry* added_item = hash_table_->force_insert(path, true);
+      file_list->AddItem(added_item);
       return added_item;
     }
   }
@@ -492,13 +481,9 @@ void Archiver::strip_newline(char* line) {
   }
 }
 
-BList Archiver::hidden_columns(BList* /*columns*/) const {
-  // By default return all columns as available (ie empty hidden list) columns
-  // for the archiver Derived classes will over-ride removing unwanted column
-  // indices Indices are: 0-name 1-size 2-packed 3-ratio 4-path 5-date 6-method
-  // 7-crc
-  const BList ret_list;
-  return ret_list;
+std::vector<int32> Archiver::hidden_columns() const {
+  // By default all columns are available; derived classes override this
+  return {};
 }
 
 bool Archiver::supports_comment() const {
@@ -619,7 +604,7 @@ bool Archiver::is_binary_found(char* file_path, const char* file_name) {
 
 void Archiver::set_settings_directory_path(const char* path) {
   if (settings_directory_path_ != nullptr) {
-    free((char*)settings_directory_path_);
+    free(settings_directory_path_);
   }
 
   settings_directory_path_ = strdup(path);

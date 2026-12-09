@@ -926,7 +926,7 @@ void Z7Archiver::set_mime_type() {
   BNode node(archive_path_.Path());
   if (node.InitCheck() == B_OK) {
     BNodeInfo node_info(&node);
-    node_info.SetType((const char*)mime_list_.ItemAtFast(0L));
+    node_info.SetType(static_cast<const char*>(mime_list_.ItemAtFast(0L)));
   }
 }
 
