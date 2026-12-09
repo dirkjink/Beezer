@@ -105,7 +105,7 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
   // What is tested: Unchecking "open the folder after extracting" on the
   // Extract page and saving. Success criteria: The checkbox is on at first;
   // after Save the window closes, the preference
-  //   kPfOpen is false and the application receives M_CLOSE_PREFS.
+  //   kPfOpen is false and the application receives msg_close_prefs.
   // Why it matters: A change the user saved must reach the preferences Beezer
   // works with, and the
   //   application must learn that the window is gone so that it can open it
@@ -123,7 +123,8 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
   EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_FALSE(prefs_extract.find_bool_def(pf_open, true));
   const std::vector<uint32> commands = app_.commands();
-  EXPECT_NE(std::ranges::find(commands, (uint32)M_CLOSE_PREFS), commands.end());
+  EXPECT_NE(std::ranges::find(commands, (uint32)msg_close_prefs),
+            commands.end());
 }
 
 TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {

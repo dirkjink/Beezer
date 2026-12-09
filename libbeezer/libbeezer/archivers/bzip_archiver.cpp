@@ -67,6 +67,13 @@
 
 namespace beezer::details {
 
+namespace {
+
+// The program of the format, searched in PATH
+constexpr const char* bzip2_program = "bzip2";
+
+}  // namespace
+
 BZipArchiver::BZipArchiver() : TarArchiver(true) {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -76,9 +83,9 @@ BZipArchiver::BZipArchiver() : TarArchiver(true) {
   set_archive_type("bzip2");
   set_archive_extension(".tar.bz2");
 
-  error_ = BZR_DONE;
-  if (!is_binary_found(bzip_path_.data(), BZR_ARK)) {
-    error_ = BZR_BINARY_MISSING;
+  error_ = bzr_done;
+  if (!is_binary_found(bzip_path_.data(), bzip2_program)) {
+    error_ = bzr_binary_missing;
     return;
   }
 }
@@ -143,7 +150,7 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   off_t size = 0;
   const BEntry deflated_entry(dest_path.String(), false);
   if (!deflated_entry.Exists()) {
-    return BZR_ERRSTREAM_FOUND;
+    return bzr_errstream_found;
   }
 
   deflated_entry.GetSize(&size);
@@ -155,7 +162,7 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
                                          size_str.data(), "-", date_str.data(),
                                          mod_time, "-", "-"));
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
@@ -163,7 +170,7 @@ status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   if (!tar_ark_) {
     const BPath dest_path(ref_to_dir);
     if (strcmp(dest_path.Path(), temp_directory_path()) == 0) {
-      return BZR_DONE;  // as we already have unpacked it in temp, don't repeat
+      return bzr_done;  // as we already have unpacked it in temp, don't repeat
     }
     BString dest_file_path = dest_path.Path();
     dest_file_path << '/' << output_file_name(archive_path_.Leaf());
@@ -181,7 +188,7 @@ status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
       send_progress_message(progress);
     }
 
-    return BZR_DONE;
+    return bzr_done;
   }
   archive_path_ = tar_file_path_.data();
   const status_t exit_code =
@@ -196,7 +203,7 @@ status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
   const BEntry archive_entry(archive_path_.Path(), true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   pipe_mgr_.flush_args();
@@ -222,9 +229,9 @@ status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
   close(outdes[0]);
   fclose(err);
 
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   if (error_string.Length() > 0) {
-    exit_code = BZR_ERRSTREAM_FOUND;
+    exit_code = bzr_errstream_found;
     output_str = new char[static_cast<size_t>(error_string.Length()) + 1];
     strcpy(output_str, error_string.String());
   }
@@ -245,7 +252,7 @@ status_t BZipArchiver::add(bool create_mode, const char* relative_path,
     compress_from_temp();
     return exit_code;
   }
-  return BZR_NOT_SUPPORTED;
+  return bzr_not_supported;
 }
 
 status_t BZipArchiver::delete_files(char*& output_str, BMessage* message,
@@ -260,7 +267,7 @@ status_t BZipArchiver::delete_files(char*& output_str, BMessage* message,
     compress_from_temp();
     return exit_code;
   }
-  return BZR_NOT_SUPPORTED;
+  return bzr_not_supported;
 }
 
 status_t BZipArchiver::create(BPath* archive_path, const char* rel_path,
@@ -280,7 +287,7 @@ status_t BZipArchiver::create(BPath* archive_path, const char* rel_path,
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
-  if (result == BZR_DONE) {
+  if (result == bzr_done) {
     const BEntry temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
@@ -383,7 +390,7 @@ void BZipArchiver::send_progress_message(BMessenger* progress) {
     return;
   }
 
-  BMessage update_message(BZR_UPDATE_PROGRESS);
+  BMessage update_message(bzr_update_progress);
   BMessage reply('DUMB');
   (void)update_message.AddFloat("delta", 1.0F);
   (void)progress->SendMessage(update_message, &reply);

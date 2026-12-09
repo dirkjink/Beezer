@@ -69,6 +69,13 @@
 
 namespace beezer::details {
 
+namespace {
+
+// The program of the format, searched in PATH
+constexpr const char* z7_program = "7za";
+
+}  // namespace
+
 Z7Archiver::Z7Archiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -80,10 +87,10 @@ Z7Archiver::Z7Archiver() {
   set_archive_type("7zip");
   set_archive_extension(".7z");
 
-  error_ = BZR_DONE;
+  error_ = bzr_done;
   // Detect 7z binary
-  if (!is_binary_found(z7_path_.data(), BZR_ARK)) {
-    error_ = BZR_BINARY_MISSING;
+  if (!is_binary_found(z7_path_.data(), z7_program)) {
+    error_ = bzr_binary_missing;
     return;
   }
 }
@@ -182,7 +189,7 @@ status_t Z7Archiver::read_open(FILE* fp) {
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t Z7Archiver::open(entry_ref* ref, BMessage* /*fileList*/) {
@@ -227,11 +234,11 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
   int32 count = 0;
   const status_t check =
       check_extract(ref_to_dir, message, progress != nullptr, &count);
-  if (check != BZR_DONE) {
+  if (check != bzr_done) {
     return check;
   }
 
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   const BPath dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
@@ -303,7 +310,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
   close(errdes[0]);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -313,7 +320,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
 status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
                                   const volatile bool* cancel) {
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
 
   // Reads output of 7zip while extracting files and updates progress window
   // (thru messenger)
@@ -322,7 +329,7 @@ status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
 
   while (fgets(line_string.data(), 927, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     strip_newline(line_string.data());
@@ -345,14 +352,14 @@ status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
       if (found > 0) {
         error = buf.String() + found + 5;
         buf.Truncate(found);
-        exit_code = BZR_ERRSTREAM_FOUND;
+        exit_code = bzr_errstream_found;
       }
 
       send_progress(progress, leaf_from_path(buf.String()),
                     error.Length() > 0 ? error.String() : nullptr);
     } else if (buf.FindFirst("No files to process") == 0) {
       send_progress(progress, nullptr, "Files not found");
-      exit_code = BZR_ERROR;
+      exit_code = bzr_error;
     }
   }
 
@@ -365,7 +372,7 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   pipe_mgr_.flush_args();
@@ -406,7 +413,7 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
   close(errdes[0]);
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -419,7 +426,7 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // 7za t
-  status_t exit_code = BZR_DONE;
+  status_t exit_code = bzr_done;
   BString full_output_str;
 
   bool started_actual_test = false;
@@ -428,7 +435,7 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      exit_code = BZR_CANCEL_ARCHIVER;
+      exit_code = bzr_cancel_archiver;
       break;
     }
 
@@ -462,7 +469,7 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
                  !err_flag) {
         // Important we check this before error, error should be the last to be
         // checked
-        exit_code = BZR_DONE;
+        exit_code = bzr_done;
         // Set startedActualTest to false after we've found this string
         // Newer versions of 7za have output after this
         started_actual_test = false;
@@ -476,7 +483,7 @@ status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
           // most possibly an error as test has started and it isn't one of the
           // above lines
           err_flag = true;
-          exit_code = BZR_ERRSTREAM_FOUND;
+          exit_code = bzr_errstream_found;
         }
       }
     }
@@ -520,7 +527,7 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
   if (!create_mode) {
     const BEntry archive_entry(&archive_ref_, true);
     if (!archive_entry.Exists()) {
-      return BZR_ARCHIVE_PATH_INIT_ERROR;
+      return bzr_archive_path_init_error;
     }
   }
 
@@ -556,7 +563,7 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
   int32 count = 0L;
   count = count_paths(message);
   if (count < 0) {
-    return BZR_UNKNOWN;
+    return bzr_unknown;
   }
 
   int32 i = 0L;
@@ -595,7 +602,7 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
   close(errdes[0]);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -608,8 +615,8 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
                               BMessenger* progress,
                               const volatile bool* cancel) {
   // Read output while adding files to archive
-  status_t exit_code = BZR_DONE;
-  BMessage update_message(BZR_UPDATE_PROGRESS);
+  status_t exit_code = bzr_done;
+  BMessage update_message(bzr_update_progress);
   const BMessage reply('DUMB');
   (void)update_message.AddFloat("delta", 1.0);
 
@@ -618,7 +625,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
 
   while (fgets(line_string.data(), 998, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      exit_code = BZR_CANCEL_ARCHIVER;
+      exit_code = bzr_cancel_archiver;
       break;
     }
 
@@ -643,7 +650,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
   }
 
   if (!no_error) {
-    exit_code = BZR_ERRSTREAM_FOUND;
+    exit_code = bzr_errstream_found;
   }
 
   return exit_code;
@@ -681,7 +688,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
   //
   //        if (cancel && *cancel == true)
   //        {
-  //           exitCode = BZR_CANCEL_ARCHIVER;
+  //           exitCode = bzr_cancel_archiver;
   //           break;
   //        }
   //
@@ -739,7 +746,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
   //        {
   //           int32 found = buf.FindFirst("Error:");
   //           if (found == 0) {
-  //               exitCode = BZR_ERRSTREAM_FOUND;
+  //               exitCode = bzr_errstream_found;
   //           }
   //        }
   //    }
@@ -757,14 +764,14 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   int32 count = 0L;
   if (message != nullptr) {
     count = count_paths(message);
     if (count < 0) {
-      return BZR_UNKNOWN;
+      return bzr_unknown;
     }
   }
 
@@ -803,7 +810,7 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
   close(errdes[0]);
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exit_code == BZR_CANCEL_ARCHIVER) {
+  if (exit_code == bzr_cancel_archiver) {
     terminate_thread(tid);
   }
 
@@ -823,18 +830,18 @@ status_t Z7Archiver::read_delete(FILE* fp, char*& output_str,
 
   while (fgets(line_string.data(), len - 1, fp) != nullptr) {
     if ((cancel != nullptr) && *cancel) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     strip_newline(line_string.data());
     full_output_str << line_string.data() << "\n";
 
     if (strstr(line_string.data(), "Everything is Ok") == line_string.data()) {
-      exit_code = BZR_DONE;
+      exit_code = bzr_done;
     }
 
     if (strstr(line_string.data(), "Error:") == line_string.data()) {
-      exit_code = BZR_ERRSTREAM_FOUND;
+      exit_code = bzr_errstream_found;
     }
   }
 
@@ -855,7 +862,7 @@ status_t Z7Archiver::create(BPath* archive_path, const char* rel_path,
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
-  if (result == BZR_DONE) {
+  if (result == bzr_done) {
     const BEntry temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
@@ -890,12 +897,12 @@ void Z7Archiver::build_default_menu() {
 
   item = std::make_unique<BMenuItem>(
       use_solid_blocks_label,
-      std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(false);
   add_menu->AddItem(std::move(item));
 
   item = std::make_unique<BMenuItem>(
-      multi_threaded_label, std::make_unique<BMessage>(BZR_MENUITEM_SELECTED));
+      multi_threaded_label, std::make_unique<BMessage>(bzr_menuitem_selected));
   item->SetMarked(true);
   add_menu->AddItem(std::move(item));
 

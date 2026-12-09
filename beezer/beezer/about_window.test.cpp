@@ -19,7 +19,6 @@
 #include <libngui/test/GTest.hpp>
 
 #include <algorithm>
-#include <chrono>
 #include <memory>
 #include <string>
 #include <utility>
@@ -77,8 +76,7 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
   EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow", details::window_snapshot());
 
   // the credits come up from the bottom, their headings in color
-  ASSERT_TRUE(driver_.Advance(std::chrono::microseconds(K_SCROLL_DELAY) * 150)
-                  .has_value());
+  ASSERT_TRUE(driver_.Advance(scroll_delay * 150).has_value());
   ASSERT_TRUE(driver_.WaitForIdle().has_value());
   EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow_scrolled",
                         details::window_snapshot());
@@ -88,7 +86,7 @@ TEST_F(AboutWindowTest, CreditsScroll) {
   // What is tested: The scrolling of the credits view, driven by the test's
   // clock
   //   (Driver::Advance()).
-  // Success criteria: After ten steps of K_SCROLL_DELAY the view's bounds have
+  // Success criteria: After ten steps of scroll_delay the view's bounds have
   // moved down by
   //   exactly 10 pixels, one per step.
   // Why it matters: The scrolling runs on a message runner; if the port's
@@ -102,9 +100,8 @@ TEST_F(AboutWindowTest, CreditsScroll) {
   ASSERT_TRUE(
       credits.Run([&](BView& view) { before = view.Bounds().y0; }).has_value());
 
-  // one pixel per step of the runner (K_SCROLL_DELAY)
-  ASSERT_TRUE(driver_.Advance(std::chrono::microseconds(K_SCROLL_DELAY) * 10)
-                  .has_value());
+  // one pixel per step of the runner (scroll_delay)
+  ASSERT_TRUE(driver_.Advance(scroll_delay * 10).has_value());
   ASSERT_TRUE(driver_.WaitForIdle().has_value());
   ASSERT_TRUE(
       credits.Run([&](BView& view) { after = view.Bounds().y0; }).has_value());
@@ -114,8 +111,8 @@ TEST_F(AboutWindowTest, CreditsScroll) {
 TEST_F(AboutWindowTest, ClickCloses) {
   // What is tested: A mouse click into the about window.
   // Success criteria: The window closes and the application receives
-  // M_CLOSE_ABOUT. Why it matters: A click is how the user dismisses the about
-  // window, and the application must
+  // msg_close_about. Why it matters: A click is how the user dismisses the
+  // about window, and the application must
   //   be told it is gone so that it can show it again.
   open();
   const WindowRef window = driver_.Window(str(s_about_title));
@@ -126,7 +123,8 @@ TEST_F(AboutWindowTest, ClickCloses) {
 
   EXPECT_TRUE(details::wait_until_closed(window));
   const std::vector<uint32> commands = app_.commands();
-  EXPECT_NE(std::ranges::find(commands, (uint32)M_CLOSE_ABOUT), commands.end());
+  EXPECT_NE(std::ranges::find(commands, (uint32)msg_close_about),
+            commands.end());
 }
 
 }  // namespace

@@ -109,7 +109,7 @@ std::unique_ptr<BView> separator_line(const char* name,
 }  // namespace
 
 StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
-    : BWindow(gfx::Rect{.x0 = 10, .y0 = 10, .x1 = 11, .y1 = 101}, K_APP_TITLE,
+    : BWindow(gfx::Rect{.x0 = 10, .y0 = 10, .x1 = 11, .y1 = 101}, app_title,
               BWindowLook::Titled,
               BWindowFlag::NotResizable | BWindowFlag::NotZoomable |
                   BWindowFlag::AutoUpdateSizeLimits),
@@ -221,7 +221,7 @@ bool StartupWindow::QuitRequested() {
 }
 
 StartupWindow::~StartupWindow() {
-  (void)AppMessenger().SendMessage(M_CLOSE_STARTUP);
+  (void)AppMessenger().SendMessage(msg_close_startup);
 }
 
 void StartupWindow::show_menu_below(std::unique_ptr<BPopUpMenu> menu,
@@ -274,7 +274,7 @@ void StartupWindow::MessageReceived(BMessage* message) {
       // we will need to update it every time a change is made, this is
       // completely useless for the time being -- but its better implemented
       // this way If this need to be implemented also see
-      // Beezer::MessageReceived()'s M_UPDATE_RECENT case.
+      // Beezer::MessageReceived()'s msg_update_recent case.
       break;
     }
 

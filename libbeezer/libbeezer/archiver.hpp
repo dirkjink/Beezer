@@ -67,12 +67,12 @@ class HashEntry;
         extract(), add(), delete_files() and create() do what the window asks.
    Archivers are made by ArchiverForType() and ArchiverForMime()
    (archivers.hpp); the constructor of a derived class sets InitCheck() to
-   BZR_BINARY_MISSING if the programs are not installed.
+   bzr_binary_missing if the programs are not installed.
 
-        The operations return BZR_DONE, or another code of shared.hpp
-        (BZR_CANCEL_ARCHIVER, BZR_ERRSTREAM_FOUND with ErrorMessage() …), or
+        The operations return bzr_done, or another code of shared.hpp
+        (bzr_cancel_archiver, bzr_errstream_found with ErrorMessage() …), or
         B_ERROR if the program could not be started. Those that take a
-        BMessenger report each file to it (BZR_UPDATE_PROGRESS) and stop when
+        BMessenger report each file to it (bzr_update_progress) and stop when
         \a cancel becomes true; without a messenger they run quietly.
 */
 class LIBBEEZER_EXPORT Archiver {
@@ -91,8 +91,8 @@ class LIBBEEZER_EXPORT Archiver {
   //! all.
   void set_folding_level(int8 level);
 
-  //! BZR_DONE if the archiver can work, BZR_BINARY_MISSING if a program it
-  //! needs is not installed, BZR_OPTIONAL_BINARY_MISSING if one it can do
+  //! bzr_done if the archiver can work, bzr_binary_missing if a program it
+  //! needs is not installed, bzr_optional_binary_missing if one it can do
   //! without is missing.
   [[nodiscard]] status_t init_check() const;
   //! The paths of the archive, made by fill_lists(); NULL before.
@@ -189,8 +189,8 @@ class LIBBEEZER_EXPORT Archiver {
   //! tempDirPath.
   virtual status_t set_comment(char* comment_str, const char* temp_dir_path);
 
-  //! Reads the program's error output \a fp: BZR_DONE if it is empty or holds
-  //! \a escapeLine, otherwise BZR_ERRSTREAM_FOUND with the text in
+  //! Reads the program's error output \a fp: bzr_done if it is empty or holds
+  //! \a escapeLine, otherwise bzr_errstream_found with the text in
   //! error_message().
   virtual status_t read_err_stream(FILE* fp, const char* escape_seq = nullptr);
   //! Appends all of \a fp up to its end to \a str.
@@ -272,7 +272,7 @@ class LIBBEEZER_EXPORT Archiver {
   static const char* path_at(BMessage* message, int32 index);
   //! Checks an extraction into \a ref_to_dir: the folder must exist if \a
   //! check_dir (an extraction, not a view), the archive too, and \a message
-  //! must hold paths only. BZR_DONE and the number of paths in \a count, or
+  //! must hold paths only. bzr_done and the number of paths in \a count, or
   //! the error the extraction returns.
   status_t check_extract(entry_ref* ref_to_dir, BMessage* message,
                          bool check_dir, int32* count) const;

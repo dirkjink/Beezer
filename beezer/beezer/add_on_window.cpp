@@ -179,7 +179,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
       "AddOnWindow:fileName", str(s_ta_archive_name), "", nullptr,
       follow_left_right);
   file_name->SetModificationMessage(
-      std::make_unique<BMessage>(M_FILENAME_CHANGED));
+      std::make_unique<BMessage>(msg_filename_changed));
   file_name->ResizeToPreferred();
   file_name->ResizeTo(main_width - (2 * ui_margin),
                       file_name->Frame().Height());
@@ -403,7 +403,7 @@ AddOnWindow::~AddOnWindow() {
     remove_directory(temp_dir_);
     delete temp_dir_;
   }
-  (void)AppMessenger().SendMessage(M_CLOSE_ADDON);
+  (void)AppMessenger().SendMessage(msg_close_addon);
 }
 
 std::string AddOnWindow::archive_path() const {
@@ -433,7 +433,7 @@ bool AddOnWindow::QuitRequested() {
 
 void AddOnWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case BZR_UPDATE_PROGRESS: {
+    case bzr_update_progress: {
       BString buf = str(s_ta_adding);
       buf << std::string(message->GetString("text", "")).c_str();
       adding_file_str_->SetText(buf.String());
@@ -468,7 +468,7 @@ void AddOnWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_FILENAME_CHANGED: {
+    case msg_filename_changed: {
       validate_data();
       break;
     }
@@ -488,7 +488,7 @@ void AddOnWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case BZR_MENUITEM_SELECTED: {
+    case bzr_menuitem_selected: {
       // An archiver's menu item has been toggled (we should toggle it to be
       // precise)
       toggle_archiver_menu_item(archiver_.get(), message);
@@ -585,7 +585,7 @@ void AddOnWindow::start_creating() {
 void AddOnWindow::create_done(const BMessage* message) {
   in_progress_ = false;
   barber_pole_->set_value(false, false);
-  const status_t result = message->GetInt32(result_field, BZR_ERROR);
+  const status_t result = message->GetInt32(result_field, bzr_error);
 
   // Canceled: no half archive is left (an archive of that name was removed
   // before creating)
@@ -598,7 +598,7 @@ void AddOnWindow::create_done(const BMessage* message) {
 
   // NewGUI port: an error keeps the window open with the error in the status
   // line (Haiku's version closed it whatever came of it)
-  if (result == BZR_DONE || cancel_ || quit_now_) {
+  if (result == bzr_done || cancel_ || quit_now_) {
     (void)PostMessage(kQuitRequested);
     return;
   }
@@ -670,7 +670,7 @@ void AddOnWindow::create_archiver_and_menus() {
 
   status_t result = 0;
   archiver_.reset(new_archiver(marked->Label().c_str(), true, &result));
-  if (result != BZR_DONE) {
+  if (result != bzr_done) {
     archiver_.reset();
     password_->SetEnabled(false);
     return;

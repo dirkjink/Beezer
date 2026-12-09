@@ -145,7 +145,7 @@ class AddOnWindowTest : public testing::Test {
           control.SetText(name);
           return true;
         });
-    ASSERT_TRUE(messenger_.SendMessage(M_FILENAME_CHANGED).has_value());
+    ASSERT_TRUE(messenger_.SendMessage(msg_filename_changed).has_value());
     (void)driver_.WaitForIdle();
   }
 
@@ -182,7 +182,7 @@ TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder) {
   // "ready"; the
   //   window matches the snapshot "AddOnWindow" (with the name "/Archive.zip");
   //   after Create the window closes, the archive holds exactly one.txt and
-  //   two.txt with their content, and the application gets M_CLOSE_ADDON.
+  //   two.txt with their content, and the application gets msg_close_addon.
   // Why it matters: QuickCreate replaces Haiku's Tracker add-on ("beezer
   // --create"); a wrong
   //   name, folder or content would put an unexpected archive next to the
@@ -204,7 +204,8 @@ TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder) {
       shell("unzip -p '" + temp_.child("source/Archive.zip") + "' two.txt"),
       "two\n");
   std::vector<uint32> commands = app_.commands();
-  EXPECT_NE(std::ranges::find(commands, (uint32)M_CLOSE_ADDON), commands.end());
+  EXPECT_NE(std::ranges::find(commands, (uint32)msg_close_addon),
+            commands.end());
 }
 
 TEST_F(AddOnWindowTest, AddsFilesOfSeveralFoldersBelowTheirCommonFolder) {
@@ -361,7 +362,7 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
 
     const WindowRef window = driver.Window(str(s_ta_title));
     ASSERT_TRUE(window.IsValid());
-    EXPECT_FALSE(driver.Window(K_APP_TITLE).IsValid()) << "no startup window";
+    EXPECT_FALSE(driver.Window(app_title).IsValid()) << "no startup window";
 
     // closing it quits the application
     ASSERT_TRUE(driver.Click(window.Find("AddOnWindow:CreateBtn")).has_value());
@@ -411,7 +412,7 @@ TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed) {
 
     const WindowRef first_window = driver.Window("first.zip");
     const WindowRef second_window = driver.Window("second.zip");
-    EXPECT_FALSE(driver.Window(K_APP_TITLE).IsValid()) << "no startup window";
+    EXPECT_FALSE(driver.Window(app_title).IsValid()) << "no startup window";
     ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
     EXPECT_TRUE(details::wait_until_closed(first_window));
     EXPECT_TRUE(details::wait_until_closed(second_window));

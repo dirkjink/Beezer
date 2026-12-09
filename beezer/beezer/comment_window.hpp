@@ -39,7 +39,7 @@
 namespace beezer_app {
 
 // NewGUI port: the caller shows it and hands it to BLooper::Run();
-// M_SAVE_COMMENT goes to the caller's messenger.
+// msg_save_comment goes to the caller's messenger.
 class CommentWindow : public BWindow {
  public:
   CommentWindow(const BMessenger& caller_window, const char* archive_name,

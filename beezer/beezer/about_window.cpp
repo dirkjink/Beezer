@@ -59,7 +59,6 @@
 #include <libngui/gfx/Rect.hpp>
 
 #include <array>
-#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <memory>
@@ -203,13 +202,12 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
   CenterOnScreen();
 
   scroller_ = std::make_unique<BMessageRunner>(
-      BMessenger(this), BMessage(M_SCROLL_CREDITS),
-      std::chrono::microseconds(K_SCROLL_DELAY));
+      BMessenger(this), BMessage(msg_scroll_credits), scroll_delay);
 }
 
 AboutWindow::~AboutWindow() {
   scroller_.reset();
-  (void)AppMessenger().SendMessage(M_CLOSE_ABOUT);
+  (void)AppMessenger().SendMessage(msg_close_about);
 }
 
 MarqueeView* AboutWindow::credits_view() const { return text_view_; }
@@ -221,7 +219,7 @@ void AboutWindow::MessageReceived(BMessage* message) {
     return;
   }
 
-  if (message->what != M_SCROLL_CREDITS) {
+  if (message->what != msg_scroll_credits) {
     BWindow::MessageReceived(message);
     return;
   }

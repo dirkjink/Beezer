@@ -118,9 +118,9 @@ TEST(RecentMgr, KeepsTheNewestFirstOnce) {
   //   for extraction folders, and the menus they build.
   // Success criteria: The file menu has c.zip then a.zip (a.zip once, b.zip
   // removed, the missing
-  //   gone.zip left out), each with M_RECENT_ITEM and its path under "refs";
+  //   gone.zip left out), each with msg_recent_item and its path under "refs";
   //   the folder menu offers the not yet existing folder, not the file a.zip,
-  //   with M_RECENT_EXTRACT_ITEM.
+  //   with msg_recent_extract_item.
   // Why it matters: The recent menus let the user reopen archives and extract
   // to the usual
   //   folders; duplicates, vanished files or the wrong command would make them

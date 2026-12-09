@@ -47,17 +47,6 @@ class BevelView;
 class RecentMgr;
 class SelectDirPanel;
 
-#define M_SPLIT_NOW 'splt'
-#define M_SELECT_SPLIT_FILE 'file'
-#define M_SELECT_SPLIT_FOLDER 'fold'
-#define M_SPLIT_FILE_SELECTED 'fise'
-#define M_SPLIT_FOLDER_SELECTED 'flse'
-#define M_CUSTOM_SIZE 'cuss'
-#define M_PREDEFINED_SIZE 'pres'
-#define M_UPDATE_DATA 'updd'
-#define M_OPERATION_COMPLETE 'opcc'
-#define M_SEPARATOR_CHANGED 'spch'
-
 // NewGUI port: the caller shows it and hands it to BLooper::Run(). The thread
 // gets copies of what it needs and answers with a message; the self-joining
 // "executable" is a shell script (Haiku's version copied its JoinerStub program
@@ -66,6 +55,18 @@ class SelectDirPanel;
 // it).
 class FileSplitterWindow : public BWindow {
  public:
+  // The window's messages (two windows share some of the codes)
+  static constexpr uint32 msg_split_now = 'splt';
+  static constexpr uint32 msg_select_split_file = 'file';
+  static constexpr uint32 msg_select_split_folder = 'fold';
+  static constexpr uint32 msg_split_file_selected = 'fise';
+  static constexpr uint32 msg_split_folder_selected = 'flse';
+  static constexpr uint32 msg_custom_size = 'cuss';
+  static constexpr uint32 msg_predefined_size = 'pres';
+  static constexpr uint32 msg_update_data = 'updd';
+  static constexpr uint32 msg_operation_complete = 'opcc';
+  static constexpr uint32 msg_separator_changed = 'spch';
+
   FileSplitterWindow(RecentMgr* files, RecentMgr* dirs);
   ~FileSplitterWindow() override;
 

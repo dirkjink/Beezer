@@ -33,37 +33,54 @@
 
 namespace beezer {
 
-// IMPORTANT NOTE:: Every time you add a new constant to this file,
-// make sure it is NOT already defined by doing a text search. It
-// would be extremely difficult to trace bugs arising from duplicate
-// constants (as compilers can't pick them up)
+// IMPORTANT NOTE:: Every time you add a new constant to this file, make sure
+// its code is NOT already used by another one: the compiler finds a name
+// defined twice, but not a code used twice.
 
-#define BZR_CANCEL 'acna'
-#define BZR_NOT_SUPPORTED 'anso'
-#define BZR_DONE 'aard'
-#define BZR_ERROR 'aerr'
-#define BZR_BINARY_MISSING 'axnf'
-#define BZR_OPTIONAL_BINARY_MISSING 'obfm'
-#define BZR_ERRSTREAM_FOUND 'errf'
-#define BZR_UNKNOWN 'eruk'
-#define BZR_PASSWORD_ERROR 'pwer'
+// The status codes of the archivers and of Beezer's operations (status_t)
 
-#define BZR_EXTRACT_DIR_INIT_ERROR 'edie'
-#define BZR_ARCHIVE_PATH_INIT_ERROR 'apie'
-#define BZR_CANCEL_ARCHIVER 'cana'
-#define BZR_UPDATE_PROGRESS 'upda'
+//! The operation was canceled (file joiner and splitter).
+constexpr status_t bzr_cancel = 'acna';
+//! The format cannot do the operation, such as tar testing an archive.
+constexpr status_t bzr_not_supported = 'anso';
+//! The operation succeeded.
+constexpr status_t bzr_done = 'aard';
+//! The operation failed.
+constexpr status_t bzr_error = 'aerr';
+//! A program the format needs is not installed (Archiver::init_check()).
+constexpr status_t bzr_binary_missing = 'axnf';
+//! A program for one of the format's extras is not installed, such as zipnote
+//! for comments (Archiver::init_check()).
+constexpr status_t bzr_optional_binary_missing = 'obfm';
+//! The program wrote errors or warnings; Archiver::error_message() holds them.
+constexpr status_t bzr_errstream_found = 'errf';
+//! The request could not be read, such as a path field holding no paths.
+constexpr status_t bzr_unknown = 'eruk';
+//! The archive needs a password, or the one given is wrong.
+constexpr status_t bzr_password_error = 'pwer';
+//! The folder to extract into does not exist.
+constexpr status_t bzr_extract_dir_init_error = 'edie';
+//! The archive does not exist (any more).
+constexpr status_t bzr_archive_path_init_error = 'apie';
+//! The user canceled the archiver's operation.
+constexpr status_t bzr_cancel_archiver = 'cana';
 
-#define BZR_MENUITEM_SELECTED 'amis'
-
-#define M_LAUNCH_TRACKER_ADDON 'ltad'
+//! The message an operation sends its BMessenger for each file, with the
+//! file's name in "text" and the step of the progress in "delta"; it waits for
+//! the reply.
+constexpr uint32 bzr_update_progress = 'upda';
+//! The message of the items of an archiver's settings menu.
+constexpr uint32 bzr_menuitem_selected = 'amis';
+//! The message that asks Beezer to make an archive of the files in "paths"
+//! (Haiku's Tracker add-on sent it).
+constexpr uint32 msg_launch_tracker_addon = 'ltad';
 
 /*! The field of a message that holds a path. */
 const char* const path_field = "path";
 /*! The most pieces the file splitter cuts a file into. */
 const int64 max_fragment_count = 32767;
 
-#define K_TRACKER_SIGNATURE "application/x-vnd.Be-TRAK"
-#define K_APP_SIGNATURE "application/x-vnd.Ram-Beezer"
-#define K_JOINER_STUB_SIGNATURE "application/x-vnd.Ram-Joiner"
+/*! Beezer's application signature, as Haiku's version had it. */
+constexpr const char* app_signature = "application/x-vnd.Ram-Beezer";
 
 }  // namespace beezer

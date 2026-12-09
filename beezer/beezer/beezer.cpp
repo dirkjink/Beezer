@@ -82,7 +82,7 @@ namespace beezer_app {
 #endif
 
 Beezer::Beezer(int argc, char** argv)
-    : BApplication(K_APP_SIGNATURE, argc, argv),
+    : BApplication(app_signature, argc, argv),
       // NewGUI port: the size Haiku's version took for screens larger than
       // 640x480 (NewGUI has no BScreen; MoveOnScreen() keeps a window on a
       // smaller one)
@@ -118,7 +118,7 @@ Beezer::Beezer(int argc, char** argv)
   split_dirs_mgr_->set_command(msg_recent_split_dir);
 
   BDirectory settings_dir(settings_path_.c_str());
-  rule_mgr_ = std::make_unique<RuleMgr>(&settings_dir, K_RULE_FILE);
+  rule_mgr_ = std::make_unique<RuleMgr>(&settings_dir, rule_file_name);
 }
 
 Beezer::~Beezer() {
@@ -136,7 +136,7 @@ void Beezer::ReadyToRun() {
 
 bool Beezer::QuitRequested() {
   // NewGUI port: a window busy with its archive closes when its work is done;
-  // then the last window's M_UNREG_WINDOW quits the application (Haiku's
+  // then the last window's msg_unreg_window quits the application (Haiku's
   // version quit the windows as they were)
   quitting_ = true;
   return BApplication::QuitRequested();
@@ -159,7 +159,7 @@ void Beezer::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_CLOSE_PREFS: {
+    case msg_close_prefs: {
       recent_mgr_->set_max_paths(
           prefs_recent.find_int8_def(pf_num_recent_ark, 10));
       recent_mgr_->set_show_full_path(
@@ -181,12 +181,12 @@ void Beezer::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_LAUNCH_TRACKER_ADDON: {
+    case msg_launch_tracker_addon: {
       on_launch_tracker_addon(message);
       break;
     }
 
-    case M_CLOSE_ADDON: {
+    case msg_close_addon: {
       on_close_addon();
       break;
     }
@@ -211,7 +211,7 @@ void Beezer::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_CLOSE_ABOUT: {
+    case msg_close_about: {
       about_wnd_ = BMessenger();
       break;
     }
@@ -221,7 +221,7 @@ void Beezer::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_CLOSE_STARTUP: {
+    case msg_close_startup: {
       on_close_startup();
       break;
     }
@@ -586,7 +586,7 @@ void Beezer::create_archive(const BMessage* message) {
   status_t result = 0;
   const std::unique_ptr<Archiver> ark(
       new_archiver(type.c_str(), true, &result));
-  if (ark == nullptr || result == BZR_BINARY_MISSING) {
+  if (ark == nullptr || result == bzr_binary_missing) {
     return;
   }
 
@@ -605,35 +605,35 @@ void Beezer::init_paths() {
   BPath settings_path;
   find_directory(B_USER_SETTINGS_DIRECTORY, &settings_path, true);
   BDirectory settings_dir(settings_path.Path());
-  if (!settings_dir.Contains(K_SETTINGS_DIR_NAME)) {
-    settings_dir.CreateDirectory(K_SETTINGS_DIR_NAME, nullptr);
+  if (!settings_dir.Contains(settings_dir_name)) {
+    settings_dir.CreateDirectory(settings_dir_name, nullptr);
   }
 
-  settings_path.Append(K_SETTINGS_DIR_NAME);
+  settings_path.Append(settings_dir_name);
   settings_path_ = settings_path.Path();
   set_settings_directory(settings_path_.c_str());
 
   docs_path_ =
-      (std::filesystem::path(image_directory()).parent_path() / K_DOC_DIR_NAME)
+      (std::filesystem::path(image_directory()).parent_path() / doc_dir_name)
           .string();
 }
 
 void Beezer::init_prefs() {
   const char* dir = settings_path_.c_str();
-  prefs_colors.init(dir, K_SETTINGS_COLORS);
-  prefs_paths.init(dir, K_SETTINGS_PATHS);
-  prefs_extract.init(dir, K_SETTINGS_EXTRACT);
-  prefs_add.init(dir, K_SETTINGS_ADD);
-  prefs_state.init(dir, K_SETTINGS_STATE);
-  prefs_windows.init(dir, K_SETTINGS_WINDOWS);
-  prefs_recent.init(dir, K_SETTINGS_RECENT);
-  prefs_lang.init(dir, K_SETTINGS_LANG);
-  prefs_misc.init(dir, K_SETTINGS_MISC);
-  prefs_recent_archives.init(dir, K_SETTINGS_RECENT_ARCHIVES);
-  prefs_recent_extract.init(dir, K_SETTINGS_RECENT_EXTRACT);
-  prefs_interface.init(dir, K_SETTINGS_INTERFACE);
-  prefs_recent_splitfiles.init(dir, K_SETTINGS_RECENT_SPLIT_FILES);
-  prefs_recent_splitdirs.init(dir, K_SETTINGS_RECENT_SPLIT_DIRS);
+  prefs_colors.init(dir, settings_colors);
+  prefs_paths.init(dir, settings_paths);
+  prefs_extract.init(dir, settings_extract);
+  prefs_add.init(dir, settings_add);
+  prefs_state.init(dir, settings_state);
+  prefs_windows.init(dir, settings_windows);
+  prefs_recent.init(dir, settings_recent);
+  prefs_lang.init(dir, settings_lang);
+  prefs_misc.init(dir, settings_misc);
+  prefs_recent_archives.init(dir, settings_recent_archives);
+  prefs_recent_extract.init(dir, settings_recent_extract);
+  prefs_interface.init(dir, settings_interface);
+  prefs_recent_splitfiles.init(dir, settings_recent_split_files);
+  prefs_recent_splitdirs.init(dir, settings_recent_split_dirs);
 }
 
 void Beezer::close_prefs() {

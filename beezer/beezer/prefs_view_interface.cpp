@@ -70,17 +70,17 @@
 
 namespace beezer_app {
 
-#define M_COLOR_CHANGE 'clch'
-#define M_ITEM_CHANGE 'itch'
+constexpr uint32 msg_color_change = 'clch';
+constexpr uint32 msg_item_change = 'itch';
 
 namespace {
 
-// The main window's settings file (K_SETTINGS_MAINWINDOW): this page shows and
+// The main window's settings file (settings_mainwindow): this page shows and
 // changes some of its defaults, the rest stays (Haiku's version read and wrote
 // it the same way)
 BString main_window_settings_path() {
   BString path = settings_directory();
-  path << "/" << K_SETTINGS_MAINWINDOW;
+  path << "/" << settings_mainwindow;
   return path;
 }
 
@@ -159,10 +159,10 @@ void PrefsViewInterface::render() {
   color_pop_up_ = color_pop_up.get();
   color_pop_up_->AddItem(
       std::make_unique<BMenuItem>(str(s_prefs_interface_actfore),
-                                  std::make_unique<BMessage>(M_ITEM_CHANGE)));
+                                  std::make_unique<BMessage>(msg_item_change)));
   color_pop_up_->AddItem(
       std::make_unique<BMenuItem>(str(s_prefs_interface_actback),
-                                  std::make_unique<BMessage>(M_ITEM_CHANGE)));
+                                  std::make_unique<BMessage>(msg_item_change)));
   color_pop_up_->SetLabelFromMarked(true);
   color_field_ = add(std::make_unique<BMenuField>(
       gfx::Rect{.x0 = outer_frame.x1 + (3 * margin_),
@@ -178,7 +178,7 @@ void PrefsViewInterface::render() {
                  .y = std::max(color_field_->Frame().y1, outer_frame.y1) +
                       margin_ + 2},
       BColorControlLayout::Cells32x8, 8, "PrefsViewInterface:colorControl",
-      std::make_unique<BMessage>(M_COLOR_CHANGE));
+      std::make_unique<BMessage>(msg_color_change));
   color_control_ = add(std::move(color_control));
 
   // The main window's defaults
@@ -277,7 +277,7 @@ void PrefsViewInterface::AttachedToWindow() {
 
 void PrefsViewInterface::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_COLOR_CHANGE: {
+    case msg_color_change: {
       BMenuItem* item = color_pop_up_->FindMarked();
       if (item == nullptr) {
         break;
@@ -292,7 +292,7 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_ITEM_CHANGE: {
+    case msg_item_change: {
       // the menu's item (on this window's thread)
       auto* item = message_pointer<BMenuItem>(*message, "source");
       if (item != nullptr) {

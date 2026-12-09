@@ -66,10 +66,10 @@ ArjArchiver::ArjArchiver() {
   SetArchiveType("arj");
   SetArchiveExtension(".arj");
 
-  m_error = BZR_DONE;
+  m_error = bzr_done;
   // Detect arj binary
   if (IsBinaryFound(m_arjPath, BZR_ARK) == false) {
-    m_error = BZR_BINARY_MISSING;
+    m_error = bzr_binary_missing;
     return;
   }
 }
@@ -149,7 +149,7 @@ status_t ArjArchiver::read_open(FILE* fp) {
     fgets(lineString, len, fp);
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t ArjArchiver::Open(entry_ref* ref, BMessage* fileList) {
@@ -193,19 +193,19 @@ status_t ArjArchiver::Extract(entry_ref* refToDir, BMessage* message,
   entry_ref dirRef;
 
   dirEntry.SetTo(refToDir);
-  status_t exitCode = BZR_DONE;
+  status_t exitCode = bzr_done;
   if (progress)  // Perform output directory checking only when a messenger is
                  // passed
   {
     if (dirEntry.Exists() == false || dirEntry.IsDirectory() == false) {
-      return BZR_EXTRACT_DIR_INIT_ERROR;
+      return bzr_extract_dir_init_error;
     }
   }
 
   BPath dirPath(refToDir);
   BEntry archiveEntry(&m_archiveRef, true);
   if (archiveEntry.Exists() == false) {
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   int32 count = 0L;
@@ -213,7 +213,7 @@ status_t ArjArchiver::Extract(entry_ref* refToDir, BMessage* message,
     uint32 type;
     message->GetInfo(kPath, &type, &count);
     if (type != B_STRING_TYPE) {
-      return BZR_UNKNOWN;
+      return bzr_unknown;
     }
   }
 
@@ -273,7 +273,7 @@ status_t ArjArchiver::Extract(entry_ref* refToDir, BMessage* message,
   close(errdes[0]);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exitCode == BZR_CANCEL_ARCHIVER) {
+  if (exitCode == bzr_cancel_archiver) {
     TerminateThread(tid);
   }
 
@@ -289,12 +289,12 @@ status_t ArjArchiver::read_extract(FILE* fp, BMessenger* progress,
   BString buf;
 
   // Prepare message to update the progress bar
-  BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
+  BMessage updateMessage(bzr_update_progress), reply('DUMB');
   updateMessage.AddFloat("delta", 1.0f);
 
   while (fgets(lineString, 727, fp)) {
     if (cancel && *cancel == true) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     lineString[strlen(lineString) - 1] = '\0';
@@ -330,7 +330,7 @@ status_t ArjArchiver::read_extract(FILE* fp, BMessenger* progress,
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t ArjArchiver::Test(char*& outputStr, BMessenger* progress,
@@ -339,7 +339,7 @@ status_t ArjArchiver::Test(char*& outputStr, BMessenger* progress,
   BEntry archiveEntry(&m_archiveRef, true);
   if (archiveEntry.Exists() == false) {
     outputStr = NULL;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   m_pipeMgr.FlushArgs();
@@ -360,12 +360,12 @@ status_t ArjArchiver::Test(char*& outputStr, BMessenger* progress,
   out = fdopen(outdes[0], "r");
   status_t exitCode = ReadTest(out, outputStr, progress, cancel);
   close(errdes[1]);
-  if (exitCode != BZR_CANCEL_ARCHIVER) {
+  if (exitCode != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     BString errStreamContent;
     Archiver::ReadStream(err, errStreamContent);
     if (errStreamContent.Length() > 0) {
-      exitCode = BZR_ERRSTREAM_FOUND;
+      exitCode = bzr_errstream_found;
     }
 
     close(errdes[0]);
@@ -373,7 +373,7 @@ status_t ArjArchiver::Test(char*& outputStr, BMessenger* progress,
     fclose(out);
     fclose(err);
 
-    if (exitCode == BZR_ERRSTREAM_FOUND) {
+    if (exitCode == bzr_errstream_found) {
       BString outStr = outputStr;
       delete[] outputStr;
       outStr << "\n" << errStreamContent << "\n";
@@ -383,7 +383,7 @@ status_t ArjArchiver::Test(char*& outputStr, BMessenger* progress,
   }
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exitCode == BZR_CANCEL_ARCHIVER) {
+  if (exitCode == bzr_cancel_archiver) {
     TerminateThread(tid);
   }
 
@@ -395,17 +395,17 @@ status_t ArjArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
   // arj -t
-  status_t exitCode = BZR_DONE;
+  status_t exitCode = bzr_done;
   char lineString[999];
   int32 lineCount = -1;
   BString fullOutputStr;
 
-  BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
+  BMessage updateMessage(bzr_update_progress), reply('DUMB');
   updateMessage.AddFloat("delta", 1.0f);
 
   while (fgets(lineString, 998, fp)) {
     if (cancel && *cancel == true) {
-      exitCode = BZR_CANCEL_ARCHIVER;
+      exitCode = bzr_cancel_archiver;
       break;
     }
 
@@ -424,7 +424,7 @@ status_t ArjArchiver::ReadTest(FILE* fp, char*& outputStr, BMessenger* progress,
         // Number of spaces between path and OK is not constant
         BString pathStr = testingStr;
         if (pathStr.FindLast("OK") < 0) {
-          exitCode = BZR_ERRSTREAM_FOUND;
+          exitCode = bzr_errstream_found;
         }
 
         pathStr.RemoveLast("OK");
@@ -494,7 +494,7 @@ status_t ArjArchiver::Add(bool createMode, const char* relativePath,
   uint32 type;
   message->GetInfo(kPath, &type, &count);
   if (type != B_STRING_TYPE) {
-    return BZR_UNKNOWN;
+    return bzr_unknown;
   }
 
   int32 i = 0L;
@@ -525,7 +525,7 @@ status_t ArjArchiver::Add(bool createMode, const char* relativePath,
   BString outputStr;
   out = fdopen(outdes[0], "r");
   status_t exitCode = read_add(out, addedPaths, progress, cancel);
-  if (exitCode != BZR_CANCEL_ARCHIVER) {
+  if (exitCode != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     exitCode = Archiver::ReadErrStream(err);
     close(errdes[0]);
@@ -535,7 +535,7 @@ status_t ArjArchiver::Add(bool createMode, const char* relativePath,
   fclose(out);
 
   // Send signal to quit archiver only AFTER pipes are closed
-  if (exitCode == BZR_CANCEL_ARCHIVER) {
+  if (exitCode == bzr_cancel_archiver) {
     TerminateThread(tid);
   }
 
@@ -547,14 +547,14 @@ status_t ArjArchiver::Add(bool createMode, const char* relativePath,
 status_t ArjArchiver::read_add(FILE* fp, BMessage* addedPaths,
                                BMessenger* progress, volatile bool* cancel) {
   // Read output while adding files to archive
-  status_t exitCode = BZR_DONE;
-  BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
+  status_t exitCode = bzr_done;
+  BMessage updateMessage(bzr_update_progress), reply('DUMB');
   updateMessage.AddFloat("delta", 1.0f);
   char lineString[999];
 
   while (fgets(lineString, 998, fp)) {
     if (cancel && *cancel == true) {
-      exitCode = BZR_CANCEL_ARCHIVER;
+      exitCode = bzr_cancel_archiver;
       break;
     }
 
@@ -566,7 +566,7 @@ status_t ArjArchiver::read_add(FILE* fp, BMessage* addedPaths,
       if (index > 7) {
         filePath.Remove(index - 5, 6);
       } else {
-        exitCode = BZR_ERRSTREAM_FOUND;
+        exitCode = bzr_errstream_found;
       }
 
       while (filePath[filePath.Length() - 1] ==
@@ -596,7 +596,7 @@ status_t ArjArchiver::Delete(char*& outputStr, BMessage* message,
   BEntry archiveEntry(&m_archiveRef, true);
   if (archiveEntry.Exists() == false) {
     outputStr = NULL;
-    return BZR_ARCHIVE_PATH_INIT_ERROR;
+    return bzr_archive_path_init_error;
   }
 
   int32 count = 0L;
@@ -604,7 +604,7 @@ status_t ArjArchiver::Delete(char*& outputStr, BMessage* message,
     uint32 type;
     message->GetInfo(kPath, &type, &count);
     if (type != B_STRING_TYPE) {
-      return BZR_UNKNOWN;
+      return bzr_unknown;
     }
   }
 
@@ -638,7 +638,7 @@ status_t ArjArchiver::Delete(char*& outputStr, BMessage* message,
 
   out = fdopen(outdes[0], "r");
   status_t exitCode = read_delete(out, outputStr, progress, cancel);
-  if (exitCode != BZR_CANCEL_ARCHIVER) {
+  if (exitCode != bzr_cancel_archiver) {
     err = fdopen(errdes[0], "r");
     exitCode = Archiver::ReadErrStream(err);
     close(errdes[0]);
@@ -648,7 +648,7 @@ status_t ArjArchiver::Delete(char*& outputStr, BMessage* message,
   fclose(out);
 
   // Send signal to quit thread only AFTER pipes are closed
-  if (exitCode == BZR_CANCEL_ARCHIVER) {
+  if (exitCode == bzr_cancel_archiver) {
     TerminateThread(tid);
   }
 
@@ -663,12 +663,12 @@ status_t ArjArchiver::read_delete(FILE* fp, char*& outputStr,
   char lineString[len];
 
   // Prepare message to update the progress bar
-  BMessage updateMessage(BZR_UPDATE_PROGRESS), reply('DUMB');
+  BMessage updateMessage(bzr_update_progress), reply('DUMB');
   updateMessage.AddFloat("delta", 1.0f);
 
   while (fgets(lineString, len - 1, fp)) {
     if (cancel && *cancel == true) {
-      return BZR_CANCEL_ARCHIVER;
+      return bzr_cancel_archiver;
     }
 
     lineString[strlen(lineString) - 1] = '\0';
@@ -679,7 +679,7 @@ status_t ArjArchiver::read_delete(FILE* fp, char*& outputStr,
     }
   }
 
-  return BZR_DONE;
+  return bzr_done;
 }
 
 status_t ArjArchiver::Create(BPath* archivePath, const char* relPath,
@@ -693,7 +693,7 @@ status_t ArjArchiver::Create(BPath* archivePath, const char* relPath,
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
-  if (result == BZR_DONE) {
+  if (result == bzr_done) {
     BEntry tempEntry(m_archivePath.Path(), true);
     if (tempEntry.Exists()) {
       tempEntry.GetRef(&m_archiveRef);
@@ -729,7 +729,7 @@ void ArjArchiver::BuildDefaultMenu() {
   addMenu = new BMenu(kAdding);
   addMenu->SetRadioMode(false);
 
-  item = new BMenuItem(kDirRecurse, new BMessage(BZR_MENUITEM_SELECTED));
+  item = new BMenuItem(kDirRecurse, new BMessage(bzr_menuitem_selected));
   item->SetMarked(true);
   addMenu->AddItem(item);
 
@@ -738,10 +738,10 @@ void ArjArchiver::BuildDefaultMenu() {
   extractMenu->SetRadioMode(false);
 
   extractMenu->AddItem(
-      new BMenuItem(kUpdate, new BMessage(BZR_MENUITEM_SELECTED)));
+      new BMenuItem(kUpdate, new BMessage(bzr_menuitem_selected)));
   extractMenu->AddItem(
-      new BMenuItem(kFreshen, new BMessage(BZR_MENUITEM_SELECTED)));
-  item = new BMenuItem(kMultiVolume, new BMessage(BZR_MENUITEM_SELECTED));
+      new BMenuItem(kFreshen, new BMessage(bzr_menuitem_selected)));
+  item = new BMenuItem(kMultiVolume, new BMessage(bzr_menuitem_selected));
   extractMenu->AddItem(item);
   item->SetMarked(true);
 

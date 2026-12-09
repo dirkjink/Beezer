@@ -96,9 +96,9 @@ TEST_F(StartupWindowTest, ShowsHeadingAndButtons) {
 
 TEST_F(StartupWindowTest, ButtonsAskTheApplication) {
   // What is tested: Clicks on the startup window's New, Open and Preferences
-  // buttons. Success criteria: The application receives M_FILE_NEW, M_FILE_OPEN
-  // and M_EDIT_PREFERENCES. Why it matters: The buttons only ask the
-  // application, which does the work; a button that sent
+  // buttons. Success criteria: The application receives msg_file_new,
+  // msg_file_open and msg_edit_preferences. Why it matters: The buttons only
+  // ask the application, which does the work; a button that sent
   //   nothing would be dead.
   open();
   const WindowRef window = driver_.Window("Beezer");
@@ -116,7 +116,7 @@ TEST_F(StartupWindowTest, ButtonsAskTheApplication) {
 TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame) {
   // What is tested: Closing the startup window through the platform window.
   // Success criteria: The window closes, the application receives
-  // M_CLOSE_STARTUP, and the
+  // msg_close_startup, and the
   //   window's frame is saved in the preferences with its width.
   // Why it matters: The application keeps track of its windows and must hear
   // that this one is
@@ -128,7 +128,7 @@ TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame) {
   ASSERT_TRUE(driver_.WaitForIdle().has_value());
 
   EXPECT_TRUE(details::wait_until_closed(window));
-  EXPECT_TRUE(contains(app_.commands(), M_CLOSE_STARTUP));
+  EXPECT_TRUE(contains(app_.commands(), msg_close_startup));
   auto saved = prefs_windows.FindRect(pf_welcome_wnd_frame);
   ASSERT_TRUE(saved.has_value());
   EXPECT_EQ(saved->Width(), frame.Width());
@@ -140,7 +140,7 @@ TEST_F(StartupWindowTest, StartupActionOpensInstead) {
   //   in the preferences.
   // Success criteria: The window does not want to show, and running it asks the
   // application to
-  //   open (M_FILE_OPEN).
+  //   open (msg_file_open).
   // Why it matters: Users who chose to start with the open dialog must get it
   // instead of the
   //   startup window.

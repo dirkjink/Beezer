@@ -66,14 +66,14 @@
 
 namespace beezer_app {
 
-#define M_PATH_SELECTED 'pths'
-#define M_SELECT_OPEN_PATH 'sopp'
-#define M_SELECT_ADD_PATH 'sadp'
-#define M_SELECT_EXTRACT_PATH 'setp'
-#define M_USE_DIR 'used'
-#define M_ARK_DIR 'arkd'
-#define M_ADD_CLICKED 'addd'
-#define M_REMOVE_CLICKED 'remc'
+constexpr uint32 msg_path_selected = 'pths';
+constexpr uint32 msg_select_open_path = 'sopp';
+constexpr uint32 msg_select_add_path = 'sadp';
+constexpr uint32 msg_select_extract_path = 'setp';
+constexpr uint32 msg_use_dir = 'used';
+constexpr uint32 msg_ark_dir = 'arkd';
+constexpr uint32 msg_add_clicked = 'addd';
+constexpr uint32 msg_remove_clicked = 'remc';
 
 // NewGUI port: which control the chosen folder goes to (Haiku's version had
 // pointers in the panel's message): the command that asked for it
@@ -140,11 +140,11 @@ void PrefsViewPaths::render() {
   open_path_view_ =
       make_path_field(3 * margin_, default_str_view->Frame().y1 + v_gap_ + 6,
                       "PrefsViewPaths:openPathView", str(s_prefs_paths_open),
-                      M_SELECT_OPEN_PATH, &open_path_btn_);
+                      msg_select_open_path, &open_path_btn_);
   add_path_view_ =
       make_path_field(3 * margin_, open_path_view_->Frame().y1 + v_gap_ + 6,
                       "PrefsViewPaths:addPathView", str(s_prefs_paths_add),
-                      M_SELECT_ADD_PATH, &add_path_btn_);
+                      msg_select_add_path, &add_path_btn_);
 
   // Where to extract: beside the archive or in a folder
   float top = add_path_view_->Frame().y1 + (2 * v_gap_) + 10;
@@ -160,14 +160,14 @@ void PrefsViewPaths::render() {
   auto ark_dir_opt = std::make_unique<BRadioButton>(
       gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1},
       "PrefsViewPaths:arkDirOpt", str(s_prefs_paths_arkdir),
-      std::make_unique<BMessage>(M_ARK_DIR));
+      std::make_unique<BMessage>(msg_ark_dir));
   ark_dir_opt->ResizeToPreferred();
   ark_dir_opt_ = add(std::move(ark_dir_opt));
   top = ark_dir_opt_->Frame().y1 + v_gap_ + 1;
   auto use_dir_opt = std::make_unique<BRadioButton>(
       gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1},
       "PrefsViewPaths:useDirOpt", str(s_prefs_paths_usedir),
-      std::make_unique<BMessage>(M_USE_DIR));
+      std::make_unique<BMessage>(msg_use_dir));
   use_dir_opt->ResizeToPreferred();
   use_dir_opt_ = add(std::move(use_dir_opt));
   use_dir_opt_->SetValue(kControlOn);
@@ -176,7 +176,7 @@ void PrefsViewPaths::render() {
       std::max(use_dir_opt_->Frame().x1 + 4, (3 * margin_) + divider);
   extract_path_view_ = make_path_field(
       extract_left, use_dir_opt_->Frame().y0, "PrefsViewPaths:extractPathView",
-      nullptr, M_SELECT_EXTRACT_PATH, &extract_path_btn_);
+      nullptr, msg_select_extract_path, &extract_path_btn_);
 
   // The favorite paths
   BStringView* fav_str_view = section(
@@ -222,7 +222,7 @@ void PrefsViewPaths::render() {
                 .y1 = scroll_frame.y0 + 22},
       "PrefsViewPaths:addBnt", nullptr,
       BitmapPool::load_app_vector("Img:PlusSign", 20, 20), nullptr,
-      std::make_unique<BMessage>(M_ADD_CLICKED), false,
+      std::make_unique<BMessage>(msg_add_clicked), false,
       ViewColor().value_or(background_color), below_icon, true, true, true);
   add_btn_ = add(std::move(add_btn));
   const gfx::Rect add_frame = add_btn_->Frame();
@@ -233,7 +233,7 @@ void PrefsViewPaths::render() {
                 .y1 = add_frame.y1 + (2 * margin_) - 3 + 21},
       "PrefsViewPaths:removeBtn", nullptr,
       BitmapPool::load_app_vector("Img:MinusSign", 20, 20), nullptr,
-      std::make_unique<BMessage>(M_REMOVE_CLICKED), false,
+      std::make_unique<BMessage>(msg_remove_clicked), false,
       ViewColor().value_or(background_color), below_icon, true, true, true);
   remove_btn_ = add(std::move(remove_btn));
   add_revert_button();
@@ -299,30 +299,30 @@ void PrefsViewPaths::AttachedToWindow() {
 
 void PrefsViewPaths::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_SELECT_OPEN_PATH:
-    case M_SELECT_ADD_PATH:
-    case M_SELECT_EXTRACT_PATH:
-    case M_ADD_CLICKED: {
+    case msg_select_open_path:
+    case msg_select_add_path:
+    case msg_select_extract_path:
+    case msg_add_clicked: {
       on_select_open_path(message);
       break;
     }
 
-    case M_PATH_SELECTED: {
+    case msg_path_selected: {
       on_path_selected(message);
       break;
     }
 
-    case M_USE_DIR: {
+    case msg_use_dir: {
       toggle_extract_path_view(true);
       break;
     }
 
-    case M_ARK_DIR: {
+    case msg_ark_dir: {
       toggle_extract_path_view(false);
       break;
     }
 
-    case M_REMOVE_CLICKED: {
+    case msg_remove_clicked: {
       on_remove_clicked();
       break;
     }
@@ -344,15 +344,15 @@ void PrefsViewPaths::on_select_open_path(BMessage* message) {
   }
 
   const char* title = str(s_prefs_paths_fav_title);
-  if (message->what == M_SELECT_OPEN_PATH) {
+  if (message->what == msg_select_open_path) {
     title = str(s_prefs_paths_open_title);
-  } else if (message->what == M_SELECT_ADD_PATH) {
+  } else if (message->what == msg_select_add_path) {
     title = str(s_prefs_paths_add_title);
-  } else if (message->what == M_SELECT_EXTRACT_PATH) {
+  } else if (message->what == msg_select_extract_path) {
     title = str(s_prefs_paths_extract_title);
   }
 
-  auto panel_message = std::make_unique<BMessage>(M_PATH_SELECTED);
+  auto panel_message = std::make_unique<BMessage>(msg_path_selected);
   (void)panel_message->AddInt32(path_target, (int32)message->what);
   open_panel_->SetMessage(std::move(panel_message));
   open_panel_->SetTitle(title);
@@ -366,16 +366,16 @@ void PrefsViewPaths::on_path_selected(BMessage* message) {
   }
 
   switch ((uint32)message->GetInt32(path_target, 0)) {
-    case M_SELECT_OPEN_PATH:
+    case msg_select_open_path:
       open_path_view_->SetText(path);
       break;
-    case M_SELECT_ADD_PATH:
+    case msg_select_add_path:
       add_path_view_->SetText(path);
       break;
-    case M_SELECT_EXTRACT_PATH:
+    case msg_select_extract_path:
       extract_path_view_->SetText(path);
       break;
-    case M_ADD_CLICKED: {
+    case msg_add_clicked: {
       // check if the path is already not there in the list, only then add
       // it
       for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {

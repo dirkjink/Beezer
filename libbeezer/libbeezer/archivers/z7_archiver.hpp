@@ -38,8 +38,6 @@
 
 namespace beezer::details {
 
-#define BZR_ARK "7za"
-
 class Z7Archiver : public Archiver {
  public:
   Z7Archiver();

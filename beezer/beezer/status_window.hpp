@@ -42,7 +42,7 @@ class BarberPole;
 
 // NewGUI port: the window that makes it modal comes as a messenger (Haiku's
 // version took the BWindow*); the caller shows it and hands it to
-// BLooper::Run(), then talks to it with messages (M_CLOSE ends it).
+// BLooper::Run(), then talks to it with messages (msg_close ends it).
 class StatusWindow : public BWindow {
  public:
   StatusWindow(const char* title, const BMessenger& caller_window,

@@ -33,9 +33,7 @@
 namespace beezer_app {
 
 // NewGUI port: Haiku's InterfaceDefs.h has these, NewGUI's not
-#define B_UTF8_ELLIPSIS "\xE2\x80\xA6"
-#define B_UTF8_OPEN_QUOTE "\xE2\x80\x9C"
-#define B_UTF8_CLOSE_QUOTE "\xE2\x80\x9D"
+constexpr const char* utf8_ellipsis = "\xE2\x80\xA6";
 
 extern const char* str_r5(int which_lang, int which_language = -1);
 

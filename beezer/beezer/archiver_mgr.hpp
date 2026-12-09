@@ -59,7 +59,7 @@ Archiver* new_archiver(const char* name, bool popup_errors,
 void show_archiver_errors(status_t result);
 
 // An item of the archiver's settings menu that was chosen
-// (BZR_MENUITEM_SELECTED, \a message): a check item is toggled, if it is still
+// (bzr_menuitem_selected, \a message): a check item is toggled, if it is still
 // one of that menu (radio items mark themselves)
 void toggle_archiver_menu_item(const Archiver* archiver,
                                const BMessage* message);

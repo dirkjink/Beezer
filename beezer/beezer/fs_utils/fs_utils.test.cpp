@@ -70,7 +70,7 @@ TEST(FsUtils, CopiesAFolderWithItsAttributes) {
   BEntry source(temp.child("source").c_str());
   BDirectory dest(temp.child("dest").c_str());
   volatile bool cancel = false;
-  EXPECT_EQ(copy_directory(&source, &dest, nullptr, &cancel), BZR_DONE);
+  EXPECT_EQ(copy_directory(&source, &dest, nullptr, &cancel), bzr_done);
 
   EXPECT_EQ(read_file(temp.child("dest/source/a.txt")), "alpha\n");
   EXPECT_EQ(string_attribute(temp.child("dest/source"), "beezer:test"), value);

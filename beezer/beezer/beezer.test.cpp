@@ -125,8 +125,8 @@ TEST(BeezerAppTest, WritesItsSettingsWhenItGoes) {
 }
 
 TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
-  // What is tested: Beezer's whole application: New (M_FILE_NEW) with the save
-  // and the open
+  // What is tested: Beezer's whole application: New (msg_file_new) with the
+  // save and the open
   //   dialog answered by NewGUI's headless platform, as the system's dialogs
   //   would answer.
   // Success criteria: backup.zip is created with one.txt and two.txt and shown

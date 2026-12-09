@@ -49,7 +49,6 @@
 #include <libngui/Window.hpp>
 #include <libngui/gfx/Rect.hpp>
 
-#include <chrono>
 #include <memory>
 #include <utility>
 
@@ -118,7 +117,7 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
   ResizeToPreferred();
   CenterOnScreen();
 
-  SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
+  SetPulseRate(barber_pole_pulse_rate);
   barber_pole_->set_value(true, false);
   if (cancel != nullptr) {
     *cancel = false;

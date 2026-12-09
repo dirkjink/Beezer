@@ -69,7 +69,7 @@ void PrefsViewExtract::render() {
       check_box(open_folder_chk_->Frame().y1 + v_gap_,
                 "PrefsViewExtract:closeChk", str(s_prefs_extract_close_window));
   BString s = str(s_prefs_extract_quit_app);
-  s.ReplaceAll("%s", K_APP_TITLE);
+  s.ReplaceAll("%s", app_title);
   quit_chk_ = check_box(close_chk_->Frame().y1 + v_gap_,
                         "PrefsViewExtract:quitChk", s.String());
   drag_chk_ =

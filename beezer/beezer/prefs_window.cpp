@@ -102,7 +102,7 @@ PrefsWindow::PrefsWindow()
 
   // Critical order
   list_view_->SetSelectionMessage(
-      std::make_unique<BMessage>(M_PREFS_PANEL_SELECTED));
+      std::make_unique<BMessage>(msg_prefs_panel_selected));
   set_active_panel(panel_list_.front());
   const int32 index =
       std::clamp<int32>(prefs_misc.find_int8_def(pf_pref_panel_index, 0), 0,
@@ -123,7 +123,7 @@ PrefsWindow::PrefsWindow()
 
 PrefsWindow::~PrefsWindow() {
   // NewGUI port: the application hears of it here (Haiku's Quit() told it)
-  (void)AppMessenger().SendMessage(M_CLOSE_PREFS);
+  (void)AppMessenger().SendMessage(msg_close_prefs);
 }
 
 bool PrefsWindow::QuitRequested() {
@@ -140,7 +140,7 @@ bool PrefsWindow::QuitRequested() {
 
 void PrefsWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
-    case M_PREFS_PANEL_SELECTED: {
+    case msg_prefs_panel_selected: {
       const int32 selected_item = list_view_->CurrentSelection();
       if (selected_item >= 0L &&
           std::cmp_less(selected_item, panel_list_.size())) {
@@ -158,7 +158,7 @@ void PrefsWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_SAVE_PREFS: {
+    case msg_save_prefs: {
       for (PrefsView* panel : panel_list_) {
         panel->save();
       }
@@ -172,7 +172,7 @@ void PrefsWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case M_REVERT: {
+    case msg_revert: {
       current_panel_->load();
       break;
     }
@@ -297,7 +297,7 @@ void PrefsWindow::add_controls() {
                                           .x1 = left + button_width,
                                           .y1 = bounds.y1 - margin},
                                 "PrefsWindow:saveBtn", str(s_prefs_save),
-                                std::make_unique<BMessage>(M_SAVE_PREFS));
+                                std::make_unique<BMessage>(msg_save_prefs));
   auto help_btn = std::make_unique<BButton>(
       gfx::Rect{.x0 = bounds.x1 - margin - button_width,
                 .y0 = button_top,
