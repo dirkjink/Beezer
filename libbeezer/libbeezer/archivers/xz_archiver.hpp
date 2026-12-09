@@ -87,7 +87,7 @@ class XzArchiver : public TarArchiver {
   std::array<char, B_PATH_NAME_LENGTH> xz_path_{};
   std::array<char, B_PATH_NAME_LENGTH> tar_file_path_{};
   std::array<char, B_PATH_NAME_LENGTH> ark_file_path_{};
-  bool tar_ark_;
+  bool tar_ark_{true};
 };
 
 }  // namespace beezer::details

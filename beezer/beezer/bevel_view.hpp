@@ -70,7 +70,7 @@ class BevelView : public BView {
 
   // Private members
   BevelType bevel_type_;
-  gfx::Color dark_edge1_, dark_edge2_, light_edge_;
+  gfx::Color dark_edge1_{}, dark_edge2_{}, light_edge_{};
   float edge_thickness_{bt_no_bevel_thickness};
 };
 

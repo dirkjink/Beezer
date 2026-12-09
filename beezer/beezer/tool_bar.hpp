@@ -84,7 +84,8 @@ class ToolBar : public BView {
   int32 n_buttons_{0}, n_separators_{0L}, horiz_gap_, vert_gap_;
   float un_hidden_height_;
   BList button_list_, separator_list_;
-  gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
+  gfx::Color back_color_, light_edge_{}, dark_edge1_{}, dark_edge2_{},
+      dark_edge3_{};
   using Inherited = BView;
 };
 

@@ -82,7 +82,6 @@ LhaArchiver::LhaArchiver() {
   set_archive_extension(".lzh");
 
   error_ = BZR_DONE;
-  extract_only_ = false;
   // Detect lha binary
   if (!is_binary_found(lha_path_.data(), BZR_ARK)) {
     error_ = BZR_BINARY_MISSING;
@@ -130,8 +129,8 @@ status_t LhaArchiver::read_open(FILE* fp) {
   // Lha doesn't report the time for files (only date) hence we use the
   // modification time of the archive along with the corresponding date reported
   // by lha
-  time_t mod_time;
-  tm mod_tm;
+  time_t mod_time = 0;
+  tm mod_tm{};
   const BEntry archive_entry(archive_path_.Path(), true);
   archive_entry.GetModificationTime(&mod_time);
   localtime_r(&mod_time, &mod_tm);
@@ -142,7 +141,7 @@ status_t LhaArchiver::read_open(FILE* fp) {
   // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went
   // on with the last line, or with an uninitialized one for an empty listing,
   // until feof())
-  bool more;
+  bool more = false;
   do {
     more = fgets(line_string.data(), len, fp) != nullptr;
   } while (more && (strstr(line_string.data(), "----------") == nullptr));
@@ -192,8 +191,8 @@ status_t LhaArchiver::read_open(FILE* fp) {
       sprintf(year_str.data(), "%d", mod_tm.tm_year);
     }
 
-    struct tm time_struct;
-    time_t time_value;
+    struct tm time_struct{};
+    time_t time_value = 0;
     make_time(&time_struct, &time_value, day_str.data(),
               (char*)month_str_correct.String(), year_str.data(),
               hour_str.data(), minute_str.data(), second_str.data());
@@ -226,8 +225,8 @@ status_t LhaArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   pipe_mgr_.flush_args();
   pipe_mgr_ << lha_path_.data() << "-v" << archive_path_.Path();
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -236,7 +235,7 @@ status_t LhaArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
     return B_ERROR;  // Handle lha unloadable error here
   }
 
-  status_t exit_code;
+  status_t exit_code = 0;
   resume_thread(tid);
 
   close(errdes[1]);
@@ -283,7 +282,7 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     }
   }
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -358,8 +357,8 @@ status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
   pipe_mgr_.flush_args();
   pipe_mgr_ << lha_path_.data() << "-t" << archive_path_.Path();
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -414,7 +413,7 @@ status_t LhaArchiver::read_test(FILE* fp, char*& output_str,
 
   while (true) {
     BString buf;
-    int c;
+    int c = 0;
     while (true) {
       c = fgetc(fp);
       if (c == EOF || c == '\r' || c == '\n') {
@@ -504,8 +503,8 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
     }
   }
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
@@ -551,7 +550,7 @@ status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
 
   while (true) {
     BString buf;
-    int c;
+    int c = 0;
     while (true) {
       c = fgetc(fp);
       if (c == EOF || c == '\r' || c == '\n') {
@@ -621,8 +620,8 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
     // * to delete folders fully)
   }
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());

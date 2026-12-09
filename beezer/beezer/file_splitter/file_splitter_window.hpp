@@ -104,7 +104,7 @@ class FileSplitterWindow : public BWindow {
   BPopUpMenu *size_pop_up_, *prefix_pop_up_;
   BTextControl *file_path_view_, *folder_path_view_, *custom_size_view_,
       *separator_view_;
-  BButton *select_file_btn_, *select_folder_btn_, *split_btn_;
+  BButton *select_file_btn_{}, *select_folder_btn_{}, *split_btn_;
   BStringView *desc_str_, *desc_str2_, *size_str_;
   BeezerStringView* pieces_str_;
   BCheckBox *create_chk_, *open_dir_chk_, *close_chk_;

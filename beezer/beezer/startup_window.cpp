@@ -74,7 +74,7 @@ HeadingView::HeadingView(const char* name, const char* text,
 }
 
 void HeadingView::Draw(DrawContext& context) {
-  FontHeight height;
+  FontHeight height{};
   GetFontHeight(&height);
   const float y = std::floor(
       ((Bounds().Height() - (height.ascent + height.descent)) / 2.0F) +
@@ -85,7 +85,7 @@ void HeadingView::Draw(DrawContext& context) {
 }
 
 void HeadingView::GetPreferredSize(float* width, float* height) {
-  FontHeight font_height;
+  FontHeight font_height{};
   GetFontHeight(&font_height);
   *width = std::ceil(StringWidth(text_));
   *height =
@@ -133,8 +133,8 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
         std::make_unique<BMessage>(command), false, background, below_icon,
         false, true, true);
     // NewGUI port: at least the toolbar's width, more if the label needs it
-    float width;
-    float height;
+    float width = 0.0F;
+    float height = 0.0F;
     created->GetPreferredSize(&width, &height);
     created->SetExplicitMinSize(
         {.w = std::fmax(toolbar_width, width), .h = kSizeUnset});

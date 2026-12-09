@@ -59,9 +59,10 @@ class LIBBEEZER_EXPORT HashEntry {
   //! Deletes the path (new[]), not the row: the window owns it.
   ~HashEntry();
 
-  const char* path_str;  //!< The path in the archive, owned (new[]).
-  ListEntry* clv_item;  //!< The row that shows the path; NULL until it has one.
-  HashEntry* m_next;    //!< The next entry of the same bucket.
+  const char* path_str{nullptr};  //!< The path in the archive, owned (new[]).
+  ListEntry* clv_item{
+      nullptr};  //!< The row that shows the path; NULL until it has one.
+  HashEntry* m_next{nullptr};  //!< The next entry of the same bucket.
 };
 
 /*!
@@ -130,12 +131,12 @@ class LIBBEEZER_EXPORT HashTable {
   //! Forgets \a element as the last added or found entry, before it is deleted.
   void reset_cache(HashEntry* element);
 
-  int32 table_size_,  //!< The number of buckets.
-      item_count_;    //!< The number of entries.
+  int32 table_size_,    //!< The number of buckets.
+      item_count_{0L};  //!< The number of entries.
 
-  HashEntry **table_,      //!< The buckets.
-      *last_added_entry_,  //!< See last_added_entry().
-      *last_found_entry_;  //!< The last entry Find() found.
+  HashEntry **table_,        //!< The buckets.
+      *last_added_entry_{},  //!< See last_added_entry().
+      *last_found_entry_{};  //!< The last entry Find() found.
 };
 
 }  // namespace beezer

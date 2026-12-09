@@ -81,7 +81,7 @@ void BeezerStringView::set_high_color(const gfx::Color& color) {
 }
 
 void BeezerStringView::GetPreferredSize(float* width, float* height) {
-  FontHeight fnt_ht;
+  FontHeight fnt_ht{};
   GetFontHeight(&fnt_ht);
   *height = std::ceil(6 + fnt_ht.ascent + fnt_ht.descent) + 1;
   *width = std::ceil(6 + StringWidth(text_)) + 1;

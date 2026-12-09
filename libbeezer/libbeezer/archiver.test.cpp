@@ -201,8 +201,8 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     archiver->fill_lists(&file_list, &folder_list);
 
     std::set<std::string> files;
-    BList* all_files;
-    BList* all_folders;
+    BList* all_files = nullptr;
+    BList* all_folders = nullptr;
     archiver->get_lists(all_files, all_folders);
     for (int32 i = 0; i < all_files->CountItems(); i++) {
       auto* entry = static_cast<HashEntry*>(all_files->ItemAt(i));
@@ -652,8 +652,8 @@ TEST(Archivers, OpensACompressedFile) {
     BList file_list;
     BList folder_list;
     archiver->fill_lists(&file_list, &folder_list);
-    BList* files;
-    BList* folders;
+    BList* files = nullptr;
+    BList* folders = nullptr;
     archiver->get_lists(files, folders);
     ASSERT_EQ(files->CountItems(), 1);
     EXPECT_EQ(folders->CountItems(), 0);

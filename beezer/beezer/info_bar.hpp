@@ -87,7 +87,8 @@ class InfoBar : public BView {
   float final_x_{0}, un_hidden_height_;
   BList separator_list_;
   int64 total_bytes_{0}, selected_bytes_{0};
-  gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
+  gfx::Color back_color_, light_edge_{}, dark_edge1_{}, dark_edge2_{},
+      dark_edge3_{};
 };
 
 }  // namespace beezer_app

@@ -76,18 +76,7 @@
 
 namespace beezer {
 
-Archiver::Archiver() {
-  settings_directory_path_ = nullptr;
-  settings_menu_ = nullptr;
-  cached_path_ = nullptr;
-  hash_table_ = nullptr;
-  temp_dir_path_ = nullptr;
-  folding_level_ = 3;
-  password_required_ = false;
-
-  type_str_ = strdup("");
-  extension_str_ = strdup("");
-}
+Archiver::Archiver() : type_str_(strdup("")), extension_str_(strdup("")) {}
 
 Archiver::~Archiver() {
   // No need to delete m_settingsMenu as our MainWindow will do it automatically
@@ -209,7 +198,7 @@ void Archiver::wait_reading_away(thread_id tid, int* outdes) {
     }
   });
 
-  status_t exit_code;
+  status_t exit_code = 0;
   wait_for_thread(tid, &exit_code);
   reader.join();
 }
@@ -282,7 +271,7 @@ void Archiver::add_file_entry(BList* file_list, ArchiveEntry* entry) {
 
   // Check for folders without any files, in which case ArchiveEntry will
   // exist but will have its fileName as "" (not NULL but "")
-  ListEntry* list_item;
+  ListEntry* list_item = nullptr;
   list_item = new ListEntry(
       0UL, false, false, bitmap_for_extension(entry->name_str), entry->name_str,
       entry->ratio_str, entry->dir_str, entry->method_str, entry->crc_str,
@@ -381,7 +370,7 @@ void Archiver::add_dir_path_to_table(BList* dir_list, const char* path) {
     strncpy(t, path, static_cast<size_t>(i));
     t[i] = '\0';
 
-    bool insert_failed;
+    bool insert_failed = false;
     hash_table_->insert(t, &insert_failed, false);
     if (!insert_failed) {
       dir_list->AddItem((void*)(hash_table_->last_added_entry()));
@@ -399,7 +388,7 @@ HashEntry* Archiver::add_file_path_to_table(BList* file_list,
   // Try and insert the file's path into the hash table
   if (strlen(path) > 0) {
     if (can_replace_files()) {
-      bool insert_failed;
+      bool insert_failed = false;
       hash_table_->insert((char*)path, &insert_failed,
                           true);  // copy path into hashtable
       if (!insert_failed) {
@@ -480,7 +469,7 @@ status_t Archiver::read_err_stream(FILE* fp, const char* escape_seq) {
 void Archiver::read_stream(FILE* fp, BString& str) const {
   // Read entire stream into a BString (NewGUI port: up to EOF; Haiku's version
   // took a byte 255 for the end and dropped it)
-  int c;
+  int c = 0;
   while ((c = fgetc(fp)) != EOF) {
     str << (char)c;
   }

@@ -152,8 +152,8 @@ status_t RarArchiver::read_open(FILE* fp) {
              year_str.data(), hour_str.data(), minute_str.data(),
              crc_str.data(), path_str.data());
 
-      struct tm time_struct;
-      time_t time_value;
+      struct tm time_struct{};
+      time_t time_value = 0;
       make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
                 year_str.data(), hour_str.data(), minute_str.data(), "00");
       format_date(date_str.data(), 90, &time_struct);
@@ -199,8 +199,8 @@ status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   pipe_mgr_ << unrar_path_.data() << "v" << "-c-" << "-v"
             << archive_path_.Path();
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -209,7 +209,7 @@ status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
     return B_ERROR;  // Handle rar unloadable error here
   }
 
-  status_t exit_code;
+  status_t exit_code = 0;
   resume_thread(tid);
 
   close(errdes[1]);
@@ -289,8 +289,8 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   dir_str << '/';
   pipe_mgr_ << dir_str.String();
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -382,8 +382,8 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
 
   pipe_mgr_ << "-idp" << archive_path_.Path();
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());

@@ -113,7 +113,7 @@ status_t ZipArchiver::read_open(FILE* fp) {
   // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went
   // on with the last line, or with an uninitialized one for an empty listing,
   // until feof())
-  bool more;
+  bool more = false;
   do {
     more = fgets(line_string.data(), len, fp) != nullptr;
   } while (more && (strstr(line_string.data(), "--------") == nullptr));
@@ -149,8 +149,8 @@ status_t ZipArchiver::read_open(FILE* fp) {
       strcpy(year_str.data(), first.data());
     }
 
-    struct tm time_struct;
-    time_t time_value;
+    struct tm time_struct{};
+    time_t time_value = 0;
     make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
               year_str.data(), hour_str.data(), minute_str.data(), "00");
     format_date(date_str.data(), 60, &time_struct);
@@ -182,7 +182,7 @@ status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   pipe_mgr_ << unzip_path_.data() << "-v" << "-q" << archive_path_.Path();
 
   if (file_list != nullptr) {
-    int32 count;
+    int32 count = 0;
     count = count_paths(file_list);
 
     for (int32 i = --count; i >= 0; i--) {
@@ -192,8 +192,8 @@ status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
     }
   }
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -202,7 +202,7 @@ status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
     return B_ERROR;  // Handle unzip unloadable error here
   }
 
-  status_t exit_code;
+  status_t exit_code = 0;
   resume_thread(tid);
 
   close(errdes[1]);
@@ -268,7 +268,7 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     }
   }
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -346,7 +346,7 @@ status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
   pipe_mgr_.flush_args();
   pipe_mgr_ << unzip_path_.data() << "-t" << archive_path_.Path();
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data());
 
@@ -452,7 +452,7 @@ status_t ZipArchiver::get_comment(char*& comment_str) {
   pipe_mgr_.flush_args();
   pipe_mgr_ << unzip_path_.data() << "-qq" << "-z" << archive_path_.Path();
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data());
 
@@ -490,7 +490,7 @@ status_t ZipArchiver::set_comment(char* comment_str,
   pipe_mgr_.flush_args();
   pipe_mgr_ << zipnote_path_.data() << archive_path_.Path();
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data());
 
@@ -588,8 +588,8 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
     }
   }
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
@@ -697,8 +697,8 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
     // * to delete folders fully)
   }
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());

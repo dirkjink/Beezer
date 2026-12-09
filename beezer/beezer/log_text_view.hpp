@@ -65,7 +65,7 @@ class LogTextView : public BTextView {
   void init_self();
 
   // Private members
-  BPopUpMenu* context_menu_;
+  BPopUpMenu* context_menu_{};
 };
 
 }  // namespace beezer_app

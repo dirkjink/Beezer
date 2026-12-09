@@ -54,10 +54,8 @@
 
 namespace beezer_app {
 
-MimeRule::MimeRule(const char* mime, const char* extension) {
-  m_mime = mime;
-  m_extension = extension;
-}
+MimeRule::MimeRule(const char* mime, const char* extension)
+    : m_mime(mime), m_extension(extension) {}
 
 int32 RuleMgr::m_run_count = 0;
 

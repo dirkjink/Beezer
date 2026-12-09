@@ -100,7 +100,7 @@ class Beezer : public BApplication {
       add_on_wnd_;
   uint32 n_windows_{0L};
   bool quitting_{false};
-  gfx::Rect default_window_rect_, new_window_rect_;
+  gfx::Rect default_window_rect_{}, new_window_rect_{};
   std::string settings_path_, docs_path_;
   std::unique_ptr<BFilePanel> open_file_panel_, create_file_panel_;
   std::unique_ptr<BitmapPool> bitmap_pool_;

@@ -72,7 +72,6 @@ XzArchiver::XzArchiver() : TarArchiver(true) {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
   // files using this add-on
-  tar_ark_ = true;
   mime_list_.AddItem(strdup("application/x-xz"));
   set_archive_type("xz");
   set_archive_extension(".tar.xz");
@@ -125,7 +124,7 @@ status_t XzArchiver::read_open(FILE* fp) {
       // xz keeps no date: the archive's modification time stands for the
       // file's, as for gzip
       time_t mod_time = 0;
-      tm mod_tm;
+      tm mod_tm{};
       std::array<char, 80> date_str{};
       const BEntry archive_entry(archive_path_.Path(), true);
       archive_entry.GetModificationTime(&mod_time);
@@ -191,8 +190,8 @@ status_t XzArchiver::open(entry_ref* ref, BMessage* file_list) {
   pipe_mgr_.flush_args();
   pipe_mgr_ << xz_path_.data() << "--robot" << "--list" << archive_path_.Leaf();
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
@@ -267,7 +266,7 @@ status_t XzArchiver::test(char*& output_str, BMessenger* progress,
   pipe_mgr_.flush_args();
   pipe_mgr_ << xz_path_.data() << "-t" << archive_path_.Path();
 
-  FILE* err;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());

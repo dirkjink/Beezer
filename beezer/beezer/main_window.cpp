@@ -937,8 +937,8 @@ void MainWindow::MessageReceived(BMessage* message) {
 }
 
 void MainWindow::on_add_folders(BMessage* message) {
-  int32 i;
-  int32 total_items;
+  int32 i = 0;
+  int32 total_items = 0;
   if (!message->HasInt32("start_index")) {
     i = 0L;
     archiver_->fill_lists();
@@ -959,7 +959,7 @@ void MainWindow::on_add_folders(BMessage* message) {
 }
 
 void MainWindow::on_add_items(BMessage* message) {
-  int32 total_items;
+  int32 total_items = 0;
   int32 i = message->GetInt32("start_index", 0);
   i = add_items_from_list(i, &total_items);
 
@@ -1020,7 +1020,7 @@ void MainWindow::on_create_requested(BMessage* message) {
     return;
   }
 
-  status_t result;
+  status_t result = 0;
   const BString type = string_at(*message, text_field, 0);
   archiver_ = new_archiver(type.String(), false, &result);
   if (archiver_ == nullptr) {
@@ -1443,7 +1443,7 @@ void MainWindow::on_add_done(BMessage* message) {
 }
 
 void MainWindow::on_add_folders_list(BMessage* message) {
-  int32 i;
+  int32 i = 0;
   if (!message->HasInt32("start_index")) {
     i = 0L;
     archiver_->fill_lists(&added_file_list_, &added_dir_list_);
@@ -1762,8 +1762,8 @@ void MainWindow::add_tool_bar() {
 
   // Construct the toolbar object (NewGUI port: its place comes from the
   // window's layout, its height stays the one of Haiku's version)
-  float btn_width;
-  float btn_height;
+  float btn_width = 0.0F;
+  float btn_height = 0.0F;
   new_button->GetPreferredSize(&btn_width, &btn_height);
   tool_bar_height_ = btn_height + 2 * ToolBar::mk_border + 2;
   tool_bar_ = new ToolBar(
@@ -3164,7 +3164,7 @@ bool MainWindow::drag_selection(gfx::Point where) {
   }
   (void)drag.AddString(drag_archive_field, archive_path());
 
-  gfx::Rect row_rect;
+  gfx::Rect row_rect{};
   if (!list_view_->GetRowRect(list_view_->RowAt(where), &row_rect)) {
     row_rect = gfx::Rect{
         .x0 = where.x, .y0 = where.y, .x1 = where.x + 1, .y1 = where.y + 1};
@@ -3352,8 +3352,8 @@ BString MainWindow::replace_question(const ListEntry& existing, BEntry& entry,
   off_t size = 0;
   entry.GetModificationTime(&mod_time);
   entry.GetSize(&size);
-  tm mod_tm;
-  tm existing_time;
+  tm mod_tm{};
+  tm existing_time{};
   localtime_r(&mod_time, &mod_tm);
   localtime_r(&existing_entry_time, &existing_time);
   std::array<char, 256> date_time_buf{};
@@ -3894,7 +3894,7 @@ int32 MainWindow::extractor(void* arg) {
   entry_ref ref_to_dir;
   BEntry(dir_path.String()).GetRef(&ref_to_dir);
 
-  status_t result;
+  status_t result = 0;
   if (!msg->GetBool(all_files_field, true)) {
     BMessage selection = msg->FindMessage(file_list_field).value_or(BMessage());
     result = ark->extract(&ref_to_dir, &selection, &messenger, cancel);
@@ -3921,7 +3921,7 @@ int32 MainWindow::adder(void* arg) {
   const BString relative_path = string_at(*msg, launch_dir_field, 0);
   const bool create_mode = msg->GetBool(create_mode_field, false);
 
-  status_t result;
+  status_t result = 0;
   BMessage newly_added_paths;
   if (create_mode) {
     BPath archive_path(string_at(*msg, "bzr:archive_path", 0).String());
@@ -4213,7 +4213,7 @@ bool MainWindow::can_write_archive() const {
   // doesn't exist (NewGUI port: the file system of the archive is asked whether
   // it is read-only)
   if (archive_entry_.Exists()) {
-    struct statvfs info;
+    struct statvfs info{};
     if (statvfs(archive_path(), &info) == 0 && (info.f_flag & ST_RDONLY) != 0) {
       show_read_only_error();
       return false;

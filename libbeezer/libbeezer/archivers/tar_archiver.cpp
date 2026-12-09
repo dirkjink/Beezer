@@ -127,8 +127,8 @@ status_t TarArchiver::read_open(FILE* fp) {
            month_str.data(), day_str.data(), hour_str.data(), minute_str.data(),
            path_str.data());
 
-    struct tm time_struct;
-    time_t time_value;
+    struct tm time_struct{};
+    time_t time_value = 0;
     make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
               year_str.data(), hour_str.data(), minute_str.data(), "00");
     format_date(date_str.data(), 60, &time_struct);
@@ -179,8 +179,8 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   // thus the entire archive is reloaded after deleting, so specific files are
   // skipped
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -189,7 +189,7 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
     return B_ERROR;  // Handle unloadable error here
   }
 
-  status_t exit_code;
+  status_t exit_code = 0;
   resume_thread(tid);
 
   close(errdes[1]);
@@ -234,7 +234,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     }
   }
 
-  FILE* out;
+  FILE* out = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
@@ -327,8 +327,8 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
     }
   }
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
@@ -424,8 +424,8 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
     }
   }
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());

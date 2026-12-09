@@ -46,8 +46,8 @@ class PrefsViewRecent : public PrefsView {
 
  private:
   // Private members
-  BTextControl *recent_ark_view_, *recent_ext_view_;
-  BCheckBox* show_path_chk_;
+  BTextControl *recent_ark_view_{}, *recent_ext_view_{};
+  BCheckBox* show_path_chk_{};
 };
 
 }  // namespace beezer_app

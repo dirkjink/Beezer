@@ -213,7 +213,7 @@ void PipeMgr::pipe() const {
   // more than a pipe holds would have waited on forever)
   const thread_id app_thread = spawn(nullptr, nullptr);
   if (app_thread >= 0) {
-    status_t exit_code;
+    status_t exit_code = 0;
     wait_for_thread(app_thread, &exit_code);
   }
 }

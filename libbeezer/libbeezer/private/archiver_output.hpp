@@ -73,8 +73,8 @@ class ArchiverProbe : public ArchiverType {
     BList file_rows;
     BList folder_rows;
     this->fill_lists(&file_rows, &folder_rows);
-    BList* files;
-    BList* folders;
+    BList* files = nullptr;
+    BList* folders = nullptr;
     this->get_lists(files, folders);
     for (BList* list : {files, folders}) {
       for (int32 i = 0; i < list->CountItems(); i++) {

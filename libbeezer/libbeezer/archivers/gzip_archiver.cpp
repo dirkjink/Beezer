@@ -68,7 +68,6 @@ GZipArchiver::GZipArchiver() : TarArchiver(true) {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
   // files using this add-on
-  tar_ark_ = true;
   mime_list_.AddItem(strdup("application/x-gzip"));
   mime_list_.AddItem(strdup("application/x-gunzip"));
   mime_list_.AddItem(strdup("application/gzip"));
@@ -126,8 +125,8 @@ status_t GZipArchiver::read_open(FILE* fp) {
     // correctly - no year hard-to-read output format etc, so we take the last
     // modified time of the archive as the modified time of the file inside it -
     // this should be accurate
-    time_t mod_time;
-    tm mod_tm;
+    time_t mod_time = 0;
+    tm mod_tm{};
     const BEntry archive_entry(archive_path_.Path(), true);
     archive_entry.GetModificationTime(&mod_time);
     localtime_r(&mod_time, &mod_tm);
@@ -199,8 +198,8 @@ status_t GZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   pipe_mgr_.flush_args();
   pipe_mgr_ << gzip_path_.data() << "-lv" << archive_path_.Leaf();
 
-  FILE* out;
-  FILE* err;
+  FILE* out = nullptr;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
 
@@ -275,7 +274,7 @@ status_t GZipArchiver::test(char*& output_str, BMessenger* progress,
   pipe_mgr_.flush_args();
   pipe_mgr_ << gzip_path_.data() << "-t" << archive_path_.Path();
 
-  FILE* err;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());

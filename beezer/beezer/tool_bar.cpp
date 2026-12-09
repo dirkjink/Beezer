@@ -63,11 +63,11 @@ ToolBar::ToolBar(gfx::Rect frame, const char* name,
       horiz_gap_((int32)mk_horiz_spacing),
       vert_gap_((int32)mk_vert_spacing),
       un_hidden_height_(frame.Height() - mk_vert_spacing),
-      back_color_(back_color) {
+      back_color_(back_color),
+      light_edge_(white_color) {
   // NewGUI port: the colors are known at once (Haiku's version set them when
   // attached), the separators need them before
   SetViewColor(back_color_);
-  light_edge_ = white_color;
   dark_edge1_ = offset_color(TintColor(back_color_, kDarken1Tint), -10);
   dark_edge2_ = TintColor(back_color_, kDarken2Tint);
   dark_edge3_ = TintColor(back_color_, kDarken3Tint);
@@ -103,7 +103,7 @@ void ToolBar::render_edges(gfx::Canvas& canvas) {
   const gfx::Color mid_col = offset_color(dark_edge1_, 20);
   const gfx::Color mid_col_dark = dark_edge2_;
 
-  float right_limit;
+  float right_limit = 0.0F;
   if (!is_hidden_ &&
       !prefs_interface.find_bool_def(pf_full_length_bars, false)) {
     right_limit = pt_to_draw_.x - 3;

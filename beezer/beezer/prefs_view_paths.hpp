@@ -64,12 +64,12 @@ class PrefsViewPaths : public PrefsView {
 
   // Private members
   std::unique_ptr<BFilePanel> open_panel_;
-  BTextControl *open_path_view_, *add_path_view_, *extract_path_view_;
-  BButton *open_path_btn_, *add_path_btn_, *extract_path_btn_;
-  BRadioButton *ark_dir_opt_, *use_dir_opt_;
-  BCheckBox* gen_chk_;
-  BListView* fav_list_view_;
-  ImageButton *add_btn_, *remove_btn_;
+  BTextControl *open_path_view_{}, *add_path_view_{}, *extract_path_view_{};
+  BButton *open_path_btn_{}, *add_path_btn_{}, *extract_path_btn_{};
+  BRadioButton *ark_dir_opt_{}, *use_dir_opt_{};
+  BCheckBox* gen_chk_{};
+  BListView* fav_list_view_{};
+  ImageButton *add_btn_{}, *remove_btn_{};
 };
 
 }  // namespace beezer_app

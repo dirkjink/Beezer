@@ -120,8 +120,8 @@ void LogTextView::MouseDown(gfx::Point point) {
 
 void LogTextView::Copy() {
   // If no selection, copy all the text, else copy only the selected text.
-  int32 sel_start;
-  int32 sel_end;
+  int32 sel_start = 0;
+  int32 sel_end = 0;
   GetSelection(&sel_start, &sel_end);
   if (sel_start == sel_end) {
     const std::string_view text = Text();

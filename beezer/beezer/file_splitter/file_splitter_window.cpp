@@ -127,7 +127,7 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
   back_view_->SetViewColor(background_color);
   AddChild(std::move(back_view));
 
-  FontHeight fnt_ht;
+  FontHeight fnt_ht{};
   BFont::Plain().GetHeight(&fnt_ht);
   const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
@@ -845,7 +845,7 @@ void FileSplitterWindow::update_data() {
   }
 
   if (file_entry_.Exists() && file_entry_.IsFile()) {
-    off_t size;
+    off_t size = 0;
     file_entry_.GetSize(&size);
     BString size_str = locale_string_from_bytes(size);
     if (size > 1024L) {

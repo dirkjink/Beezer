@@ -254,8 +254,8 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   // it is its last status change, which is what Haiku's storage kit gives there
   time_t mod_time = 0;
   time_t cr_time = 0;
-  tm mod_tm;
-  tm cr_tm;
+  tm mod_tm{};
+  tm cr_tm{};
   entry_.GetModificationTime(&mod_time);
   entry_.GetCreationTime(&cr_time);
   localtime_r(&mod_time, &mod_tm);

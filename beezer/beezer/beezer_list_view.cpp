@@ -150,8 +150,8 @@ BeezerListView::BeezerListView(const char* name)
           return BFilterResult::Dispatch;
         }
 
-        gfx::Point where;
-        uint32 buttons;
+        gfx::Point where{};
+        uint32 buttons = 0;
         ScrollView()->GetMouse(&where, &buttons);
         BRow* row = RowAt(where);
         if (row == nullptr) {
@@ -322,8 +322,8 @@ void BeezerListView::show_context_menu() {
     open_with_item->SetEnabled(enabler);
   }
 
-  gfx::Point where;
-  uint32 buttons;
+  gfx::Point where{};
+  uint32 buttons = 0;
   ScrollView()->GetMouse(&where, &buttons);
   const BMessenger window(Window());
   const BPopUpMenu::GoOptions options;

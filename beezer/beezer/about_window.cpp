@@ -138,7 +138,7 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
 
   // Calculate no of '\n's to leave to make the text go to the bottom, calculate
   // the no. of lines
-  FontHeight fnt_ht;
+  FontHeight fnt_ht{};
   text_view_->GetFontHeight(&fnt_ht);
   const int32 no_of_lines =
       (int32)(text_view_->Frame().Height() /

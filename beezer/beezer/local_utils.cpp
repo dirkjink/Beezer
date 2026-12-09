@@ -68,7 +68,7 @@ bool start_detached(const char* program, const char* argument) {
   }
 
   std::thread([pid]() {
-    int status;
+    int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
       ;
     }
@@ -114,7 +114,7 @@ void open_with_desktop(const char* path) {
   }
 
   std::thread([pid]() {
-    int status;
+    int status = 0;
     while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
       ;
     }
@@ -162,7 +162,7 @@ int64 bytes_from_string(char* text) {
   }
 
   // Converts string to bytes, "text" needs to be 10.2 KB or 2 MB etc.
-  char* end;
+  char* end = nullptr;
   double val = strtod(text, &end);       // Bytes
   if (strstr(text, "KiB") != nullptr) {  // KB
     val *= kb_size;

@@ -103,6 +103,8 @@ PrefsWindow::PrefsWindow()
   // Critical order
   list_view_->SetSelectionMessage(
       std::make_unique<BMessage>(M_PREFS_PANEL_SELECTED));
+  // The loop above fills panel_list_, so the first panel is known only here
+  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
   current_panel_ = panel_list_.front();
   current_panel_->Show();
   set_active_panel(current_panel_);
@@ -221,8 +223,8 @@ void PrefsWindow::add_controls() {
   const float margin = ui_margin + 2;
   const float max_width = 140;
   const gfx::Rect bounds = Bounds();
-  FontHeight fnt_ht;
-  FontHeight bold_fnt_ht;
+  FontHeight fnt_ht{};
+  FontHeight bold_fnt_ht{};
   BFont::Plain().GetHeight(&fnt_ht);
   BFont::Bold().GetHeight(&bold_fnt_ht);
   const float total_height = fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading +

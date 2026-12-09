@@ -69,7 +69,6 @@ BZipArchiver::BZipArchiver() : TarArchiver(true) {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
   // files using this add-on
-  tar_ark_ = true;
   mime_list_.AddItem(strdup("application/x-bzip2"));
   mime_list_.AddItem(strdup("application/bzip2"));
   set_archive_type("bzip2");
@@ -132,14 +131,14 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   std::array<char, 60> date_str{};
   std::array<char, 30> size_str{};
   std::array<char, B_PATH_NAME_LENGTH> path_str{};
-  time_t mod_time;
-  tm mod_tm;
+  time_t mod_time = 0;
+  tm mod_tm{};
   const BEntry archive_entry(archive_path_.Path(), true);
   archive_entry.GetModificationTime(&mod_time);
   localtime_r(&mod_time, &mod_tm);
   format_date(date_str.data(), 60, &mod_tm);
 
-  off_t size;
+  off_t size = 0;
   const BEntry deflated_entry(dest_path.String(), false);
   if (!deflated_entry.Exists()) {
     return BZR_ERRSTREAM_FOUND;
@@ -201,7 +200,7 @@ status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
   pipe_mgr_.flush_args();
   pipe_mgr_ << bzip_path_.data() << "-t" << archive_path_.Path();
 
-  FILE* err;
+  FILE* err = nullptr;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
   const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
