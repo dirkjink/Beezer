@@ -140,8 +140,6 @@ void ImageButton::init_object() {
   SetViewColor(back_color_);
 }
 
-ImageButton::~ImageButton() = default;
-
 gfx::Rect ImageButton::triangle_rect() const {
   const gfx::Rect bounds = Bounds();
   return {.x0 = bounds.x1 - context_width - 2,

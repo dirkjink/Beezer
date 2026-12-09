@@ -50,6 +50,10 @@ class RuleMgr {
  public:
   RuleMgr(BDirectory* rule_dir, const char* rule_file);
   ~RuleMgr();
+  RuleMgr(const RuleMgr&) = delete;
+  RuleMgr& operator=(const RuleMgr&) = delete;
+  RuleMgr(RuleMgr&&) = delete;
+  RuleMgr& operator=(RuleMgr&&) = delete;
 
   // Public hooks
   BString validate_file_type(BPath* file_path) const;

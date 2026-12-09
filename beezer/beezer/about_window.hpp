@@ -68,6 +68,10 @@ class AboutWindow : public BWindow {
   AboutWindow(const std::string& compile_time_str);
   // Tells the application it is gone (Haiku's version did in Quit())
   ~AboutWindow() override;
+  AboutWindow(const AboutWindow&) = delete;
+  AboutWindow& operator=(const AboutWindow&) = delete;
+  AboutWindow(AboutWindow&&) = delete;
+  AboutWindow& operator=(AboutWindow&&) = delete;
 
   // Inherited hooks
   void DispatchMessage(BMessage* message, BHandler* handler) override;

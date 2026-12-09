@@ -104,7 +104,12 @@ struct ReaderResults {
   BMessage added_paths;
   volatile bool cancel = false;
 
+  ReaderResults() = default;
   ~ReaderResults() { delete[] output; }
+  ReaderResults(const ReaderResults&) = delete;
+  ReaderResults& operator=(const ReaderResults&) = delete;
+  ReaderResults(ReaderResults&&) = delete;
+  ReaderResults& operator=(ReaderResults&&) = delete;
 };
 
 }  // namespace beezer::details

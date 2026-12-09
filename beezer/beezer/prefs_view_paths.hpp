@@ -33,6 +33,8 @@
 #include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
 
+#include <libngui/FilePanel.hpp>
+
 #include <memory>
 
 namespace beezer_app {
@@ -44,7 +46,6 @@ class ImageButton;
 class PrefsViewPaths : public PrefsView {
  public:
   PrefsViewPaths(gfx::Rect frame);
-  ~PrefsViewPaths() override;
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;

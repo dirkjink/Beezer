@@ -49,7 +49,6 @@ class BeezerStringView : public BView {
   BeezerStringView(gfx::Rect frame, const char* name, const char* label,
                    BResizingMode rmask = kFollowLeftTop,
                    BViewFlags flags = BViewFlag::WillDraw);
-  ~BeezerStringView() override;
 
   // Inherited hooks
   void MouseDown(gfx::Point point) override;

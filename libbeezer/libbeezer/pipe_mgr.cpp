@@ -60,8 +60,6 @@ namespace beezer {
 
 PipeMgr::PipeMgr() = default;
 
-PipeMgr::~PipeMgr() = default;
-
 void PipeMgr::flush_args() {
   arg_list_.clear();
   working_directory_ = "";

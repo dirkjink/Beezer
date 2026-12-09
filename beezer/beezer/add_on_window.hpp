@@ -70,6 +70,10 @@ class AddOnWindow : public BWindow {
  public:
   explicit AddOnWindow(const std::vector<std::string>& paths);
   ~AddOnWindow() override;
+  AddOnWindow(const AddOnWindow&) = delete;
+  AddOnWindow& operator=(const AddOnWindow&) = delete;
+  AddOnWindow(AddOnWindow&&) = delete;
+  AddOnWindow& operator=(AddOnWindow&&) = delete;
 
   // Inherited hooks
   bool QuitRequested() override;

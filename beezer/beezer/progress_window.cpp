@@ -161,8 +161,6 @@ ProgressWindow::ProgressWindow(const BMessenger& caller_window,
   SetPulseRate(barber_pole_pulse_rate);
 }
 
-ProgressWindow::~ProgressWindow() = default;
-
 void ProgressWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case bzr_update_progress: {

@@ -49,8 +49,6 @@ StaticBitmapView::StaticBitmapView(gfx::Rect frame, const char* name,
   SetViewUIColor(BColorWhich::PanelBackground);
 }
 
-StaticBitmapView::~StaticBitmapView() = default;
-
 void StaticBitmapView::Draw(DrawContext& context) {
   if (!bitmap_) {
     return;

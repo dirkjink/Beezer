@@ -49,7 +49,6 @@ class BeezerStringView;
 class InfoBar : public BView {
  public:
   InfoBar(gfx::Rect frame, const char* name, const gfx::Color& back_color);
-  ~InfoBar() override;
 
   // Inherited hooks
   void Draw(DrawContext& context) override;

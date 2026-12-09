@@ -60,8 +60,6 @@ PrefsView::PrefsView(gfx::Rect frame, const char* title,
   section_font_ = BFont::Bold();
 }
 
-PrefsView::~PrefsView() = default;
-
 const char* PrefsView::description() const { return description_str_.String(); }
 
 const char* PrefsView::title() const { return title_str_.String(); }

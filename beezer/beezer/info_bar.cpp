@@ -78,8 +78,6 @@ InfoBar::InfoBar(gfx::Rect frame, const char* name,
   dark_edge3_ = TintColor(back_color_, kDarken3Tint);
 }
 
-InfoBar::~InfoBar() = default;
-
 void InfoBar::AttachedToWindow() {
   BView::AttachedToWindow();
   if (barber_pole_ != nullptr) {

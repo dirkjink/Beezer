@@ -53,6 +53,10 @@ class LIBBEEZER_EXPORT ArchiveEntry {
                const char* date, time_t timestamp, const char* method,
                const char* crc);
   ~ArchiveEntry();
+  ArchiveEntry(const ArchiveEntry&) = delete;
+  ArchiveEntry& operator=(const ArchiveEntry&) = delete;
+  ArchiveEntry(ArchiveEntry&&) = delete;
+  ArchiveEntry& operator=(ArchiveEntry&&) = delete;
 
   //! Sets m_ratioStr from the size and the packed size ("37.5%"; "0.0%" when
   //! packing gained nothing).

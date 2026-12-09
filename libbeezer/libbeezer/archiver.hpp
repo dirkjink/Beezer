@@ -79,6 +79,10 @@ class LIBBEEZER_EXPORT Archiver {
  public:
   Archiver();
   virtual ~Archiver();
+  Archiver(const Archiver&) = delete;
+  Archiver& operator=(const Archiver&) = delete;
+  Archiver(Archiver&&) = delete;
+  Archiver& operator=(Archiver&&) = delete;
 
   //! The directory the settings of the archivers are saved in
   //! (save_settings_menu()).

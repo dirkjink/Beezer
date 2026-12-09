@@ -59,8 +59,6 @@ PrefsListItem::PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold)
       prefs_interface.find_color_def(pf_act_back, active_select_color);
 }
 
-PrefsListItem::~PrefsListItem() = default;
-
 void PrefsListItem::Update(BView* owner, const TextSystem& text,
                            const BFont* font) {
   // Room for the icon, else a little more than a line (Haiku's version set the

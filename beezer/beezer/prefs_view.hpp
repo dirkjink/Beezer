@@ -50,7 +50,6 @@ constexpr uint32 msg_revert = 'pfrv';
 class PrefsView : public BevelView {
  public:
   PrefsView(gfx::Rect frame, const char* title, const char* description);
-  ~PrefsView() override;
 
   // Additional hooks
   [[nodiscard]] const char* description() const;

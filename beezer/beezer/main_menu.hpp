@@ -49,7 +49,6 @@ class BitmapMenuItem;
 class MainMenu : public BMenuBar {
  public:
   MainMenu(gfx::Rect frame);
-  ~MainMenu() override;
 
   // Public hooks
   void set_recent_menu(std::unique_ptr<BMenu> menu);

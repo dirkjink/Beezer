@@ -59,6 +59,10 @@ class SearchWindow : public BWindow {
                const char* archive_name,
                const std::vector<std::pair<int32, std::string>>& columns);
   ~SearchWindow() override;
+  SearchWindow(const SearchWindow&) = delete;
+  SearchWindow& operator=(const SearchWindow&) = delete;
+  SearchWindow(SearchWindow&&) = delete;
+  SearchWindow& operator=(SearchWindow&&) = delete;
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;

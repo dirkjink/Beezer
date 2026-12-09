@@ -92,6 +92,10 @@ class MainWindow : public BWindow {
   MainWindow(gfx::Rect frame, WindowMgr* window_mgr, RecentMgr* recent_mgr,
              RecentMgr* extract_mgr, RuleMgr* rule_mgr);
   ~MainWindow() override;
+  MainWindow(const MainWindow&) = delete;
+  MainWindow& operator=(const MainWindow&) = delete;
+  MainWindow(MainWindow&&) = delete;
+  MainWindow& operator=(MainWindow&&) = delete;
 
   // Inherited hooks
   bool QuitRequested() override;

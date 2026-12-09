@@ -58,6 +58,10 @@ class Beezer : public BApplication {
  public:
   Beezer(int argc = 0, char** argv = nullptr);
   ~Beezer() override;
+  Beezer(const Beezer&) = delete;
+  Beezer& operator=(const Beezer&) = delete;
+  Beezer(Beezer&&) = delete;
+  Beezer& operator=(Beezer&&) = delete;
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;

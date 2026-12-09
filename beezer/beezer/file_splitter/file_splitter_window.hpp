@@ -69,6 +69,10 @@ class FileSplitterWindow : public BWindow {
 
   FileSplitterWindow(RecentMgr* files, RecentMgr* dirs);
   ~FileSplitterWindow() override;
+  FileSplitterWindow(const FileSplitterWindow&) = delete;
+  FileSplitterWindow& operator=(const FileSplitterWindow&) = delete;
+  FileSplitterWindow(FileSplitterWindow&&) = delete;
+  FileSplitterWindow& operator=(FileSplitterWindow&&) = delete;
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;

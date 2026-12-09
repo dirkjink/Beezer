@@ -61,7 +61,6 @@ namespace beezer_app {
 class BeezerListView : public BColumnListView {
  public:
   BeezerListView(const char* name);
-  ~BeezerListView() override;
 
   // Inherited hooks
   void KeyDown(std::string_view bytes) override;

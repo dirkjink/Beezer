@@ -47,7 +47,6 @@ class ImageButton;
 class ToolBar : public BView {
  public:
   ToolBar(gfx::Rect frame, const char* name, const gfx::Color& back_color);
-  ~ToolBar() override;
 
   // Inherited hooks
   void AttachedToWindow() override;

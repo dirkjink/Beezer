@@ -53,6 +53,10 @@ class PrefsWindow : public BWindow {
  public:
   PrefsWindow();
   ~PrefsWindow() override;
+  PrefsWindow(const PrefsWindow&) = delete;
+  PrefsWindow& operator=(const PrefsWindow&) = delete;
+  PrefsWindow(PrefsWindow&&) = delete;
+  PrefsWindow& operator=(PrefsWindow&&) = delete;
 
   // Inherited hooks
   bool QuitRequested() override;

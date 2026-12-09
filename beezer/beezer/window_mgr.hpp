@@ -55,6 +55,10 @@ class WindowMgr {
 
   WindowMgr();
   ~WindowMgr();
+  WindowMgr(const WindowMgr&) = delete;
+  WindowMgr& operator=(const WindowMgr&) = delete;
+  WindowMgr(WindowMgr&&) = delete;
+  WindowMgr& operator=(WindowMgr&&) = delete;
 
   // Public hooks
   bool add_window(const BMessenger& window, const std::string& title);
