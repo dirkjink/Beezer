@@ -30,9 +30,12 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 class ImageButton;
 
@@ -63,3 +66,5 @@ class PrefsViewPaths : public PrefsView {
   BListView* fav_list_view_;
   ImageButton *add_btn_, *remove_btn_;
 };
+
+}  // namespace beezer_app

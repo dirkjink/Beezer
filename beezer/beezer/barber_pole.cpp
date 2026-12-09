@@ -38,6 +38,8 @@
 
 #include <chrono>
 
+namespace beezer_app {
+
 BarberPole::BarberPole(gfx::Rect frame, const char* name)
     : BevelView(frame, name, bt_inset, kFollowLeftTop,
                 BViewFlag::WillDraw | BViewFlag::PulseNeeded),
@@ -126,3 +128,5 @@ void BarberPole::animate() {
     Invalidate();
   }
 }
+
+}  // namespace beezer_app

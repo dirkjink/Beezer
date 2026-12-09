@@ -54,6 +54,8 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
+namespace beezer_app {
+
 SearchWindow::SearchWindow(
     const BMessenger& caller_window, const BMessage* load_message,
     const char* archive_name,
@@ -366,3 +368,5 @@ void SearchWindow::get_settings(BMessage& msg, uint32 msgwhat) const {
   (void)msg.AddBool(persistent_field, persistent_chk_->Value() == kControlOn);
   (void)msg.AddRect(window_rect_field, Frame());
 }
+
+}  // namespace beezer_app

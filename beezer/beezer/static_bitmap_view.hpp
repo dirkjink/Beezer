@@ -31,8 +31,11 @@
 #pragma once
 
 #include <beezer/bitmap_pool.hpp>
+#include <beezer/namespaces.hpp>
 
 #include <libngui/View.hpp>
+
+namespace beezer_app {
 
 // A view that shows a bitmap on the panel's background
 class StaticBitmapView : public BView {
@@ -49,3 +52,5 @@ class StaticBitmapView : public BView {
  private:
   SharedBitmap bitmap_;
 };
+
+}  // namespace beezer_app

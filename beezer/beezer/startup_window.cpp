@@ -54,6 +54,8 @@
 
 #include <cmath>
 
+namespace beezer_app {
+
 HeadingView::HeadingView(const char* name, const char* text,
                          const gfx::Color& color)
     : BView(name, BViewFlag::WillDraw), text_(text), color_(color) {
@@ -267,3 +269,5 @@ void StartupWindow::MessageReceived(BMessage* message) {
       BWindow::MessageReceived(message);
   }
 }
+
+}  // namespace beezer_app

@@ -30,6 +30,8 @@
 
 #pragma once
 
+namespace beezer_app {
+
 // NewGUI port: Haiku's InterfaceDefs.h has these, NewGUI's not
 #define B_UTF8_ELLIPSIS "\xE2\x80\xA6"
 #define B_UTF8_OPEN_QUOTE "\xE2\x80\x9C"
@@ -526,3 +528,5 @@ enum LanguageStrings {
   s_prefs_interface_folding,
   num_strings
 };
+
+}  // namespace beezer_app

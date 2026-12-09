@@ -55,6 +55,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 #define M_COLOR_CHANGE 'clch'
 #define M_ITEM_CHANGE 'itch'
 
@@ -294,3 +296,5 @@ void PrefsViewInterface::update_color_control(BMenuItem* item) {
   }
   update_color_well();
 }
+
+}  // namespace beezer_app

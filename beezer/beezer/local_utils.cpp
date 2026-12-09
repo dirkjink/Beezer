@@ -46,8 +46,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
-extern char** environ;
+namespace beezer_app {
 
 namespace {
 
@@ -204,3 +205,5 @@ void set_target_for_menu_recursive(BMenu* menu, const BMessenger& target) {
     }
   }
 }
+
+}  // namespace beezer_app

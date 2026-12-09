@@ -33,6 +33,8 @@
 
 #include <stdlib.h>
 
+namespace beezer {
+
 ListEntryNameField::ListEntryNameField(const char* name,
                                        std::shared_ptr<const BBitmap> icon,
                                        bool folder)
@@ -123,3 +125,5 @@ const char* ListEntry::name() const {
       static_cast<const BStringField*>(GetField(field_name));
   return field != NULL ? field->String().data() : "";
 }
+
+}  // namespace beezer

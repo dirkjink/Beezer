@@ -52,6 +52,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 Archiver* load_archiver() { return new ArjArchiver(); }
 
 ArjArchiver::ArjArchiver() {
@@ -774,3 +776,5 @@ BList ArjArchiver::HiddenColumns(BList* columns) const {
   // Now list has 0-method 1-crc <-- these columns are to be hidden
   return availList;
 }
+
+}  // namespace beezer::details

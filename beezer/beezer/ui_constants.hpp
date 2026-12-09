@@ -30,8 +30,12 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/gfx/Color.hpp>
+
+namespace beezer_app {
 
 // NewGUI port: NewGUI's colors (gfx::Color) instead of Haiku's rgb_color
 inline constexpr gfx::Color background_color =
@@ -70,3 +74,5 @@ inline constexpr gfx::Color deep_red_color =
 
 const float ui_margin = 5, toolbar_width = 44, infobar_height = 25,
             button_height = 25, button_width = 76, progressbar_height = 15;
+
+}  // namespace beezer_app

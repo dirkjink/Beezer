@@ -54,6 +54,8 @@
 #include <strings.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 LhaArchiver::LhaArchiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -755,3 +757,5 @@ void LhaArchiver::set_mime_type() {
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
 Archiver* new_lha_archiver() { return new LhaArchiver(); }
+
+}  // namespace beezer::details

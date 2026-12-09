@@ -29,6 +29,8 @@
 
 #pragma once
 
+namespace beezer::details {
+
 const char* const header_level_label = "Header level";
 const char* const level0_label = "0 (fastest)";
 const char* const level1_label = "1";
@@ -36,3 +38,5 @@ const char* const level2_label = "2 (best)";
 
 const char* const other_options_label = "Other options";
 const char* const generic_ark_label = "LHarc compatible format";
+
+}  // namespace beezer::details

@@ -40,12 +40,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using beezer_test::RecordingApp;
-using beezer_test::UiEnvironment;
+using details::RecordingApp;
+using details::UiEnvironment;
 
 std::string read_file(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
@@ -104,7 +106,7 @@ class SplitJoinTest : public testing::Test {
   UiEnvironment environment_;
   RecordingApp app_;
   Driver driver_{app_};
-  TempDirectory temp_;
+  details::TempDirectory temp_;
   RecentMgr files_{5, nullptr, rit_file, true};
   RecentMgr dirs_{5, nullptr, rit_folder, true};
   std::string content_;
@@ -132,7 +134,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   WindowRef split = driver_.Window(str(s_file_splitter_title));
   ASSERT_TRUE(split.IsValid());
   EXPECT_IMAGE_SNAPSHOT(split, "FileSplitterWindow",
-                        beezer_test::window_snapshot());
+                        details::window_snapshot());
 
   BMessage file(msg_tools_file_splitter);
   (void)file.AddString("paths", temp_.child("data.bin"));
@@ -157,8 +159,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   ASSERT_TRUE(
       driver_.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
   ASSERT_TRUE(answer("Done", str(s_ok)));
-  EXPECT_TRUE(beezer_test::wait_until_closed(split))
-      << "it closes after splitting";
+  EXPECT_TRUE(details::wait_until_closed(split)) << "it closes after splitting";
 
   for (const char* piece :
        {"data.bin_01", "data.bin_02", "data.bin_03", "data.bin_04"}) {
@@ -182,8 +183,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   BMessenger join_messenger = *BLooper::Run(std::move(joiner));
   WindowRef join = driver_.Window(str(s_file_joiner_title));
   ASSERT_TRUE(join.IsValid());
-  EXPECT_IMAGE_SNAPSHOT(join, "FileJoinerWindow",
-                        beezer_test::window_snapshot());
+  EXPECT_IMAGE_SNAPSHOT(join, "FileJoinerWindow", details::window_snapshot());
   BMessage first(M_JOIN_FILE_SELECTED);
   (void)first.AddString("paths", temp_.child("pieces/data.bin_01"));
   ASSERT_TRUE(join_messenger.SendMessage(first).has_value());
@@ -194,7 +194,7 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   ASSERT_TRUE(join_messenger.SendMessage(M_UPDATE_DATA).has_value());
   ASSERT_TRUE(driver_.Click(join.Find("FileJoinerWindow:JoinBtn")).has_value());
   ASSERT_TRUE(answer("Done", str(s_ok)));
-  EXPECT_TRUE(beezer_test::wait_until_closed(join));
+  EXPECT_TRUE(details::wait_until_closed(join));
   EXPECT_EQ(read_file(temp_.child("joined/data.bin")), content_);
 }
 
@@ -241,7 +241,7 @@ TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames) {
   ASSERT_TRUE(
       driver_.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
   ASSERT_TRUE(answer("Done", str(s_ok)));
-  EXPECT_TRUE(beezer_test::wait_until_closed(split));
+  EXPECT_TRUE(details::wait_until_closed(split));
 
   std::filesystem::remove(temp_.child("pieces/" + name));
   std::string script = temp_.child("pieces/_Create_" + name);
@@ -260,3 +260,5 @@ TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames) {
 }
 
 }  // namespace
+
+}  // namespace beezer_app

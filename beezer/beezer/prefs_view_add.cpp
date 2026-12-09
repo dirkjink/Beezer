@@ -48,6 +48,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 #define M_WARN 'warn'
 
 PrefsViewAdd::PrefsViewAdd(gfx::Rect frame)
@@ -162,3 +164,5 @@ void PrefsViewAdd::MessageReceived(BMessage* message) {
 }
 
 void PrefsViewAdd::toggle_mb_view(bool enable) { mb_view_->SetEnabled(enable); }
+
+}  // namespace beezer_app

@@ -46,6 +46,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+namespace beezer_app {
+
 std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
                                      const char* separator,
                                      BString* base_name_out) {
@@ -216,3 +218,5 @@ void find_chunks(const char* first_chunk_path_str, const char* separator,
     total_size += size;
   }
 }
+
+}  // namespace beezer_app

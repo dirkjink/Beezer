@@ -53,6 +53,8 @@
 #include <stdio.h>
 #include <time.h>
 
+namespace beezer_app {
+
 namespace {
 
 // A label of the left column (right aligned) and its value
@@ -293,3 +295,5 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   compress_ratio_bar_->Update(ratio > 0 ? ratio : 0, std::nullopt,
                               std::string_view(buf.String()));
 }
+
+}  // namespace beezer_app

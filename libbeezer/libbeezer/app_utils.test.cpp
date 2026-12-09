@@ -12,6 +12,8 @@
 #include <memory>
 #include <string>
 
+namespace beezer {
+
 namespace {
 
 std::string extension_of(const char* name, int length = 4) {
@@ -86,3 +88,5 @@ TEST(AppUtils, BytesAndWildcards) {
 }
 
 }  // namespace
+
+}  // namespace beezer

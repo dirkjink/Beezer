@@ -30,12 +30,16 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Font.hpp>
 #include <libngui/View.hpp>
 #include <libngui/gfx/Color.hpp>
 
 #include <string>
+
+namespace beezer_app {
 
 // NewGUI port: a label with a text color of its own (Haiku's version kept the
 // high color and drew through a bitmap against flicker, which NewGUI's views do
@@ -65,3 +69,5 @@ class BeezerStringView : public BView {
   std::string text_;
   gfx::Color foreground_;
 };
+
+}  // namespace beezer_app

@@ -52,6 +52,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 RarArchiver::RarArchiver() {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -562,3 +564,5 @@ bool RarArchiver::can_add_files() const { return false; }
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
 Archiver* new_rar_archiver() { return new RarArchiver(); }
+
+}  // namespace beezer::details

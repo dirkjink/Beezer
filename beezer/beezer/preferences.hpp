@@ -30,10 +30,14 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <String.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/gfx/Color.hpp>
+
+namespace beezer_app {
 
 // NewGUI port: NewGUI's BMessage has SetBool(), SetRect() ... (add or replace)
 // and GetBool(name, default) ... itself, which Haiku's lacked and this class
@@ -91,3 +95,5 @@ extern Preferences prefs_recent_splitdirs;
 // sets it
 void set_settings_directory(const char* path);
 const char* settings_directory();
+
+}  // namespace beezer_app

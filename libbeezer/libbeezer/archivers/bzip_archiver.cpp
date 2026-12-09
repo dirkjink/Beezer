@@ -52,6 +52,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 BZipArchiver::BZipArchiver() : TarArchiver(true) {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -395,3 +397,5 @@ bool BZipArchiver::can_add_files() const {
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
 Archiver* new_bzip_archiver() { return new BZipArchiver(); }
+
+}  // namespace beezer::details

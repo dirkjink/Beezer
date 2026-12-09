@@ -45,10 +45,11 @@ From the blocks and the test run, `.github/scripts/generate-test-catalog.py` gen
 
 ## Fuzzing
 
-Code that processes outside data gets a fuzz target `<Name>.fuzz.cpp` next to the code, with
-`BEEZER_FUZZ_TARGET(Name) { … }` from `libbeezer/libbeezer/private/fuzz_target.hpp` (taken from NewGUI),
-registered with `libbeezer_add_fuzz_target()` in `libbeezer/CMakeLists.txt`. The body checks its
-invariants with `BEEZER_FUZZ_CHECK` and carries the same rationale block as a test.
+Code that processes outside data gets a fuzz target `<name>.fuzz.cpp` next to the code. It
+defines libFuzzer's entry point `LLVMFuzzerTestOneInput()` and is registered with
+`libbeezer_add_fuzz_target()` in `libbeezer/CMakeLists.txt`. The body checks its invariants with
+`fuzz_check()` from `libbeezer/libbeezer/private/archiver_output.hpp` and carries the same
+rationale block as a test.
 In Beezer these are the archivers' readers: the output of the archive programs (`unzip -v`,
 `tar -tv`, `7za l`, `unrar v` …) carries what an archive contains, names, sizes, dates, and an
 archive can come from anywhere. A target runs in two ways:

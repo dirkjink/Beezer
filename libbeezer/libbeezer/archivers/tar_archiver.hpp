@@ -33,6 +33,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_TAR "tar"
 
 class TarArchiver : public Archiver {
@@ -78,3 +80,5 @@ class TarArchiver : public Archiver {
  private:
   char tar_path_[B_PATH_NAME_LENGTH];
 };
+
+}  // namespace beezer::details

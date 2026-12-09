@@ -31,8 +31,11 @@
 #pragma once
 
 #include <beezer/bevel_view.hpp>
+#include <beezer/namespaces.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 // NewGUI port: the pole is a PNG (data/images/BarberPole.png, converted from
 // the CMAP8 bitmap of Beezer.rdef with Haiku's system palette); it moves with
@@ -61,3 +64,5 @@ class BarberPole : public BevelView {
 
   typedef BevelView Inherited;
 };
+
+}  // namespace beezer_app

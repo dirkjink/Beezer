@@ -29,6 +29,8 @@
 
 #pragma once
 
+namespace beezer_app {
+
 const char* default_rules =
     "\
 # Mime correction rules for Beezer\n\
@@ -73,3 +75,5 @@ application/x-xz=.tar.xz\n\
 \n\
 application/x-arj-compressed=.arj\n\
 ";
+
+}  // namespace beezer_app

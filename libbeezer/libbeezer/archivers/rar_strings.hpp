@@ -29,6 +29,8 @@
 
 #pragma once
 
+namespace beezer::details {
+
 const char* const compression_level_label = "Compression level";
 const char* const level0_label = "0 (none)";
 const char* const level1_label = "1 (fastest)";
@@ -52,3 +54,5 @@ const char* const freshen_label = "Freshen existing files, create none";
 const char* const other_options_label = "Other options";
 const char* const keep_broken_label = "Keep broken extracted files";
 const char* const process_attributes_label = "Process attributes";
+
+}  // namespace beezer::details

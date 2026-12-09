@@ -34,6 +34,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_ARK "xz"
 
 class XzArchiver : public TarArchiver {
@@ -85,3 +87,5 @@ class XzArchiver : public TarArchiver {
   char ark_file_path_[B_PATH_NAME_LENGTH];
   bool tar_ark_;
 };
+
+}  // namespace beezer::details

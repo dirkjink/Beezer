@@ -102,8 +102,9 @@
 #include <sys/statvfs.h>
 #include <sys/wait.h>
 #include <time.h>
+#include <unistd.h>
 
-extern char** environ;
+namespace beezer_app {
 
 namespace {
 
@@ -885,7 +886,7 @@ void MainWindow::MessageReceived(BMessage* message) {
       }
 
       BMessage* count_msg = new BMessage(*message);
-      (void)count_msg->AddPointer(::cancel_field,
+      (void)count_msg->AddPointer(cancel_field,
                                   (void*)(&public_thread_cancel_));
       (void)count_msg->AddMessenger(status_ptr_field, status_wnd_);
       start_thread(counter, "_counter", count_msg);
@@ -959,7 +960,7 @@ void MainWindow::MessageReceived(BMessage* message) {
       (void)add_msg->SetString(progress_action_field, str(s_adding));
       (void)add_msg->SetString(preparing_field, str(s_preparing_for_add));
       (void)add_msg->RemoveName(progress_messenger_field);
-      (void)add_msg->RemoveName(::cancel_field);
+      (void)add_msg->RemoveName(cancel_field);
       (void)add_msg->RemoveName(window_messenger);
 
       volatile bool* cancel = NULL;
@@ -972,7 +973,7 @@ void MainWindow::MessageReceived(BMessage* message) {
 
       (void)add_msg->AddPointer(archiver_ptr_field, (void*)archiver_);
       (void)add_msg->AddMessenger(progress_messenger_field, progress_wnd_);
-      (void)add_msg->AddPointer(::cancel_field, (void*)cancel);
+      (void)add_msg->AddPointer(cancel_field, (void*)cancel);
       (void)add_msg->SetBool(create_mode_field, create_mode_);
       (void)add_msg->SetString("bzr:archive_path", archive_path());
       if (create_mode_ == true) {
@@ -2137,7 +2138,7 @@ void MainWindow::start_delete() {
   BMessage* thread_args = new BMessage('inf_');
   (void)thread_args->AddMessenger(progress_messenger_field, progress_wnd_);
   (void)thread_args->AddPointer(archiver_ptr_field, (void*)archiver_);
-  (void)thread_args->AddPointer(::cancel_field, (void*)cancel);
+  (void)thread_args->AddPointer(cancel_field, (void*)cancel);
   (void)thread_args->AddMessage(file_list_field, *msg);
 
   log(str(s_deleting), true, false, false);
@@ -2295,7 +2296,7 @@ void MainWindow::test_archive() {
   BMessage* thread_args = new BMessage('inf_');
   (void)thread_args->AddMessenger(progress_messenger_field, progress_wnd_);
   (void)thread_args->AddPointer(archiver_ptr_field, (void*)archiver_);
-  (void)thread_args->AddPointer(::cancel_field, (void*)cancel);
+  (void)thread_args->AddPointer(cancel_field, (void*)cancel);
 
   log(str(s_testing_archive));
   start_thread(tester, "_tester", thread_args);
@@ -2464,7 +2465,7 @@ void MainWindow::extract_archive(const char* dir_path, bool full_archive) {
   (void)thread_args->AddMessenger(progress_messenger_field, progress_wnd_);
   (void)thread_args->AddPointer(archiver_ptr_field, (void*)archiver_);
   (void)thread_args->AddBool(all_files_field, full_archive);
-  (void)thread_args->AddPointer(::cancel_field, (void*)cancel);
+  (void)thread_args->AddPointer(cancel_field, (void*)cancel);
   if (!full_archive) {
     (void)thread_args->AddMessage(file_list_field, msg);
   }
@@ -2936,7 +2937,7 @@ bool MainWindow::drag_selection(gfx::Point where) {
 void MainWindow::count_complete(BMessage* message) {
   // Now we really get down to business...
   if (message->GetBool("bzr:canceled", false) ||
-      message->HasInt32(test_files) == false) {
+      message->HasInt32(files_field) == false) {
     if (create_mode_ == true) {
       (void)PostMessage(msg_file_close);
     }
@@ -2992,7 +2993,7 @@ void MainWindow::prepare_add() {
   // Add common fields applicable to both "adding at root" or "adding at sub-dir
   // or archive"
   (void)add_message_->SetInt32(count_field,
-                               add_message_->GetInt32(test_files, 0));
+                               add_message_->GetInt32(files_field, 0));
 
   // Into the folder dropped on, else that of the selection
   BString folder;
@@ -3198,7 +3199,7 @@ void MainWindow::start_add() {
   }
   (void)copy_msg->RemoveName(window_messenger);
   (void)copy_msg->RemoveName(status_ptr_field);
-  (void)copy_msg->RemoveName(::cancel_field);
+  (void)copy_msg->RemoveName(cancel_field);
   (void)copy_msg->RemoveName(drop_folder_field);
 
   if (add_into_folder_) {
@@ -3228,7 +3229,7 @@ void MainWindow::start_add() {
     }
 
     (void)copy_msg->AddMessenger(progress_messenger_field, progress_wnd_);
-    (void)copy_msg->AddPointer(::cancel_field, (void*)cancel);
+    (void)copy_msg->AddPointer(cancel_field, (void*)cancel);
     log(str(s_preparing_for_add), true, false, false);
     log(" ", false, false, false);
     start_thread(copier, "_copier", copy_msg.release());
@@ -3508,7 +3509,7 @@ static Archiver* archiver_of(const BMessage* message) {
 
 static volatile bool* cancel_of(const BMessage* message) {
   return static_cast<volatile bool*>(
-      const_cast<void*>(message->GetPointer(::cancel_field, NULL)));
+      const_cast<void*>(message->GetPointer(cancel_field, NULL)));
 }
 
 int32 MainWindow::viewer(void* arg) {
@@ -3591,9 +3592,9 @@ int32 MainWindow::counter(void* arg) {
 
   // See we are reusing the message
   message->what = msg_count_complete;
-  (void)message->RemoveName(::cancel_field);
+  (void)message->RemoveName(cancel_field);
   (void)message->AddInt32(
-      test_files, file_count);  // Add the critical fields as that is what
+      files_field, file_count);  // Add the critical fields as that is what
   (void)message->AddInt32(folders_field,
                           folder_count);  // we are here for in the first place
   (void)message->AddInt64(size_field, total_size);
@@ -3644,7 +3645,7 @@ int32 MainWindow::copier(void* arg) {
 
   // Don't delete kLaunchDir as M_READY_TO_ADD of MessageReceived needs it
   (void)msg->RemoveName(progress_messenger_field);
-  (void)msg->RemoveName(::cancel_field);
+  (void)msg->RemoveName(cancel_field);
   msg->what = msg_ready_to_add;
   (void)msg->SetInt32(result_field, result);
   (void)window.SendMessage(*msg);
@@ -3924,7 +3925,7 @@ void MainWindow::view_files(uint32 what, const BMessage& files) {
                               string_at(files, path_field, i).String());
   }
   (void)view_msg->AddPointer(archiver_ptr_field, (void*)archiver_);
-  (void)view_msg->AddPointer(::cancel_field, (void*)(&public_thread_cancel_));
+  (void)view_msg->AddPointer(cancel_field, (void*)(&public_thread_cancel_));
   (void)view_msg->AddMessenger(status_ptr_field, status_wnd_);
   (void)view_msg->AddString(temp_path_field, temp_dir_path_.String());
 
@@ -4102,3 +4103,5 @@ BString MainWindow::stripped_archive_name() const {
 
   return archive_name;
 }
+
+}  // namespace beezer_app

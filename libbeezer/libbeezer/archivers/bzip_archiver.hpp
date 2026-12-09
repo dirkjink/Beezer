@@ -33,6 +33,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_ARK "bzip2"
 
 class BZipArchiver : public TarArchiver {
@@ -83,3 +85,5 @@ class BZipArchiver : public TarArchiver {
   char ark_file_path_[B_PATH_NAME_LENGTH];
   bool tar_ark_;
 };
+
+}  // namespace beezer::details

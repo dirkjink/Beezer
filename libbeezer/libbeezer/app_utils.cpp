@@ -36,6 +36,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+namespace beezer {
+
 // Global object declares
 
 BString string_from_bytes(int64 v) {
@@ -207,3 +209,5 @@ BString supress_wildcard_set(const char* str) {
   s.ReplaceAll("[", "\\[");
   return s;
 }
+
+}  // namespace beezer

@@ -53,6 +53,8 @@
 
 #include <strings.h>
 
+namespace beezer_app {
+
 namespace {
 
 // The name with the entry's icon before it; folders come before files when
@@ -690,3 +692,5 @@ void BeezerListView::set_state(const BMessage* msg) {
     LoadState(*msg);
   }
 }
+
+}  // namespace beezer_app

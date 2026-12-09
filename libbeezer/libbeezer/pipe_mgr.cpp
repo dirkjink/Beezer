@@ -42,7 +42,7 @@
 #include <string.h>
 #include <unistd.h>
 
-extern char** environ;
+namespace beezer {
 
 // NewGUI port: the archive programs are started with posix_spawnp() instead
 // of Haiku's load_image(). Haiku's version pointed this process' stdout and
@@ -231,3 +231,5 @@ void PipeMgr::print_to_stream() const {
 
   printf("\n");
 }
+
+}  // namespace beezer

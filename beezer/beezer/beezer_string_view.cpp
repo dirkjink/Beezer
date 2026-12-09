@@ -36,6 +36,8 @@
 
 #include <cmath>
 
+namespace beezer_app {
+
 BeezerStringView::BeezerStringView(gfx::Rect frame, const char* name,
                                    const char* label, BResizingMode rmask,
                                    BViewFlags flags)
@@ -92,3 +94,5 @@ void BeezerStringView::MouseDown(gfx::Point point) {
 
   BView::MouseDown(point);
 }
+
+}  // namespace beezer_app

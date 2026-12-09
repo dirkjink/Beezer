@@ -31,6 +31,8 @@
 
 #include <SupportDefs.h>
 
+namespace beezer {
+
 // Do NOT put constants that need to be used in Archiver here,
 // Put only Beezer specific constants, for common ones that are used
 // both by Beezer & Archiver (add-ons) use Shared.h
@@ -40,10 +42,13 @@
 // would be extremely difficult to trace bugs arising from duplicate
 // constants (as compilers can't pick them up)
 
+///@{
+/*! The names of the fields of Beezer's messages (one documentation for
+    the group: DOXYGEN_DISTRIBUTE_GROUP_DOC). */
 const char* const super_item_field = "sitem";
 const char* const dynamic_field = "dynamic";
 const char* const super_item_path_field = "sitem_path";
-const char* const test_files = "files";
+const char* const files_field = "files";
 const char* const folders_field = "folders";
 const char* const size_field = "size";
 const char* const cancel_field = "cancel_ptr";
@@ -123,6 +128,10 @@ const char* const looper_ptr_field = window_ptr_field;
 const char* const recent_split_file_field = "recent_split_file";
 const char* const recent_split_dir_field = "recent_split_dir";
 
+///@}
+
+///@{
+/*! The what codes of Beezer's messages. */
 const uint32 msg_ark_type_selected = 'atsl', msg_stop_operation = 'stop',
              msg_reply = 'repl', msg_add_items = 'adds',
              msg_add_folders = 'adir', msg_add_items_list = 'affl',
@@ -209,3 +218,7 @@ const uint32 msg_ark_type_selected = 'atsl', msg_stop_operation = 'stop',
              msg_addon_help = 'ahlp', msg_addon_create = 'adca',
 
              msg_prefs_help = 'pffh';
+
+///@}
+
+}  // namespace beezer

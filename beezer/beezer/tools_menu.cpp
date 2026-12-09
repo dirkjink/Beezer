@@ -15,6 +15,8 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
+namespace beezer_app {
+
 namespace {
 
 void add_tool_items(BMenu* menu) {
@@ -46,3 +48,5 @@ std::unique_ptr<BPopUpMenu> build_tools_pop_up_menu() {
   add_tool_items(menu.get());
   return menu;
 }
+
+}  // namespace beezer_app

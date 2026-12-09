@@ -48,6 +48,8 @@
 #include <libngui/StringView.hpp>
 #include <libngui/TextView.hpp>
 
+namespace beezer_app {
+
 CommentWindow::CommentWindow(const BMessenger& caller_window,
                              const char* archive_name, const char* comment_text,
                              const BFont* display_font)
@@ -151,3 +153,5 @@ void CommentWindow::MessageReceived(BMessage* message) {
       break;
   }
 }
+
+}  // namespace beezer_app

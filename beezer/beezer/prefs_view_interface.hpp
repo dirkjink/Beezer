@@ -30,9 +30,12 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
 
 #include <libngui/gfx/Color.hpp>
+
+namespace beezer_app {
 
 class PrefsViewInterface : public PrefsView {
  public:
@@ -59,3 +62,5 @@ class PrefsViewInterface : public PrefsView {
   BColorControl* color_control_;
   gfx::Color act_fore_, act_back_;
 };
+
+}  // namespace beezer_app

@@ -12,9 +12,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+namespace beezer {
+
 // The factories, one in each archiver's source; the archivers' headers define
 // the names of their programs as macros, which differ from header to header
-Archiver* newz7_archiver();
+namespace details {
+
+Archiver* new_z7_archiver();
 Archiver* new_bzip_archiver();
 Archiver* new_gzip_archiver();
 Archiver* new_lha_archiver();
@@ -23,6 +27,8 @@ Archiver* new_tar_archiver();
 Archiver* new_xz_archiver();
 Archiver* new_zip_archiver();
 
+}  // namespace details
+
 namespace {
 
 typedef Archiver* (*ArchiverFactory)();
@@ -30,8 +36,10 @@ typedef Archiver* (*ArchiverFactory)();
 // The archivers Haiku's build installed as add-ons (arj stayed disabled there),
 // in the order of their names in the add-on directory
 const ArchiverFactory archiver_factories[] = {
-    newz7_archiver,   new_bzip_archiver, new_gzip_archiver, new_lha_archiver,
-    new_rar_archiver, new_tar_archiver,  new_xz_archiver,   new_zip_archiver};
+    details::new_z7_archiver,   details::new_bzip_archiver,
+    details::new_gzip_archiver, details::new_lha_archiver,
+    details::new_rar_archiver,  details::new_tar_archiver,
+    details::new_xz_archiver,   details::new_zip_archiver};
 
 }  // namespace
 
@@ -78,3 +86,5 @@ BList archivers_installed(BList* extension_strings) {
 
   return installed_ark_list;
 }
+
+}  // namespace beezer

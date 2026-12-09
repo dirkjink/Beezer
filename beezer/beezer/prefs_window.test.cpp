@@ -30,12 +30,14 @@
 #include <string>
 #include <vector>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using beezer_test::RecordingApp;
-using beezer_test::UiEnvironment;
+using details::RecordingApp;
+using details::UiEnvironment;
 
 class PrefsWindowTest : public testing::Test {
  protected:
@@ -71,7 +73,7 @@ class PrefsWindowTest : public testing::Test {
   UiEnvironment environment_;
   RecordingApp app_;
   Driver driver_{app_};
-  TempDirectory temp_;
+  details::TempDirectory temp_;
 };
 
 TEST_F(PrefsWindowTest, ShowsEachPage) {
@@ -89,10 +91,10 @@ TEST_F(PrefsWindowTest, ShowsEachPage) {
   for (int32 i = 0; i < 8; i++) {
     show_page(window, i);
     EXPECT_IMAGE_SNAPSHOT(window, std::string("PrefsWindow_") + pages[i],
-                          beezer_test::window_snapshot());
+                          details::window_snapshot());
   }
   ASSERT_TRUE(window.PlatformWindow()->RequestClose().has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  EXPECT_TRUE(details::wait_until_closed(window));
 }
 
 TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
@@ -114,7 +116,7 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
 
   ASSERT_TRUE(driver_.Click(open_folder).has_value());
   ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:saveBtn")).has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_FALSE(prefs_extract.find_bool_def(pf_open, true));
   const std::vector<uint32> commands = app_.commands();
   EXPECT_NE(std::find(commands.begin(), commands.end(), (uint32)M_CLOSE_PREFS),
@@ -155,8 +157,10 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {
   // Discard keeps the settings as they were
   ASSERT_TRUE(driver_.Click(open_folder).has_value());
   ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:discardBtn")).has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_TRUE(prefs_extract.find_bool_def(pf_open, true));
 }
 
 }  // namespace
+
+}  // namespace beezer_app

@@ -70,6 +70,8 @@
 #include <filesystem>
 #include <system_error>
 
+namespace beezer_app {
+
 namespace {
 
 const uint32 msg_answer_force_close = 'afcl';
@@ -800,3 +802,5 @@ void AddOnWindow::set_paths(const std::vector<std::string>& paths) {
   replace_extension_with(ark_types_[index].second.c_str());
   ready_mode_ = true;
 }
+
+}  // namespace beezer_app

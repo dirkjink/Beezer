@@ -9,6 +9,8 @@
 // everywhere, lunasvg for the icons, Haiku's icons and Beezer's own from the
 // source tree), and an application that records the messages it gets.
 
+#include <beezer/namespaces.hpp>
+
 #include <libngui/Application.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/test/Driver.hpp>
@@ -18,7 +20,7 @@
 #include <mutex>
 #include <vector>
 
-namespace beezer_test {
+namespace beezer_app::details {
 
 // The snapshot options of Beezer's windows: Be's look, drawn by Skia, with the
 // tolerance for text
@@ -62,4 +64,4 @@ class RecordingApp : public ngui::BApplication {
   std::vector<ngui::BMessage> messages_;
 };
 
-}  // namespace beezer_test
+}  // namespace beezer_app::details

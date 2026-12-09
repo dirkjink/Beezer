@@ -25,12 +25,14 @@
 #include <string>
 #include <vector>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using beezer_test::RecordingApp;
-using beezer_test::UiEnvironment;
+using details::RecordingApp;
+using details::UiEnvironment;
 
 constexpr uint32 expected_answer = 'answ';
 
@@ -93,7 +95,7 @@ TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText) {
             "secret");
   EXPECT_TRUE(ok.IsEnabled());
   ASSERT_TRUE(driver_.Click(ok).has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(alert));
+  EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"2 secret"}));
 }
 
@@ -109,7 +111,7 @@ TEST_F(InputAlertTest, EscapeIsTheFirstButton) {
   ASSERT_TRUE(alert.IsValid());
   EXPECT_TRUE(alert.FindByLabel("OK").IsEnabled());
   ASSERT_TRUE(driver_.Key(keys::kEscape).has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(alert));
+  EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"0 old"}));
 }
 
@@ -121,8 +123,10 @@ TEST_F(InputAlertTest, ClearIsTheMiddleButton) {
   //   would make Beezer do something else than the button pressed says.
   WindowRef alert = show("old");
   ASSERT_TRUE(driver_.Click(alert.FindByLabel("Clear")).has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(alert));
+  EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"1 old"}));
 }
 
 }  // namespace
+
+}  // namespace beezer_app

@@ -30,10 +30,14 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Window.hpp>
 
 #include <string>
+
+namespace beezer_app {
 
 class ImageButton;
 class RecentMgr;
@@ -82,3 +86,5 @@ class StartupWindow : public BWindow {
   RecentMgr* recent_mgr_;
   bool wants_to_show_;
 };
+
+}  // namespace beezer_app

@@ -30,11 +30,15 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/MenuBar.hpp>
 #include <libngui/PopUpMenu.hpp>
 
 #include <memory>
+
+namespace beezer_app {
 
 class BitmapMenuItem;
 
@@ -62,3 +66,5 @@ class MainMenu : public BMenuBar {
   std::unique_ptr<BPopUpMenu> archive_context_menu, log_context_menu;
   BitmapMenuItem* system_menu;
 };
+
+}  // namespace beezer_app

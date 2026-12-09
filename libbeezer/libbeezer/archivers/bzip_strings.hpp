@@ -29,6 +29,8 @@
 
 #pragma once
 
+namespace beezer::details {
+
 const char* const compression_level_label = "Compression level";
 const char* const level1_label = "1 (fastest)";
 const char* const level2_label = "2";
@@ -39,3 +41,5 @@ const char* const level6_label = "6 (default)";
 const char* const level7_label = "7";
 const char* const level8_label = "8";
 const char* const level9_label = "9 (best)";
+
+}  // namespace beezer::details

@@ -30,7 +30,10 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
+
+namespace beezer_app {
 
 class PrefsViewRecent : public PrefsView {
  public:
@@ -46,3 +49,5 @@ class PrefsViewRecent : public PrefsView {
   BTextControl *recent_ark_view_, *recent_ext_view_;
   BCheckBox* show_path_chk_;
 };
+
+}  // namespace beezer_app

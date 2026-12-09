@@ -57,6 +57,8 @@
 #include <strings.h>
 #include <unistd.h>
 
+namespace beezer::details {
+
 XzArchiver::XzArchiver() : TarArchiver(true) {
   // The list of supported mimetypes by this add-on, note the first (index 0)
   // mime-type in the list will be the one that will be used while creating
@@ -453,3 +455,5 @@ bool XzArchiver::can_add_files() const {
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)
 Archiver* new_xz_archiver() { return new XzArchiver(); }
+
+}  // namespace beezer::details

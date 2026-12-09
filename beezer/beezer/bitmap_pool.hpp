@@ -30,12 +30,16 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
 
 #include <filesystem>
 #include <memory>
 #include <vector>
+
+namespace beezer_app {
 
 // NewGUI port: the icons are SVGs, drawn by NewGUI's vector icon renderer.
 // Beezer's own come from the directory set_icon_directory() names
@@ -83,3 +87,5 @@ class BitmapPool {
 };
 
 extern BitmapPool* glob_bitmap_pool;
+
+}  // namespace beezer_app

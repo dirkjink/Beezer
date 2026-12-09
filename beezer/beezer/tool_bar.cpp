@@ -40,6 +40,8 @@
 #include <libngui/Palette.hpp>
 #include <libngui/Window.hpp>
 
+namespace beezer_app {
+
 ToolBar::ToolBar(gfx::Rect frame, const char* name,
                  const gfx::Color& back_color)
     : BView(frame, name,
@@ -253,3 +255,5 @@ void ToolBar::redraw() {
 
   Invalidate();
 }
+
+}  // namespace beezer_app

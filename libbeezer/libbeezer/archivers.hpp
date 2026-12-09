@@ -8,6 +8,8 @@
 
 #include <List.h>
 
+namespace beezer {
+
 class Archiver;
 
 /*!
@@ -26,3 +28,5 @@ LIBBEEZER_EXPORT Archiver* archiver_for_type(const char* archiver_type);
 //! extensions in
 //! \a extensionStrings.
 LIBBEEZER_EXPORT BList archivers_installed(BList* extension_strings);
+
+}  // namespace beezer

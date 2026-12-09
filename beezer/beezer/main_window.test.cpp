@@ -59,12 +59,14 @@
 #include <sys/time.h>
 #include <time.h>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
-using beezer_test::RecordingApp;
-using beezer_test::UiEnvironment;
+using details::RecordingApp;
+using details::UiEnvironment;
 using ngui::platform::HeadlessWindow;
 
 void write_file(const std::string& path, const std::string& content) {
@@ -335,7 +337,7 @@ class MainWindowTest : public testing::Test {
               platform::HeadlessPlatform::Options{.systemDrag = true}))
           .has_value();
   Driver driver_{app_};
-  TempDirectory temp_;
+  details::TempDirectory temp_;
   WindowMgr window_mgr_;
   RecentMgr recent_{10, nullptr, rit_file, false};
   RecentMgr extract_{5, nullptr, rit_folder, true};
@@ -388,7 +390,7 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive) {
   EXPECT_FALSE(button_enabled("MainWindow:Delete"));
 
   EXPECT_IMAGE_SNAPSHOT(main_window(), "MainWindow",
-                        beezer_test::window_snapshot());
+                        details::window_snapshot());
 }
 
 TEST_F(MainWindowTest, SelectionEnablesTheCommands) {
@@ -810,7 +812,7 @@ TEST_F(MainWindowTest, ShowsTheCommentAndSavesIt) {
     return shell(temp_.path(), "unzip -z archive.zip")
                .find("the new comment") != std::string::npos;
   })) << shell(temp_.path(), "unzip -z archive.zip");
-  EXPECT_TRUE(beezer_test::wait_until_closed(comment));
+  EXPECT_TRUE(details::wait_until_closed(comment));
 }
 
 TEST_F(MainWindowTest, ShowsTheArchiveInformation) {
@@ -838,7 +840,7 @@ TEST_F(MainWindowTest, ShowsTheArchiveInformation) {
   EXPECT_NE(info.Find("ArkInfoWindow:OriginalSizeStr").Text().find("31"),
             std::string::npos);
   ASSERT_TRUE(info.PlatformWindow()->RequestClose().has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(info));
+  EXPECT_TRUE(details::wait_until_closed(info));
 }
 
 TEST_F(MainWindowTest, SearchesFromTheSearchWindow) {
@@ -873,7 +875,7 @@ TEST_F(MainWindowTest, SearchesFromTheSearchWindow) {
   ASSERT_TRUE(driver_.Click(search.Find("SearchWindow:SearchBtn")).has_value());
 
   // the window closes (it is not persistent) and the entries are selected
-  EXPECT_TRUE(beezer_test::wait_until_closed(search));
+  EXPECT_TRUE(details::wait_until_closed(search));
   EXPECT_TRUE(wait_for([this]() {
     return selected() == "dir/sub/c.txt,a.txt";
   })) << selected();
@@ -892,7 +894,7 @@ TEST_F(MainWindowTest, SearchesFromTheSearchWindow) {
                 .value_or("?"),
             "txt");
   ASSERT_TRUE(search.PlatformWindow()->RequestClose().has_value());
-  EXPECT_TRUE(beezer_test::wait_until_closed(search));
+  EXPECT_TRUE(details::wait_until_closed(search));
 }
 
 TEST_F(MainWindowTest, SearchesByEachKindOfExpression) {
@@ -1059,3 +1061,5 @@ TEST_F(MainWindowTest, ClosesForAFileItCannotOpen) {
 }
 
 }  // namespace
+
+}  // namespace beezer_app

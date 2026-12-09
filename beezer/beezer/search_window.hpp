@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
@@ -37,6 +39,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+namespace beezer_app {
 
 #define M_ALL_ENTRIES '_all'
 #define M_VISIBLE_ENTRIES '_vsb'
@@ -75,3 +79,5 @@ class SearchWindow : public BWindow {
   BRadioButton *all_entries_opt_, *visible_entries_opt_, *sel_entries_opt_;
   BCheckBox *add_to_sel_chk_, *ignore_case_chk_, *invert_chk_, *persistent_chk_;
 };
+
+}  // namespace beezer_app

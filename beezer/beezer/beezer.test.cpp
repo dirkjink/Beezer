@@ -39,6 +39,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
@@ -68,10 +70,10 @@ TEST(BeezerAppTest, NamesItselfToTheDesktop) {
   //   and notifications by this ID (Wayland's app_id, X11's WM_CLASS); with
   //   another one the windows show with a generic icon, apart from the launcher
   //   (data/desktop/README.md).
-  TempDirectory temp;
+  details::TempDirectory temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
-  beezer_test::set_up_new_gui();
+  details::set_up_new_gui();
 
   platform::AppMetadata metadata;
   {
@@ -100,10 +102,10 @@ TEST(BeezerAppTest, WritesItsSettingsWhenItGoes) {
   //   statics, which may be destroyed before them: the settings came out of
   //   freed memory, and Beezer crashed or hung as it ended (one run in ten,
   //   after SIGTERM as after closing its last window).
-  TempDirectory temp;
+  details::TempDirectory temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
-  beezer_test::set_up_new_gui();
+  details::set_up_new_gui();
 
   {
     Beezer app;
@@ -142,13 +144,13 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
   }
 
   // Given: the settings in a folder of the test, two files to add
-  TempDirectory temp;
+  details::TempDirectory temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   ASSERT_EQ(create_directory(temp.child("source").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   std::ofstream(temp.child("source/one.txt")) << "one\n";
   std::ofstream(temp.child("source/two.txt")) << "two\n";
-  beezer_test::set_up_new_gui();
+  details::set_up_new_gui();
 
   std::mutex lock;
   std::vector<platform::FileDialogSpec> dialogs;
@@ -194,7 +196,7 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
     // driver
     WindowRef window = driver.Window("backup.zip");
     ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
-    EXPECT_TRUE(beezer_test::wait_until_closed(window));
+    EXPECT_TRUE(details::wait_until_closed(window));
   }
 
   std::lock_guard<std::mutex> locker(lock);
@@ -221,3 +223,5 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
 }
 
 }  // namespace
+
+}  // namespace beezer_app

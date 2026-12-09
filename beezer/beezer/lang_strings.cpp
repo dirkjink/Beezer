@@ -34,6 +34,8 @@
 
 #include <OS.h>
 
+namespace beezer_app {
+
 static int current_language = lang_english;
 
 const char* str_r5(int which_lang, int language);
@@ -683,3 +685,5 @@ const char* str_r5(int which_lang, int language) {
              ? base[which_lang]
              : NULL;
 }
+
+}  // namespace beezer_app

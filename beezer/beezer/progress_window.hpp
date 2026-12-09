@@ -30,9 +30,13 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/Window.hpp>
+
+namespace beezer_app {
 
 class BarberPole;
 
@@ -58,3 +62,5 @@ class ProgressWindow : public BWindow {
   int32 file_count_, progress_count_;
   volatile bool cancel_;
 };
+
+}  // namespace beezer_app

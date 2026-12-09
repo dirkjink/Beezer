@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
@@ -37,6 +39,8 @@
 #include <mutex>
 #include <string>
 #include <vector>
+
+namespace beezer_app {
 
 // NewGUI port: the windows are known by their messengers and titles; NewGUI's
 // windows belong to their threads, so another thread sends them messages
@@ -68,3 +72,5 @@ class WindowMgr {
   std::vector<Window> windows_;
   static int32 m_run_count;
 };
+
+}  // namespace beezer_app

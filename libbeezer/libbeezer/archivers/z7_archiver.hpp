@@ -34,6 +34,8 @@
 
 #include <stdio.h>
 
+namespace beezer::details {
+
 #define BZR_ARK "7za"
 
 class Z7Archiver : public Archiver {
@@ -81,3 +83,5 @@ class Z7Archiver : public Archiver {
 
   char z7_path_[B_PATH_NAME_LENGTH];
 };
+
+}  // namespace beezer::details

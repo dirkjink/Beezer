@@ -49,6 +49,8 @@
 
 #include <chrono>
 
+namespace beezer_app {
+
 StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
                            const char* text, volatile bool* cancel)
     : BWindow(gfx::Rect{0, 0, 301, 1}, title, BWindowLook::Modal,
@@ -140,3 +142,5 @@ void StatusWindow::MessageReceived(BMessage* message) {
     }
   }
 }
+
+}  // namespace beezer_app

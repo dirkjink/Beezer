@@ -51,6 +51,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+namespace beezer_app {
+
 typedef struct stat StatStruct;
 
 // Global object declares
@@ -496,3 +498,5 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
 
   return BZR_DONE;
 }
+
+}  // namespace beezer_app

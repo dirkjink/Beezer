@@ -21,13 +21,15 @@
 #include <chrono>
 #include <memory>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
 using namespace ngui::test;
 using namespace std::chrono_literals;
-using beezer_test::RecordingApp;
-using beezer_test::UiEnvironment;
+using details::RecordingApp;
+using details::UiEnvironment;
 
 class AboutWindowTest : public testing::Test {
  protected:
@@ -68,14 +70,14 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
       << "the version is the project's, as the release tag checks it";
   EXPECT_NE(credits.Text().find(str(s_about_credits)), std::string::npos);
 
-  EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow", beezer_test::window_snapshot());
+  EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow", details::window_snapshot());
 
   // the credits come up from the bottom, their headings in color
   ASSERT_TRUE(driver_.Advance(std::chrono::microseconds(K_SCROLL_DELAY) * 150)
                   .has_value());
   ASSERT_TRUE(driver_.WaitForIdle().has_value());
   EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow_scrolled",
-                        beezer_test::window_snapshot());
+                        details::window_snapshot());
 }
 
 TEST_F(AboutWindowTest, CreditsScroll) {
@@ -117,10 +119,12 @@ TEST_F(AboutWindowTest, ClickCloses) {
   (void)driver_.ClickAt(window, {160, 60});
   ASSERT_TRUE(driver_.WaitForIdle().has_value());
 
-  EXPECT_TRUE(beezer_test::wait_until_closed(window));
+  EXPECT_TRUE(details::wait_until_closed(window));
   const std::vector<uint32> commands = app_.commands();
   EXPECT_NE(std::find(commands.begin(), commands.end(), (uint32)M_CLOSE_ABOUT),
             commands.end());
 }
 
 }  // namespace
+
+}  // namespace beezer_app

@@ -72,12 +72,12 @@ class Installation : public testing::Test {
         .string();
   }
 
-  TempDirectory temp_;
+  beezer_app::details::TempDirectory temp_;
   fs::path prefix_;
 };
 
 TEST(DataDirectory, IsBesideTheProgramInTheBuildTree) {
-  // What is tested: BitmapPool::data_directory() for a program with
+  // What is tested: beezer_app::BitmapPool::data_directory() for a program with
   // icons/beezer beside it, as
   //   the build puts them, and for one without.
   // Success criteria: Beside the program it is the program's directory;
@@ -87,20 +87,20 @@ TEST(DataDirectory, IsBesideTheProgramInTheBuildTree) {
   // unpacked release and
   //   installed; it finds its icons, pictures and manual in each place only if
   //   this choice is right.
-  TempDirectory temp;
+  beezer_app::details::TempDirectory temp;
   const fs::path build = fs::path(temp.path()) / "build";
   fs::create_directories(build / "icons" / "beezer");
-  EXPECT_EQ(BitmapPool::data_directory(build), build);
+  EXPECT_EQ(beezer_app::BitmapPool::data_directory(build), build);
 
   const fs::path bin = fs::path(temp.path()) / "usr" / "bin";
   fs::create_directories(bin);
-  EXPECT_EQ(BitmapPool::data_directory(bin),
+  EXPECT_EQ(beezer_app::BitmapPool::data_directory(bin),
             (bin / BEEZER_DATA_FROM_PROGRAM).lexically_normal());
 }
 
 TEST_F(Installation, PutsWhatBeezerLoadsWhereTheProgramLooks) {
   // What is tested: cmake --install into an empty prefix, and
-  // BitmapPool::data_directory() for
+  // beezer_app::BitmapPool::data_directory() for
   //   the installed program.
   // Success criteria: bin/beezer is an executable; share/beezer holds Beezer's
   // and Haiku's
@@ -119,7 +119,8 @@ TEST_F(Installation, PutsWhatBeezerLoadsWhereTheProgramLooks) {
             fs::perms::none);
 
   const fs::path data = prefix_ / "share" / "beezer";
-  EXPECT_EQ(BitmapPool::data_directory(program.parent_path()), data);
+  EXPECT_EQ(beezer_app::BitmapPool::data_directory(program.parent_path()),
+            data);
   for (const char* file :
        {"icons/beezer/Toolbar_Add.svg", "icons/haiku/Alert_Warning.svg",
         "icons/haiku/flags/DE Germany.svg", "images/AboutBox.png",

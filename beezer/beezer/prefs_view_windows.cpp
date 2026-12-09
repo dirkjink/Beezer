@@ -48,6 +48,8 @@
 
 #include <stdlib.h>
 
+namespace beezer_app {
+
 PrefsViewWindows::PrefsViewWindows(gfx::Rect frame)
     : PrefsView(frame, str(s_prefs_title_windows), str(s_prefs_desc_windows)) {
   set_bitmap(BitmapPool::load_app_vector("Img:Prefs_Windows", 20, 20));
@@ -96,3 +98,5 @@ void PrefsViewWindows::load() {
   welcome_chk_->SetValue(prefs_windows.find_bool_def(pf_welcome_wnd, true));
   prefs_chk_->SetValue(prefs_windows.find_bool_def(pf_prefs_wnd, true));
 }
+
+}  // namespace beezer_app

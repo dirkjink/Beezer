@@ -29,6 +29,8 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
+
 #include <String.h>
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
@@ -37,6 +39,8 @@
 #include <vector>
 
 class BNode;
+
+namespace beezer_app {
 
 // NewGUI port: the pieces of a split file ("name<separator>001" ...) and
 // joining them.
@@ -52,3 +56,5 @@ void find_chunks(const char* first_chunk_path_str, const char* separator,
 std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
                                      const char* separator,
                                      BString* base_name = NULL);
+
+}  // namespace beezer_app

@@ -30,7 +30,10 @@
 
 #pragma once
 
+#include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
+
+namespace beezer_app {
 
 class PrefsViewState : public PrefsView {
  public:
@@ -47,3 +50,5 @@ class PrefsViewState : public PrefsView {
   BCheckBox *store_ui_chk_, *store_ark_chk_, *restore_ui_chk_,
       *restore_ark_chk_;
 };
+
+}  // namespace beezer_app

@@ -43,6 +43,8 @@
 
 #include <unistd.h>
 
+namespace beezer_app {
+
 BitmapPool* glob_bitmap_pool;
 int32 BitmapPool::m_run_count = 0;
 
@@ -245,3 +247,5 @@ SharedBitmap BitmapPool::load_app_vector(const char* resource, int width,
   }
   return icon;
 }
+
+}  // namespace beezer_app

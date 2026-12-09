@@ -18,8 +18,8 @@ Where a test's rationale block lives:
   driver): at the top of main() in its source. The source is found through
   the build: CTest names the executable a test runs, compile_commands.json
   the sources compiled into it.
-- a fuzz target (a *.fuzz.cpp next to the code): at the top of the body of
-  BEEZER_FUZZ_TARGET(Name) or LLVMFuzzerTestOneInput(), found the same way; its regression test replays
+- a fuzz target (a *.fuzz.cpp next to the code): at the top of
+  LLVMFuzzerTestOneInput(), found the same way; its regression test replays
   the corpus.
 - a GoogleTest test: at the top of the TEST(Suite, Name) body, matched by
   "Suite.Name".
@@ -71,9 +71,8 @@ EXCLUDED_DIRS = ("third_party/", "external/")
 # GoogleTest's test definitions; the body starts after the first "{".
 TEST_RE = re.compile(r"^\s*(?:TEST|TEST_F|TEST_P|TYPED_TEST|TYPED_TEST_P)\(\s*(\w+)\s*,\s*(\w+)\s*\)")
 MAIN_RE = re.compile(r"^\s*int\s+main\s*\(")
-# libFuzzer's entry point, or Beezer's macro that defines it through
-# fuzz/libfuzzer_main.cpp (CONVENTION.md, section 9).
-FUZZ_RE = re.compile(r'^\s*(?:extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(|BEEZER_FUZZ_TARGET\s*\()')
+# libFuzzer's entry point (CONVENTION.md, section 9).
+FUZZ_RE = re.compile(r'^\s*extern\s+"C"\s+int\s+LLVMFuzzerTestOneInput\s*\(')
 ADD_TEST_RE = re.compile(r"^\s*add_test\(\s*NAME\s+([^\s$)]+)")
 # CTest names a GoogleTest test like GoogleTest does: "Suite.Name", with an
 # instance prefix and a parameter suffix for parameterized and typed tests

@@ -8,6 +8,8 @@
 #include <filesystem>
 #include <string>
 
+namespace beezer::details {
+
 //! A fresh directory below the system's temporary directory, removed with
 //! all its contents when the object goes.
 class TempDirectory {
@@ -39,3 +41,5 @@ class TempDirectory {
  private:
   std::string path_;
 };
+
+}  // namespace beezer::details

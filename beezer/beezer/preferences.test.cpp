@@ -29,6 +29,8 @@
 #include <memory>
 #include <string>
 
+namespace beezer_app {
+
 namespace {
 
 using namespace ngui;
@@ -43,7 +45,7 @@ TEST(Preferences, WritesAndReadsAgain) {
   // Why it matters: Beezer keeps its settings as one flattened message per
   // file; a lost value or
   //   ignored default would reset the user's settings at every start.
-  TempDirectory temp;
+  details::TempDirectory temp;
   {
     Preferences prefs(temp.child("settings").c_str(), "misc_settings");
     (void)prefs.SetBool("flag", true);
@@ -69,7 +71,7 @@ TEST(Preferences, IgnoresBrokenFiles) {
   // Why it matters: A damaged or foreign settings file must not crash Beezer at
   // start; it falls
   //   back to its defaults instead.
-  TempDirectory temp;
+  details::TempDirectory temp;
   std::ofstream(temp.child("broken")) << "not a flattened message";
   Preferences prefs(temp.path().c_str(), "broken");
   EXPECT_TRUE(prefs.IsEmpty());
@@ -88,7 +90,7 @@ TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
   //   returns, no longer write through the storage kit, whose statics may be
   //   gone by then. Writing there used freed memory and crashed or hung Beezer
   //   as it ended.
-  TempDirectory temp;
+  details::TempDirectory temp;
   {
     Preferences prefs(temp.path().c_str(), "misc_settings");
     (void)prefs.SetInt8("startup", 2);
@@ -120,7 +122,7 @@ TEST(RecentMgr, KeepsTheNewestFirstOnce) {
   // to the usual
   //   folders; duplicates, vanished files or the wrong command would make them
   //   useless or open the wrong thing.
-  TempDirectory temp;
+  details::TempDirectory temp;
   for (const char* name : {"a.zip", "b.zip", "c.zip"}) {
     std::ofstream(temp.child(name)) << "x";
   }
@@ -172,7 +174,7 @@ TEST(RuleMgr, TellsTheTypeByTheName) {
   // so Beezer knows an
   //   archive by its name; a wrong rule would open it with the wrong archiver
   //   or not at all.
-  TempDirectory temp;
+  details::TempDirectory temp;
   BDirectory directory(temp.path().c_str());
   RuleMgr rules(&directory, "_bzr_rules.txt");
   EXPECT_TRUE(BEntry(temp.child("_bzr_rules.txt").c_str()).Exists())
@@ -195,3 +197,5 @@ TEST(RuleMgr, TellsTheTypeByTheName) {
 }
 
 }  // namespace
+
+}  // namespace beezer_app

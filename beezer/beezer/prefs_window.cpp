@@ -57,6 +57,8 @@
 
 #include <algorithm>
 
+namespace beezer_app {
+
 PrefsWindow::PrefsWindow()
     : BWindow(gfx::Rect{0, 0, 621, 421}, str(s_preferences_title),
               BWindowLook::Titled, BWindowFeel::ModalApp,
@@ -270,3 +272,5 @@ void PrefsWindow::add_controls() {
   back_view_->AddChild(std::move(discard_btn));
   back_view_->AddChild(std::move(help_btn));
 }
+
+}  // namespace beezer_app

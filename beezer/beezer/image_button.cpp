@@ -42,6 +42,8 @@
 
 #include <cmath>
 
+namespace beezer_app {
+
 namespace {
 
 constexpr float icon_size = 20;
@@ -456,3 +458,5 @@ void ImageButton::get_margin(float* width, float* height) {
   *width = margin_width_;
   *height = margin_height_;
 }
+
+}  // namespace beezer_app
