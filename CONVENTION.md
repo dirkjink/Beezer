@@ -42,7 +42,7 @@ done, a row marked *(until converted)* below describes the code as it is.
 | C++ standard (section 2) | C++23 (`cxx_std_23`) | as NewGUI, which requires C++23 of the targets that link it (`PUBLIC cxx_std_23`) |
 | Naming (section 5) | A function that overrides one of NewGUI's (`MessageReceived()`, `Draw()`) keeps the base class's name, and the API classes keep their `B` prefix; Haiku's message and constant macros (`M_*`, `K_*`, `BZR_*`) keep their names until they become `constexpr` constants *(until converted)* | the API is Haiku's, and an override cannot rename what it overrides; `readability-identifier-naming` does not report overrides |
 | Namespaces (sections 3 and 5) | `libbeezer/newgui.hpp` takes NewGUI's namespace into `beezer` (`using namespace ngui;`), `beezer/namespaces.hpp` takes `beezer` into the program's `beezer_app`: using directives in headers, but inside Beezer's namespaces, never in the global one | the code names Haiku's API (`BMessage`, `BWindow` …) without a namespace, as Haiku does; the directives reach only code in Beezer's own namespaces. The archivers of the single formats (`libbeezer/archivers/`) are not part of the API and lie in `beezer::details` |
-| clang-tidy (section 10, Appendix B) | `bugprone-*`, `modernize-*`, `performance-*` and `readability-*` with the template's naming options *(until converted)*; `readability-function-cognitive-complexity` ignores macros, as GoogleTest's `EXPECT_*` and `ASSERT_*` expand to `if` and `else`; `modernize-use-std-print` stays off until Beezer's oldest compiler, GCC 13, has `<print>` | the other check groups are enabled one by one, each with its fixes. An exception in the code is a `NOLINT(<check>)` with its reason |
+| clang-tidy (section 10, Appendix B) | `bugprone-*`, `modernize-*`, `performance-*` and `readability-*` with the template's naming options *(until converted)*; `modernize-use-std-print` stays off until Beezer's oldest compiler, GCC 13, has `<print>` | the other check groups are enabled one by one, each with its fixes. An exception in the code is a `NOLINT(<check>)` with its reason |
 | Platform | Linux only | the port starts on Linux (README) |
 
 **`libhaiku_kits`** is Haiku's Storage and Support Kit as Haiku builds them on
@@ -500,6 +500,15 @@ Disabled clang-tidy checks and why:
 | `portability-avoid-pragma-once` ([clang-tidy 21+](docs/TOOLSET.md#code-quality-tools)) | Contradicts Section 3; flagged every header with clang-tidy 21 *(tested)* |
 | `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` ([clang-tidy 23+](docs/TOOLSET.md#code-quality-tools)) | Flags every `operator[]`, also after an explicit size check *(tested)* |
 
+One check option differs from clang-tidy's default:
+`readability-function-cognitive-complexity` ignores macros
+(`IgnoreMacros: true`). GoogleTest's `EXPECT_*` and `ASSERT_*` expand to `if`
+and `else`, so a test of twenty assertions counts as a deeply nested function
+and goes over the limit of 25 while its body is a straight list of steps. In
+Beezer, the first project moved onto the template, twelve tests went over the
+limit for this reason alone *(tested)*. The project's own code has hardly any
+macros to hide behind: `cppcoreguidelines-macro-usage` flags them.
+
 **Tool versions.** IDEs bundle their own clang-tidy, usually newer than the
 one in CI, and the wildcard check groups grow with every release. Checks that
 contradict this convention are therefore excluded by name; with that, the
@@ -569,6 +578,9 @@ WarningsAsErrors: '*'
 # third-party headers: they are included as SYSTEM (docs/THIRD_PARTY.md).
 HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
 CheckOptions:
+  # GoogleTest's EXPECT_* and ASSERT_* expand to if and else: counted, they
+  # make every longer test too complex (CONVENTION.md, section 10).
+  readability-function-cognitive-complexity.IgnoreMacros: true
   readability-identifier-naming.NamespaceCase: lower_case
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase

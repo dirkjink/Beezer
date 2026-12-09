@@ -44,7 +44,7 @@ ExcludeHeaderFilterRegex: '.*/RegExString/.*'
 # keeps the base class's name: the check does not report overrides.
 CheckOptions:
   # GoogleTest's EXPECT_* and ASSERT_* expand to if and else: counted, they
-  # would make every longer test too complex (CONVENTION.md, section "Beezer").
+  # make every longer test too complex (CONVENTION.md, section 10).
   readability-function-cognitive-complexity.IgnoreMacros: true
   # A std::expected may be discarded, as Haiku discards a status_t
   # (message.AddString(...)): the API leaves it to the caller and does not
