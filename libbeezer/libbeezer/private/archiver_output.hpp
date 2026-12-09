@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <memory>
 #include <source_location>
 #include <span>
@@ -34,8 +35,10 @@ namespace beezer::details {
 inline void fuzz_check(
     bool holds, std::source_location where = std::source_location::current()) {
   if (!holds) {
-    std::fprintf(stderr, "%s:%u: fuzz invariant failed\n", where.file_name(),
-                 static_cast<unsigned>(where.line()));
+    std::fputs(std::format("{}:{}: fuzz invariant failed\n", where.file_name(),
+                           where.line())
+                   .c_str(),
+               stderr);
     std::abort();
   }
 }

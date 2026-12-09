@@ -125,8 +125,8 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   text_view_->MakeFocus(true);
 
   // Load from prefs the window dimensions
-  if (prefs_windows.find_bool_def(pf_comment_wnd, true)) {
-    if (auto frame = prefs_windows.FindRect(pf_comment_wnd_frame)) {
+  if (prefs_windows().find_bool_def(pf_comment_wnd, true)) {
+    if (auto frame = prefs_windows().FindRect(pf_comment_wnd_frame)) {
       MoveTo({.x = frame->x0, .y = frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
@@ -134,8 +134,8 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
 }
 
 bool CommentWindow::QuitRequested() {
-  if (prefs_windows.find_bool_def(pf_comment_wnd, true)) {
-    (void)prefs_windows.SetRect(pf_comment_wnd_frame, Frame());
+  if (prefs_windows().find_bool_def(pf_comment_wnd, true)) {
+    (void)prefs_windows().SetRect(pf_comment_wnd_frame, Frame());
   }
 
   return BWindow::QuitRequested();

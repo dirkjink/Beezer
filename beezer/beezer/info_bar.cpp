@@ -199,7 +199,7 @@ void InfoBar::render_edges(gfx::Canvas& canvas) {
 
   float right_limit = 0.0F;
   if (!is_hidden_ &&
-      !prefs_interface.find_bool_def(pf_full_length_bars, false)) {
+      !prefs_interface().find_bool_def(pf_full_length_bars, false)) {
     right_limit = final_x_ - 2;
   } else {
     right_limit = right;
@@ -288,7 +288,7 @@ void InfoBar::add_separator_item(float x, bool final_separator) {
     final_sep_ = sep_view;
 
     // If full length bars are needed by user then hide the final separators
-    if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
+    if (prefs_interface().find_bool_def(pf_full_length_bars, false)) {
       final_sep_edge_->Hide();
       final_sep_->Hide();
     }
@@ -321,7 +321,7 @@ void InfoBar::redraw() {
   }
 
   // If full length bars are needed by user then hide the final separators
-  if (prefs_interface.find_bool_def(pf_full_length_bars, false)) {
+  if (prefs_interface().find_bool_def(pf_full_length_bars, false)) {
     final_sep_edge_->Hide();
     final_sep_->Hide();
   } else {

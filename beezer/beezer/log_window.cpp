@@ -81,8 +81,8 @@ LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
   CenterOnScreen();
 
   // Load from prefs if it allows
-  if (prefs_windows.find_bool_def(pf_log_wnd, true)) {
-    if (auto frame = prefs_windows.FindRect(pf_log_wnd_frame)) {
+  if (prefs_windows().find_bool_def(pf_log_wnd, true)) {
+    if (auto frame = prefs_windows().FindRect(pf_log_wnd_frame)) {
       MoveTo({.x = frame->x0, .y = frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
@@ -90,8 +90,8 @@ LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
 }
 
 bool LogWindow::QuitRequested() {
-  if (prefs_windows.find_bool_def(pf_log_wnd, true)) {
-    (void)prefs_windows.SetRect(pf_log_wnd_frame, Frame());
+  if (prefs_windows().find_bool_def(pf_log_wnd, true)) {
+    (void)prefs_windows().SetRect(pf_log_wnd_frame, Frame());
   }
 
   return BWindow::QuitRequested();

@@ -113,11 +113,11 @@ TEST(BeezerAppTest, WritesItsSettingsWhenItGoes) {
     Beezer app;
     Driver driver(app);
     ASSERT_TRUE(driver.WaitForIdle().has_value());
-    (void)prefs_misc.SetString("test", "kept");
+    (void)prefs_misc().SetString("test", "kept");
   }
 
-  EXPECT_EQ(prefs_misc.location(), nullptr);
-  EXPECT_EQ(prefs_windows.location(), nullptr);
+  EXPECT_EQ(prefs_misc().location(), nullptr);
+  EXPECT_EQ(prefs_windows().location(), nullptr);
   Preferences written(temp.child("config/Beezer").c_str(), "misc_settings");
   EXPECT_EQ(written.GetString("test", ""), "kept");
   written.set_location("");
@@ -158,8 +158,8 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
   std::vector<platform::FileDialogSpec> dialogs;
   {
     Beezer app;
-    (void)prefs_misc.SetString(pf_default_ark, "zip");
-    (void)prefs_extract.SetBool(pf_open, false);
+    (void)prefs_misc().SetString(pf_default_ark, "zip");
+    (void)prefs_extract().SetBool(pf_open, false);
     Driver driver(app);
     driver.Platform().SetFileDialogAnswer(
         [&](const platform::FileDialogSpec& spec)

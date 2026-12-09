@@ -9,6 +9,7 @@
 // everywhere, lunasvg for the icons, Haiku's icons and Beezer's own from the
 // source tree), and an application that records the messages it gets.
 
+#include <beezer/bitmap_pool.hpp>
 #include <beezer/namespaces.hpp>
 
 #include <libngui/Application.hpp>
@@ -17,6 +18,7 @@
 #include <libngui/test/GTest.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <vector>
 
@@ -40,15 +42,10 @@ void set_up_new_gui();
 class UiEnvironment {
  public:
   UiEnvironment();
-  ~UiEnvironment();
-
-  UiEnvironment(const UiEnvironment&) = delete;
-  UiEnvironment& operator=(const UiEnvironment&) = delete;
-  UiEnvironment(UiEnvironment&&) = delete;
-  UiEnvironment& operator=(UiEnvironment&&) = delete;
 
  private:
   ngui::test::TestEnvironment environment_;
+  std::unique_ptr<BitmapPool> bitmap_pool_;
 };
 
 // An application that keeps the commands of the messages sent to it.

@@ -32,11 +32,11 @@
 #include <String.h>
 #include <SupportDefs.h>
 
-#include <array>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <optional>
 #include <string>
 
@@ -50,21 +50,21 @@ BString string_from_bytes(int64 v) {
   // will be optimized by the compiler
   BString str;
   if (v > -1) {
-    std::array<char, 50> buf{};
+    std::string buf;
     if (v > (1024LL * 1024LL * 1024LL * 1024LL)) {
-      sprintf(buf.data(), "%.2f TiB",
-              ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL));
+      buf = std::format("{:.2f} TiB",
+                        ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL));
     } else if (v > (1024LL * 1024LL * 1024LL)) {
-      sprintf(buf.data(), "%.2f GiB", ((double)v) / (1024LL * 1024LL * 1024LL));
+      buf = std::format("{:.2f} GiB", ((double)v) / (1024LL * 1024LL * 1024LL));
     } else if (v > (1024LL * 1024LL)) {
-      sprintf(buf.data(), "%.2f MiB", ((double)v) / (1024LL * 1024LL));
+      buf = std::format("{:.2f} MiB", ((double)v) / (1024LL * 1024LL));
     } else if (v > (1024LL)) {
-      sprintf(buf.data(), "%.2f KiB", ((double)v) / 1024LL);
+      buf = std::format("{:.2f} KiB", ((double)v) / 1024LL);
     } else {
-      sprintf(buf.data(), "%lld bytes", (long long)v);
+      buf = std::format("{} bytes", v);
     }
 
-    str = buf.data();
+    str = buf.c_str();
   } else {
     str = "-";
   }

@@ -173,7 +173,7 @@ std::string archive_type_for_new_name(std::string& name) {
   }
 
   // The default type, whose extension the name gets
-  const std::string default_type(prefs_misc.GetString(pf_default_ark, ""));
+  const std::string default_type(prefs_misc().GetString(pf_default_ark, ""));
   const std::pair<std::string, std::string>* chosen = &types.back();
   for (const auto& type : types) {
     if (type.first == default_type) {

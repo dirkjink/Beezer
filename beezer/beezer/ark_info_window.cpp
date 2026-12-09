@@ -60,6 +60,7 @@
 #include <array>
 #include <cstdio>
 #include <ctime>
+#include <format>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -193,17 +194,17 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
   CenterOnScreen();
 
   // Restore position from prefs (not size)
-  if (prefs_windows.find_bool_def(pf_ark_info_wnd, true)) {
-    if (auto point = prefs_windows.FindPoint(pf_ark_info_wnd_frame)) {
+  if (prefs_windows().find_bool_def(pf_ark_info_wnd, true)) {
+    if (auto point = prefs_windows().FindPoint(pf_ark_info_wnd_frame)) {
       MoveTo(*point);
     }
   }
 }
 
 bool ArkInfoWindow::QuitRequested() {
-  if (prefs_windows.find_bool_def(pf_ark_info_wnd, true)) {
-    (void)prefs_windows.SetPoint(pf_ark_info_wnd_frame,
-                                 {.x = Frame().x0, .y = Frame().y0});
+  if (prefs_windows().find_bool_def(pf_ark_info_wnd, true)) {
+    (void)prefs_windows().SetPoint(pf_ark_info_wnd_frame,
+                                   {.x = Frame().x0, .y = Frame().y0});
   }
 
   return BWindow::QuitRequested();
@@ -303,10 +304,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
                     // don't report -ve
     buf = "n/a";
   } else {
-    std::array<char, 16> ratio_buf{};
-    snprintf(ratio_buf.data(), sizeof(ratio_buf), "%.1f", ratio);
-    buf = "";
-    buf << ratio_buf.data() << "%";
+    buf = std::format("{:.1f}%", ratio).c_str();
   }
   compress_ratio_bar_->Update(ratio > 0 ? ratio : 0, std::nullopt,
                               std::string_view(buf.String()));

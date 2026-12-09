@@ -120,12 +120,12 @@ class MainWindowTest : public testing::Test {
     tzset();
 
     for (Preferences* prefs :
-         {&prefs_state, &prefs_windows, &prefs_extract, &prefs_add,
-          &prefs_paths, &prefs_misc, &prefs_interface}) {
+         {&prefs_state(), &prefs_windows(), &prefs_extract(), &prefs_add(),
+          &prefs_paths(), &prefs_misc(), &prefs_interface()}) {
       prefs->MakeEmpty();
     }
     // the tests open no file manager after extracting
-    (void)prefs_extract.SetBool(pf_open, false);
+    (void)prefs_extract().SetBool(pf_open, false);
 
     ASSERT_EQ(create_directory(temp_.child("settings").c_str(), 0755), B_OK);
     set_settings_directory(temp_.child("settings").c_str());

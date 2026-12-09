@@ -66,6 +66,10 @@ class BitmapPool {
 
   // Where Beezer's own icons are; by default "icons/beezer" in data_directory()
   // of the executable's directory
+  // The pool that exists (there is one at a time), nullptr while there is
+  // none (NewGUI port: Haiku's version had the global _glob_bitmap_pool)
+  static BitmapPool* current();
+
   static void set_icon_directory(const std::filesystem::path& directory);
   static std::filesystem::path icon_directory();
 
@@ -85,11 +89,6 @@ class BitmapPool {
       tbar_extract_bmp, tbar_view_disabled_bmp, tbar_view_bmp,
       tbar_add_disabled_bmp, tbar_add_bmp, tbar_delete_disabled_bmp,
       tbar_delete_bmp, small_app_icon, large_app_icon;
-
- private:
-  static int32 m_run_count;
 };
-
-extern BitmapPool* glob_bitmap_pool;
 
 }  // namespace beezer_app

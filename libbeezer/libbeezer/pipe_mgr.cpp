@@ -222,10 +222,11 @@ PipeMgr& PipeMgr::operator<<(const BString& arg) {
 
 void PipeMgr::print_to_stream() const {
   for (const std::string& arg : arg_list_) {
-    printf("%s ", arg.c_str());
+    std::fputs(arg.c_str(), stdout);
+    std::fputc(' ', stdout);
   }
 
-  printf("\n");
+  std::fputc('\n', stdout);
 }
 
 }  // namespace beezer

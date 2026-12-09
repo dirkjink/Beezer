@@ -92,22 +92,22 @@ void PrefsViewState::render() {
 }
 
 void PrefsViewState::save() {
-  (void)prefs_state.SetBool(pf_store_ui, is_checked(store_ui_chk_));
-  (void)prefs_state.SetBool(pf_restore_ui, is_checked(restore_ui_chk_));
-  (void)prefs_state.SetBool(pf_store_ark, is_checked(store_ark_chk_));
-  (void)prefs_state.SetBool(pf_restore_ark, is_checked(restore_ark_chk_));
-  prefs_state.write_prefs();
+  (void)prefs_state().SetBool(pf_store_ui, is_checked(store_ui_chk_));
+  (void)prefs_state().SetBool(pf_restore_ui, is_checked(restore_ui_chk_));
+  (void)prefs_state().SetBool(pf_store_ark, is_checked(store_ark_chk_));
+  (void)prefs_state().SetBool(pf_restore_ark, is_checked(restore_ark_chk_));
+  prefs_state().write_prefs();
 }
 
 void PrefsViewState::load() {
   store_ui_chk_->SetValue(
-      static_cast<int32>(prefs_state.find_bool_def(pf_store_ui, false)));
+      static_cast<int32>(prefs_state().find_bool_def(pf_store_ui, false)));
   restore_ui_chk_->SetValue(
-      static_cast<int32>(prefs_state.find_bool_def(pf_restore_ui, true)));
+      static_cast<int32>(prefs_state().find_bool_def(pf_restore_ui, true)));
   store_ark_chk_->SetValue(
-      static_cast<int32>(prefs_state.find_bool_def(pf_store_ark, false)));
+      static_cast<int32>(prefs_state().find_bool_def(pf_store_ark, false)));
   restore_ark_chk_->SetValue(
-      static_cast<int32>(prefs_state.find_bool_def(pf_restore_ark, true)));
+      static_cast<int32>(prefs_state().find_bool_def(pf_restore_ark, true)));
 }
 
 }  // namespace beezer_app

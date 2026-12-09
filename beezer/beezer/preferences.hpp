@@ -79,20 +79,23 @@ class Preferences : public BMessage {
   BString prefs_path_str_;
 };
 
-extern Preferences prefs_colors;
-extern Preferences prefs_paths;
-extern Preferences prefs_extract;
-extern Preferences prefs_add;
-extern Preferences prefs_state;
-extern Preferences prefs_windows;
-extern Preferences prefs_recent;
-extern Preferences prefs_lang;
-extern Preferences prefs_misc;
-extern Preferences prefs_recent_archives;
-extern Preferences prefs_recent_extract;
-extern Preferences prefs_interface;
-extern Preferences prefs_recent_splitfiles;
-extern Preferences prefs_recent_splitdirs;
+// Beezer's settings, one file each; Beezer::init_prefs() names the files.
+// NewGUI port: functions, whose objects come into being on first use (Haiku's
+// version had global objects)
+Preferences& prefs_colors();
+Preferences& prefs_paths();
+Preferences& prefs_extract();
+Preferences& prefs_add();
+Preferences& prefs_state();
+Preferences& prefs_windows();
+Preferences& prefs_recent();
+Preferences& prefs_lang();
+Preferences& prefs_misc();
+Preferences& prefs_recent_archives();
+Preferences& prefs_recent_extract();
+Preferences& prefs_interface();
+Preferences& prefs_recent_splitfiles();
+Preferences& prefs_recent_splitdirs();
 
 // The folder of Beezer's settings (NewGUI port: Haiku's version kept it in the
 // application object, _bzr()->m_settingsPathStr); empty until the application

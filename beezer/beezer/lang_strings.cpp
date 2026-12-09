@@ -40,7 +40,10 @@ namespace beezer_app {
 
 namespace {
 
-int current_language = lang_english;
+int& current_language() {
+  static int language = lang_english;
+  return language;
+}
 
 }  // namespace
 
@@ -651,18 +654,18 @@ static const std::array<const char*, num_strings> english_strings = {
 };
 // NOLINTEND(bugprone-suspicious-missing-comma)
 
-int get_language() { return current_language; }
+int get_language() { return current_language(); }
 
 void set_language(int which_lang) {
   if ((which_lang >= 0) && (which_lang < num_languages)) {
-    current_language = which_lang;
+    current_language() = which_lang;
   }
 }
 
 const char* get_language_name(int which_lang, bool native) {
   switch (which_lang) {
     case lang_english:
-      return str_r5(s_english, native ? lang_english : current_language);
+      return str_r5(s_english, native ? lang_english : current_language());
 
     default:
       debugger("bad language index!");
@@ -672,7 +675,7 @@ const char* get_language_name(int which_lang, bool native) {
 
 const char* str_r5(int which_lang, int language) {
   const char* const* base = nullptr;
-  switch ((language < 0) ? current_language : language) {
+  switch ((language < 0) ? current_language() : language) {
     case lang_english:
       base = english_strings.data();
       break;
