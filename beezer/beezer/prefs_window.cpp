@@ -103,11 +103,7 @@ PrefsWindow::PrefsWindow()
   // Critical order
   list_view_->SetSelectionMessage(
       std::make_unique<BMessage>(M_PREFS_PANEL_SELECTED));
-  // The loop above fills panel_list_, so the first panel is known only here
-  // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
-  current_panel_ = panel_list_.front();
-  current_panel_->Show();
-  set_active_panel(current_panel_);
+  set_active_panel(panel_list_.front());
   const int32 index =
       std::clamp<int32>(prefs_misc.find_int8_def(pf_pref_panel_index, 0), 0,
                         (int32)panel_list_.size() - 1);
@@ -194,7 +190,11 @@ void PrefsWindow::MessageReceived(BMessage* message) {
 }
 
 void PrefsWindow::set_active_panel(PrefsView* active_panel) {
-  current_panel_->Hide();
+  // NewGUI port: no panel is active yet when the constructor shows the first
+  // one (Haiku's version assigned it beforehand, only to hide it here)
+  if (current_panel_ != nullptr) {
+    current_panel_->Hide();
+  }
   current_panel_ = active_panel;
 
   BString desc_text = current_panel_->title();
