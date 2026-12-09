@@ -40,11 +40,15 @@
 #include <libngui/Messenger.hpp>
 
 #include <algorithm>
+#include <array>
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 namespace beezer_app {
 
@@ -69,7 +73,7 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
   first_chunk_path.CopyInto(number_string,
                             index2 + static_cast<int32>(strlen(separator)),
                             first_chunk_path.Length() - index2);
-  if (base_name_out != NULL) {
+  if (base_name_out != nullptr) {
     *base_name_out = base_name;
   }
 
@@ -87,7 +91,7 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
     }
     BString path = dir_string;
     path << "/" << cur_file_name;
-    paths.push_back(path.String());
+    paths.emplace_back(path.String());
   }
   return paths;
 }
@@ -119,11 +123,11 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   const size_t min_buffer_size = 1024UL * 128UL;
   const size_t max_buffer_size = 1024UL * 1024UL;
   size_t buf_size = min_buffer_size;
-  if ((off_t)buf_size < src_stat.st_size) {
+  if (std::cmp_less(buf_size, src_stat.st_size)) {
     // File is bigger than buffer size; find an optimal buffer size for copying
     system_info sys_info;
     get_system_info(&sys_info);
-    size_t free_size = static_cast<size_t>(
+    auto free_size = static_cast<size_t>(
         (sys_info.max_pages - sys_info.used_pages) * B_PAGE_SIZE);
     buf_size = free_size / 4;                // take 1/4 of RAM max
     buf_size -= buf_size % (16UL * 1024UL);  // Round to 16 KB boundaries
@@ -133,7 +137,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   // NewGUI port: the pieces are read from their own folder (Haiku's version
   // looked for all but the first in the output folder), the buffer is freed on
   // every way out
-  std::unique_ptr<char[]> buffer(new char[buf_size]);
+  std::vector<char> buffer(buf_size);
   off_t write_position = 0;
   for (const std::string& chunk_path : chunks) {
     BFile src_file(chunk_path.c_str(), B_READ_ONLY);
@@ -149,15 +153,16 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
         return BZR_CANCEL;
       }
 
-      ssize_t bytes = src_file.Read(buffer.get(), buf_size);
+      ssize_t bytes = src_file.Read(buffer.data(), buf_size);
       if (bytes <= 0) {
         break;
       }
 
       ssize_t result =
-          dest_file.WriteAt(write_position, buffer.get(), (size_t)bytes);
+          dest_file.WriteAt(write_position, buffer.data(), (size_t)bytes);
       if (progress) {
-        BMessage update_message(BZR_UPDATE_PROGRESS), reply('DUMB');
+        BMessage update_message(BZR_UPDATE_PROGRESS);
+        BMessage reply('DUMB');
         (void)update_message.AddString("text", chunk_name.String());
         (void)update_message.AddFloat("delta", (float)result);
         (void)progress->SendMessage(update_message, &reply);
@@ -171,7 +176,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   }
 
   // Copy attributes from first chunk to joint file
-  join_copy_attributes(&first_chunk, &dest_file, buffer.get(), buf_size);
+  join_copy_attributes(&first_chunk, &dest_file, buffer.data(), buf_size);
   dest_file.Unset();
   return BZR_DONE;
 }
@@ -179,27 +184,29 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
 void join_copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
                           size_t buf_size) {
   src_node->RewindAttrs();
-  char name[256];
-  while (src_node->GetNextAttrName(name) == B_OK) {
+  std::array<char, 256> name{};
+  while (src_node->GetNextAttrName(name.data()) == B_OK) {
     attr_info info;
-    if (src_node->GetAttrInfo(name, &info) != B_OK) {
+    if (src_node->GetAttrInfo(name.data(), &info) != B_OK) {
       continue;
     }
 
     ssize_t bytes;
-    ssize_t num_to_read = (ssize_t)info.size;
+    auto num_to_read = (ssize_t)info.size;
     for (off_t offset = 0; num_to_read > 0; offset += bytes) {
-      size_t chunk_size = (size_t)num_to_read;
+      auto chunk_size = (size_t)num_to_read;
       if (chunk_size > buf_size) {
         chunk_size = buf_size;
       }
 
-      bytes = src_node->ReadAttr(name, info.type, offset, buffer, chunk_size);
+      bytes = src_node->ReadAttr(name.data(), info.type, offset, buffer,
+                                 chunk_size);
       if (bytes <= 0) {
         break;
       }
 
-      dest_node->WriteAttr(name, info.type, offset, buffer, (size_t)bytes);
+      dest_node->WriteAttr(name.data(), info.type, offset, buffer,
+                           (size_t)bytes);
       num_to_read -= bytes;
     }
   }

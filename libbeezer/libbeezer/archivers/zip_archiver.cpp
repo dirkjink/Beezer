@@ -46,10 +46,11 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <array>
+#include <cstdlib>
 #include <fstream>
 
 #include <malloc.h>
-#include <stdlib.h>
 #include <unistd.h>
 
 namespace beezer::details {
@@ -66,14 +67,14 @@ ZipArchiver::ZipArchiver() {
 
   error_ = BZR_DONE;
   // Detect zip, unzip binary
-  if (is_binary_found(unzip_path_, BZR_UNARK) == false ||
-      is_binary_found(zip_path_, BZR_ARK) == false) {
+  if (is_binary_found(unzip_path_.data(), BZR_UNARK) == false ||
+      is_binary_found(zip_path_.data(), BZR_ARK) == false) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
 
   // Detect zipnote binary (optional)
-  if (is_binary_found(zipnote_path_, BZR_ZIPNOTE) == false) {
+  if (is_binary_found(zipnote_path_.data(), BZR_ZIPNOTE) == false) {
     error_ = BZR_OPTIONAL_BINARY_MISSING;
     zipnote_path_[0] = '\0';
   }
@@ -81,9 +82,19 @@ ZipArchiver::ZipArchiver() {
 
 status_t ZipArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
-  char line_string[len], size_str[len], method_str[len], packed_str[len],
-      ratio_str[len], day_str[len], month_str[len], year_str[len],
-      hour_str[len], minute_str[len], date_str[90], crc_str[len], path_str[len];
+  std::array<char, len> line_string{};
+  std::array<char, len> size_str{};
+  std::array<char, len> method_str{};
+  std::array<char, len> packed_str{};
+  std::array<char, len> ratio_str{};
+  std::array<char, len> day_str{};
+  std::array<char, len> month_str{};
+  std::array<char, len> year_str{};
+  std::array<char, len> hour_str{};
+  std::array<char, len> minute_str{};
+  std::array<char, 90> date_str{};
+  std::array<char, len> crc_str{};
+  std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it
@@ -93,58 +104,60 @@ status_t ZipArchiver::read_open(FILE* fp) {
   // until feof())
   bool more;
   do {
-    more = fgets(line_string, len, fp) != NULL;
-  } while (more && (strstr(line_string, "--------") == NULL));
+    more = fgets(line_string.data(), len, fp) != nullptr;
+  } while (more && (strstr(line_string.data(), "--------") == nullptr));
 
-  more = more && fgets(line_string, len, fp) != NULL;
+  more = more && fgets(line_string.data(), len, fp) != nullptr;
 
-  while (more && (strstr(line_string, "--------") == NULL)) {
-    strip_newline(line_string);
+  while (more && (strstr(line_string.data(), "--------") == nullptr)) {
+    strip_newline(line_string.data());
 
-    clear_fields({size_str, method_str, packed_str, ratio_str, day_str,
-                  month_str, year_str, hour_str, minute_str, crc_str,
-                  path_str});
-    sscanf(line_string,
+    clear_fields({size_str.data(), method_str.data(), packed_str.data(),
+                  ratio_str.data(), day_str.data(), month_str.data(),
+                  year_str.data(), hour_str.data(), minute_str.data(),
+                  crc_str.data(), path_str.data()});
+    sscanf(line_string.data(),
            " %[0-9]  %[^ ] %[0-9]  %[^ ]  %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]  "
            "%[^ ]%[^\n]",
-           size_str, method_str, packed_str, ratio_str, month_str, day_str,
-           year_str, hour_str, minute_str, crc_str, path_str);
+           size_str.data(), method_str.data(), packed_str.data(),
+           ratio_str.data(), month_str.data(), day_str.data(), year_str.data(),
+           hour_str.data(), minute_str.data(), crc_str.data(), path_str.data());
 
     // Workaround bug fix, for paths with space before
-    BString path_string = path_str;
+    BString path_string = path_str.data();
     path_string.Remove(0, 2);
 
     // NewGUI port: Info-ZIP's unzip on Linux lists the date as year-month-day,
     // Haiku's as month-day-year; the order of the three numbers is told by the
     // year's four digits
-    if (strlen(month_str) == 4) {
-      char first[sizeof(month_str)];
-      strcpy(first, month_str);
-      strcpy(month_str, day_str);
-      strcpy(day_str, year_str);
-      strcpy(year_str, first);
+    if (strlen(month_str.data()) == 4) {
+      std::array<char, sizeof(month_str)> first{};
+      strcpy(first.data(), month_str.data());
+      strcpy(month_str.data(), day_str.data());
+      strcpy(day_str.data(), year_str.data());
+      strcpy(year_str.data(), first.data());
     }
 
     struct tm time_struct;
     time_t time_value;
-    make_time(&time_struct, &time_value, day_str, month_str, year_str, hour_str,
-              minute_str, "00");
-    format_date(date_str, 60, &time_struct);
+    make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
+              year_str.data(), hour_str.data(), minute_str.data(), "00");
+    format_date(date_str.data(), 60, &time_struct);
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
     // file
     int32 path_length = path_string.Length() - 1;
     if (path_length >= 0 && path_string[path_length] == '/') {
-      entries_list_.AddItem(new ArchiveEntry(true, path_string.String(),
-                                             size_str, packed_str, date_str,
-                                             time_value, method_str, crc_str));
+      entries_list_.AddItem(new ArchiveEntry(
+          true, path_string.String(), size_str.data(), packed_str.data(),
+          date_str.data(), time_value, method_str.data(), crc_str.data()));
     } else {
-      entries_list_.AddItem(new ArchiveEntry(false, path_string.String(),
-                                             size_str, packed_str, date_str,
-                                             time_value, method_str, crc_str));
+      entries_list_.AddItem(new ArchiveEntry(
+          false, path_string.String(), size_str.data(), packed_str.data(),
+          date_str.data(), time_value, method_str.data(), crc_str.data()));
     }
 
-    more = fgets(line_string, len, fp) != NULL;
+    more = fgets(line_string.data(), len, fp) != nullptr;
   }
 
   return BZR_DONE;
@@ -155,22 +168,24 @@ status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   archive_path_.SetTo(ref);
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << unzip_path_ << "-v" << "-q" << archive_path_.Path();
+  pipe_mgr_ << unzip_path_.data() << "-v" << "-q" << archive_path_.Path();
 
   if (file_list) {
     int32 count;
     count = count_paths(file_list);
 
     for (int32 i = --count; i >= 0; i--) {
-      if (const char* path = path_at(file_list, i); path != NULL) {
+      if (const char* path = path_at(file_list, i); path != nullptr) {
         pipe_mgr_ << supress_wildcards(path);
       }
     }
   }
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unzip unloadable error here
@@ -225,14 +240,14 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();
-  pipe_mgr_ << unzip_path_;
+  pipe_mgr_ << unzip_path_.data();
   // NewGUI port: Haiku's unzip junks the file attributes with -J when "Extract
   // attributes" is off; Info-ZIP's unzip on Linux has no -J (it fails on it)
   // and never restores Haiku's attributes, so the setting changes nothing here
   pipe_mgr_ << "-o";
 
   // For normal quick-extraction i.e. with no Progressbar don't junk directories
-  if (!is_marked(dir_extract_label) && progress != NULL) {
+  if (!is_marked(dir_extract_label) && progress != nullptr) {
     pipe_mgr_ << "-j";
   }
 
@@ -251,16 +266,17 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcards(path_string);
     }
   }
 
   FILE* out;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unzip unloadable error here
@@ -269,7 +285,7 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   if (progress) {
     resume_thread(tid);
   } else {
-    wait_reading_away(tid, outdes);
+    wait_reading_away(tid, outdes.data());
   }
 
   close(errdes[1]);
@@ -298,9 +314,9 @@ status_t ZipArchiver::read_extract(FILE* fp, BMessenger* progress,
                                    volatile bool* cancel) {
   // Reads output of unzip while extracting files and updates progress window
   // (thru messenger)
-  char line_string[728];
+  std::array<char, 728> line_string{};
 
-  while (fgets(line_string, 727, fp)) {
+  while (fgets(line_string.data(), 727, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
@@ -308,15 +324,15 @@ status_t ZipArchiver::read_extract(FILE* fp, BMessenger* progress,
     // The following -2 is because we somehow get 2 characters extra after
     // filename (NewGUI port: unzip ends the name with two spaces before the
     // line break; a shorter line is no name)
-    size_t line_length = strlen(line_string);
+    size_t line_length = strlen(line_string.data());
     line_string[line_length >= 3 ? line_length - 3 : 0] = '\0';
 
     // Later must handle "error" and "file #no: error at offset" strings in
     // unzip output
-    if (strncmp(line_string, "  inflating:", 12) == 0 ||
-        strncmp(line_string, " extracting:", 12) == 0 ||
-        strncmp(line_string, "    linking:", 12) == 0) {
-      send_progress(progress, leaf_from_path(line_string));
+    if (strncmp(line_string.data(), "  inflating:", 12) == 0 ||
+        strncmp(line_string.data(), " extracting:", 12) == 0 ||
+        strncmp(line_string.data(), "    linking:", 12) == 0) {
+      send_progress(progress, leaf_from_path(line_string.data()));
     }
   }
 
@@ -328,19 +344,19 @@ status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << unzip_path_ << "-t" << archive_path_.Path();
+  pipe_mgr_ << unzip_path_.data() << "-t" << archive_path_.Path();
 
   FILE* out;
-  int outdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes);
+  std::array<int, 2> outdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle unzip unloadable error here
+    output_str = nullptr;  // Handle unzip unloadable error here
     return B_ERROR;
   }
 
@@ -365,26 +381,26 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
   // window (though it need not be an error, it will simply report the output of
   // unzip -t
   status_t exit_code = BZR_ERRSTREAM_FOUND;
-  char line_string[999];
+  std::array<char, 999> line_string{};
   int32 line_count = -1;
   BString full_output_str;
 
   bool err_flag = false;
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
-    strip_newline(line_string);
-    full_output_str << line_string << "\n";
+    strip_newline(line_string.data());
+    full_output_str << line_string.data() << "\n";
     line_count++;
 
     // Skip first line which contains Archive: <path of archive> | We don't need
     // this here
     if (line_count > 0) {
-      char* testing_str = line_string;
+      char* testing_str = line_string.data();
       testing_str += count_chars_in_front(testing_str, ' ');
 
       if (strncmp(testing_str, "testing:", 8) == 0) {
@@ -427,7 +443,7 @@ status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
     }
   }
 
-  output_str = new char[full_output_str.Length() + 1];
+  output_str = new char[static_cast<size_t>(full_output_str.Length()) + 1];
   strcpy(output_str, full_output_str.String());
 
   return exit_code;
@@ -438,19 +454,19 @@ status_t ZipArchiver::get_comment(char*& comment_str) {
   BString comment_string;
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    comment_str = NULL;
+    comment_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << unzip_path_ << "-qq" << "-z" << archive_path_.Path();
+  pipe_mgr_ << unzip_path_.data() << "-qq" << "-z" << archive_path_.Path();
 
   FILE* out;
-  int outdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes);
+  std::array<int, 2> outdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    comment_str = NULL;  // Handle unzip unloadable error here
+    comment_str = nullptr;  // Handle unzip unloadable error here
     return B_ERROR;
   }
 
@@ -461,7 +477,7 @@ status_t ZipArchiver::get_comment(char*& comment_str) {
   read_stream(out, comment_string);
   fclose(out);
 
-  comment_str = new char[comment_string.Length() + 1];
+  comment_str = new char[static_cast<size_t>(comment_string.Length()) + 1];
   strcpy(comment_str, comment_string.String());
 
   return BZR_DONE;
@@ -471,20 +487,21 @@ status_t ZipArchiver::set_comment(char* comment_str,
                                   const char* temp_dir_path) {
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    comment_str = NULL;
+    comment_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   // Make zipnote write the existing comments out to the temp file in temp dir
-  BString output_string, temp_file_path = temp_dir_path;
+  BString output_string;
+  BString temp_file_path = temp_dir_path;
   temp_file_path << "/" << archive_path_.Leaf() << "_bzr_.txt";
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << zipnote_path_ << archive_path_.Path();
+  pipe_mgr_ << zipnote_path_.data() << archive_path_.Path();
 
   FILE* out;
-  int outdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes);
+  std::array<int, 2> outdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unzip unloadable error here
@@ -520,7 +537,7 @@ status_t ZipArchiver::set_comment(char* comment_str,
   // with system(), which a quote or $(...) in the archive's name turned into
   // other commands; the file is the child's stdin now
   pipe_mgr_.flush_args();
-  pipe_mgr_ << zipnote_path_ << "-w" << archive_path_.Path();
+  pipe_mgr_ << zipnote_path_.data() << "-w" << archive_path_.Path();
   pipe_mgr_.set_input_file(temp_file_path.String());
   pipe_mgr_.pipe();
   pipe_mgr_.flush_args();
@@ -532,7 +549,7 @@ bool ZipArchiver::supports_comment() const {
   // First let us check if the system has "zipnote" binary - this is what we
   // will use to WRITE comments to a zipfile - reading of comments from an
   // existing zip file will be done using unzip itself
-  return strlen(zipnote_path_) > 0 ? true : false;
+  return strlen(zipnote_path_.data()) > 0 ? true : false;
 }
 
 bool ZipArchiver::supports_folder_entity() const {
@@ -554,11 +571,11 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   }
 
   pipe_mgr_.flush_args();
-  char level[16];
+  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
 
-  sprintf(level, "-%d", (int)ratio_menu->FindMarkedIndex());
-  pipe_mgr_ << zip_path_ << "-y" << level;
+  sprintf(level.data(), "-%d", (int)ratio_menu->FindMarkedIndex());
+  pipe_mgr_ << zip_path_.data() << "-y" << level.data();
   if (is_marked(dir_recurse_label)) {
     pipe_mgr_ << "-r";
   }
@@ -573,21 +590,23 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << path_string;
     }
   }
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
 
   if (relative_path) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle zip unloadable error here
@@ -621,18 +640,18 @@ status_t ZipArchiver::read_add(FILE* fp, BMessage* added_paths,
                                BMessenger* progress, volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
-  char line_string[999];
+  std::array<char, 999> line_string{};
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
-    strip_newline(line_string);
-    if (strncmp(line_string, "  adding:", 9) == 0 ||
-        strncmp(line_string, "updating:", 9) == 0) {
-      BString file_path = text_after(line_string, 10);
+    strip_newline(line_string.data());
+    if (strncmp(line_string.data(), "  adding:", 9) == 0 ||
+        strncmp(line_string.data(), "updating:", 9) == 0) {
+      BString file_path = text_after(line_string.data(), 10);
       int32 open_brace_index = file_path.FindLast('(');
       if (open_brace_index != B_ERROR) {
         file_path.Remove(open_brace_index - 1,
@@ -660,7 +679,7 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
@@ -673,25 +692,27 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << zip_path_ << archive_path_.Path() << "-d";
+  pipe_mgr_ << zip_path_.data() << archive_path_.Path() << "-d";
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcard_set(path_string);
     }
     // Use SupressWildcardSet (which does not suppress * character as zip needs
     // * to delete folders fully)
   }
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle unzip unloadable error here
+    output_str = nullptr;  // Handle unzip unloadable error here
     return B_ERROR;
   }
 
@@ -729,22 +750,23 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
 
 status_t ZipArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
                                   BMessenger* progress, volatile bool* cancel) {
-  char line_string[999];
+  std::array<char, 999> line_string{};
   BString full_str;
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    strip_newline(line_string);
-    full_str.Append(line_string);
+    strip_newline(line_string.data());
+    full_str.Append(line_string.data());
 
     // Later must handle "error" and "file #no: error at offset" strings in
     // unzip output. We shall do this as soon as we get an erroraneous zip file.
     // If we code this now, we can't test it
-    if (strncmp(line_string, "deleting:", 9) == 0) {
-      send_progress(progress, final_path_component(text_after(line_string, 9)));
+    if (strncmp(line_string.data(), "deleting:", 9) == 0) {
+      send_progress(progress,
+                    final_path_component(text_after(line_string.data(), 9)));
     }
   }
 
@@ -756,7 +778,7 @@ status_t ZipArchiver::create(BPath* archive_path, const char* rel_path,
                              BMessenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
-  archive_path_.SetTo(archive_path->Path(), NULL, true);
+  archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
   status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);

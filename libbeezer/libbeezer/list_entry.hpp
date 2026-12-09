@@ -73,9 +73,9 @@ class LIBBEEZER_EXPORT ListEntryNameField : public BStringField {
                      bool folder = false);
 
   //! The icon, or NULL.
-  const BBitmap* icon() const;
+  [[nodiscard]] const BBitmap* icon() const;
   //! Whether the name is a folder's.
-  bool is_folder() const;
+  [[nodiscard]] bool is_folder() const;
 
  private:
   std::shared_ptr<const BBitmap> icon_;
@@ -105,13 +105,13 @@ class LIBBEEZER_EXPORT ListEntry : public BRow {
   //! the same file; a folder's row changes nothing.
   void update(ListEntry* new_item);
   //! Whether the row is a folder's.
-  bool is_super_item() const;
+  [[nodiscard]] bool is_super_item() const;
   //! The depth in the folder tree, 0 at the top.
-  uint32 outline_level() const;
+  [[nodiscard]] uint32 outline_level() const;
   //! Whether a folder's row starts open.
-  bool starts_expanded() const;
+  [[nodiscard]] bool starts_expanded() const;
   //! The name, the last component of the path.
-  const char* name() const;
+  [[nodiscard]] const char* name() const;
 
   BString dir_path,   //!< The folder of the entry in the archive.
       full_path;      //!< The path in the archive.

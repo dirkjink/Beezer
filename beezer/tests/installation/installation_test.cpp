@@ -66,8 +66,8 @@ class Installation : public testing::Test {
         << read_file(log);
   }
 
-  std::string app_file(const std::string& directory,
-                       const std::string& extension) const {
+  [[nodiscard]] std::string app_file(const std::string& directory,
+                                     const std::string& extension) const {
     return (prefix_ / directory / (std::string(BEEZER_APP_ID) + extension))
         .string();
   }

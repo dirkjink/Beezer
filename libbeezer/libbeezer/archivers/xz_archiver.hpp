@@ -32,6 +32,8 @@
 
 #include <libbeezer/archivers/tar_archiver.hpp>
 
+#include <array>
+
 #include <stdio.h>
 
 namespace beezer::details {
@@ -71,8 +73,8 @@ class XzArchiver : public TarArchiver {
   status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
                        volatile bool* cancel);
 
-  bool needs_temp_directory() const override;
-  bool can_add_files() const override;
+  [[nodiscard]] bool needs_temp_directory() const override;
+  [[nodiscard]] bool can_add_files() const override;
   BList hidden_columns(BList* columns) const override;
   BString output_file_name(const char* full_file_name) const;
 
@@ -82,9 +84,9 @@ class XzArchiver : public TarArchiver {
   BString init_tar_file_path(char* file_name);
   void send_progress_message(BMessenger* progress) const;
 
-  char xz_path_[B_PATH_NAME_LENGTH];
-  char tar_file_path_[B_PATH_NAME_LENGTH];
-  char ark_file_path_[B_PATH_NAME_LENGTH];
+  std::array<char, B_PATH_NAME_LENGTH> xz_path_{};
+  std::array<char, B_PATH_NAME_LENGTH> tar_file_path_{};
+  std::array<char, B_PATH_NAME_LENGTH> ark_file_path_{};
   bool tar_ark_;
 };
 

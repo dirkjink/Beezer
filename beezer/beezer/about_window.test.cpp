@@ -20,6 +20,8 @@
 #include <algorithm>
 #include <chrono>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace beezer_app {
 
@@ -93,7 +95,8 @@ TEST_F(AboutWindowTest, CreditsScroll) {
   open();
   WindowRef window = driver_.Window(str(s_about_title));
   ViewRef credits = window.Find("AboutWindow:CreditsView");
-  float before = -1, after = -1;
+  float before = -1;
+  float after = -1;
   ASSERT_TRUE(
       credits.Run([&](BView& view) { before = view.Bounds().y0; }).has_value());
 
@@ -116,13 +119,12 @@ TEST_F(AboutWindowTest, ClickCloses) {
   WindowRef window = driver_.Window(str(s_about_title));
   // the window closes when the button goes down, so the release that follows
   // may find it gone already (then ClickAt() reports an error)
-  (void)driver_.ClickAt(window, {160, 60});
+  (void)driver_.ClickAt(window, {.x = 160, .y = 60});
   ASSERT_TRUE(driver_.WaitForIdle().has_value());
 
   EXPECT_TRUE(details::wait_until_closed(window));
   const std::vector<uint32> commands = app_.commands();
-  EXPECT_NE(std::find(commands.begin(), commands.end(), (uint32)M_CLOSE_ABOUT),
-            commands.end());
+  EXPECT_NE(std::ranges::find(commands, (uint32)M_CLOSE_ABOUT), commands.end());
 }
 
 }  // namespace

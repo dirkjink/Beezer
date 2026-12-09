@@ -1,4 +1,5 @@
-# Haiku's kits and their tests keep Haiku's names (CONVENTION.md, section
-# "Beezer"), as libhaiku_kits/.clang-format keeps Haiku's formatting.
+# Haiku's kits and their tests keep Haiku's names and idioms (C arrays, NULL;
+# CONVENTION.md, section "Beezer"), as libhaiku_kits/.clang-format keeps
+# Haiku's formatting: the bug and performance checks stay.
 InheritParentConfig: true
-Checks: '-readability-identifier-naming'
+Checks: '-readability-identifier-naming,-modernize-*'

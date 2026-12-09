@@ -47,16 +47,20 @@ void BitmapMenuItem::DrawContent(DrawContext& context) {
   const gfx::Rect pixels = bitmap_->Bounds();
   const gfx::Point where = ContentLocation();
   context.canvas.DrawImage(
-      bitmap_->Image(), {0, 0, pixels.Width(), pixels.Height()},
-      {where.x, where.y, where.x + pixels.Width(), where.y + pixels.Height()});
+      bitmap_->Image(),
+      {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
+      {.x0 = where.x,
+       .y0 = where.y,
+       .x1 = where.x + pixels.Width(),
+       .y1 = where.y + pixels.Height()});
 }
 
 void BitmapMenuItem::GetContentSize(float* width, float* height) {
   // NewGUI asks for one of them alone at times (the other is nullptr)
-  if (width != NULL) {
+  if (width != nullptr) {
     *width = bitmap_ ? bitmap_->Bounds().Width() : 16;
   }
-  if (height != NULL) {
+  if (height != nullptr) {
     *height = bitmap_ ? bitmap_->Bounds().Height() : 16;
   }
 }

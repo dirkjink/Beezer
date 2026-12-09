@@ -31,6 +31,8 @@
 
 #include <libbeezer/archiver.hpp>
 
+#include <array>
+
 #include <stdio.h>
 
 namespace beezer::details {
@@ -76,13 +78,13 @@ class ZipArchiver : public Archiver {
 
   status_t get_comment(char*& comment_str) override;
   status_t set_comment(char* comment_str, const char* temp_dir_path) override;
-  bool supports_comment() const override;
-  bool supports_folder_entity() const override;
+  [[nodiscard]] bool supports_comment() const override;
+  [[nodiscard]] bool supports_folder_entity() const override;
 
  private:
-  char unzip_path_[B_PATH_NAME_LENGTH];
-  char zip_path_[B_PATH_NAME_LENGTH];
-  char zipnote_path_[B_PATH_NAME_LENGTH];
+  std::array<char, B_PATH_NAME_LENGTH> unzip_path_{};
+  std::array<char, B_PATH_NAME_LENGTH> zip_path_{};
+  std::array<char, B_PATH_NAME_LENGTH> zipnote_path_{};
 };
 
 }  // namespace beezer::details

@@ -28,7 +28,9 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <array>
 #include <chrono>
+#include <ctime>
 #include <fstream>
 #include <map>
 #include <memory>
@@ -40,7 +42,6 @@
 #include <vector>
 
 #include <sys/time.h>
-#include <time.h>
 
 namespace beezer {
 
@@ -140,8 +141,9 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     date.tm_isdst = -1;
     date_ = mktime(&date);
     for (const auto& [path, content] : test_files) {
-      const struct timeval times[2] = {{date_, 0}, {date_, 0}};
-      ASSERT_EQ(utimes(temp_.child("source/" + path).c_str(), times), 0);
+      const auto times = std::to_array<timeval>(
+          {{.tv_sec = date_, .tv_usec = 0}, {.tv_sec = date_, .tv_usec = 0}});
+      ASSERT_EQ(utimes(temp_.child("source/" + path).c_str(), times.data()), 0);
     }
     archive_path_ = temp_.child(std::string("archive") + GetParam().extension);
   }
@@ -185,7 +187,8 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     entry_ref ref;
     EXPECT_EQ(get_ref_for_path(archive_path_.c_str(), &ref), B_OK);
     EXPECT_EQ(archiver->open(&ref), BZR_DONE);
-    BList file_list, folder_list;
+    BList file_list;
+    BList folder_list;
     archiver->fill_lists(&file_list, &folder_list);
 
     std::set<std::string> files;
@@ -279,7 +282,8 @@ TEST_P(ArchiverTest, CreatesListsAndExtracts) {
   }
 
   ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
-  entry_ref archive_ref, out_ref;
+  entry_ref archive_ref;
+  entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
   ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
@@ -324,7 +328,8 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting) {
   }
 
   ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
-  entry_ref archive_ref, out_ref;
+  entry_ref archive_ref;
+  entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
   ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
@@ -352,7 +357,8 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
                            std::to_string(i)),
                "x");
   }
-  BMessage files, added;
+  BMessage files;
+  BMessage added;
   (void)files.AddString(path_field, "files");
   BPath archive_path(archive_path_.c_str());
   ASSERT_EQ(archiver_->create(&archive_path, temp_.child("many").c_str(),
@@ -360,7 +366,8 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
             BZR_DONE);
 
   ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
-  entry_ref archive_ref, out_ref;
+  entry_ref archive_ref;
+  entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
   ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
@@ -390,7 +397,8 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
   BMessenger progress = *BLooper::Run(std::make_unique<ProgressLooper>(texts));
 
   ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
-  entry_ref archive_ref, out_ref;
+  entry_ref archive_ref;
+  entry_ref out_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
   ASSERT_EQ(archiver_->open(&archive_ref), BZR_DONE);
@@ -632,7 +640,8 @@ TEST(Archivers, OpensACompressedFile) {
     ASSERT_EQ(get_ref_for_path(temp.child("a.txt" + extension).c_str(), &ref),
               B_OK);
     ASSERT_EQ(archiver->open(&ref), BZR_DONE);
-    BList file_list, folder_list;
+    BList file_list;
+    BList folder_list;
     archiver->fill_lists(&file_list, &folder_list);
     BList* files;
     BList* folders;
@@ -668,15 +677,16 @@ TEST(Archivers, ZipKeepsComments) {
   write_file(temp.child("a.txt"), "alpha\n");
   const std::string archive = temp.child("we\"ird $(touch pwned).zip");
   BPath archive_path(archive.c_str());
-  BMessage files, added;
+  BMessage files;
+  BMessage added;
   (void)files.AddString(path_field, "a.txt");
   ASSERT_EQ(zip->create(&archive_path, temp.path().c_str(), &files, &added,
                         nullptr, nullptr),
             BZR_DONE);
 
   ASSERT_TRUE(zip->supports_comment());
-  char comment[] = "Made by Beezer";
-  EXPECT_EQ(zip->set_comment(comment, temp.path().c_str()), BZR_DONE);
+  auto comment = std::to_array("Made by Beezer");
+  EXPECT_EQ(zip->set_comment(comment.data(), temp.path().c_str()), BZR_DONE);
   char* read = nullptr;
   ASSERT_EQ(zip->get_comment(read), BZR_DONE);
   ASSERT_NE(read, nullptr);

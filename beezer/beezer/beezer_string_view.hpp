@@ -60,12 +60,12 @@ class BeezerStringView : public BView {
   // Additional hooks
   virtual void set_high_color(const gfx::Color& color);
   virtual void set_text(const char* text);
-  virtual const char* text() const;
+  [[nodiscard]] virtual const char* text() const;
   virtual void send_mouse_events_to(BView* target_view);
 
  protected:
   // Data members
-  BView* mouse_target_view_;
+  BView* mouse_target_view_{nullptr};
   std::string text_;
   gfx::Color foreground_;
 };

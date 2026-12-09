@@ -44,7 +44,8 @@ namespace beezer_app {
 
 LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
                      const char* log_text, const BFont* display_font)
-    : BWindow(gfx::Rect{80, 140, 606, 356}, title, BWindowLook::Floating,
+    : BWindow(gfx::Rect{.x0 = 80, .y0 = 140, .x1 = 606, .y1 = 356}, title,
+              BWindowLook::Floating,
               caller_window.IsValid() ? BWindowFeel::ModalSubset
                                       : BWindowFeel::ModalApp,
               BWindowFlag::AutoUpdateSizeLimits) {
@@ -56,7 +57,7 @@ LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
       std::make_unique<BTextView>("LogWindow:TextView", display_font, nullptr,
                                   BViewFlag::WillDraw | BViewFlag::FrameEvents);
   BTextView* text = text_view.get();
-  text->SetText(log_text != NULL ? log_text : "");
+  text->SetText(log_text != nullptr ? log_text : "");
   text->SetWordWrap(false);
   text->MakeEditable(false);
   auto scroll_view = std::make_unique<BScrollView>(
@@ -74,7 +75,7 @@ LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
   // Load from prefs if it allows
   if (prefs_windows.find_bool_def(pf_log_wnd, true)) {
     if (auto frame = prefs_windows.FindRect(pf_log_wnd_frame)) {
-      MoveTo({frame->x0, frame->y0});
+      MoveTo({.x = frame->x0, .y = frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
   }

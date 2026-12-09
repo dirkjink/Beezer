@@ -45,10 +45,11 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <array>
+#include <cstdlib>
 #include <fstream>
 
 #include <malloc.h>
-#include <stdlib.h>
 #include <unistd.h>
 
 namespace beezer::details {
@@ -66,7 +67,7 @@ TarArchiver::TarArchiver() {
   set_archive_extension(".tar");
 
   error_ = BZR_DONE;
-  if (is_binary_found(tar_path_, BZR_TAR) == false) {
+  if (is_binary_found(tar_path_.data(), BZR_TAR) == false) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -76,7 +77,7 @@ TarArchiver::TarArchiver(bool /*isBeingDerived*/) {
   // This extra constructor is used by derived add-ons, here we
   // don't add file-types and extensions
   error_ = BZR_DONE;
-  if (is_binary_found(tar_path_, BZR_TAR) == false) {
+  if (is_binary_found(tar_path_.data(), BZR_TAR) == false) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -84,46 +85,60 @@ TarArchiver::TarArchiver(bool /*isBeingDerived*/) {
 
 bool TarArchiver::is_tar_file(const char* path) {
   BFile file(path, B_READ_ONLY);
-  char magic[5];
+  std::array<char, 5> magic{};
   return file.InitCheck() == B_OK &&
-         file.ReadAt(257, magic, sizeof(magic)) == sizeof(magic) &&
-         memcmp(magic, "ustar", sizeof(magic)) == 0;
+         file.ReadAt(257, magic.data(), sizeof(magic)) == sizeof(magic) &&
+         memcmp(magic.data(), "ustar", sizeof(magic)) == 0;
 }
 
 status_t TarArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
-  char line_string[len], perm_str[len], owner_str[len], size_str[len],
-      day_str[len], month_str[len], year_str[len], hour_str[len],
-      minute_str[len], date_str[80], path_str[len];
+  std::array<char, len> line_string{};
+  std::array<char, len> perm_str{};
+  std::array<char, len> owner_str{};
+  std::array<char, len> size_str{};
+  std::array<char, len> day_str{};
+  std::array<char, len> month_str{};
+  std::array<char, len> year_str{};
+  std::array<char, len> hour_str{};
+  std::array<char, len> minute_str{};
+  std::array<char, 80> date_str{};
+  std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it
 
-  while (fgets(line_string, len, fp)) {
-    strip_newline(line_string);
+  while (fgets(line_string.data(), len, fp)) {
+    strip_newline(line_string.data());
 
-    clear_fields({perm_str, owner_str, size_str, day_str, month_str, year_str,
-                  hour_str, minute_str, path_str});
-    sscanf(line_string,
+    clear_fields({perm_str.data(), owner_str.data(), size_str.data(),
+                  day_str.data(), month_str.data(), year_str.data(),
+                  hour_str.data(), minute_str.data(), path_str.data()});
+    sscanf(line_string.data(),
            "%[^ ] %[^ ] %[0-9] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]%[^\n]",
-           perm_str, owner_str, size_str, year_str, month_str, day_str,
-           hour_str, minute_str, path_str);
+           perm_str.data(), owner_str.data(), size_str.data(), year_str.data(),
+           month_str.data(), day_str.data(), hour_str.data(), minute_str.data(),
+           path_str.data());
 
     struct tm time_struct;
     time_t time_value;
-    make_time(&time_struct, &time_value, day_str, month_str, year_str, hour_str,
-              minute_str, "00");
-    format_date(date_str, 60, &time_struct);
+    make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
+              year_str.data(), hour_str.data(), minute_str.data(), "00");
+    format_date(date_str.data(), 60, &time_struct);
 
     // Bugfix workaround for files/folders with space before them
-    BString path_string = path_str;
+    BString path_string = path_str.data();
     path_string.Remove(0, 1);
 
     // Handle linked files/folder by tar
     if (perm_str[0] == 'l') {
       BString full_path = path_string;
-      uint16 found_index = full_path.FindLast(" -> ");
-      full_path.Remove(found_index, full_path.Length() - found_index);
+      // A link is "name -> target"; without the arrow the name stays whole
+      // (Haiku's code took FindLast()'s -1 as an index of 65535)
+      const int32 found_index = full_path.FindLast(" -> ");
+      if (found_index >= 0) {
+        full_path.Remove(found_index, full_path.Length() - found_index);
+      }
       path_string = full_path.String();
     }
 
@@ -132,13 +147,13 @@ status_t TarArchiver::read_open(FILE* fp) {
     int32 path_length = path_string.Length() - 1;
     if ((path_length >= 0 && path_string[path_length] == '/') ||
         perm_str[0] == 'd') {
-      entries_list_.AddItem(new ArchiveEntry(true, path_string.String(),
-                                             size_str, size_str, date_str,
-                                             time_value, "-", "-"));
+      entries_list_.AddItem(new ArchiveEntry(
+          true, path_string.String(), size_str.data(), size_str.data(),
+          date_str.data(), time_value, "-", "-"));
     } else {
-      entries_list_.AddItem(new ArchiveEntry(false, path_string.String(),
-                                             size_str, size_str, date_str,
-                                             time_value, "-", "-"));
+      entries_list_.AddItem(new ArchiveEntry(
+          false, path_string.String(), size_str.data(), size_str.data(),
+          date_str.data(), time_value, "-", "-"));
     }
   }
 
@@ -150,16 +165,18 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   archive_path_.SetTo(ref);
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << tar_path_ << "-tv" << "-f" << archive_path_.Path();
+  pipe_mgr_ << tar_path_.data() << "-tv" << "-f" << archive_path_.Path();
 
   // Currently, we don't list individual files specified in fileList. This is
   // because while deleting files from tar, it doesn't report the deleted files
   // thus the entire archive is reloaded after deleting, so specific files are
   // skipped
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -177,7 +194,7 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   fclose(out);
 
   err = fdopen(errdes[0], "r");
-  exit_code = Archiver::read_err_stream(err, NULL);
+  exit_code = Archiver::read_err_stream(err, nullptr);
   fclose(err);
 
   return exit_code;
@@ -214,21 +231,22 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();
-  pipe_mgr_ << tar_path_ << "-xpv" << "-f";
+  pipe_mgr_ << tar_path_.data() << "-xpv" << "-f";
   pipe_mgr_ << archive_path_.Path() << "-C" << dir_path.Path();
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcards(path_string);
     }
   }
 
   FILE* out;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -237,7 +255,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   if (progress) {
     resume_thread(tid);
   } else {
-    wait_reading_away(tid, outdes);
+    wait_reading_away(tid, outdes.data());
   }
 
   close(errdes[1]);
@@ -266,17 +284,17 @@ status_t TarArchiver::read_extract(FILE* fp, BMessenger* progress,
                                    volatile bool* cancel) {
   // Reads output while extracting files and updates progress window (thru
   // messenger)
-  char line_string[999];
+  std::array<char, 999> line_string{};
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    strip_newline(line_string);
-    int32 len = static_cast<int32>(strlen(line_string));
+    strip_newline(line_string.data());
+    const size_t len = strlen(line_string.data());
     if (len >= 1 && line_string[len - 1] != '/') {
-      send_progress(progress, leaf_from_path(line_string));
+      send_progress(progress, leaf_from_path(line_string.data()));
     }
   }
 
@@ -300,7 +318,8 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << tar_path_ << "-pv" << "-f" << archive_path_.Path() << "-r";
+  pipe_mgr_ << tar_path_.data() << "-pv" << "-f" << archive_path_.Path()
+            << "-r";
 
   int32 count = 0L;
   count = count_paths(message);
@@ -310,21 +329,23 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << path_string;
     }
   }
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
 
   if (relative_path) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -357,16 +378,16 @@ status_t TarArchiver::read_add(FILE* fp, BMessage* added_paths,
                                BMessenger* progress, volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
-  char line_string[999];
+  std::array<char, 999> line_string{};
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
-    strip_newline(line_string);
-    const char* file_name = final_path_component(line_string);
+    strip_newline(line_string.data());
+    const char* file_name = final_path_component(line_string.data());
 
     // Don't update progress bar for folders
     if (file_name[0] != '\0' && file_name[strlen(file_name) - 1] != '/' &&
@@ -374,7 +395,7 @@ status_t TarArchiver::read_add(FILE* fp, BMessage* added_paths,
       send_progress(progress, file_name);
     }
 
-    (void)added_paths->AddString(path_field, line_string);
+    (void)added_paths->AddString(path_field, line_string.data());
   }
 
   return exit_code;
@@ -386,7 +407,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
@@ -399,23 +420,26 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << tar_path_ << "-pv" << "-f" << archive_path_.Path() << "--delete";
+  pipe_mgr_ << tar_path_.data() << "-pv" << "-f" << archive_path_.Path()
+            << "--delete";
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcards(path_string);
     }
   }
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle unloadable error here
+    output_str = nullptr;  // Handle unloadable error here
     return B_ERROR;
   }
 
@@ -445,8 +469,8 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
 status_t TarArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
                                   BMessenger* /*progress*/,
                                   volatile bool* /*cancel*/) {
-  char line_string[999];
-  while (!feof(fp) && fgets(line_string, 998, fp));
+  std::array<char, 999> line_string{};
+  while (!feof(fp) && fgets(line_string.data(), 998, fp));
 
   return BZR_DONE;
 }
@@ -456,7 +480,7 @@ status_t TarArchiver::create(BPath* archive_path, const char* rel_path,
                              BMessenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
-  archive_path_.SetTo(archive_path->Path(), NULL, true);
+  archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
   status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);

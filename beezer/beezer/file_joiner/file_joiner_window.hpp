@@ -91,12 +91,12 @@ class FileJoinerWindow : public BWindow {
   std::unique_ptr<BFilePanel> file_panel_;
   std::unique_ptr<SelectDirPanel> dir_panel_;
   BCheckBox *open_chk_, *delete_chk_, *close_chk_;
-  bool join_in_progress_, quit_now_;
-  int32 calc_generation_;
-  volatile bool cancel_;
+  bool join_in_progress_{false}, quit_now_{false};
+  int32 calc_generation_{0};
+  volatile bool cancel_{false};
   BString separator_str_, chunk_path_str_, dir_path_str_;
-  int32 no_of_pieces_;
-  off_t total_size_;
+  int32 no_of_pieces_{0};
+  off_t total_size_{0};
   BStatusBar* status_bar_;
   float hide_progress_, show_progress_, min_width_;
   RecentMgr* recent_split_dirs_;  // yes split is used for both !

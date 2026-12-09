@@ -55,7 +55,7 @@ namespace beezer_app {
 // M_SEARCH_CLOSED with the settings go to the caller's messenger.
 class SearchWindow : public BWindow {
  public:
-  SearchWindow(const BMessenger& caller, const BMessage* load_message,
+  SearchWindow(BMessenger caller, const BMessage* load_message,
                const char* archive_name,
                const std::vector<std::pair<int32, std::string>>& columns);
   ~SearchWindow() override;

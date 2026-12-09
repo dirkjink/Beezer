@@ -32,6 +32,8 @@
 
 #include <libbeezer/archiver.hpp>
 
+#include <array>
+
 #include <stdio.h>
 
 namespace beezer::details {
@@ -69,18 +71,18 @@ class RarArchiver : public Archiver {
   status_t delete_files(char*& output_str, BMessage* list, BMessenger* progress,
                         volatile bool* cancel) override;
 
-  bool supports_comment() const override;
-  bool can_partially_open() const override;
-  bool needs_temp_directory() const override;
-  bool supports_password() const override;
-  bool can_delete_files() const override;
-  bool can_add_files() const override;
-  bool can_create_archives() const override;
+  [[nodiscard]] bool supports_comment() const override;
+  [[nodiscard]] bool can_partially_open() const override;
+  [[nodiscard]] bool needs_temp_directory() const override;
+  [[nodiscard]] bool supports_password() const override;
+  [[nodiscard]] bool can_delete_files() const override;
+  [[nodiscard]] bool can_add_files() const override;
+  [[nodiscard]] bool can_create_archives() const override;
 
  private:
   void set_mime_type();
 
-  char unrar_path_[B_PATH_NAME_LENGTH];
+  std::array<char, B_PATH_NAME_LENGTH> unrar_path_{};
 };
 
 }  // namespace beezer::details

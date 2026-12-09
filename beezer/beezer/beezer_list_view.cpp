@@ -47,9 +47,12 @@
 #include <libngui/PopUpMenu.hpp>
 #include <libngui/Window.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <span>
+#include <string>
+#include <vector>
 
 #include <strings.h>
 
@@ -67,13 +70,14 @@ class NameColumn : public BStringColumn {
                  gfx::Rect rect, const gfx::Color& text_color) override {
     constexpr float side = 16;
     if (auto* named = dynamic_cast<ListEntryNameField*>(field);
-        named != NULL && named->icon() != NULL) {
+        named != nullptr && named->icon() != nullptr) {
       const gfx::Rect pixels = named->icon()->Bounds();
       const float x = rect.x0 + 2;
       const float y = std::round(rect.y0 + (rect.Height() - side) / 2);
-      context.canvas.DrawImage(named->icon()->Image(),
-                               {0, 0, pixels.Width(), pixels.Height()},
-                               {x, y, x + side, y + side});
+      context.canvas.DrawImage(
+          named->icon()->Image(),
+          {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
+          {.x0 = x, .y0 = y, .x1 = x + side, .y1 = y + side});
     }
     rect.x0 += side + 2;
     BStringColumn::DrawField(field, owner, context, rect, text_color);
@@ -82,11 +86,11 @@ class NameColumn : public BStringColumn {
   int CompareFields(BField* field1, BField* field2) override {
     auto* name1 = dynamic_cast<ListEntryNameField*>(field1);
     auto* name2 = dynamic_cast<ListEntryNameField*>(field2);
-    if (name1 != NULL && name2 != NULL &&
+    if (name1 != nullptr && name2 != nullptr &&
         name1->is_folder() != name2->is_folder()) {
       return name1->is_folder() ? -1 : 1;
     }
-    if (name1 != NULL && name2 != NULL) {
+    if (name1 != nullptr && name2 != nullptr) {
       return strcasecmp(name1->String().c_str(), name2->String().c_str());
     }
     return BStringColumn::CompareFields(field1, field2);
@@ -115,10 +119,7 @@ BeezerListView::BeezerListView(const char* name)
     : BColumnListView(
           name,
           BViewFlag::WillDraw | BViewFlag::FrameEvents | BViewFlag::Navigable,
-          BBorderStyle::None, true),
-      context_menu_(NULL),
-      send_selection_message_(true),
-      columns_{} {
+          BBorderStyle::None, true) {
   SetSelectionMode(BListViewType::MultipleSelection);
 
   // NewGUI port: a secondary click on the rows opens the context menu (Haiku's
@@ -127,7 +128,7 @@ BeezerListView::BeezerListView(const char* name)
   ScrollView()->AddFilter(std::make_unique<BMessageFilter>(
       kMouseDown, [this](BMessage* message, BHandler**, BMessageFilter*) {
         if ((message->GetInt32("buttons", 1) & 2) == 0 ||
-            context_menu_ == NULL) {
+            context_menu_ == nullptr) {
           return BFilterResult::Dispatch;
         }
 
@@ -135,7 +136,7 @@ BeezerListView::BeezerListView(const char* name)
         uint32 buttons;
         ScrollView()->GetMouse(&where, &buttons);
         BRow* row = RowAt(where);
-        if (row == NULL) {
+        if (row == nullptr) {
           return BFilterResult::Skip;
         }
 
@@ -148,14 +149,14 @@ BeezerListView::BeezerListView(const char* name)
       }));
 }
 
-BeezerListView::~BeezerListView() {}
+BeezerListView::~BeezerListView() = default;
 
 void BeezerListView::add_columns() {
   // The widths of Haiku's version; ratio, method and CRC a little wider for
   // NewGUI's font, which is wider than Haiku's 10 point font
   const float max_width = 10000;
   auto add = [this](std::unique_ptr<BColumn> column, int32 field) {
-    columns_[field] = column.get();
+    columns_[static_cast<size_t>(field)] = column.get();
     AddColumn(std::move(column), field);
   };
   add(std::make_unique<NameColumn>(str(s_column_name), 166, 40, max_width,
@@ -184,12 +185,13 @@ void BeezerListView::add_columns() {
 }
 
 BColumn* BeezerListView::column_for(int32 field) const {
-  return field >= 0 && field < 8 ? columns_[field] : NULL;
+  return field >= 0 && field < 8 ? columns_[static_cast<size_t>(field)]
+                                 : nullptr;
 }
 
 void BeezerListView::KeyDown(std::string_view bytes) {
   if (bytes.size() == 1 && bytes[0] == keys::kDelete) {
-    if (has_selection() && Window() != NULL) {
+    if (has_selection() && Window() != nullptr) {
       (void)Window()->PostMessage(msg_actions_delete);
     }
     return;
@@ -202,7 +204,7 @@ void BeezerListView::ItemInvoked() {
   // Enter or a double click: a file is viewed; a folder is expanded, or has its
   // entries selected if it is (Haiku's version)
   ListEntry* item = as_entry(FocusRow());
-  if (item == NULL || Window() == NULL) {
+  if (item == nullptr || Window() == nullptr) {
     return;
   }
 
@@ -232,7 +234,7 @@ void BeezerListView::MessageDropped(BMessage* message, gfx::Point where) {
   // Files dropped on the rows are added: in the folder dropped on, in the
   // folder of the file dropped on, at the top below the rows (Haiku's version
   // drew a line to show where)
-  if (message->HasString("paths") == false || Window() == NULL) {
+  if (message->HasString("paths") == false || Window() == nullptr) {
     return;
   }
 
@@ -248,7 +250,7 @@ void BeezerListView::MessageDropped(BMessage* message, gfx::Point where) {
 }
 
 void BeezerListView::post_selection_message(int32 count, int64 bytes) {
-  if (Window() == NULL) {
+  if (Window() == nullptr) {
     return;
   }
 
@@ -282,7 +284,7 @@ void BeezerListView::set_context_menu(BPopUpMenu* menu) {
 }
 
 void BeezerListView::show_context_menu() {
-  if (context_menu_ == NULL || Window() == NULL) {
+  if (context_menu_ == nullptr || Window() == nullptr) {
     return;
   }
 
@@ -310,7 +312,7 @@ void BeezerListView::show_context_menu() {
   (void)context_menu_->Go(
       ScrollView()->ConvertToScreen(where), options,
       [window](BMenuItem* selected_item) {
-        if (selected_item != NULL && selected_item->Message() != NULL) {
+        if (selected_item != nullptr && selected_item->Message() != nullptr) {
           (void)window.SendMessage(*selected_item->Message());
         }
       });
@@ -340,7 +342,7 @@ std::vector<ListEntry*> BeezerListView::selection() const {
   // walking them once is linear, CurrentSelection(row) looks for the row each
   // time
   std::vector<BRow*> rows;
-  visible_rows(NULL, rows);
+  visible_rows(nullptr, rows);
   std::vector<ListEntry*> selection;
   for (BRow* row : rows) {
     if (row->IsSelected()) {
@@ -355,10 +357,10 @@ ListEntry* BeezerListView::first_selected() const {
 }
 
 ListEntry* BeezerListView::superitem(const ListEntry* item) const {
-  BRow* parent = NULL;
+  BRow* parent = nullptr;
   bool visible = false;
-  if (item == NULL || FindParent(item, &parent, &visible) == false) {
-    return NULL;
+  if (item == nullptr || FindParent(item, &parent, &visible) == false) {
+    return nullptr;
   }
   return as_entry(parent);
 }
@@ -384,7 +386,7 @@ std::vector<ListEntry*> BeezerListView::sub_items(ListEntry* super_item,
 
 std::vector<ListEntry*> BeezerListView::all_entries() const {
   std::vector<BRow*> rows;
-  all_rows(NULL, rows);
+  all_rows(nullptr, rows);
   std::vector<ListEntry*> entries;
   entries.reserve(rows.size());
   for (BRow* row : rows) {
@@ -395,7 +397,7 @@ std::vector<ListEntry*> BeezerListView::all_entries() const {
 
 std::vector<ListEntry*> BeezerListView::visible_entries() const {
   std::vector<BRow*> rows;
-  visible_rows(NULL, rows);
+  visible_rows(nullptr, rows);
   std::vector<ListEntry*> entries;
   entries.reserve(rows.size());
   for (BRow* row : rows) {
@@ -455,7 +457,7 @@ void BeezerListView::invert_selection() {
   bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
-  visible_rows(NULL, rows);
+  visible_rows(nullptr, rows);
   int32 count = 0;
   int64 bytes = 0;
   for (BRow* row : rows) {
@@ -477,7 +479,7 @@ void BeezerListView::select_all() {
   bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
-  visible_rows(NULL, rows);
+  visible_rows(nullptr, rows);
   int64 bytes = 0;
   for (BRow* row : rows) {
     bytes += as_entry(row)->m_length;
@@ -495,7 +497,7 @@ void BeezerListView::select_all_ex(bool super_items) {
   send_selection_message_ = false;
   BColumnListView::DeselectAll();
   std::vector<BRow*> rows;
-  visible_rows(NULL, rows);
+  visible_rows(nullptr, rows);
   for (BRow* row : rows) {
     if (as_entry(row)->is_super_item() == super_items) {
       AddToSelection(row);
@@ -517,11 +519,11 @@ void BeezerListView::toggle_all_super_items(bool expand) {
   bool t = send_selection_message_;
   send_selection_message_ = false;
   std::vector<BRow*> rows;
-  all_rows(NULL, rows);
+  all_rows(nullptr, rows);
   // Inner folders first when collapsing, so that each is collapsed while
   // visible
   if (!expand) {
-    std::reverse(rows.begin(), rows.end());
+    std::ranges::reverse(rows);
   }
   for (BRow* row : rows) {
     if (as_entry(row)->is_super_item()) {
@@ -549,7 +551,7 @@ int32 BeezerListView::selection_count() const {
 }
 
 bool BeezerListView::has_selection() const {
-  return CurrentSelection() != NULL;
+  return CurrentSelection() != nullptr;
 }
 
 void BeezerListView::copy_to_clipboard(char column_separator) {
@@ -558,7 +560,7 @@ void BeezerListView::copy_to_clipboard(char column_separator) {
   for (ListEntry* item : selection()) {
     for (int32 i = 0; i < CountColumns(); i++) {
       BColumn* column = ColumnAt(i);
-      if (column == NULL || column->IsVisible() == false) {
+      if (column == nullptr || column->IsVisible() == false) {
         continue;
       }
       buf << field_text(item, column->LogicalFieldNum()).c_str();
@@ -590,7 +592,7 @@ std::string BeezerListView::field_text(ListEntry* entry,
   BColumn* column = column_for(field_index);
   BField* field = entry->GetField(field_index);
   std::string text;
-  if (column == NULL || field == NULL) {
+  if (column == nullptr || field == nullptr) {
     return text;
   }
 
@@ -613,7 +615,7 @@ int32 BeezerListView::search(const BMessage* message,
   bool t = send_selection_message_;
   send_selection_message_ = false;
 
-  RegExStringExpressionType expression_type =
+  auto expression_type =
       (RegExStringExpressionType)message->GetInt32(expr_type_field, kContains);
   std::string expression(message->GetString(expr_field, ""));
   int32 field = message->GetInt32(search_field_field, field_name);
@@ -628,7 +630,7 @@ int32 BeezerListView::search(const BMessage* message,
     RegExp reg_expr(expression.c_str());
     if (reg_expr.InitCheck() != B_OK) {
       error_string =
-          reg_expr.ErrorString() != NULL ? reg_expr.ErrorString() : "";
+          reg_expr.ErrorString() != nullptr ? reg_expr.ErrorString() : "";
       send_selection_message_ = t;
       SelectionChanged();
       return -1;
@@ -688,7 +690,7 @@ void BeezerListView::get_state(BMessage& msg) const {
 }
 
 void BeezerListView::set_state(const BMessage* msg) {
-  if (msg != NULL && msg->IsEmpty() == false) {
+  if (msg != nullptr && msg->IsEmpty() == false) {
     LoadState(*msg);
   }
 }

@@ -56,13 +56,7 @@ std::unique_ptr<BMenuItem> item(const char* label, uint32 command,
 
 }  // namespace
 
-MainMenu::MainMenu(gfx::Rect frame)
-    : BMenuBar(frame, "MainMenu"),
-      recent_menu(NULL),
-      extract_paths_menu(NULL),
-      extract_sel_paths_menu(NULL),
-      sort_by_sub_menu(NULL),
-      sort_order_sub_menu(NULL) {
+MainMenu::MainMenu(gfx::Rect frame) : BMenuBar(frame, "MainMenu") {
   auto owned_file_menu = std::make_unique<BMenu>(str(s_file));
   file_menu = owned_file_menu.get();
   file_menu->AddItem(item(str(s_new), msg_file_new, 'N'));
@@ -212,10 +206,10 @@ MainMenu::MainMenu(gfx::Rect frame)
       item(str(s_log_context_copy), msg_log_context_copy));
 }
 
-MainMenu::~MainMenu() {}
+MainMenu::~MainMenu() = default;
 
 void MainMenu::set_recent_menu(std::unique_ptr<BMenu> menu) {
-  if (recent_menu != NULL) {
+  if (recent_menu != nullptr) {
     (void)file_menu->RemoveItem(recent_menu);
   }
 
@@ -234,10 +228,10 @@ void MainMenu::set_extract_paths_menus(
     std::unique_ptr<BMenu> extract_selected) {
   // Preserve enabled/disabled state
   bool extract_sel_enabled = true;
-  if (extract_paths_menu != NULL) {
+  if (extract_paths_menu != nullptr) {
     (void)actions_menu->RemoveItem(extract_paths_menu);
   }
-  if (extract_sel_paths_menu != NULL) {
+  if (extract_sel_paths_menu != nullptr) {
     extract_sel_enabled = extract_sel_paths_menu->Superitem()->IsEnabled();
     (void)actions_menu->RemoveItem(extract_sel_paths_menu);
   }

@@ -46,10 +46,11 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <array>
+#include <cstdlib>
 #include <fstream>
 
 #include <malloc.h>
-#include <stdlib.h>
 #include <unistd.h>
 
 namespace beezer::details {
@@ -68,7 +69,7 @@ RarArchiver::RarArchiver() {
   error_ = BZR_DONE;
 
   // Detect rar binary
-  if (is_binary_found(unrar_path_, BZR_UNARK) == false) {
+  if (is_binary_found(unrar_path_.data(), BZR_UNARK) == false) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
@@ -76,9 +77,19 @@ RarArchiver::RarArchiver() {
 
 status_t RarArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
-  char line_string[len], size_str[len], packed_str[len], ratio_str[len],
-      day_str[len], perm_str[len], month_str[len], year_str[len], hour_str[len],
-      minute_str[len], date_str[90], crc_str[len], path_str[len];
+  std::array<char, len> line_string{};
+  std::array<char, len> size_str{};
+  std::array<char, len> packed_str{};
+  std::array<char, len> ratio_str{};
+  std::array<char, len> day_str{};
+  std::array<char, len> perm_str{};
+  std::array<char, len> month_str{};
+  std::array<char, len> year_str{};
+  std::array<char, len> hour_str{};
+  std::array<char, len> minute_str{};
+  std::array<char, 90> date_str{};
+  std::array<char, len> crc_str{};
+  std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it
@@ -86,25 +97,28 @@ status_t RarArchiver::read_open(FILE* fp) {
   bool parse_line = false;
   // NewGUI port: ends when fgets() reads nothing (Haiku's version parsed the
   // last line again)
-  while (fgets(line_string, len, fp) != NULL) {
-    if (strstr(line_string, "--------")) {
+  while (fgets(line_string.data(), len, fp) != nullptr) {
+    if (strstr(line_string.data(), "--------")) {
       parse_line = !parse_line;
     } else if (parse_line) {
-      strip_newline(line_string);
-      clear_fields({size_str, packed_str, ratio_str, day_str, perm_str,
-                    month_str, year_str, hour_str, minute_str, crc_str,
-                    path_str});
-      sscanf(line_string,
+      strip_newline(line_string.data());
+      clear_fields({size_str.data(), packed_str.data(), ratio_str.data(),
+                    day_str.data(), perm_str.data(), month_str.data(),
+                    year_str.data(), hour_str.data(), minute_str.data(),
+                    crc_str.data(), path_str.data()});
+      sscanf(line_string.data(),
              " %[^ ] %[0-9] %[0-9] %[^ ] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9] "
              "%[^ ] %[^\n]",
-             perm_str, size_str, packed_str, ratio_str, day_str, month_str,
-             year_str, hour_str, minute_str, crc_str, path_str);
+             perm_str.data(), size_str.data(), packed_str.data(),
+             ratio_str.data(), day_str.data(), month_str.data(),
+             year_str.data(), hour_str.data(), minute_str.data(),
+             crc_str.data(), path_str.data());
 
       struct tm time_struct;
       time_t time_value;
-      make_time(&time_struct, &time_value, day_str, month_str, year_str,
-                hour_str, minute_str, "00");
-      format_date(date_str, 90, &time_struct);
+      make_time(&time_struct, &time_value, day_str.data(), month_str.data(),
+                year_str.data(), hour_str.data(), minute_str.data(), "00");
+      format_date(date_str.data(), 90, &time_struct);
 
       if (perm_str[0] == '*') {
         password_required_ = true;
@@ -112,12 +126,12 @@ status_t RarArchiver::read_open(FILE* fp) {
 
       // Check to see if pathStr is as folder, else add it as a file
       bool is_dir = false;
-      BString path_string = path_str;
+      BString path_string = path_str.data();
       // workaround odd spacing in the output of unrar
       // hopefully it doesn't actually begin/end in a space
       path_string.Trim();
 
-      if (strstr(perm_str, "D") != NULL || perm_str[0] == 'd') {
+      if (strstr(perm_str.data(), "D") != nullptr || perm_str[0] == 'd') {
         // Critical we add '/' for empty folders as rar doesn't report folder
         // names with '/'
         path_string << '/';
@@ -127,8 +141,7 @@ status_t RarArchiver::read_open(FILE* fp) {
       // Filter duplicates from multipart volume listings
       bool is_dup = false;
       for (int i = 0; i < entries_list_.CountItems(); i++) {
-        ArchiveEntry* entry =
-            reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAt(i));
+        auto* entry = reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAt(i));
         if (path_string.Compare(entry->path_str) == 0) {
           is_dup = true;
           // Files that span multiple volumes show a ratio of -->, <->, or <--
@@ -137,21 +150,21 @@ status_t RarArchiver::read_open(FILE* fp) {
             // NewGUI port: the sum in a string of its own (Haiku's version
             // wrote it over the old one, which a longer sum overran), unsigned
             // so that it cannot overflow
-            char sum[32];
-            snprintf(sum, sizeof(sum), "%llu",
-                     strtoull(entry->packed_str, NULL, 10) +
-                         strtoull(packed_str, NULL, 10));
+            std::array<char, 32> sum{};
+            snprintf(sum.data(), sizeof(sum), "%llu",
+                     strtoull(entry->packed_str, nullptr, 10) +
+                         strtoull(packed_str.data(), nullptr, 10));
             free(entry->packed_str);
-            entry->packed_str = strdup(sum);
+            entry->packed_str = strdup(sum.data());
             entry->recalculate_ratio();
           }
         }
       }
 
       if (!is_dup) {
-        entries_list_.AddItem(new ArchiveEntry(is_dir, path_string.String(),
-                                               size_str, packed_str, date_str,
-                                               time_value, "-", crc_str));
+        entries_list_.AddItem(new ArchiveEntry(
+            is_dir, path_string.String(), size_str.data(), packed_str.data(),
+            date_str.data(), time_value, "-", crc_str.data()));
       }
     }
   }
@@ -164,11 +177,14 @@ status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   archive_path_.SetTo(ref);
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << unrar_path_ << "v" << "-c-" << "-v" << archive_path_.Path();
+  pipe_mgr_ << unrar_path_.data() << "v" << "-c-" << "-v"
+            << archive_path_.Path();
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle rar unloadable error here
@@ -223,7 +239,7 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();
-  pipe_mgr_ << unrar_path_ << "x" << "-idp" << "-c-";
+  pipe_mgr_ << unrar_path_.data() << "x" << "-idp" << "-c-";
 
   if (progress)  // Only enable extract options when user is NOT viewing
   {
@@ -258,9 +274,9 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcards(path_string);
     }
   }
@@ -269,9 +285,11 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   dir_str << '/';
   pipe_mgr_ << dir_str.String();
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle rar unloadable error here
@@ -280,7 +298,7 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   if (progress) {
     resume_thread(tid);
   } else {
-    wait_reading_away(tid, outdes);
+    wait_reading_away(tid, outdes.data());
   }
 
   close(errdes[1]);
@@ -316,16 +334,16 @@ status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
                                    volatile bool* cancel) {
   // Reads output of rar while extracting files and updates progress window
   // (thru messenger)
-  char line_string[728];
+  std::array<char, 728> line_string{};
 
-  while (fgets(line_string, 727, fp)) {
+  while (fgets(line_string.data(), 727, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    strip_newline(line_string);
-    if (strncmp(line_string, "Extracting  ", 12) == 0) {
-      BString line_str = line_string;
+    strip_newline(line_string.data());
+    if (strncmp(line_string.data(), "Extracting  ", 12) == 0) {
+      BString line_str = line_string.data();
       int32 found = line_str.FindLast("OK");
       line_str.Remove(found, line_str.Length() - found);
 
@@ -344,12 +362,12 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << unrar_path_ << "t";
+  pipe_mgr_ << unrar_path_.data() << "t";
   ;
 
   if (password().Length() > 0) {
@@ -360,12 +378,14 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
 
   pipe_mgr_ << "-idp" << archive_path_.Path();
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle lha unloadable error here
+    output_str = nullptr;  // Handle lha unloadable error here
     return B_ERROR;
   }
 
@@ -409,24 +429,24 @@ status_t RarArchiver::read_test(FILE* fp, char*& output_str,
   // window (though it need not be an error, it will simply report the output of
   // arj -t
   status_t exit_code = BZR_DONE;
-  char line_string[999];
+  std::array<char, 999> line_string{};
   int32 line_count = -1;
   BString full_output_str;
 
-  while (fgets(line_string, 998, fp)) {
+  while (fgets(line_string.data(), 998, fp)) {
     if (cancel && *cancel == true) {
       exit_code = BZR_CANCEL_ARCHIVER;
       break;
     }
 
-    strip_newline(line_string);
-    full_output_str << line_string << "\n";
+    strip_newline(line_string.data());
+    full_output_str << line_string.data() << "\n";
     line_count++;
 
     // Skip first 4 line which contains Archive: <path of archive> | We don't
     // need this here
     if (line_count > 3) {
-      char* testing_str = line_string;
+      char* testing_str = line_string.data();
       testing_str += count_chars_in_front(testing_str, ' ');
 
       if (strncmp(testing_str, "Testing     ", 12) == 0) {
@@ -452,7 +472,7 @@ status_t RarArchiver::read_test(FILE* fp, char*& output_str,
     }
   }
 
-  output_str = new char[full_output_str.Length() + 1];
+  output_str = new char[static_cast<size_t>(full_output_str.Length()) + 1];
   strcpy(output_str, full_output_str.String());
 
   return exit_code;

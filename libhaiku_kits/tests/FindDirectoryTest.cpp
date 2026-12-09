@@ -135,7 +135,7 @@ TEST(FindDirectory, TemporaryAndUnknown)
 	EXPECT_EQ(Find(B_SYSTEM_TEMP_DIRECTORY), "/var/tmp");
 
 	char buffer[B_PATH_NAME_LENGTH];
-	EXPECT_EQ(find_directory(B_SYSTEM_FONTS_DIRECTORY, -1, false, buffer, sizeof(buffer)),
+	EXPECT_EQ(find_directory(B_SYSTEM_FONTS_DIRECTORY, static_cast<dev_t>(-1), false, buffer, sizeof(buffer)),
 		B_BAD_VALUE);
 }
 

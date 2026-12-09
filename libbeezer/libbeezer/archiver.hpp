@@ -93,22 +93,22 @@ class LIBBEEZER_EXPORT Archiver {
   //! BZR_DONE if the archiver can work, BZR_BINARY_MISSING if a program it
   //! needs is not installed, BZR_OPTIONAL_BINARY_MISSING if one it can do
   //! without is missing.
-  status_t init_check() const;
+  [[nodiscard]] status_t init_check() const;
   //! The paths of the archive, made by fill_lists(); NULL before.
-  HashTable* table() const;
+  [[nodiscard]] HashTable* table() const;
   //! The MIME types of the format (strings).
-  BList* mime_type_list() const;
+  [[nodiscard]] BList* mime_type_list() const;
   //! The details of the last error: the program's error output in the field
   //! kErrorString.
-  BMessage* error_message() const;
+  [[nodiscard]] BMessage* error_message() const;
   //! Sets the name of the format ("zip").
   void set_archive_type(const char* type);
   //! The name of the format ("zip").
-  const char* archive_type() const;
+  [[nodiscard]] const char* archive_type() const;
   //! Sets the extension of new archives (".zip").
   void set_archive_extension(const char* extension);
   //! The extension of new archives (".zip").
-  const char* archive_extension() const;
+  [[nodiscard]] const char* archive_extension() const;
   //! All file and folder entries (HashEntry) fill_lists() has made, owned by
   //! the archiver.
   void get_lists(BList*& file_list, BList*& folder_list) const;
@@ -117,9 +117,9 @@ class LIBBEEZER_EXPORT Archiver {
   //! to \a fileList and
   //! \a dirList, if given. An archiver that cannot open partially starts
   //! afresh.
-  void fill_lists(BList* file_list = NULL, BList* dir_list = NULL);
+  void fill_lists(BList* file_list = nullptr, BList* dir_list = nullptr);
   //! The menu of the format's settings, or NULL for none.
-  BMenu* settings_menu() const;
+  [[nodiscard]] BMenu* settings_menu() const;
   //! Takes \a menu as the menu of the format's settings.
   void set_settings_menu(std::unique_ptr<BMenu> menu);
   //! The archiver owns its settings menu until the window takes it into a menu
@@ -143,11 +143,11 @@ class LIBBEEZER_EXPORT Archiver {
   //! (needs_temp_directory()).
   void set_temp_directory_path(const char* path);
   //! The temporary directory, or NULL.
-  const char* temp_directory_path() const;
+  [[nodiscard]] const char* temp_directory_path() const;
   //! The password for the next operations (supports_password()).
   void set_password(const char* password);
   //! The password set with set_password().
-  BString password() const;
+  [[nodiscard]] BString password() const;
 
   //! Builds the settings menu of the format; the base class has none.
   virtual void build_default_menu();
@@ -156,31 +156,31 @@ class LIBBEEZER_EXPORT Archiver {
   virtual BList hidden_columns(BList* column_list) const;
   //! Whether the format has an archive comment (get_comment(), set_comment());
   //! false by default.
-  virtual bool supports_comment() const;
+  [[nodiscard]] virtual bool supports_comment() const;
   //! Whether the program deletes a folder by its name; otherwise it gets
   //! "folder/*".
-  virtual bool supports_folder_entity() const;
+  [[nodiscard]] virtual bool supports_folder_entity() const;
   //! Whether adding a file of a name the archive has replaces it.
-  virtual bool can_replace_files() const;
+  [[nodiscard]] virtual bool can_replace_files() const;
   //! Whether fill_lists() can add to the lists, or must start afresh after an
   //! Add().
-  virtual bool can_partially_open() const;
+  [[nodiscard]] virtual bool can_partially_open() const;
   //! Whether the archiver can delete files from an archive.
-  virtual bool can_delete_files() const;
+  [[nodiscard]] virtual bool can_delete_files() const;
   //! Whether the archiver can add empty folders.
-  virtual bool can_add_empty_folders() const;
+  [[nodiscard]] virtual bool can_add_empty_folders() const;
   //! Whether the archiver can add files to an archive.
-  virtual bool can_add_files() const;
+  [[nodiscard]] virtual bool can_add_files() const;
   //! Whether the archiver can make new archives (rar cannot, lha not with
   //! lhasa); only those are offered for creating.
-  virtual bool can_create_archives() const;
+  [[nodiscard]] virtual bool can_create_archives() const;
   //! Whether the format can encrypt with a password; false by default.
-  virtual bool supports_password() const;
+  [[nodiscard]] virtual bool supports_password() const;
   //! Whether open() found the archive encrypted.
-  virtual bool password_required() const;
+  [[nodiscard]] virtual bool password_required() const;
   //! Whether the archiver works in a temporary directory
   //! (set_temp_directory_path()).
-  virtual bool needs_temp_directory() const;
+  [[nodiscard]] virtual bool needs_temp_directory() const;
   //! Reads the archive comment into \a commentStr (new[], the caller deletes
   //! it; NULL for none).
   virtual status_t get_comment(char*& comment_str);
@@ -191,7 +191,7 @@ class LIBBEEZER_EXPORT Archiver {
   //! Reads the program's error output \a fp: BZR_DONE if it is empty or holds
   //! \a escapeLine, otherwise BZR_ERRSTREAM_FOUND with the text in
   //! error_message().
-  virtual status_t read_err_stream(FILE* fp, const char* escape_line = NULL);
+  virtual status_t read_err_stream(FILE* fp, const char* escape_line = nullptr);
   //! Appends all of \a fp up to its end to \a str.
   virtual void read_stream(FILE* fp, BString& str) const;
   //! Removes the line break that ends a line fgets() read, if there is one
@@ -211,7 +211,7 @@ class LIBBEEZER_EXPORT Archiver {
 
   //! Lists the archive \a ref into the entries fill_lists() takes; only the
   //! paths in the field kPath of \a fileList, if given.
-  virtual status_t open(entry_ref* ref, BMessage* file_list = NULL) = 0;
+  virtual status_t open(entry_ref* ref, BMessage* file_list = nullptr) = 0;
   //! Tests the archive; \a output receives the program's report (new[], the
   //! caller deletes it).
   virtual status_t test(char*& output, BMessenger* progress_msngr,
@@ -262,7 +262,7 @@ class LIBBEEZER_EXPORT Archiver {
   //! Reports one file (\a text) to \a progress and waits for the reply; nothing
   //! without a messenger.
   void send_progress(BMessenger* progress, const char* text,
-                     const char* error = NULL) const;
+                     const char* error = nullptr) const;
   //! The number of paths in the field kPath of \a message: 0 without the field
   //! or message, -1 if the field holds something else.
   int32 count_paths(BMessage* message) const;

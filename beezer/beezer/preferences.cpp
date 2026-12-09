@@ -48,7 +48,7 @@ Preferences prefs_colors, prefs_paths, prefs_extract, prefs_add, prefs_state,
 
 Preferences::Preferences(const char* dir, const char* file) { init(dir, file); }
 
-Preferences::Preferences() {}
+Preferences::Preferences() = default;
 
 Preferences::~Preferences() {
   // Write settings to the file before dying
@@ -66,7 +66,7 @@ void Preferences::init(const char* dir, const char* file) {
 void Preferences::set_location(const char* path) { prefs_path_str_ = path; }
 
 const char* Preferences::location() const {
-  return prefs_path_str_.Length() > 0 ? prefs_path_str_.String() : NULL;
+  return prefs_path_str_.Length() > 0 ? prefs_path_str_.String() : nullptr;
 }
 
 void Preferences::close() {
@@ -148,7 +148,7 @@ gfx::Color Preferences::find_color_def(const char* name,
     return default_value;
   }
 
-  const uint32 val = (uint32)*value;
+  const auto val = (uint32)*value;
   return gfx::Color::FromRgba8((uint8)(val >> 24), (uint8)(val >> 16),
                                (uint8)(val >> 8), (uint8)val);
 }
@@ -156,7 +156,7 @@ gfx::Color Preferences::find_color_def(const char* name,
 static BString cached_settings_directory;
 
 void set_settings_directory(const char* path) {
-  cached_settings_directory = path != NULL ? path : "";
+  cached_settings_directory = path != nullptr ? path : "";
 }
 
 const char* settings_directory() { return cached_settings_directory.String(); }

@@ -47,10 +47,10 @@ class BarberPole : public BevelView {
   // Additional hooks
   void set_value(bool animate, bool adjust_pulse = true);
   void animate();
-  bool is_animating() const;
+  [[nodiscard]] bool is_animating() const;
   void GetPreferredSize(float* width, float* height) override;
   void AttachedToWindow() override;
-  float width() const;
+  [[nodiscard]] float width() const;
 
  private:
   // Private inherited hooks
@@ -59,10 +59,10 @@ class BarberPole : public BevelView {
 
   // Data members
   std::shared_ptr<BBitmap> pole_image_;
-  float image_width_, image_height_, edge_thickness_, y_;
+  float image_width_{8}, image_height_{66}, edge_thickness_, y_;
   bool animate_;
 
-  typedef BevelView Inherited;
+  using Inherited = BevelView;
 };
 
 }  // namespace beezer_app

@@ -54,16 +54,22 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
 namespace beezer_app {
 
 SearchWindow::SearchWindow(
-    const BMessenger& caller_window, const BMessage* load_message,
+    BMessenger caller_window, const BMessage* load_message,
     const char* archive_name,
     const std::vector<std::pair<int32, std::string>>& columns)
-    : BWindow(gfx::Rect{30, 30, 441, 313}, str(s_search_window_title),
-              BWindowLook::Floating, BWindowFeel::ModalSubset,
+    : BWindow(gfx::Rect{.x0 = 30, .y0 = 30, .x1 = 441, .y1 = 313},
+              str(s_search_window_title), BWindowLook::Floating,
+              BWindowFeel::ModalSubset,
               BWindowFlag::NotZoomable | BWindowFlag::AutoUpdateSizeLimits),
-      caller_window_(caller_window) {
+      caller_window_(std::move(caller_window)) {
   (void)AddToSubset(caller_window_);
 
   // Get previous settings (assign default values - for the first time)
@@ -103,7 +109,8 @@ SearchWindow::SearchWindow(
 
   // Add icon view, make it hold the search picture
   auto search_bmp_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{0, 0, 32, 32}, "SearchWindow:searchBmpView", search_bmp);
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
+      "SearchWindow:searchBmpView", search_bmp);
 
   // Add the file name string view (align it vertically with the icon view)
   auto file_name_str =
@@ -259,7 +266,7 @@ SearchWindow::SearchWindow(
 
   // Move according to the previous position (if any)
   if (windowrect.has_value() && windowrect->x0 > 0) {
-    MoveTo({windowrect->x0, windowrect->y0});
+    MoveTo({.x = windowrect->x0, .y = windowrect->y0});
     ResizeTo(windowrect->Width(), windowrect->Height());
   }
 
@@ -337,7 +344,9 @@ int32 SearchWindow::expression_type() const {
 int32 SearchWindow::field() const {
   // The field of the column that is selected in the m_columnField menu
   int32 index = column_field_->Menu()->FindMarkedIndex();
-  return index >= 0 && index < (int32)fields_.size() ? fields_[index] : 0;
+  return index >= 0 && std::cmp_less(index, fields_.size())
+             ? fields_[static_cast<size_t>(index)]
+             : 0;
 }
 
 void SearchWindow::set_tool_tips() {

@@ -41,6 +41,7 @@
 #include <libbeezer/newgui.hpp>
 #include <libngui/MimeType.hpp>
 
+#include <array>
 #include <fstream>
 
 namespace beezer_app {
@@ -86,7 +87,7 @@ void RuleMgr::read_rules(BEntry* rules_entry) {
   const int32 len =
       B_MIME_TYPE_LENGTH +
       30;  // we don't care for extensions more than 30 characters long ;-P
-  char buffer[len];
+  std::array<char, len> buffer{};
   BPath rule_path(rules_entry);
 
   std::fstream f(rule_path.Path(), std::ios::in);
@@ -95,15 +96,16 @@ void RuleMgr::read_rules(BEntry* rules_entry) {
   }
 
   while (!f.eof()) {
-    f.getline(buffer, len, '\n');
+    f.getline(buffer.data(), len, '\n');
 
     // skip comments and blank lines
     if (buffer[0] == '#' || buffer[0] == '\0') {
       continue;
     }
 
-    BString temp_buf = buffer;
-    BString mime, extension;
+    BString temp_buf = buffer.data();
+    BString mime;
+    BString extension;
     int32 equal_index = temp_buf.FindFirst('=');
     int32 line_len = temp_buf.Length();
 
@@ -120,7 +122,7 @@ void RuleMgr::read_rules(BEntry* rules_entry) {
   f.close();
 }
 
-char* RuleMgr::validate_file_type(BPath* file_path) const {
+BString RuleMgr::validate_file_type(BPath* file_path) const {
   // NewGUI port: Haiku's version compared the file's type attribute with the
   // rules, corrected a wrong one with update_mime_info() and returned NULL when
   // the attribute was right (the caller then read it). On Linux files rarely
@@ -128,11 +130,10 @@ char* RuleMgr::validate_file_type(BPath* file_path) const {
   // comes from, in this order: the first rule (in the order of the rules file,
   // as before) whose extension the name ends with, the type attribute if it is
   // a type one of the rules knows, the type NewGUI guesses from the name. The
-  // type is always returned (new[]ed, the caller deletes it), NULL only if none
-  // is found.
+  // type is empty only if none is found.
   BString file_name = file_path->Leaf();
   for (int32 i = 0; i < rule_list_->CountItems(); i++) {
-    MimeRule* rule = (MimeRule*)rule_list_->ItemAtFast(i);
+    auto* rule = (MimeRule*)rule_list_->ItemAtFast(i);
     int32 found_index = file_name.IFindLast(rule->m_extension.String());
 
     // xyz.zip           .zip
@@ -141,37 +142,30 @@ char* RuleMgr::validate_file_type(BPath* file_path) const {
     // Check if extension matches
     if (found_index > 0 &&
         found_index == file_name.Length() - rule->m_extension.Length()) {
-      char* mime = new char[rule->m_mime.Length() + 1];
-      strcpy(mime, rule->m_mime.String());
-      return mime;
+      return rule->m_mime;
     }
   }
 
   // Like say a .zip named "test" without any extension but with correct mime
-  char type[B_MIME_TYPE_LENGTH + 1];
+  std::array<char, B_MIME_TYPE_LENGTH + 1> type{};
   BNode node(file_path->Path());
   BNodeInfo node_info(&node);
-  if (node_info.GetType(type) == B_OK) {
+  if (node_info.GetType(type.data()) == B_OK) {
     for (int32 i = 0; i < rule_list_->CountItems(); i++) {
-      MimeRule* rule = (MimeRule*)rule_list_->ItemAtFast(i);
-      if (strcmp(rule->m_mime.String(), type) == 0) {
-        char* mime = new char[B_MIME_TYPE_LENGTH + 1];
-        strcpy(mime, type);
-        return mime;
+      auto* rule = (MimeRule*)rule_list_->ItemAtFast(i);
+      if (strcmp(rule->m_mime.String(), type.data()) == 0) {
+        return {type.data()};
       }
     }
   }
 
   const BMimeType guessed = BMimeType::GuessMimeType(file_name.String());
   if (guessed.IsValid()) {
-    const std::string& guessed_type = guessed.Type();
-    char* mime = new char[guessed_type.size() + 1];
-    strcpy(mime, guessed_type.c_str());
-    return mime;
+    return {guessed.Type().c_str()};
   }
 
-  // If no mime-type or extension matched, return NULL
-  return NULL;
+  // No type or extension matched
+  return {};
 }
 
 }  // namespace beezer_app

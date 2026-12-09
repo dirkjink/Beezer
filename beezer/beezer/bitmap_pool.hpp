@@ -48,7 +48,7 @@ namespace beezer_app {
 // Haiku's set NewGUI knows (BIconUtils::GetTypeIcon()). The bitmaps are shared
 // (std::shared_ptr) by everyone who shows them.
 
-typedef std::shared_ptr<const BBitmap> SharedBitmap;
+using SharedBitmap = std::shared_ptr<const BBitmap>;
 
 class BitmapPool {
  public:

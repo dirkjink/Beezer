@@ -32,6 +32,8 @@
 
 #include <libbeezer/archiver.hpp>
 
+#include <array>
+
 #include <stdio.h>
 
 namespace beezer::details {
@@ -73,15 +75,15 @@ class Z7Archiver : public Archiver {
   status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
                        volatile bool* cancel);
 
-  bool supports_folder_entity() const override;
-  bool can_replace_files() const override;
-  bool can_partially_open() const override;
-  bool supports_password() const override;
+  [[nodiscard]] bool supports_folder_entity() const override;
+  [[nodiscard]] bool can_replace_files() const override;
+  [[nodiscard]] bool can_partially_open() const override;
+  [[nodiscard]] bool supports_password() const override;
 
  private:
   void set_mime_type();
 
-  char z7_path_[B_PATH_NAME_LENGTH];
+  std::array<char, B_PATH_NAME_LENGTH> z7_path_{};
 };
 
 }  // namespace beezer::details

@@ -52,7 +52,7 @@ class RuleMgr {
   ~RuleMgr();
 
   // Public hooks
-  char* validate_file_type(BPath* file_path) const;
+  BString validate_file_type(BPath* file_path) const;
 
  private:
   // Private hooks

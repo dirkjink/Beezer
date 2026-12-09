@@ -50,7 +50,8 @@ TEST(Preferences, WritesAndReadsAgain) {
     Preferences prefs(temp.child("settings").c_str(), "misc_settings");
     (void)prefs.SetBool("flag", true);
     (void)prefs.SetInt8("startup", 2);
-    (void)prefs.SetRect("frame", gfx::Rect{10, 20, 330, 420});
+    (void)prefs.SetRect("frame",
+                        gfx::Rect{.x0 = 10, .y0 = 20, .x1 = 330, .y1 = 420});
     prefs.SetColor("color", active_select_color);
     // written when it goes, into a folder made for it
   }
@@ -182,8 +183,8 @@ TEST(RuleMgr, TellsTheTypeByTheName) {
 
   auto type_of = [&](const char* name) {
     BPath path("/tmp", name);
-    std::unique_ptr<char[]> type(rules.validate_file_type(&path));
-    return type ? std::string(type.get()) : std::string("<none>");
+    const BString type = rules.validate_file_type(&path);
+    return type.IsEmpty() ? std::string("<none>") : std::string(type.String());
   };
   EXPECT_EQ(type_of("archive.zip"), "application/zip");
   EXPECT_EQ(type_of("archive.ZIP"), "application/zip");

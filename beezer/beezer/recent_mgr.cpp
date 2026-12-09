@@ -41,8 +41,9 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
+#include <cstring>
+
 #include <malloc.h>
-#include <string.h>
 
 namespace beezer_app {
 
@@ -114,7 +115,7 @@ std::unique_ptr<BMenu> RecentMgr::build_menu(
     const char* menu_name, const char* field_name,
     const BMessenger& target_for_items) {
   auto recent_menu =
-      std::make_unique<BMenu>(menu_name != NULL ? menu_name : "");
+      std::make_unique<BMenu>(menu_name != nullptr ? menu_name : "");
   fill_menu(recent_menu.get(), field_name, target_for_items);
   return recent_menu;
 }
@@ -123,7 +124,7 @@ std::unique_ptr<BPopUpMenu> RecentMgr::build_pop_up_menu(
     const char* menu_name, const char* field_name,
     const BMessenger& target_for_items) {
   auto recent_menu = std::make_unique<BPopUpMenu>(
-      menu_name != NULL ? menu_name : "", false, false);
+      menu_name != nullptr ? menu_name : "", false, false);
   fill_menu(recent_menu.get(), field_name, target_for_items);
   return recent_menu;
 }

@@ -45,12 +45,13 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <array>
+#include <climits>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 
-#include <limits.h>
 #include <malloc.h>
-#include <stdlib.h>
-#include <string.h>
 #include <strings.h>
 #include <unistd.h>
 
@@ -70,18 +71,18 @@ LhaArchiver::LhaArchiver() {
   error_ = BZR_DONE;
   extract_only_ = false;
   // Detect lha binary
-  if (is_binary_found(lha_path_, BZR_ARK) == false) {
+  if (is_binary_found(lha_path_.data(), BZR_ARK) == false) {
     error_ = BZR_BINARY_MISSING;
     return;
   }
 
   // NewGUI port: lhasa, whose lha (a link to lhasa) cannot make or change
   // archives
-  char real_path[PATH_MAX];
-  if (realpath(lha_path_, real_path) != NULL) {
-    const char* leaf = strrchr(real_path, '/');
+  std::array<char, PATH_MAX> real_path{};
+  if (realpath(lha_path_.data(), real_path.data()) != nullptr) {
+    const char* leaf = strrchr(real_path.data(), '/');
     extract_only_ =
-        strncmp(leaf != NULL ? leaf + 1 : real_path, "lhasa", 5) == 0;
+        strncmp(leaf != nullptr ? leaf + 1 : real_path.data(), "lhasa", 5) == 0;
   }
 }
 
@@ -93,10 +94,22 @@ bool LhaArchiver::can_delete_files() const { return extract_only_ == false; }
 
 status_t LhaArchiver::read_open(FILE* fp) {
   const uint16 len = B_PATH_NAME_LENGTH + 500;
-  char line_string[len], perm_str[len], size_str[len], uidgid_str[len],
-      method_str[len], packed_str[len], ratio_str[len], day_str[len],
-      month_str[len], year_str[len], hour_str[len], minute_str[len],
-      second_str[len], date_str[90], crc_str[len], path_str[len];
+  std::array<char, len> line_string{};
+  std::array<char, len> perm_str{};
+  std::array<char, len> size_str{};
+  std::array<char, len> uidgid_str{};
+  std::array<char, len> method_str{};
+  std::array<char, len> packed_str{};
+  std::array<char, len> ratio_str{};
+  std::array<char, len> day_str{};
+  std::array<char, len> month_str{};
+  std::array<char, len> year_str{};
+  std::array<char, len> hour_str{};
+  std::array<char, len> minute_str{};
+  std::array<char, len> second_str{};
+  std::array<char, 90> date_str{};
+  std::array<char, len> crc_str{};
+  std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
   // size), and empty when sscanf() does not reach it
@@ -109,77 +122,85 @@ status_t LhaArchiver::read_open(FILE* fp) {
   BEntry archive_entry(archive_path_.Path(), true);
   archive_entry.GetModificationTime(&mod_time);
   localtime_r(&mod_time, &mod_tm);
-  sprintf(hour_str, "%d", mod_tm.tm_hour);
-  sprintf(minute_str, "%d", mod_tm.tm_min);
-  sprintf(second_str, "%d", mod_tm.tm_sec);
+  sprintf(hour_str.data(), "%d", mod_tm.tm_hour);
+  sprintf(minute_str.data(), "%d", mod_tm.tm_min);
+  sprintf(second_str.data(), "%d", mod_tm.tm_sec);
 
   // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went
   // on with the last line, or with an uninitialized one for an empty listing,
   // until feof())
   bool more;
   do {
-    more = fgets(line_string, len, fp) != NULL;
-  } while (more && (strstr(line_string, "----------") == NULL));
+    more = fgets(line_string.data(), len, fp) != nullptr;
+  } while (more && (strstr(line_string.data(), "----------") == nullptr));
 
-  more = more && fgets(line_string, len, fp) != NULL;
+  more = more && fgets(line_string.data(), len, fp) != nullptr;
 
-  while (more && (strstr(line_string, "----------") == NULL)) {
-    strip_newline(line_string);
+  while (more && (strstr(line_string.data(), "----------") == nullptr)) {
+    strip_newline(line_string.data());
 
-    if (strncmp(line_string, "[generic]", 9) == 0) {
-      clear_fields({perm_str, size_str, uidgid_str, method_str, packed_str,
-                    ratio_str, day_str, month_str, year_str, hour_str,
-                    minute_str, second_str, crc_str, path_str});
-      sscanf(line_string,
+    if (strncmp(line_string.data(), "[generic]", 9) == 0) {
+      clear_fields({perm_str.data(), size_str.data(), uidgid_str.data(),
+                    method_str.data(), packed_str.data(), ratio_str.data(),
+                    day_str.data(), month_str.data(), year_str.data(),
+                    hour_str.data(), minute_str.data(), second_str.data(),
+                    crc_str.data(), path_str.data()});
+      sscanf(line_string.data(),
              "%[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ]%[^\n]",
-             perm_str, packed_str, size_str, ratio_str, method_str, crc_str,
-             month_str, day_str, year_str, path_str);
+             perm_str.data(), packed_str.data(), size_str.data(),
+             ratio_str.data(), method_str.data(), crc_str.data(),
+             month_str.data(), day_str.data(), year_str.data(),
+             path_str.data());
     } else {
-      clear_fields({perm_str, size_str, uidgid_str, method_str, packed_str,
-                    ratio_str, day_str, month_str, year_str, hour_str,
-                    minute_str, second_str, crc_str, path_str});
-      sscanf(line_string,
+      clear_fields({perm_str.data(), size_str.data(), uidgid_str.data(),
+                    method_str.data(), packed_str.data(), ratio_str.data(),
+                    day_str.data(), month_str.data(), year_str.data(),
+                    hour_str.data(), minute_str.data(), second_str.data(),
+                    crc_str.data(), path_str.data()});
+      sscanf(line_string.data(),
              "%[^ ] %[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[0-9] %[^ "
              "]%[^\n]",
-             perm_str, uidgid_str, packed_str, size_str, ratio_str, method_str,
-             crc_str, month_str, day_str, year_str, path_str);
+             perm_str.data(), uidgid_str.data(), packed_str.data(),
+             size_str.data(), ratio_str.data(), method_str.data(),
+             crc_str.data(), month_str.data(), day_str.data(), year_str.data(),
+             path_str.data());
     }
 
     // Workaround bug fix for files/folder with space before them
-    BString path_string = path_str;
+    BString path_string = path_str.data();
     path_string.Remove(0, 1);
 
     BString month_str_correct;
-    month_str_correct << month_str_to_num(month_str);
+    month_str_correct << month_str_to_num(month_str.data());
 
     // Stupid lha! for directories and some other files reports time in-place of
     // year, fix that with current system year
-    if (strstr(year_str, ":")) {
-      sprintf(year_str, "%d", mod_tm.tm_year);
+    if (strstr(year_str.data(), ":")) {
+      sprintf(year_str.data(), "%d", mod_tm.tm_year);
     }
 
     struct tm time_struct;
     time_t time_value;
-    make_time(&time_struct, &time_value, day_str,
-              (char*)month_str_correct.String(), year_str, hour_str, minute_str,
-              second_str);
-    format_date(date_str, 60, &time_struct);
+    make_time(&time_struct, &time_value, day_str.data(),
+              (char*)month_str_correct.String(), year_str.data(),
+              hour_str.data(), minute_str.data(), second_str.data());
+    format_date(date_str.data(), 60, &time_struct);
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
     // file
     int32 path_length = path_string.Length() - 1;
     if ((path_length >= 0 && path_string[path_length] == '/') ||
         perm_str[0] == 'd') {
-      entries_list_.AddItem(new ArchiveEntry(true, path_string.String(),
-                                             size_str, packed_str, date_str,
-                                             time_value, method_str, crc_str));
+      entries_list_.AddItem(new ArchiveEntry(
+          true, path_string.String(), size_str.data(), packed_str.data(),
+          date_str.data(), time_value, method_str.data(), crc_str.data()));
     } else {
-      entries_list_.AddItem(new ArchiveEntry(false, path_string.String(),
-                                             size_str, packed_str, date_str,
-                                             time_value, method_str, crc_str));
+      entries_list_.AddItem(new ArchiveEntry(
+          false, path_string.String(), size_str.data(), packed_str.data(),
+          date_str.data(), time_value, method_str.data(), crc_str.data()));
     }
 
-    more = fgets(line_string, len, fp) != NULL;
+    more = fgets(line_string.data(), len, fp) != nullptr;
   }
 
   return BZR_DONE;
@@ -190,11 +211,13 @@ status_t LhaArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   archive_path_.SetTo(ref);
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << lha_path_ << "-v" << archive_path_.Path();
+  pipe_mgr_ << lha_path_.data() << "-v" << archive_path_.Path();
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle lha unloadable error here
@@ -252,20 +275,21 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   combo_arg << dir_path.Path();
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << lha_path_ << combo_arg.String() << archive_path_.Path();
+  pipe_mgr_ << lha_path_.data() << combo_arg.String() << archive_path_.Path();
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcards(path_string);
     }
   }
 
   FILE* out;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle lha unloadable error here
@@ -274,7 +298,7 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   if (progress) {
     resume_thread(tid);
   } else {
-    wait_reading_away(tid, outdes);
+    wait_reading_away(tid, outdes.data());
   }
 
   close(errdes[1]);
@@ -303,16 +327,16 @@ status_t LhaArchiver::read_extract(FILE* fp, BMessenger* progress,
                                    volatile bool* cancel) {
   // Reads output of lha while extracting files and updates progress window
   // (thru messenger)
-  char line_string[928];
+  std::array<char, 928> line_string{};
   BString buf;
 
-  while (fgets(line_string, 927, fp)) {
+  while (fgets(line_string.data(), 927, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    strip_newline(line_string);
-    buf = line_string;
+    strip_newline(line_string.data());
+    buf = line_string.data();
     int32 found = buf.FindLast("- Melting  :");
 
     // Don't report making of directories (only files)
@@ -330,19 +354,21 @@ status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
   // Setup the archive testing process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << lha_path_ << "-t" << archive_path_.Path();
+  pipe_mgr_ << lha_path_.data() << "-t" << archive_path_.Path();
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle lha unloadable error here
+    output_str = nullptr;  // Handle lha unloadable error here
     return B_ERROR;
   }
 
@@ -388,10 +414,10 @@ status_t LhaArchiver::read_test(FILE* fp, char*& output_str,
   status_t exit_code = BZR_DONE;
   BString full_output_str;
 
-  while (1) {
+  while (true) {
     BString buf;
     int c;
-    while (1) {
+    while (true) {
       c = fgetc(fp);
       if (c == EOF || c == '\r' || c == '\n') {
         break;
@@ -420,7 +446,7 @@ status_t LhaArchiver::read_test(FILE* fp, char*& output_str,
     }
   }
 
-  output_str = new char[full_output_str.Length() + 1];
+  output_str = new char[static_cast<size_t>(full_output_str.Length()) + 1];
   strcpy(output_str, full_output_str.String());
 
   return exit_code;
@@ -452,7 +478,7 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
   // files from an open lha ark are deleted, (lha binary) deletes the archive
   // itself
   pipe_mgr_.flush_args();
-  char level[16];
+  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
 
   BString buf = "-a";
@@ -460,9 +486,9 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
     buf << "g";
   }
 
-  sprintf(level, "%d", (int)ratio_menu->FindMarkedIndex());
-  buf << level;
-  pipe_mgr_ << lha_path_ << buf.String() << archive_path_.Path();
+  sprintf(level.data(), "%d", (int)ratio_menu->FindMarkedIndex());
+  buf << level.data();
+  pipe_mgr_ << lha_path_.data() << buf.String() << archive_path_.Path();
 
   int32 count = 0L;
   count = count_paths(message);
@@ -472,21 +498,23 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << path_string;
     }
   }
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
 
   if (relative_path) {
     pipe_mgr_.set_working_directory(relative_path);
   }
 
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle lha unloadable error here
@@ -521,10 +549,10 @@ status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
   // Read output while adding files to archive
   status_t exit_code = BZR_DONE;
 
-  while (1) {
+  while (true) {
     BString buf;
     int c;
-    while (1) {
+    while (true) {
       c = fgetc(fp);
       if (c == EOF || c == '\r' || c == '\n') {
         break;
@@ -566,7 +594,7 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
   // Setup deleting process
   BEntry archive_entry(&archive_ref_, true);
   if (archive_entry.Exists() == false) {
-    output_str = NULL;
+    output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
 
@@ -579,25 +607,27 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
   }
 
   pipe_mgr_.flush_args();
-  pipe_mgr_ << lha_path_ << "-d" << archive_path_.Path();
+  pipe_mgr_ << lha_path_.data() << "-d" << archive_path_.Path();
 
   int32 i = 0L;
   for (; i < count; i++) {
-    const char* path_string = NULL;
+    const char* path_string = nullptr;
     path_string = path_at(message, i);
-    if (path_string != NULL) {
+    if (path_string != nullptr) {
       pipe_mgr_ << supress_wildcard_set(path_string);
     }
     // Use SupressWildcardSet (which does not suppress * character as lha needs
     // * to delete folders fully)
   }
 
-  FILE *out, *err;
-  int outdes[2], errdes[2];
-  thread_id tid = pipe_mgr_.pipe(outdes, errdes);
+  FILE* out;
+  FILE* err;
+  std::array<int, 2> outdes{};
+  std::array<int, 2> errdes{};
+  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
-    output_str = NULL;  // Handle lha unloadable error here
+    output_str = nullptr;  // Handle lha unloadable error here
     return B_ERROR;
   }
 
@@ -628,16 +658,17 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
 status_t LhaArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
                                   BMessenger* progress, volatile bool* cancel) {
   const int32 len = B_PATH_NAME_LENGTH + sizeof("Delete ") - 1 + 2;
-  char line_string[len];
+  std::array<char, len> line_string{};
 
-  while (fgets(line_string, len - 1, fp)) {
+  while (fgets(line_string.data(), len - 1, fp)) {
     if (cancel && *cancel == true) {
       return BZR_CANCEL_ARCHIVER;
     }
 
-    strip_newline(line_string);
-    if (strncmp(line_string, "delete ", 7) == 0) {
-      send_progress(progress, final_path_component(text_after(line_string, 7)));
+    strip_newline(line_string.data());
+    if (strncmp(line_string.data(), "delete ", 7) == 0) {
+      send_progress(progress,
+                    final_path_component(text_after(line_string.data(), 7)));
     }
   }
 
@@ -654,7 +685,7 @@ status_t LhaArchiver::create(BPath* archive_path, const char* rel_path,
 
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
-  archive_path_.SetTo(archive_path->Path(), NULL, true);
+  archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
   status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);

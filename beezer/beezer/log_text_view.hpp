@@ -37,7 +37,8 @@
 
 namespace beezer_app {
 
-inline constexpr gfx::Rect internal_text_rect{2, 2, 6000, 0};
+inline constexpr gfx::Rect internal_text_rect{
+    .x0 = 2, .y0 = 2, .x1 = 6000, .y1 = 0};
 
 // NewGUI port: the context menu belongs to the main menu, the log only shows it
 // (asynchronous, as NewGUI's pop-up menus are; the chosen item's message goes

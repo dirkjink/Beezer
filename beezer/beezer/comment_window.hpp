@@ -43,7 +43,7 @@ namespace beezer_app {
 class CommentWindow : public BWindow {
  public:
   CommentWindow(const BMessenger& caller_window, const char* archive_name,
-                const char* comment_text, const BFont* display_font = NULL);
+                const char* comment_text, const BFont* display_font = nullptr);
 
   // Inherited hooks
   bool QuitRequested() override;

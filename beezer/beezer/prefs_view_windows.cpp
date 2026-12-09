@@ -46,7 +46,7 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
-#include <stdlib.h>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -60,7 +60,8 @@ void PrefsViewWindows::render() {
   float top = margin_;
   auto check_box = [this, &top](const char* name, const char* label) {
     auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{margin_, top, margin_ + 1, top + 1}, name, label, nullptr);
+        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
+        name, label, nullptr);
     box->ResizeToPreferred();
     top = box->Frame().y1 + v_gap_;
     return add(std::move(box));

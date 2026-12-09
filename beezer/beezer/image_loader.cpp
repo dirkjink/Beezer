@@ -33,17 +33,19 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
 
   // B, G, R, A in memory: NewGUI's RGBA32, as Haiku's B_RGBA32
   image.format = PNG_FORMAT_BGRA;
-  auto bitmap = std::make_shared<BBitmap>(
-      gfx::Rect{0, 0, (float)image.width, (float)image.height},
-      BColorSpace::RGBA32);
+  auto bitmap = std::make_shared<BBitmap>(gfx::Rect{.x0 = 0,
+                                                    .y0 = 0,
+                                                    .x1 = (float)image.width,
+                                                    .y1 = (float)image.height},
+                                          BColorSpace::RGBA32);
   if (!bitmap->InitCheck().has_value()) {
     png_image_free(&image);
     return nullptr;
   }
 
   std::span<uint8> bits = bitmap->Bits();
-  if (png_image_finish_read(&image, NULL, bits.data(), bitmap->BytesPerRow(),
-                            NULL) == 0) {
+  if (png_image_finish_read(&image, nullptr, bits.data(), bitmap->BytesPerRow(),
+                            nullptr) == 0) {
     return nullptr;
   }
   return bitmap;

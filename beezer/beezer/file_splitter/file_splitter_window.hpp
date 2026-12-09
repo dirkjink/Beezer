@@ -101,11 +101,11 @@ class FileSplitterWindow : public BWindow {
   BEntry file_entry_;
   BDirectory dest_dir_;
   BString first_chunk_name_;
-  uint64 fragment_size_;
-  uint16 fragment_count_;
+  uint64 fragment_size_{0};
+  uint16 fragment_count_{0};
   BString sep_string_;
-  volatile bool cancel_;
-  bool split_in_progress_, quit_now_;
+  volatile bool cancel_{false};
+  bool split_in_progress_{false}, quit_now_{false};
   RecentMgr *recent_split_files_, *recent_split_dirs_;
 };
 

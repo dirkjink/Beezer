@@ -34,6 +34,8 @@
 
 #include <SupportDefs.h>
 
+#include <array>
+
 class BList;
 
 namespace beezer {
@@ -41,11 +43,11 @@ namespace beezer {
 class ListEntry;
 
 //! The sizes of a HashTable: prime numbers, ending with 0.
-const int32 table_sizes[] = {
-    1021,      1597,      2039,      4093,     8191,     16381,
-    32749,     65521,     131071,    262139,   524287,   1048573,
-    2097143,   4194301,   8388593,   16777213, 33554393, 67108859,
-    134217689, 268435399, 536870909, 0};
+const auto table_sizes = std::to_array<int32>(
+    {1021,      1597,      2039,      4093,     8191,     16381,
+     32749,     65521,     131071,    262139,   524287,   1048573,
+     2097143,   4194301,   8388593,   16777213, 33554393, 67108859,
+     134217689, 268435399, 536870909, 0});
 
 /*!
         \brief A path in a HashTable, with the row of the archive's list that
@@ -87,22 +89,23 @@ class LIBBEEZER_EXPORT HashTable {
   //! Removes and deletes the entry of \a str; whether there was one.
   bool remove(char* str);
   //! The number of entries.
-  int32 count_items() const;
+  [[nodiscard]] int32 count_items() const;
   //! The number of buckets.
-  int32 table_size() const;
+  [[nodiscard]] int32 table_size() const;
   //! The entry of \a str, added if there was none. \a wasFound tells which;
   //! with
   //! \a copyInput false the table takes \a str (new[]) instead of copying it,
   //! if it adds it.
-  HashEntry* insert(char* str, bool* was_found = NULL, bool copy_input = true);
+  HashEntry* insert(char* str, bool* was_found = nullptr,
+                    bool copy_input = true);
   //! The entry of \a str, or NULL.
   HashEntry* find(const char* str);
   //! The first entry of bucket \a bucket (0 to table_size() - 1), or NULL; the
   //! others follow through HashEntry::m_next.
-  HashEntry* item_at(int32 bucket) const;
+  [[nodiscard]] HashEntry* item_at(int32 bucket) const;
   //! The entry Insert() or force_insert() added last, or NULL if it was deleted
   //! since.
-  HashEntry* last_added_entry() const;
+  [[nodiscard]] HashEntry* last_added_entry() const;
   //! Adds an entry for \a str whether the table has one or not (for archives
   //! that hold a path more than once); \a copyInput as for Insert().
   HashEntry* force_insert(const char* str, bool copy_input = true);
@@ -118,7 +121,7 @@ class LIBBEEZER_EXPORT HashTable {
 
  protected:
   //! The entry of \a str; added if \a insert, see Insert().
-  HashEntry* look_up(const char* str, bool insert, bool* was_found = NULL,
+  HashEntry* look_up(const char* str, bool insert, bool* was_found = nullptr,
                      bool copy_input = true);
   //! The bucket of \a str.
   int32 hash(const char* str) const;

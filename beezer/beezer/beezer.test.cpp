@@ -27,6 +27,7 @@
 #include <libngui/test/Driver.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <filesystem>
@@ -37,7 +38,7 @@
 #include <thread>
 #include <vector>
 
-#include <stdlib.h>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -49,9 +50,9 @@ using namespace ngui::test;
 std::string shell(const std::string& command) {
   std::string output;
   if (FILE* pipe = popen((command + " 2>&1").c_str(), "r")) {
-    char buffer[256];
-    while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-      output += buffer;
+    std::array<char, 256> buffer{};
+    while (fgets(buffer.data(), sizeof(buffer), pipe) != nullptr) {
+      output += buffer.data();
     }
     pclose(pipe);
   }

@@ -26,6 +26,7 @@
 #include <libngui/test/GTest.hpp>
 
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -51,7 +52,7 @@ class PrefsWindowTest : public testing::Test {
     (void)prefs_windows.SetBool(pf_prefs_wnd, false);
   }
 
-  void TearDown() override { set_settings_directory(NULL); }
+  void TearDown() override { set_settings_directory(nullptr); }
 
   WindowRef open() {
     auto window = std::make_unique<PrefsWindow>();
@@ -86,12 +87,14 @@ TEST_F(PrefsWindowTest, ShowsEachPage) {
   //   catches controls that overlap, are cut off or are missing.
   WindowRef window = open();
   ASSERT_TRUE(window.IsValid());
-  const char* pages[] = {"Extract", "Add",    "State",     "Windows",
-                         "Paths",   "Recent", "Interface", "Misc"};
+  const auto pages =
+      std::to_array<const char*>({"Extract", "Add", "State", "Windows", "Paths",
+                                  "Recent", "Interface", "Misc"});
   for (int32 i = 0; i < 8; i++) {
     show_page(window, i);
-    EXPECT_IMAGE_SNAPSHOT(window, std::string("PrefsWindow_") + pages[i],
-                          details::window_snapshot());
+    EXPECT_IMAGE_SNAPSHOT(
+        window, std::string("PrefsWindow_") + pages[static_cast<size_t>(i)],
+        details::window_snapshot());
   }
   ASSERT_TRUE(window.PlatformWindow()->RequestClose().has_value());
   EXPECT_TRUE(details::wait_until_closed(window));
@@ -119,8 +122,7 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
   EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_FALSE(prefs_extract.find_bool_def(pf_open, true));
   const std::vector<uint32> commands = app_.commands();
-  EXPECT_NE(std::find(commands.begin(), commands.end(), (uint32)M_CLOSE_PREFS),
-            commands.end());
+  EXPECT_NE(std::ranges::find(commands, (uint32)M_CLOSE_PREFS), commands.end());
 }
 
 TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {

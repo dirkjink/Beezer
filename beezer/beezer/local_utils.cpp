@@ -38,13 +38,14 @@
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
 
+#include <array>
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <thread>
 
-#include <errno.h>
 #include <spawn.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -55,10 +56,10 @@ namespace {
 // Starts \a program with \a argument and lets it run on its own; a thread waits
 // for it, so that no zombie is left
 bool start_detached(const char* program, const char* argument) {
-  const char* argv[] = {program, argument, NULL};
+  const auto argv = std::to_array<const char*>({program, argument, nullptr});
   pid_t pid = -1;
-  if (posix_spawnp(&pid, program, NULL, NULL, const_cast<char**>(argv),
-                   environ) != 0) {
+  if (posix_spawnp(&pid, program, nullptr, nullptr,
+                   const_cast<char**>(argv.data()), environ) != 0) {
     return false;
   }
 
@@ -97,10 +98,11 @@ bool open_entry(const char* temp_dir_path, const char* entry_path,
 void open_with_desktop(const char* path) {
   // GNOME's chooser of applications (gio open --ask); without gio the default
   // application
-  const char* argv[] = {"gio", "open", "--ask", path, NULL};
+  const auto argv =
+      std::to_array<const char*>({"gio", "open", "--ask", path, nullptr});
   pid_t pid = -1;
-  if (posix_spawnp(&pid, "gio", NULL, NULL, const_cast<char**>(argv),
-                   environ) != 0) {
+  if (posix_spawnp(&pid, "gio", nullptr, nullptr,
+                   const_cast<char**>(argv.data()), environ) != 0) {
     start_detached("xdg-open", path);
     return;
   }
@@ -121,17 +123,17 @@ void open_folder(const char* path) {
 BString comma_format_string(off_t num) {
   // Taken from OpenTracker iirc.
   // Eg; if num is 2500 then its "2,500" is returned
-  char num_str[256];
-  snprintf(num_str, sizeof(num_str), "%lld", (long long)num);
-  uint32 length = strlen(num_str);
+  std::array<char, 256> num_str{};
+  snprintf(num_str.data(), sizeof(num_str), "%lld", (long long)num);
+  const size_t length = strlen(num_str.data());
   BString bytes;
   if (length >= 4) {
-    uint32 chars_till_comma = length % 3;
+    size_t chars_till_comma = length % 3;
     if (chars_till_comma == 0) {
       chars_till_comma = 3;
     }
 
-    uint32 number_index = 0;
+    size_t number_index = 0;
     while (num_str[number_index]) {
       bytes += num_str[number_index++];
       if (--chars_till_comma == 0 && num_str[number_index]) {
@@ -140,7 +142,7 @@ BString comma_format_string(off_t num) {
       }
     }
   } else {
-    bytes = num_str;
+    bytes = num_str.data();
   }
 
   return bytes;
@@ -170,25 +172,26 @@ int64 bytes_from_string(char* text) {
 BString locale_string_from_bytes(int64 v) {
   BString text;
   if (v > -1) {
-    char buf[50];
+    std::array<char, 50> buf{};
     if (v > (1024LL * 1024LL * 1024LL * 1024LL)) {
-      snprintf(buf, sizeof(buf), "%.2f %s",
+      snprintf(buf.data(), sizeof(buf), "%.2f %s",
                ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL),
                str(s_prefix_tb));
     } else if (v > (1024LL * 1024LL * 1024LL)) {
-      snprintf(buf, sizeof(buf), "%.2f %s",
+      snprintf(buf.data(), sizeof(buf), "%.2f %s",
                ((double)v) / (1024LL * 1024LL * 1024LL), str(s_prefix_gb));
     } else if (v > (1024LL * 1024LL)) {
-      snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / (1024LL * 1024LL),
-               str(s_prefix_mb));
+      snprintf(buf.data(), sizeof(buf), "%.2f %s",
+               ((double)v) / (1024LL * 1024LL), str(s_prefix_mb));
     } else if (v > (1024LL)) {
-      snprintf(buf, sizeof(buf), "%.2f %s", ((double)v) / 1024LL,
+      snprintf(buf.data(), sizeof(buf), "%.2f %s", ((double)v) / 1024LL,
                str(s_prefix_kb));
     } else {
-      snprintf(buf, sizeof(buf), "%lld %s", (long long)v, str(s_prefix_bytes));
+      snprintf(buf.data(), sizeof(buf), "%lld %s", (long long)v,
+               str(s_prefix_bytes));
     }
 
-    text = buf;
+    text = buf.data();
   } else {
     text = "-";
   }

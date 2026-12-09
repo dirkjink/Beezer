@@ -77,10 +77,10 @@ class AboutWindow : public BWindow {
 
  private:
   // Private members
-  BView* back_view_;
+  BView* back_view_{nullptr};
   BString line_feeds_;
-  MarqueeView* text_view_;
-  float end_y_;
+  MarqueeView* text_view_{nullptr};
+  float end_y_{0};
   std::unique_ptr<BMessageRunner> scroller_;
 };
 

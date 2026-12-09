@@ -88,11 +88,11 @@ class ImageButton : public BView {
   virtual void set_border_padding(float horizontal, float vertical);
   virtual void get_border_padding(float* horizontal, float* vertical);
   virtual void set_enabled(bool enable);
-  virtual bool is_enabled() const;
+  [[nodiscard]] virtual bool is_enabled() const;
   virtual void set_message(std::unique_ptr<BMessage> msg);
-  virtual BMessage* message() const;
+  [[nodiscard]] virtual BMessage* message() const;
   virtual void set_clickable(bool clickable);
-  virtual bool is_clickable() const;
+  [[nodiscard]] virtual bool is_clickable() const;
   virtual status_t set_margin(float width, float height);
   virtual void get_margin(float* width, float* height);
 
@@ -104,7 +104,7 @@ class ImageButton : public BView {
   virtual void draw_context_menu_triangle(gfx::Canvas& canvas,
                                           gfx::Point top_left_point);
   virtual void show_context_menu();
-  gfx::Rect triangle_rect() const;
+  [[nodiscard]] gfx::Rect triangle_rect() const;
   void init_object();
 
   // Protected members

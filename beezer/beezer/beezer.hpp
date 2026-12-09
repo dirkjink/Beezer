@@ -56,7 +56,7 @@ class WindowMgr;
 // add-on window and registering the file types (Haiku's MIME database).
 class Beezer : public BApplication {
  public:
-  Beezer(int argc = 0, char** argv = NULL);
+  Beezer(int argc = 0, char** argv = nullptr);
   ~Beezer() override;
 
   // Inherited hooks
@@ -67,7 +67,7 @@ class Beezer : public BApplication {
   bool QuitRequested() override;
 
   // Additional hooks
-  BMessenger register_window(const char* path = NULL);
+  BMessenger register_window(const char* path = nullptr);
   void un_register_window();
   int32 count_main_windows() const;
   BMessenger window_for_path(const char* path) const;
@@ -87,8 +87,8 @@ class Beezer : public BApplication {
 
   BMessenger about_wnd_, startup_wnd_, prefs_wnd_, split_wnd_, join_wnd_,
       add_on_wnd_;
-  uint32 n_windows_;
-  bool quitting_;
+  uint32 n_windows_{0L};
+  bool quitting_{false};
   gfx::Rect default_window_rect_, new_window_rect_;
   std::string settings_path_, docs_path_;
   std::unique_ptr<BFilePanel> open_file_panel_, create_file_panel_;

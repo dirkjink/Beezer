@@ -55,14 +55,15 @@ class MainMenu : public BMenuBar {
   void set_recent_menu(std::unique_ptr<BMenu> menu);
   void set_extract_paths_menus(std::unique_ptr<BMenu> extract_to,
                                std::unique_ptr<BMenu> extract_selected);
-  BMenu* recent_menu_accessor() const;
-  BMenu* extract_paths_menu_accessor() const;
+  [[nodiscard]] BMenu* recent_menu_accessor() const;
+  [[nodiscard]] BMenu* extract_paths_menu_accessor() const;
 
   // Public members
-  BMenu *file_menu, *recent_menu, *extract_paths_menu, *extract_sel_paths_menu,
-      *edit_menu, *select_all_menu, *actions_menu, *columns_sub_menu,
-      *sort_by_sub_menu, *sort_order_sub_menu, *folding_menu, *tools_menu,
-      *windows_menu, *settings_menu;
+  BMenu *file_menu, *recent_menu{nullptr}, *extract_paths_menu{nullptr},
+      *extract_sel_paths_menu{nullptr}, *edit_menu, *select_all_menu,
+      *actions_menu, *columns_sub_menu, *sort_by_sub_menu{nullptr},
+      *sort_order_sub_menu{nullptr}, *folding_menu, *tools_menu, *windows_menu,
+      *settings_menu;
   std::unique_ptr<BPopUpMenu> archive_context_menu, log_context_menu;
   BitmapMenuItem* system_menu;
 };

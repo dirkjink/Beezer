@@ -52,7 +52,7 @@ class HeadingView : public BView {
 
   void Draw(DrawContext& context) override;
   void GetPreferredSize(float* width, float* height) override;
-  const std::string& text() const;
+  [[nodiscard]] const std::string& text() const;
 
  private:
   std::string text_;
@@ -84,7 +84,7 @@ class StartupWindow : public BWindow {
   ImageButton *create_btn_, *open_btn_, *open_recent_btn_, *tools_btn_,
       *prefs_btn_;
   RecentMgr* recent_mgr_;
-  bool wants_to_show_;
+  bool wants_to_show_{false};
 };
 
 }  // namespace beezer_app

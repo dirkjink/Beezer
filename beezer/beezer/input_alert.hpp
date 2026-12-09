@@ -66,7 +66,7 @@ class InputAlert : public BWindow {
  private:
   // Private members
   BTextControl* input_box_;
-  BButton* last_button_;
+  BButton* last_button_{nullptr};
   BMessenger target_;
   std::unique_ptr<BMessage> message_;
 };

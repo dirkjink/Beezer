@@ -53,8 +53,8 @@ namespace beezer_app {
 CommentWindow::CommentWindow(const BMessenger& caller_window,
                              const char* archive_name, const char* comment_text,
                              const BFont* display_font)
-    : BWindow(gfx::Rect{0, 0, 591, 291}, str(s_comment_window_title),
-              BWindowLook::Floating,
+    : BWindow(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 591, .y1 = 291},
+              str(s_comment_window_title), BWindowLook::Floating,
               caller_window.IsValid() ? BWindowFeel::ModalSubset
                                       : BWindowFeel::Normal,
               BWindowFlag::AutoUpdateSizeLimits),
@@ -66,7 +66,8 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   // Get comment icon, construct comment holding view etc.
   SharedBitmap comment_bmp = BitmapPool::load_app_vector("Img:Comment", 32, 32);
   auto comment_bmp_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{0, 0, 32, 32}, "CommentWindow:commentBmpView", comment_bmp);
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
+      "CommentWindow:commentBmpView", comment_bmp);
 
   // Add the file name string view (align it vertically with the icon view)
   auto file_name_str =
@@ -77,7 +78,7 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
       "CommentWindow:TextView", display_font, nullptr, BViewFlag::WillDraw);
   text_view_ = text_view.get();
   text_view_->SetWordWrap(false);
-  text_view_->SetText(comment_text != NULL ? comment_text : "");
+  text_view_->SetText(comment_text != nullptr ? comment_text : "");
   for (char key : {keys::kInsert, keys::kEscape, keys::kDelete, keys::kTab,
                    keys::kFunctionKey, keys::kPageUp, keys::kPageDown,
                    keys::kHome, keys::kEnd}) {
@@ -118,7 +119,7 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   // Load from prefs the window dimensions
   if (prefs_windows.find_bool_def(pf_comment_wnd, true)) {
     if (auto frame = prefs_windows.FindRect(pf_comment_wnd_frame)) {
-      MoveTo({frame->x0, frame->y0});
+      MoveTo({.x = frame->x0, .y = frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
   }

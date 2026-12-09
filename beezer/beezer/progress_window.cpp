@@ -49,25 +49,25 @@
 #include <libngui/StatusBar.hpp>
 
 #include <chrono>
+#include <string>
 
 namespace beezer_app {
 
 ProgressWindow::ProgressWindow(const BMessenger& caller_window,
                                BMessage* action_message, volatile bool*& cancel)
     : BWindow(
-          gfx::Rect{0, 0, 371, 1}, "", BWindowLook::Modal,
+          gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 371, .y1 = 1}, "",
+          BWindowLook::Modal,
           caller_window.IsValid() ? BWindowFeel::ModalSubset
                                   : BWindowFeel::Normal,
           // NewGUI has no B_NOT_V_RESIZABLE; the layout keeps the height fixed
           BWindowFlag::NotZoomable | BWindowFlag::NotClosable |
-              BWindowFlag::AutoUpdateSizeLimits),
-      progress_count_(1L),
-      cancel_(false) {
+              BWindowFlag::AutoUpdateSizeLimits) {
   if (caller_window.IsValid()) {
     (void)AddToSubset(caller_window);
   }
 
-  const char* icon_name = NULL;
+  const char* icon_name = nullptr;
   switch (action_message->what) {
     case msg_extract_to:
     case msg_extract_selected_to:
@@ -95,11 +95,12 @@ ProgressWindow::ProgressWindow(const BMessenger& caller_window,
       action_message->GetString(preparing_field, ""));
 
   auto icon_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{0, 0, 32, 32}, "ProgressWindow:iconView",
-      icon_name != NULL ? BitmapPool::load_app_vector(icon_name, 32, 32)
-                        : nullptr);
-  icon_view->SetExplicitMinSize({32, 32});
-  icon_view->SetExplicitMaxSize({32, 32});
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
+      "ProgressWindow:iconView",
+      icon_name != nullptr ? BitmapPool::load_app_vector(icon_name, 32, 32)
+                           : nullptr);
+  icon_view->SetExplicitMinSize({.w = 32, .h = 32});
+  icon_view->SetExplicitMaxSize({.w = 32, .h = 32});
   auto str_view = std::make_unique<HeadingView>(
       "ProgressWindow:StringView", action.c_str(), startup_main_heading);
 
@@ -118,8 +119,9 @@ ProgressWindow::ProgressWindow(const BMessenger& caller_window,
 
   // FIXME? this doesn't show up unless the SetValue call is changed below
   // leaving it as is for now
-  auto barber_pole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
-                                                  "ProgressWindow::BarberPole");
+  auto barber_pole = std::make_unique<BarberPole>(
+      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 2, .y1 = 2},
+      "ProgressWindow::BarberPole");
   barber_pole_ = barber_pole.get();
 
   BLayoutBuilder::Group<>(this, BOrientation::Vertical)
@@ -154,7 +156,7 @@ ProgressWindow::ProgressWindow(const BMessenger& caller_window,
   SetPulseRate(std::chrono::microseconds(K_BARBERPOLE_PULSERATE));
 }
 
-ProgressWindow::~ProgressWindow() {}
+ProgressWindow::~ProgressWindow() = default;
 
 void ProgressWindow::MessageReceived(BMessage* message) {
   switch (message->what) {

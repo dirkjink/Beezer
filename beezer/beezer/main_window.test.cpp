@@ -43,8 +43,11 @@
 #include <libngui/test/Driver.hpp>
 #include <libngui/test/GTest.hpp>
 
+#include <array>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -54,10 +57,9 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <vector>
 
-#include <stdlib.h>
 #include <sys/time.h>
-#include <time.h>
 
 namespace beezer_app {
 
@@ -75,10 +77,8 @@ void write_file(const std::string& path, const std::string& content) {
 }
 
 std::string read_file(const std::string& path) {
-  // (not through a stringstream: Beezer's str() macro would take its str())
   std::ifstream in(path, std::ios::binary);
-  return std::string(std::istreambuf_iterator<char>(in),
-                     std::istreambuf_iterator<char>());
+  return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
 }
 
 // The output of a command run in \a directory
@@ -86,9 +86,9 @@ std::string shell(const std::string& directory, const std::string& command) {
   std::string output;
   const std::string line = "cd '" + directory + "' && " + command + " 2>&1";
   if (FILE* pipe = popen(line.c_str(), "r")) {
-    char buffer[256];
-    while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-      output += buffer;
+    std::array<char, 256> buffer{};
+    while (fgets(buffer.data(), sizeof(buffer), pipe) != nullptr) {
+      output += buffer.data();
     }
     pclose(pipe);
   }
@@ -127,10 +127,13 @@ class MainWindowTest : public testing::Test {
     write_file(temp_.child("source/dir/b.c"), "int b;\n");
     write_file(temp_.child("source/dir/sub/c.txt"), "gamma gamma gamma\n");
     // 2023-07-12 08:32 UTC
-    const struct timeval date[2] = {{1689150720, 0}, {1689150720, 0}};
+    const auto date =
+        std::to_array<timeval>({{.tv_sec = 1689150720, .tv_usec = 0},
+                                {.tv_sec = 1689150720, .tv_usec = 0}});
     for (const char* path : {"a.txt", "dir/b.c", "dir/sub/c.txt"}) {
-      ASSERT_EQ(
-          utimes(temp_.child(std::string("source/") + path).c_str(), date), 0);
+      ASSERT_EQ(utimes(temp_.child(std::string("source/") + path).c_str(),
+                       date.data()),
+                0);
     }
     archive_ = temp_.child("archive.zip");
     shell(temp_.child("source"),
@@ -145,15 +148,15 @@ class MainWindowTest : public testing::Test {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
       }
     }
-    set_settings_directory(NULL);
+    set_settings_directory(nullptr);
   }
 
   // Opens the archive in a window as the application does and waits until it is
   // listed.
   void open(const std::string& path) {
-    auto window =
-        std::make_unique<MainWindow>(gfx::Rect{0, 0, 711, 501}, &window_mgr_,
-                                     &recent_, &extract_, rules_.get());
+    auto window = std::make_unique<MainWindow>(
+        gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 711, .y1 = 501}, &window_mgr_,
+        &recent_, &extract_, rules_.get());
     window->load_default_settings();
     window->Show();
     window_ = *BLooper::Run(std::move(window));
@@ -193,7 +196,7 @@ class MainWindowTest : public testing::Test {
         .With<BeezerListView>([](BeezerListView& list) {
           std::vector<std::string> paths;
           for (ListEntry* entry : list.all_entries()) {
-            paths.push_back(entry->full_path.String());
+            paths.emplace_back(entry->full_path.String());
           }
           return paths;
         })
@@ -293,12 +296,12 @@ class MainWindowTest : public testing::Test {
             if (path == entry->full_path.String() &&
                 list.GetRowRect(entry, &rect)) {
               return list.ScrollView()->ConvertToWindow(
-                  gfx::Point{40, (rect.y0 + rect.y1) / 2});
+                  gfx::Point{.x = 40, .y = (rect.y0 + rect.y1) / 2});
             }
           }
-          return gfx::Point{-1, -1};
+          return gfx::Point{.x = -1, .y = -1};
         })
-        .value_or(gfx::Point{-1, -1});
+        .value_or(gfx::Point{.x = -1, .y = -1});
   }
 
   // The files the window dragged to other programs, in the order they were
@@ -318,7 +321,7 @@ class MainWindowTest : public testing::Test {
           if (!line.empty() && line.back() == '\r') {
             line.pop_back();
           }
-          if (line.rfind("file://", 0) == 0) {
+          if (line.starts_with("file://")) {
             files.push_back(line.substr(7));
           }
         }
@@ -363,8 +366,7 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive) {
   const std::vector<std::string> entries = listed_entries();
   for (const char* path :
        {"a.txt", "dir", "dir/b.c", "dir/sub", "dir/sub/c.txt"}) {
-    EXPECT_NE(std::find(entries.begin(), entries.end(), path), entries.end())
-        << path;
+    EXPECT_NE(std::ranges::find(entries, path), entries.end()) << path;
   }
 
   // the folders come first, with their entries below them
@@ -372,7 +374,7 @@ TEST_F(MainWindowTest, OpensAndListsTheArchive) {
     std::vector<std::string> names;
     names.reserve(static_cast<size_t>(list.CountRows()));
     for (int32 i = 0; i < list.CountRows(); i++) {
-      names.push_back(
+      names.emplace_back(
           static_cast<ListEntry*>(list.RowAt(i))->full_path.String());
     }
     return names;
@@ -488,9 +490,9 @@ TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu) {
   ASSERT_NE(main, nullptr);
   // the middle of the item at the end of \a path, from the bar, on the screen
   const auto middle_of = [&window](std::vector<std::string> path) {
-    gfx::Point middle{-1, -1};
+    gfx::Point middle{.x = -1, .y = -1};
     (void)window.Find("MainMenu").Run([&](BView& view) {
-      BMenu* menu = static_cast<BMenu*>(&view);
+      auto* menu = static_cast<BMenu*>(&view);
       for (size_t i = 0; i < path.size() && menu != nullptr; i++) {
         BMenuItem* item =
             path[i].empty() ? menu->ItemAt(0) : menu->FindItem(path[i]);
@@ -500,7 +502,7 @@ TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu) {
         if (i + 1 == path.size()) {
           const gfx::Rect frame = item->Frame();
           middle = menu->ConvertToScreen(
-              {(frame.x0 + frame.x1) / 2, (frame.y0 + frame.y1) / 2});
+              {.x = (frame.x0 + frame.x1) / 2, .y = (frame.y0 + frame.y1) / 2});
         }
         menu = item->Submenu();
       }
@@ -520,9 +522,10 @@ TEST_F(MainWindowTest, ExtractsToAFolderChosenInTheMenu) {
                            int32 buttons, bool exited = false) {
     BMessage message(what);
     const gfx::Rect frame = to->Frame();
-    (void)message.AddPoint(
-        "where", exited ? gfx::Point{-1, -1}
-                        : gfx::Point{screen.x - frame.x0, screen.y - frame.y0});
+    (void)message.AddPoint("where", exited
+                                        ? gfx::Point{.x = -1, .y = -1}
+                                        : gfx::Point{.x = screen.x - frame.x0,
+                                                     .y = screen.y - frame.y0});
     (void)message.AddInt32("buttons", buttons);
     (void)message.AddInt32("modifiers", 0);
     if (what == kMouseDown) {
@@ -595,8 +598,7 @@ TEST_F(MainWindowTest, DeletesAfterAsking) {
   ASSERT_TRUE(
       wait_for([this]() { return !busy() && listed_entries().size() == 3; }));
   const std::vector<std::string> entries = listed_entries();
-  EXPECT_EQ(std::find(entries.begin(), entries.end(), "dir/sub/c.txt"),
-            entries.end());
+  EXPECT_EQ(std::ranges::find(entries, "dir/sub/c.txt"), entries.end());
   const std::string listing = archive_listing();
   EXPECT_EQ(listing.find("dir/sub/c.txt"), std::string::npos) << listing;
   EXPECT_NE(listing.find("dir/b.c"), std::string::npos) << listing;
@@ -636,8 +638,7 @@ TEST_F(MainWindowTest, AddsFilesAtTheTop) {
     return !busy() && in_log(str(s_adding_done)) > done;
   })) << log_text();
   const std::vector<std::string> entries = listed_entries();
-  EXPECT_NE(std::find(entries.begin(), entries.end(), "new.txt"),
-            entries.end());
+  EXPECT_NE(std::ranges::find(entries, "new.txt"), entries.end());
   EXPECT_NE(archive_listing().find("new.txt"), std::string::npos);
 }
 
@@ -659,8 +660,7 @@ TEST_F(MainWindowTest, AddsFilesIntoTheSelectedFolder) {
     return !busy() && in_log(str(s_adding_done)) > done;
   })) << log_text();
   const std::vector<std::string> entries = listed_entries();
-  EXPECT_NE(std::find(entries.begin(), entries.end(), "dir/sub/d.txt"),
-            entries.end());
+  EXPECT_NE(std::ranges::find(entries, "dir/sub/d.txt"), entries.end());
   EXPECT_NE(archive_listing().find("dir/sub/d.txt"), std::string::npos);
 }
 
@@ -768,8 +768,7 @@ TEST_F(MainWindowTest, AddsFilesDroppedOnAFolder) {
     return !busy() && in_log(str(s_adding_done)) > done;
   })) << log_text();
   const std::vector<std::string> entries = listed_entries();
-  EXPECT_NE(std::find(entries.begin(), entries.end(), "dir/sub/e.txt"),
-            entries.end());
+  EXPECT_NE(std::ranges::find(entries, "dir/sub/e.txt"), entries.end());
   EXPECT_NE(archive_listing().find("dir/sub/e.txt"), std::string::npos);
 }
 
@@ -976,8 +975,7 @@ TEST_F(MainWindowTest, CreatesAFolderInTheArchive) {
   ASSERT_TRUE(driver_.Click(ask.FindByLabel(str(s_create))).has_value());
   ASSERT_TRUE(wait_for([this]() {
     const std::vector<std::string> entries = listed_entries();
-    return std::find(entries.begin(), entries.end(), "dir/sub/new") !=
-           entries.end();
+    return std::ranges::find(entries, "dir/sub/new") != entries.end();
   }));
   EXPECT_NE(archive_listing().find("dir/sub/new/"), std::string::npos)
       << archive_listing();
@@ -1054,8 +1052,7 @@ TEST_F(MainWindowTest, ClosesForAFileItCannotOpen) {
   ASSERT_TRUE(wait_for([this]() { return !window_.IsValid(); }));
   EXPECT_TRUE(wait_for([this]() {
     const std::vector<uint32> commands = app_.commands();
-    return std::find(commands.begin(), commands.end(), msg_unreg_window) !=
-           commands.end();
+    return std::ranges::find(commands, msg_unreg_window) != commands.end();
   }));
   ASSERT_TRUE(driver_.Click(alert.FindByLabel(str(s_ok))).has_value());
 }

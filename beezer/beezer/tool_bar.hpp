@@ -60,10 +60,10 @@ class ToolBar : public BView {
   virtual float add_separator_item(bool final_separator = false);
   virtual gfx::Rect inner_frame();
   virtual void toggle();
-  virtual bool is_shown() const;
-  virtual bool is_enabled() const;
+  [[nodiscard]] virtual bool is_shown() const;
+  [[nodiscard]] virtual bool is_enabled() const;
   virtual void set_enabled(bool enable);
-  virtual float height() const;
+  [[nodiscard]] virtual float height() const;
 
   // Static constants
   static constexpr float mk_vert_spacing = 3;
@@ -77,15 +77,15 @@ class ToolBar : public BView {
                             const gfx::Color& color, const char* name);
 
   // Protected members
-  BView *final_sep_, *final_sep_edge_;
-  bool is_enabled_;
-  bool is_hidden_;
+  BView *final_sep_{nullptr}, *final_sep_edge_{nullptr};
+  bool is_enabled_{true};
+  bool is_hidden_{false};
   gfx::Point pt_to_draw_;
-  int32 n_buttons_, n_separators_, horiz_gap_, vert_gap_;
+  int32 n_buttons_{0}, n_separators_{0L}, horiz_gap_, vert_gap_;
   float un_hidden_height_;
   BList button_list_, separator_list_;
   gfx::Color back_color_, light_edge_, dark_edge1_, dark_edge2_, dark_edge3_;
-  typedef BView Inherited;
+  using Inherited = BView;
 };
 
 }  // namespace beezer_app

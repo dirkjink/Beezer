@@ -45,15 +45,12 @@ namespace beezer_app {
 ToolBar::ToolBar(gfx::Rect frame, const char* name,
                  const gfx::Color& back_color)
     : BView(frame, name,
-            BResizingMode{BHorizontalFollow::LeftRight, BVerticalFollow::Top},
+            BResizingMode{.horizontal = BHorizontalFollow::LeftRight,
+                          .vertical = BVerticalFollow::Top},
             BViewFlag::WillDraw),
-      final_sep_(NULL),
-      final_sep_edge_(NULL),
-      is_enabled_(true),
-      is_hidden_(false),
-      pt_to_draw_{mk_border, mk_border},
-      n_buttons_(0),
-      n_separators_(0L),
+
+      pt_to_draw_{.x = mk_border, .y = mk_border},
+
       horiz_gap_((int32)mk_horiz_spacing),
       vert_gap_((int32)mk_vert_spacing),
       un_hidden_height_(frame.Height() - mk_vert_spacing),
@@ -67,7 +64,7 @@ ToolBar::ToolBar(gfx::Rect frame, const char* name,
   dark_edge3_ = TintColor(back_color_, kDarken3Tint);
 }
 
-ToolBar::~ToolBar() {}
+ToolBar::~ToolBar() = default;
 
 void ToolBar::AttachedToWindow() {
   SetViewColor(back_color_);
@@ -76,7 +73,7 @@ void ToolBar::AttachedToWindow() {
 
 ImageButton* ToolBar::add_item(std::unique_ptr<ImageButton> button) {
   if (!button) {
-    return NULL;
+    return nullptr;
   }
 
   ImageButton* added = button.get();
@@ -119,8 +116,9 @@ BView* ToolBar::add_separator_view(float x, float top, float bottom_inset,
   // A view one pixel wide from top to the bottom less bottomInset (Haiku's
   // inclusive frames)
   auto view = std::make_unique<BView>(
-      gfx::Rect{x, top, x + 1, Bounds().y1 - bottom_inset}, name,
-      kFollowLeftTop, BViewFlag::WillDraw);
+      gfx::Rect{
+          .x0 = x, .y0 = top, .x1 = x + 1, .y1 = Bounds().y1 - bottom_inset},
+      name, kFollowLeftTop, BViewFlag::WillDraw);
   view->SetViewColor(color);
   BView* added = view.get();
   AddChild(std::move(view));
@@ -166,13 +164,16 @@ float ToolBar::add_separator_item(bool final_separator) {
 
 gfx::Rect ToolBar::inner_frame() {
   gfx::Rect bounds(Bounds());
-  return {bounds.x0, bounds.y0, bounds.x0 + pt_to_draw_.x, bounds.y1};
+  return {.x0 = bounds.x0,
+          .y0 = bounds.y0,
+          .x1 = bounds.x0 + pt_to_draw_.x,
+          .y1 = bounds.y1};
 }
 
 void ToolBar::MouseDown(gfx::Point point) {
   // Right click detection
   const BMessage* message = Window()->CurrentMessage();
-  if (message != NULL && message->GetInt32("buttons", 0) == 2) {
+  if (message != nullptr && message->GetInt32("buttons", 0) == 2) {
     toggle();
   }
 
@@ -240,7 +241,7 @@ float ToolBar::height() const {
 
 void ToolBar::redraw() {
   // Called when preferences have changed
-  if (final_sep_edge_ == NULL || final_sep_ == NULL) {
+  if (final_sep_edge_ == nullptr || final_sep_ == nullptr) {
     return;
   }
 

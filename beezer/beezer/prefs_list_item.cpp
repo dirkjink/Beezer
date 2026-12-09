@@ -53,7 +53,7 @@ PrefsListItem::PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold)
       prefs_interface.find_color_def(pf_act_back, active_select_color);
 }
 
-PrefsListItem::~PrefsListItem() {}
+PrefsListItem::~PrefsListItem() = default;
 
 void PrefsListItem::Update(BView* owner, const TextSystem& text,
                            const BFont* font) {
@@ -103,8 +103,12 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
     const float y =
         std::round(frame.y0 + (frame.Height() - pixels.Height()) / 2);
     canvas.DrawImage(
-        bitmap_->Image(), {0, 0, pixels.Width(), pixels.Height()},
-        {frame.x0 + 6, y, frame.x0 + 6 + pixels.Width(), y + pixels.Height()});
+        bitmap_->Image(),
+        {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
+        {.x0 = frame.x0 + 6,
+         .y0 = y,
+         .x1 = frame.x0 + 6 + pixels.Width(),
+         .y1 = y + pixels.Height()});
     text_left += pixels.Width() + 6;
   }
 
@@ -116,9 +120,12 @@ void PrefsListItem::DrawItem(BView* owner, DrawContext& context,
     text_context.font = &bold;
   }
   owner->Look().DrawLabel(
-      text_context, Text(), gfx::Rect{text_left, frame.y0, frame.x1, frame.y1},
+      text_context, Text(),
+      gfx::Rect{
+          .x0 = text_left, .y0 = frame.y0, .x1 = frame.x1, .y1 = frame.y1},
       IsSelected() ? sel_back_color_ : background, {},
-      BAlignment{BHorizontalAlignment::Left, BVerticalAlignment::Middle},
+      BAlignment{.horizontal = BHorizontalAlignment::Left,
+                 .vertical = BVerticalAlignment::Middle},
       &text_color);
 }
 

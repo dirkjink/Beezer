@@ -55,7 +55,7 @@ class Preferences : public BMessage {
   virtual void write_prefs();
   virtual void read_prefs();
   virtual void set_location(const char* path);
-  const char* location() const;
+  [[nodiscard]] const char* location() const;
   // Beezer: writes the settings and lets go of the file, so that the destructor
   // writes nothing; for the global ones (_prefs_...), whose destructors run
   // after main(), when the storage kit's own statics may be gone

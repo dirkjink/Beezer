@@ -43,6 +43,8 @@
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
 
+#include <string>
+
 namespace beezer_app {
 
 namespace {
@@ -58,10 +60,11 @@ InputAlert::InputAlert(const char* title, const char* text,
                        const char* button3, BMessenger target,
                        std::unique_ptr<BMessage> message)
     : BWindow(
-          gfx::Rect{0, 0, 300, 100}, title, BWindowLook::Modal,
+          gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 300, .y1 = 100}, title,
+          BWindowLook::Modal,
           target.IsValid() ? BWindowFeel::ModalSubset : BWindowFeel::ModalApp,
           BWindowFlag::NotResizable | BWindowFlag::AutoUpdateSizeLimits),
-      last_button_(NULL),
+
       target_(std::move(target)),
       message_(std::move(message)) {
   // Modal to the target's window; to the application when the target is none
@@ -73,14 +76,14 @@ InputAlert::InputAlert(const char* title, const char* text,
   heading->SetFont(BFont::Bold());
 
   auto input_box = std::make_unique<BTextControl>(
-      "InputAlert:Input", text, initial_text != NULL ? initial_text : "",
+      "InputAlert:Input", text, initial_text != nullptr ? initial_text : "",
       nullptr);
   input_box_ = input_box.get();
   input_box_->SetModificationMessage(
       std::make_unique<BMessage>(input_box_modified));
   // HideTyping() empties the text (as Haiku's), so the text comes after it
   input_box_->TextView()->HideTyping(hide_typing);
-  input_box_->SetText(initial_text != NULL ? initial_text : "");
+  input_box_->SetText(initial_text != nullptr ? initial_text : "");
 
   auto group = BLayoutBuilder::Group<>(this, BOrientation::Vertical, ui_margin)
                    .Add(std::move(heading))
@@ -89,12 +92,12 @@ InputAlert::InputAlert(const char* title, const char* text,
   row.AddGlue();
   int32 index = 0;
   for (const char* label : {button1, button2, button3}) {
-    if (label == NULL || label[0] == '\0') {
+    if (label == nullptr || label[0] == '\0') {
       continue;
     }
     auto button = std::make_unique<BButton>(
         std::string("InputAlert:Button") + std::to_string(index), label,
-        std::make_unique<BMessage>(button0 + index));
+        std::make_unique<BMessage>(button0 + static_cast<uint32>(index)));
     last_button_ = button.get();
     row.Add(std::move(button));
     index++;
@@ -102,7 +105,7 @@ InputAlert::InputAlert(const char* title, const char* text,
   row.End().SetInsets(2 * ui_margin);
 
   // Like an alert: the last button is the default, Escape is the first
-  if (last_button_ != NULL) {
+  if (last_button_ != nullptr) {
     SetDefaultButton(last_button_);
     last_button_->SetEnabled(input_box_->TextView()->Text().empty() == false);
   }
@@ -127,7 +130,7 @@ void InputAlert::MessageReceived(BMessage* message) {
     case button0:
     case button0 + 1:
     case button0 + 2: {
-      if (message_ != NULL && target_.IsValid()) {
+      if (message_ != nullptr && target_.IsValid()) {
         BMessage answer(*message_);
         (void)answer.AddInt32(button_index_field,
                               (int32)(message->what - button0));
@@ -140,7 +143,7 @@ void InputAlert::MessageReceived(BMessage* message) {
     }
 
     case input_box_modified: {
-      if (last_button_ != NULL) {
+      if (last_button_ != nullptr) {
         last_button_->SetEnabled(input_box_->TextView()->Text().empty() ==
                                  false);
       }

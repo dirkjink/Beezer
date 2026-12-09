@@ -40,8 +40,8 @@
 
 #include <span>
 
-#include <ctype.h>
-#include <string.h>
+#include <cctype>
+#include <cstring>
 
 namespace beezer_app {
 
@@ -52,7 +52,7 @@ LogTextView::LogTextView(gfx::Rect frame, const char* name,
 }
 
 void LogTextView::init_self() {
-  context_menu_ = NULL;
+  context_menu_ = nullptr;
   MakeEditable(false);
   SetWordWrap(false);
 }
@@ -67,7 +67,7 @@ void LogTextView::add_text(const char* text, bool new_line,
   // NewGUI port: appends at the end (Haiku's version inserted before the last
   // character, which put a newline before the text of the first line too and
   // the text before the end of the last)
-  if (text == NULL) {
+  if (text == nullptr) {
     return;
   }
 
@@ -95,15 +95,15 @@ void LogTextView::add_text(const char* text, bool new_line,
 
 void LogTextView::MouseDown(gfx::Point point) {
   const BMessage* msg = Window()->CurrentMessage();
-  const int32 button = msg != NULL ? msg->GetInt32("buttons", 1) : 1;
+  const int32 button = msg != nullptr ? msg->GetInt32("buttons", 1) : 1;
 
   // Detect right click for context menu popup
-  if (button == 2 && context_menu_ != NULL && TextLength() > 0) {
+  if (button == 2 && context_menu_ != nullptr && TextLength() > 0) {
     BMessenger window(Window());
     BPopUpMenu::GoOptions options;
     (void)context_menu_->Go(
         ConvertToScreen(point), options, [window](BMenuItem* selected_item) {
-          if (selected_item != NULL && selected_item->Message() != NULL) {
+          if (selected_item != nullptr && selected_item->Message() != nullptr) {
             (void)window.SendMessage(*selected_item->Message());
           }
         });
@@ -115,7 +115,8 @@ void LogTextView::MouseDown(gfx::Point point) {
 
 void LogTextView::Copy() {
   // If no selection, copy all the text, else copy only the selected text.
-  int32 sel_start, sel_end;
+  int32 sel_start;
+  int32 sel_end;
   GetSelection(&sel_start, &sel_end);
   if (sel_start == sel_end) {
     std::string_view text = Text();
@@ -142,7 +143,7 @@ void LogTextView::Copy() {
 }
 
 void LogTextView::MakeFocus(bool focused) {
-  if (Window() != NULL) {
+  if (Window() != nullptr) {
     (void)Window()->PostMessage(msg_got_focus);
   }
   BTextView::MakeFocus(focused);

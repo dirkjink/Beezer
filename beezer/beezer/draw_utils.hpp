@@ -23,8 +23,10 @@ namespace beezer_app {
 // horizontal or vertical
 inline void draw_pixel_line(gfx::Canvas& canvas, float x0, float y0, float x1,
                             float y1, const gfx::Color& color) {
-  canvas.FillRect({std::fmin(x0, x1), std::fmin(y0, y1), std::fmax(x0, x1) + 1,
-                   std::fmax(y0, y1) + 1},
+  canvas.FillRect({.x0 = std::fmin(x0, x1),
+                   .y0 = std::fmin(y0, y1),
+                   .x1 = std::fmax(x0, x1) + 1,
+                   .y1 = std::fmax(y0, y1) + 1},
                   gfx::Paint{.color = color});
 }
 

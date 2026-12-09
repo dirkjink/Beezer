@@ -59,8 +59,8 @@ class ProgressWindow : public BWindow {
   BarberPole* barber_pole_;
   BStatusBar* status_bar_;
   BButton* cancel_button_;
-  int32 file_count_, progress_count_;
-  volatile bool cancel_;
+  int32 file_count_, progress_count_{1L};
+  volatile bool cancel_{false};
 };
 
 }  // namespace beezer_app

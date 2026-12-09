@@ -38,14 +38,14 @@
 namespace beezer {
 
 HashEntry::HashEntry() {
-  path_str = NULL;
+  path_str = nullptr;
 
-  clv_item = NULL;
-  m_next = NULL;
+  clv_item = nullptr;
+  m_next = nullptr;
 }
 
 HashEntry::~HashEntry() {
-  if (path_str != NULL) {
+  if (path_str != nullptr) {
     delete[] path_str;
   }
   // m_clvItem will be deleted by MainWindow
@@ -53,7 +53,7 @@ HashEntry::~HashEntry() {
 
 HashTable::HashTable(int32 size_of_table) {
   table_size_ = size_of_table;
-  table_ = new HashEntry*[table_size_];
+  table_ = new HashEntry*[static_cast<size_t>(table_size_)];
   item_count_ = 0L;
 
   initialize_table();
@@ -63,9 +63,9 @@ HashTable::~HashTable() { delete_table(); }
 
 int32 HashTable::optimal_size(int32 min_size) {
   // Static function that returns an optimal prime-size given a desired size
-  for (int32 i = 0; table_sizes[i] != 0; i++) {
-    if (table_sizes[i] >= min_size) {
-      return table_sizes[i];
+  for (const int32 table_size : table_sizes) {
+    if (table_size >= min_size) {
+      return table_size;
     }
   }
 
@@ -74,15 +74,16 @@ int32 HashTable::optimal_size(int32 min_size) {
 
 void HashTable::initialize_table() {
   // Very important we initialize NULL (zero) pointers so our "for" loops works
-  memset((void*)table_, 0, table_size_ * sizeof(HashEntry*));
-  last_added_entry_ = NULL;
-  last_found_entry_ = NULL;
+  memset((void*)table_, 0,
+         static_cast<size_t>(table_size_) * sizeof(HashEntry*));
+  last_added_entry_ = nullptr;
+  last_found_entry_ = nullptr;
 }
 
 void HashTable::delete_table() {
   // Delete all the hash table elements
   for (int64 bucket = 0LL; bucket < table_size_; bucket++) {
-    for (HashEntry* element = table_[bucket]; element != NULL;) {
+    for (HashEntry* element = table_[bucket]; element != nullptr;) {
       // Don't simply delete element as we will lose it's m_next field, store
       // m_next then delete
       HashEntry* next = element->m_next;
@@ -104,7 +105,7 @@ int32 HashTable::hash(const char* str) const {
   // Hash function that is used to divides strings into "m_tableSize" buckets
   unsigned int h = 0;
   while (*str) {
-    h = (h << 1) ^ *str++;
+    h = (h << 1) ^ static_cast<unsigned char>(*str++);
   }
 
   return static_cast<int32>(h % static_cast<unsigned int>(table_size_));
@@ -114,7 +115,7 @@ HashEntry* HashTable::force_insert(const char* str, bool copy_input) {
   // Never check if str exists already in the hashtable, simply insert what's
   // given
   int32 hash_value = hash(str);
-  HashEntry* bucket = new HashEntry();
+  auto* bucket = new HashEntry();
   if (copy_input == true) {
     bucket->path_str = new char[strlen(str) + 1];
     strcpy(const_cast<char*>(bucket->path_str), str);
@@ -134,15 +135,16 @@ HashEntry* HashTable::force_insert(const char* str, bool copy_input) {
 HashEntry* HashTable::look_up(const char* str, bool insert, bool* was_found,
                               bool copy_input) {
   int32 hash_value = hash(str);
-  HashEntry* bucket = NULL;
-  if (was_found != NULL) {
+  HashEntry* bucket = nullptr;
+  if (was_found != nullptr) {
     *was_found = false;
   }
 
   // Lookup node in table
-  for (bucket = table_[hash_value]; bucket != NULL; bucket = bucket->m_next) {
+  for (bucket = table_[hash_value]; bucket != nullptr;
+       bucket = bucket->m_next) {
     if (strcmp(bucket->path_str, str) == 0) {
-      if (was_found != NULL) {
+      if (was_found != nullptr) {
         *was_found = true;
       }
 
@@ -152,7 +154,7 @@ HashEntry* HashTable::look_up(const char* str, bool insert, bool* was_found,
 
   // "str" is not found, if insert is needed then add it to the table
   if (insert == false) {
-    return NULL;
+    return nullptr;
   }
 
   return force_insert(str, copy_input);
@@ -168,7 +170,7 @@ int32 HashTable::find_under(BMessage* message, const char* field_name,
   (void)message->AddString(field_name, directory_path);
   count++;
   for (int64 bucket = 0LL; bucket < table_size_; bucket++) {
-    for (HashEntry* element = table_[bucket]; element != NULL;) {
+    for (HashEntry* element = table_[bucket]; element != nullptr;) {
       BString buf = element->path_str;
       if (buf.FindFirst(directory_path) >= 0L) {
         BString buf = element->path_str;
@@ -208,7 +210,7 @@ HashEntry* HashTable::find(const char* str) {
   }
 
   // Cache result of current find, return what is found
-  last_found_entry_ = look_up(const_cast<char*>(str), false, NULL, false);
+  last_found_entry_ = look_up(const_cast<char*>(str), false, nullptr, false);
   return last_found_entry_;
 }
 
@@ -224,15 +226,16 @@ bool HashTable::remove(HashEntry* entry) {
 bool HashTable::remove(char* str) {
   // Find the item with the given "str" & remove not destroying the links
   // between the elements
-  HashEntry *target_element = NULL, *prev_element = NULL;
+  HashEntry* target_element = nullptr;
+  HashEntry* prev_element = nullptr;
   int32 hash_value = hash(str);
 
-  for (target_element = table_[hash_value]; target_element != NULL;
+  for (target_element = table_[hash_value]; target_element != nullptr;
        target_element = target_element->m_next) {
     if (strcmp(target_element->path_str, str) == 0) {
       // If there is a prev element connect it to the next one, else make next
       // element as top of bucket
-      if (prev_element != NULL) {
+      if (prev_element != nullptr) {
         prev_element->m_next = target_element->m_next;
       } else {
         table_[hash_value] = target_element->m_next;
@@ -241,7 +244,7 @@ bool HashTable::remove(char* str) {
       // Reset cached entries -- very important
       reset_cache(target_element);
       delete target_element;
-      target_element = NULL;
+      target_element = nullptr;
 
       item_count_--;
       return true;
@@ -261,10 +264,10 @@ int32 HashTable::table_size() const { return table_size_; }
 
 void HashTable::reset_cache(HashEntry* element) {
   if (element == last_added_entry_) {
-    last_added_entry_ = NULL;
+    last_added_entry_ = nullptr;
   }
   if (element == last_found_entry_) {
-    last_found_entry_ = NULL;
+    last_found_entry_ = nullptr;
   }
 }
 

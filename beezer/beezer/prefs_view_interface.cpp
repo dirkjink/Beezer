@@ -53,7 +53,7 @@
 #include <algorithm>
 #include <vector>
 
-#include <stdlib.h>
+#include <cstdlib>
 
 namespace beezer_app {
 
@@ -97,7 +97,8 @@ PrefsViewInterface::PrefsViewInterface(gfx::Rect frame)
 void PrefsViewInterface::render() {
   auto section = [this](float top, const char* text) {
     auto view = std::make_unique<BStringView>(
-        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
+        "", text);
     view->SetFont(section_font_);
     view->ResizeToPreferred();
     return add(std::move(view));
@@ -105,7 +106,8 @@ void PrefsViewInterface::render() {
   auto check_box = [this](float left, float top, const char* name,
                           const char* label) {
     auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{left, top, left + 1, top + 1}, name, label, nullptr);
+        gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1}, name,
+        label, nullptr);
     box->ResizeToPreferred();
     return add(std::move(box));
   };
@@ -120,14 +122,17 @@ void PrefsViewInterface::render() {
   // The color well: the chosen color in a frame
   float top = color_str_view->Frame().y1 + margin_;
   auto outer_view = std::make_unique<BevelView>(
-      gfx::Rect{3 * margin_, top, 3 * margin_ + 31, top + 31},
+      gfx::Rect{
+          .x0 = 3 * margin_, .y0 = top, .x1 = 3 * margin_ + 31, .y1 = top + 31},
       "PrefsViewInterface:outerView", bt_deep, kFollowLeftTop,
       BViewFlag::WillDraw);
   float boundary = outer_view->edge_thickness();
   gfx::Rect outer_frame = outer_view->Frame();
   auto color_well = std::make_unique<BView>(
-      gfx::Rect{boundary, boundary, outer_frame.Width() - boundary,
-                outer_frame.Height() - boundary},
+      gfx::Rect{.x0 = boundary,
+                .y0 = boundary,
+                .x1 = outer_frame.Width() - boundary,
+                .y1 = outer_frame.Height() - boundary},
       "PrefsViewInterface:colorWell", kFollowLeftTop, BViewFlag::WillDraw);
   color_well_ = color_well.get();
   color_well_->SetViewColor(black_color);
@@ -145,16 +150,18 @@ void PrefsViewInterface::render() {
                                   std::make_unique<BMessage>(M_ITEM_CHANGE)));
   color_pop_up_->SetLabelFromMarked(true);
   color_field_ = add(std::make_unique<BMenuField>(
-      gfx::Rect{outer_frame.x1 + 3 * margin_, outer_frame.y0 + 2,
-                Bounds().x1 - margin_, outer_frame.y0 + 3},
+      gfx::Rect{.x0 = outer_frame.x1 + 3 * margin_,
+                .y0 = outer_frame.y0 + 2,
+                .x1 = Bounds().x1 - margin_,
+                .y1 = outer_frame.y0 + 3},
       "PrefsViewInterface:colorField", "", std::move(color_pop_up)));
   color_field_->SetDivider(0);
   color_field_->ResizeToPreferred();
 
   auto color_control = std::make_unique<BColorControl>(
-      gfx::Point{
-          3 * margin_,
-          std::max(color_field_->Frame().y1, outer_frame.y1) + margin_ + 2},
+      gfx::Point{.x = 3 * margin_,
+                 .y = std::max(color_field_->Frame().y1, outer_frame.y1) +
+                      margin_ + 2},
       BColorControlLayout::Cells32x8, 8, "PrefsViewInterface:colorControl",
       std::make_unique<BMessage>(M_COLOR_CHANGE));
   color_control_ = add(std::move(color_control));
@@ -187,8 +194,10 @@ void PrefsViewInterface::render() {
   max_w += 5 * margin_ + 30;
   gfx::Rect toolbar_frame = toolbar_chk_->Frame();
   folding_field_ = add(std::make_unique<BMenuField>(
-      gfx::Rect{toolbar_frame.x0 + max_w, toolbar_frame.y0,
-                Bounds().x1 - margin_, toolbar_frame.y0 + 1},
+      gfx::Rect{.x0 = toolbar_frame.x0 + max_w,
+                .y0 = toolbar_frame.y0,
+                .x1 = Bounds().x1 - margin_,
+                .y1 = toolbar_frame.y0 + 1},
       "PrefsViewInterface:foldingField", str(s_prefs_interface_folding),
       std::move(folding_pop_up)));
   folding_field_->SetDivider(StringWidth(str(s_prefs_interface_folding)) + 10);
@@ -269,8 +278,8 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
 
     case M_ITEM_CHANGE: {
       // the menu's item (on this window's thread)
-      BMenuItem* item = static_cast<BMenuItem*>(
-          const_cast<void*>(message->GetPointer("source", NULL)));
+      auto* item = static_cast<BMenuItem*>(
+          const_cast<void*>(message->GetPointer("source", nullptr)));
       if (item) {
         update_color_control(item);
       }

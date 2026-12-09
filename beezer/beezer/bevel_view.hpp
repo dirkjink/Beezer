@@ -63,7 +63,7 @@ class BevelView : public BView {
   void AttachedToWindow() override;
 
   // Additional hooks
-  float edge_thickness() const;
+  [[nodiscard]] float edge_thickness() const;
 
  private:
   void set_colors(const gfx::Color& back_color);
@@ -71,7 +71,7 @@ class BevelView : public BView {
   // Private members
   BevelType bevel_type_;
   gfx::Color dark_edge1_, dark_edge2_, light_edge_;
-  float edge_thickness_;
+  float edge_thickness_{bt_no_bevel_thickness};
 };
 
 }  // namespace beezer_app

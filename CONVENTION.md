@@ -33,17 +33,16 @@ in its layout, build, tests and infrastructure. Its code comes from Haiku's
 version of Beezer and is ported to NewGUI, whose API is Haiku's. It follows
 this document strictly; the code written in Haiku's style is converted in
 stages, one pull request each: formatting, file names, headers and
-includes, names, namespaces (all done), then the full clang-tidy check list
-with `-Wconversion`. Until its stage is done, a row marked *(until converted)*
-below describes the code as it is.
+includes, names, namespaces and `-Wconversion` (all done), then the full
+clang-tidy check list, one check group per pull request. Until its stage is
+done, a row marked *(until converted)* below describes the code as it is.
 
 | Topic | Beezer | Why |
 | --- | --- | --- |
 | C++ standard (section 2) | C++23 (`cxx_std_23`) | as NewGUI, which requires C++23 of the targets that link it (`PUBLIC cxx_std_23`) |
-| Warnings (section 2) | `-Wall -Wextra -Wpedantic -Wdate-time`, without `-Wconversion` *(until converted)* | Haiku's API mixes `int32`, `int64`, `float` and `size_t` throughout; every such call gets its named cast in the last stage |
 | Naming (section 5) | A function that overrides one of NewGUI's (`MessageReceived()`, `Draw()`) keeps the base class's name, and the API classes keep their `B` prefix; Haiku's message and constant macros (`M_*`, `K_*`, `BZR_*`) keep their names until they become `constexpr` constants *(until converted)* | the API is Haiku's, and an override cannot rename what it overrides; `readability-identifier-naming` does not report overrides |
 | Namespaces (sections 3 and 5) | `libbeezer/newgui.hpp` takes NewGUI's namespace into `beezer` (`using namespace ngui;`), `beezer/namespaces.hpp` takes `beezer` into the program's `beezer_app`: using directives in headers, but inside Beezer's namespaces, never in the global one | the code names Haiku's API (`BMessage`, `BWindow` …) without a namespace, as Haiku does; the directives reach only code in Beezer's own namespaces. The archivers of the single formats (`libbeezer/archivers/`) are not part of the API and lie in `beezer::details` |
-| clang-tidy (section 10, Appendix B) | `bugprone-*`, `performance-*` and `readability-identifier-naming` with the template's naming options *(until converted)* | the other check groups are enabled one by one, each with its fixes. An exception in the code is a `NOLINT(<check>)` with its reason |
+| clang-tidy (section 10, Appendix B) | `bugprone-*`, `modernize-*`, `performance-*` and `readability-identifier-naming` with the template's naming options *(until converted)*; `modernize-use-std-print` stays off until Beezer's oldest compiler, GCC 13, has `<print>` | the other check groups are enabled one by one, each with its fixes. An exception in the code is a `NOLINT(<check>)` with its reason |
 | Platform | Linux only | the port starts on Linux (README) |
 
 **`libhaiku_kits`** is Haiku's Storage and Support Kit as Haiku builds them on
@@ -51,13 +50,17 @@ Linux, a package of the workspace but Haiku's code: it keeps Haiku's paths
 (`headers/`, `src/`), its `.h` headers and its includes, so that it stays
 comparable with Haiku. It builds with GNU extensions (`CXX_EXTENSIONS ON`, as
 Haiku does), without clang-tidy, and codespell skips it. Its compiler
-warnings are Beezer's: it builds without one. Every change to Haiku's code is
+warnings are Beezer's, except `-Wconversion`, which Haiku's build does not use
+and its code would need casts for: its own sources build with
+`-Wno-conversion`, while its headers, compiled into Beezer's code, need no
+exception. It builds without a warning. Every change to Haiku's code is
 listed in [libhaiku_kits/README.md](libhaiku_kits/README.md). Its tests keep
 Haiku's style too: `libhaiku_kits/.clang-format` turns the formatter off,
-`libhaiku_kits/.clang-tidy` the naming check.
+`libhaiku_kits/.clang-tidy` the naming and `modernize-*` checks.
 Open Tracker's regular expressions in `beezer/beezer/RegExString` (their own
 license) are foreign code in the same way: clang-tidy skips them
-(`SKIP_LINTING`), and their own `.clang-format` turns the formatter off.
+(`SKIP_LINTING`), they build with `-Wno-conversion`, and their own
+`.clang-format` turns the formatter off.
 
 **NewGUI** (`external/NewGUI`) is pinned to a commit of its branch `main`
 until it tags a release with the fixes Beezer needs

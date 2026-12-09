@@ -42,7 +42,7 @@ namespace beezer_app {
 PrefsView::PrefsView(gfx::Rect frame, const char* title,
                      const char* description)
     : BevelView(frame, "", bt_inset, kFollowLeftTop, BViewFlag::WillDraw),
-      revert_btn_(NULL),
+
       title_str_(title),
       description_str_(description) {
   // For use in inherited classes - to provide consistency among them we give
@@ -53,7 +53,7 @@ PrefsView::PrefsView(gfx::Rect frame, const char* title,
   section_font_ = BFont::Bold();
 }
 
-PrefsView::~PrefsView() {}
+PrefsView::~PrefsView() = default;
 
 const char* PrefsView::description() const { return description_str_.String(); }
 
@@ -67,9 +67,10 @@ bool PrefsView::is_checked(BCheckBox* chk_box) const {
 void PrefsView::add_revert_button() {
   gfx::Rect bounds = Bounds();
   revert_btn_ = add(std::make_unique<BButton>(
-      gfx::Rect{bounds.x1 - margin_ - button_width,
-                bounds.y1 - margin_ - button_height - 1, bounds.x1 - margin_,
-                bounds.y1 - margin_ - 1},
+      gfx::Rect{.x0 = bounds.x1 - margin_ - button_width,
+                .y0 = bounds.y1 - margin_ - button_height - 1,
+                .x1 = bounds.x1 - margin_,
+                .y1 = bounds.y1 - margin_ - 1},
       "PrefsView:defaultBtn", str(s_revert),
       std::make_unique<BMessage>(M_REVERT), kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::Navigable));

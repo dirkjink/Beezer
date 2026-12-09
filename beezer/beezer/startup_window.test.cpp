@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <vector>
 
 namespace beezer_app {
 
@@ -35,7 +36,7 @@ using details::RecordingApp;
 using details::UiEnvironment;
 
 bool contains(const std::vector<uint32>& commands, uint32 command) {
-  return std::find(commands.begin(), commands.end(), command) != commands.end();
+  return std::ranges::find(commands, command) != commands.end();
 }
 
 class StartupWindowTest : public testing::Test {

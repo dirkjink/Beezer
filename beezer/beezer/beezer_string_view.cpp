@@ -42,21 +42,21 @@ BeezerStringView::BeezerStringView(gfx::Rect frame, const char* name,
                                    const char* label, BResizingMode rmask,
                                    BViewFlags flags)
     : BView(frame, name, rmask, flags | BViewFlag::WillDraw),
-      mouse_target_view_(NULL),
-      text_(label != NULL ? label : ""),
+
+      text_(label != nullptr ? label : ""),
       foreground_(black_color) {}
 
-BeezerStringView::~BeezerStringView() {}
+BeezerStringView::~BeezerStringView() = default;
 
 void BeezerStringView::Draw(DrawContext& context) {
   // The baseline three pixels above the bottom, three right of the left edge
   const gfx::Rect bounds = Bounds();
   Look().DrawLabel(context, text_, ViewColor().value_or(background_color), {},
-                   gfx::Point{3, bounds.y1 - 1 - 3}, &foreground_);
+                   gfx::Point{.x = 3, .y = bounds.y1 - 1 - 3}, &foreground_);
 }
 
 void BeezerStringView::set_text(const char* text) {
-  text_ = text != NULL ? text : "";
+  text_ = text != nullptr ? text : "";
   Invalidate();
 }
 
