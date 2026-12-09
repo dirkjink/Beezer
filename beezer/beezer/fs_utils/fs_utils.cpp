@@ -102,15 +102,14 @@ status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
   // a folder with the subDirLeaf name existing, don't bother anymore
 
   // Copies the attributes of source-directory (in-case of custom icon'd-folders
-  // etc) This will copy all that to the destination directory as well
+  // etc) to the copy (NewGUI port: Haiku's version wrote them on dest_dir, the
+  // folder the copy goes into)
   BNode src_node(src_dir);
-  BEntry dest_entry;
-  dest_dir->GetEntry(&dest_entry);
-  BNode dest_node(&dest_entry);
-  const size_t buf_size = 1024UL * 128UL;
-  char* buffer = new char[buf_size];
-  copy_attributes(&src_node, &dest_node, buffer, buf_size);
-  delete[] buffer;
+  BEntry sub_dir_entry;
+  sub_dir.GetEntry(&sub_dir_entry);
+  BNode sub_dir_node(&sub_dir_entry);
+  std::vector<char> buffer(1024UL * 128UL);
+  copy_attributes(&src_node, &sub_dir_node, buffer.data(), buffer.size());
 
   BDirectory dir(src_dir);
   BEntry entry;
