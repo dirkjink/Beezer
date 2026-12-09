@@ -32,7 +32,11 @@
 
 #include <beezer/ui_constants.hpp>
 
-#include <libngui/Palette.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <cmath>
 

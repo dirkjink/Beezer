@@ -51,21 +51,28 @@
 
 #include <Directory.h>
 #include <Entry.h>
+#include <Errors.h>
 #include <FindDirectory.h>
 #include <Path.h>
+#include <SupportDefs.h>
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/msg_constants.hpp>
 #include <libbeezer/shared.hpp>
 #include <libngui/Alert.hpp>
 #include <libngui/AppDefs.hpp>
+#include <libngui/Application.hpp>
 #include <libngui/FilePanel.hpp>
+#include <libngui/InterfaceDefs.hpp>
+#include <libngui/Looper.hpp>
 #include <libngui/Message.hpp>
 
-#include <filesystem>
-#include <string>
-#include <vector>
-
 #include <cstdlib>
+#include <filesystem>
+#include <memory>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace beezer_app {
 
@@ -93,8 +100,8 @@ Beezer::Beezer(int argc, char** argv)
   window_mgr_ = std::make_unique<WindowMgr>();
 
   // Load preferences, recents and all that stuff
-  int8 num_ark = prefs_recent.find_int8_def(pf_num_recent_ark, 10);
-  int8 num_ext = prefs_recent.find_int8_def(pf_num_recent_ext, 5);
+  int8 const num_ark = prefs_recent.find_int8_def(pf_num_recent_ark, 10);
+  int8 const num_ext = prefs_recent.find_int8_def(pf_num_recent_ext, 5);
   recent_mgr_ = std::make_unique<RecentMgr>(
       num_ark, &prefs_recent_archives, rit_file,
       prefs_recent.find_bool_def(pf_show_path_in_recent, false));
@@ -333,7 +340,7 @@ void Beezer::on_ngui(BMessage* message) {
 void Beezer::on_close_startup() {
   // Only the startup window that was shown counts; one that did not show
   // (the preferences start with the open panel) closes at once
-  bool was_shown = startup_wnd_.IsValid();
+  bool const was_shown = startup_wnd_.IsValid();
   startup_wnd_ = BMessenger();
   if (was_shown && n_windows_ == 0) {
     (void)PostMessage(kQuitRequested);
@@ -341,8 +348,8 @@ void Beezer::on_close_startup() {
 }
 
 void Beezer::on_file_help() {
-  BPath help_file_path(docs_path_.c_str(), "Index.html");
-  BEntry help_file_entry(help_file_path.Path(), true);
+  BPath const help_file_path(docs_path_.c_str(), "Index.html");
+  BEntry const help_file_entry(help_file_path.Path(), true);
   if (!help_file_entry.Exists()) {
     (void)BAlert::Go(std::make_unique<BAlert>(
         "error", str(s_help_file_not_found), str(s_ok), "", "",
@@ -371,7 +378,7 @@ void Beezer::ArgvReceived(std::span<const std::string> arguments) {
   // The archives named on the command line (NewGUI passes the arguments after
   // the program's name)
   for (const auto& argument : arguments) {
-    BEntry entry(argument.c_str(), true);
+    BEntry const entry(argument.c_str(), true);
     BPath path;
     if (entry.Exists() && entry.GetPath(&path) == B_OK) {
       register_window(path.Path());
@@ -412,7 +419,7 @@ void Beezer::open_paths(const BMessage* message, const char* field) {
         continue;
       }
 
-      BEntry entry(std::string(*value).c_str(), true);  // Traverse link
+      BEntry const entry(std::string(*value).c_str(), true);  // Traverse link
       BPath path;
       if (entry.Exists() && entry.GetPath(&path) == B_OK) {
         register_window(path.Path());
@@ -567,21 +574,22 @@ void Beezer::show_create_panel() {
 }
 
 void Beezer::create_archive(const BMessage* message) {
-  std::string directory(message->GetString("directory", ""));
+  std::string const directory(message->GetString("directory", ""));
   std::string name(message->GetString("name", ""));
   if (directory.empty() || name.empty()) {
     return;
   }
 
-  std::string type = archive_type_for_new_name(name);
+  std::string const type = archive_type_for_new_name(name);
   status_t result;
-  std::unique_ptr<Archiver> ark(new_archiver(type.c_str(), true, &result));
+  std::unique_ptr<Archiver> const ark(
+      new_archiver(type.c_str(), true, &result));
   if (ark == nullptr || result == BZR_BINARY_MISSING) {
     return;
   }
 
   // The window makes its own archiver and asks for the files
-  BMessenger window = register_window();
+  BMessenger const window = register_window();
   BMessage create(msg_create_requested);
   (void)create.AddString("directory", directory);
   (void)create.AddString("name", name);

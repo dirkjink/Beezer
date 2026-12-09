@@ -106,6 +106,10 @@ class BeezerListView : public BColumnListView {
  private:
   void visible_rows(BRow* parent, std::vector<BRow*>& rows) const;
   void all_rows(BRow* parent, std::vector<BRow*>& rows) const;
+  // The rows under parent, depth first in the order of the list; only those
+  // of expanded rows if expanded_only
+  void rows_below(BRow* parent, bool expanded_only,
+                  std::vector<BRow*>& rows) const;
 
   // Private members
   BPopUpMenu* context_menu_{nullptr};

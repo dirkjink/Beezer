@@ -31,17 +31,26 @@
 #include <beezer/bitmap_pool.hpp>
 
 #include <OS.h>
+#include <StorageDefs.h>
+#include <SupportDefs.h>
 #include <libngui/Bitmap.hpp>
 #include <libngui/IconUtils.hpp>
 #include <libngui/MimeType.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <filesystem>
 #include <fstream>
+#include <ios>
 #include <iterator>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include <unistd.h>
@@ -103,7 +112,7 @@ std::filesystem::path cached_icon_directory;
 
 std::filesystem::path executable_directory() {
   std::array<char, B_PATH_NAME_LENGTH> buffer{};
-  const ssize_t length =
+  const auto length =
       readlink("/proc/self/exe", buffer.data(), sizeof(buffer) - 1);
   if (length <= 0) {
     return std::filesystem::current_path();
@@ -186,12 +195,12 @@ BitmapPool::~BitmapPool() {
 }
 
 void BitmapPool::set_icon_directory(const std::filesystem::path& directory) {
-  std::lock_guard<std::mutex> locker(icon_directory_lock);
+  std::lock_guard<std::mutex> const locker(icon_directory_lock);
   cached_icon_directory = directory;
 }
 
 std::filesystem::path BitmapPool::icon_directory() {
-  std::lock_guard<std::mutex> locker(icon_directory_lock);
+  std::lock_guard<std::mutex> const locker(icon_directory_lock);
   if (cached_icon_directory.empty()) {
     cached_icon_directory =
         data_directory(executable_directory()) / "icons" / "beezer";

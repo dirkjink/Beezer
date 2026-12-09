@@ -1,1 +1,1 @@
-#include <../os/support/TypeConstants.h>
+#include <../os/support/TypeConstants.h>  // IWYU pragma: export

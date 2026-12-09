@@ -15,6 +15,9 @@
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
 
+#include <memory>
+#include <utility>
+
 namespace beezer_app {
 
 namespace {

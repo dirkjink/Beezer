@@ -48,7 +48,7 @@ status_t copy_file(BEntry* src, BDirectory* dest_dir, BMessenger* progress,
                    const volatile bool* cancel);
 
 void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
-                        off_t& total_size, volatile bool* cancel);
+                        off_t& total_size, const volatile bool* cancel);
 
 BString create_temp_directory(const char* prefix, BDirectory** created_dir,
                               bool create_now);

@@ -36,24 +36,36 @@
 #include <beezer/lang_strings.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
+#include <beezer/prefs_view.hpp>
 #include <beezer/ui_constants.hpp>
 
+#include <Errors.h>
 #include <File.h>
+#include <StorageDefs.h>
+#include <String.h>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/CheckBox.hpp>
 #include <libngui/ColorControl.hpp>
 #include <libngui/MenuField.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/PopUpMenu.hpp>
 #include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <utility>
 #include <vector>
 
-#include <cstdlib>
+#include <fcntl.h>
 
 namespace beezer_app {
 
@@ -78,7 +90,7 @@ BMessage read_main_window_settings() {
   if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK && size > 0 &&
       size < 1024L * 1024L) {
     std::vector<std::byte> data((size_t)size);
-    if (file.Read(data.data(), data.size()) == (ssize_t)data.size()) {
+    if (std::cmp_equal(file.Read(data.data(), data.size()), data.size())) {
       (void)msg.Unflatten(data);
     }
   }
@@ -120,7 +132,7 @@ void PrefsViewInterface::render() {
               str(s_prefs_interface_colors));
 
   // The color well: the chosen color in a frame
-  float top = color_str_view->Frame().y1 + margin_;
+  float const top = color_str_view->Frame().y1 + margin_;
   auto outer_view =
       std::make_unique<BevelView>(gfx::Rect{.x0 = 3 * margin_,
                                             .y0 = top,
@@ -128,8 +140,8 @@ void PrefsViewInterface::render() {
                                             .y1 = top + 31},
                                   "PrefsViewInterface:outerView", bt_deep,
                                   kFollowLeftTop, BViewFlag::WillDraw);
-  float boundary = outer_view->edge_thickness();
-  gfx::Rect outer_frame = outer_view->Frame();
+  float const boundary = outer_view->edge_thickness();
+  gfx::Rect const outer_frame = outer_view->Frame();
   auto color_well = std::make_unique<BView>(
       gfx::Rect{.x0 = boundary,
                 .y0 = boundary,
@@ -194,7 +206,7 @@ void PrefsViewInterface::render() {
                           StringWidth(str(s_prefs_interface_toolbar)),
                           StringWidth(str(s_prefs_interface_action_log))});
   max_w += 5 * margin_ + 30;
-  gfx::Rect toolbar_frame = toolbar_chk_->Frame();
+  gfx::Rect const toolbar_frame = toolbar_chk_->Frame();
   folding_field_ = add(std::make_unique<BMenuField>(
       gfx::Rect{.x0 = toolbar_frame.x0 + max_w,
                 .y0 = toolbar_frame.y0,
@@ -245,7 +257,7 @@ void PrefsViewInterface::load() {
   }
 
   // The main window's defaults from its settings file
-  BMessage msg = read_main_window_settings();
+  BMessage const msg = read_main_window_settings();
   toolbar_chk_->SetValue(static_cast<int32>(msg.GetBool(tool_bar_field, true)));
   infobar_chk_->SetValue(static_cast<int32>(msg.GetBool(info_bar_field, true)));
   action_log_chk_->SetValue(

@@ -2,12 +2,13 @@
 # Checks from clang-tidy versions newer than the minimum in docs/TOOLSET.md that
 # contradict this convention are excluded by name: IDEs bundle newer
 # clang-tidy versions than CI.
-# The template's check groups bugprone-*, modernize-*, performance-* and
-# readability-*; its other groups follow one by one (CONVENTION.md, section
+# The template's check groups bugprone-*, misc-*, modernize-*, performance-*
+# and readability-*; its other groups follow one by one (CONVENTION.md, section
 # "Beezer"). Left out:
-# - bugprone-easily-swappable-parameters, modernize-use-trailing-return-type,
-#   readability-magic-numbers, readability-identifier-length: off in the
-#   template as well.
+# - bugprone-easily-swappable-parameters,
+#   misc-non-private-member-variables-in-classes,
+#   modernize-use-trailing-return-type, readability-magic-numbers,
+#   readability-identifier-length: off in the template as well.
 # - bugprone-reserved-identifier: Haiku's API defines names such as
 #   _PrivateMethod() in the headers Beezer's classes derive from.
 # - performance-enum-size: the flag types are uint32 as in Haiku and travel
@@ -17,10 +18,12 @@
 Checks: >
   -*,
   bugprone-*,
+  misc-*,
   modernize-*,
   performance-*,
   readability-*,
   -bugprone-easily-swappable-parameters,
+  -misc-non-private-member-variables-in-classes,
   -modernize-use-trailing-return-type,
   -modernize-use-std-print,
   -readability-magic-numbers,

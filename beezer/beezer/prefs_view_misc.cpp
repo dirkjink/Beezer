@@ -36,21 +36,22 @@
 #include <beezer/lang_strings.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
-#include <beezer/ui_constants.hpp>
+#include <beezer/prefs_view.hpp>
 
+#include <String.h>
+#include <SupportDefs.h>
 #include <libngui/CheckBox.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/MenuField.hpp>
 #include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <algorithm>
-#include <string>
-
 #include <cstdlib>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace beezer_app {
 
@@ -63,10 +64,10 @@ PrefsViewMisc::PrefsViewMisc(gfx::Rect frame)
 void PrefsViewMisc::render() {
   BString startup_label = str(s_prefs_misc_startup);
   startup_label.ReplaceAll("%s", K_APP_TITLE);
-  float max_width = std::max(StringWidth(str(s_prefs_misc_allclose)),
-                             StringWidth(startup_label.String())) +
-                    5;
-  float right = Bounds().x1 - margin_;
+  float const max_width = std::max(StringWidth(str(s_prefs_misc_allclose)),
+                                   StringWidth(startup_label.String())) +
+                          5;
+  float const right = Bounds().x1 - margin_;
   auto menu_field = [this, right](
                         float top, const char* name, const char* label,
                         std::unique_ptr<BPopUpMenu> menu, float divider) {
@@ -107,7 +108,7 @@ void PrefsViewMisc::render() {
   quit_field_->SetAlignment(BHorizontalAlignment::Right);
 
   // Other controls
-  float top = quit_field_->Frame().y1 + (2 * margin_);
+  float const top = quit_field_->Frame().y1 + (2 * margin_);
   auto comment_chk = std::make_unique<BCheckBox>(
       gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
       "PrefsViewMisc:commentChk", str(s_prefs_misc_comments), nullptr);

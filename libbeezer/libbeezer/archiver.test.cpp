@@ -17,9 +17,10 @@
 
 #include <Directory.h>
 #include <Entry.h>
-#include <File.h>
+#include <Errors.h>
 #include <Path.h>
 #include <String.h>
+#include <SupportDefs.h>
 #include <gtest/gtest.h>
 #include <libngui/AppDefs.hpp>
 #include <libngui/Looper.hpp>
@@ -29,19 +30,24 @@
 #include <libngui/Messenger.hpp>
 
 #include <array>
-#include <chrono>
+#include <cstdlib>
 #include <ctime>
 #include <fstream>
+#include <ios>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <ostream>
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's setenv(), unsetenv()
 #include <sys/time.h>
+#include <time.h>  // NOLINT(modernize-deprecated-headers): POSIX's tzset()
 
 namespace beezer {
 
@@ -76,7 +82,7 @@ void write_file(const std::string& path, const std::string& content) {
 }
 
 std::string read_file(const std::string& path) {
-  std::ifstream in(path, std::ios::binary);
+  std::ifstream const in(path, std::ios::binary);
   std::stringstream content;
   content << in.rdbuf();
   return content.str();
@@ -91,7 +97,7 @@ class ProgressLooper : public BLooper {
   void MessageReceived(BMessage* message) override {
     if (message->what == BZR_UPDATE_PROGRESS) {
       static std::mutex lock;
-      std::lock_guard<std::mutex> locker(lock);
+      std::lock_guard<std::mutex> const locker(lock);
       texts_->emplace_back(message->GetString("text", ""));
       (void)message->SendReply(BMessage('DUMB'));
       return;
@@ -141,6 +147,9 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
     date.tm_isdst = -1;
     date_ = mktime(&date);
     for (const auto& [path, content] : test_files) {
+      // <sys/time.h> provides timeval, which glibc declares in an internal
+      // header
+      // NOLINTNEXTLINE(misc-include-cleaner)
       const auto times = std::to_array<timeval>(
           {{.tv_sec = date_, .tv_usec = 0}, {.tv_sec = date_, .tv_usec = 0}});
       ASSERT_EQ(utimes(temp_.child("source/" + path).c_str(), times.data()), 0);
@@ -584,7 +593,7 @@ TEST(Archivers, KnowsTheirTypes) {
   //   the user chose it, and an unknown type must give no archiver rather than
   //   a wrong one.
   BList extensions;
-  BList types = archivers_installed(&extensions);
+  BList const types = archivers_installed(&extensions);
   std::set<std::string> names;
   for (int32 i = 0; i < types.CountItems(); i++) {
     names.insert(static_cast<const char*>(types.ItemAt(i)));
@@ -624,7 +633,7 @@ TEST(Archivers, OpensACompressedFile) {
       continue;
     }
 
-    details::TempDirectory temp;
+    details::TempDirectory const temp;
     write_file(temp.child("a.txt"), "alpha\n");
     const std::string program = std::string(type) == "bzip2" ? "bzip2" : type;
     ASSERT_EQ(
@@ -673,7 +682,7 @@ TEST(Archivers, ZipKeepsComments) {
   zip->load_settings_menu();
 
   // a name a shell would have run as a command (Haiku's version used system())
-  details::TempDirectory temp;
+  details::TempDirectory const temp;
   write_file(temp.child("a.txt"), "alpha\n");
   const std::string archive = temp.child("we\"ird $(touch pwned).zip");
   BPath archive_path(archive.c_str());

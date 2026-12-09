@@ -32,24 +32,31 @@
 
 #include <libbeezer/app_utils.hpp>
 #include <libbeezer/archive_entry.hpp>
+#include <libbeezer/archiver.hpp>
+#include <libbeezer/archivers/factories.hpp>
+#include <libbeezer/shared.hpp>
 
 #include <Debug.h>
 #include <Directory.h>
 #include <Entry.h>
+#include <Errors.h>
 #include <File.h>
-#include <NodeInfo.h>
+#include <OS.h>
 #include <Path.h>
+#include <StorageDefs.h>
 #include <String.h>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
+#include <SupportDefs.h>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
-#include <fstream>
+#include <cstring>
+#include <ctime>
 
-#include <malloc.h>
+#include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
+#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
 #include <unistd.h>
 
 namespace beezer::details {
@@ -144,7 +151,7 @@ status_t TarArchiver::read_open(FILE* fp) {
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
     // file
-    int32 path_length = path_string.Length() - 1;
+    int32 const path_length = path_string.Length() - 1;
     if ((path_length >= 0 && path_string[path_length] == '/') ||
         perm_str[0] == 'd') {
       entries_list_.AddItem(new ArchiveEntry(
@@ -176,7 +183,7 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -211,7 +218,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   }
 
   status_t exit_code = BZR_DONE;
-  BPath dir_path(ref_to_dir);
+  BPath const dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
   pipe_mgr_.flush_args();
@@ -230,7 +237,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   FILE* out;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -295,7 +302,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
                           BMessenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
   if (!create_mode) {
-    BEntry archive_entry(&archive_ref_, true);
+    BEntry const archive_entry(&archive_ref_, true);
     if (!archive_entry.Exists()) {
       return BZR_ARCHIVE_PATH_INIT_ERROR;
     }
@@ -329,7 +336,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
     pipe_mgr_.set_working_directory(relative_path);
   }
 
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -339,7 +346,7 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   close(errdes[1]);
   close(outdes[1]);
 
-  BString output_str;
+  BString const output_str;
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_add(out, added_paths, progress, cancel);
   if (exit_code != BZR_CANCEL_ARCHIVER) {
@@ -390,7 +397,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
                                    BMessenger* progress,
                                    volatile bool* cancel) {
   // Setup deleting process
-  BEntry archive_entry(&archive_ref_, true);
+  BEntry const archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
@@ -421,7 +428,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     output_str = nullptr;  // Handle unloadable error here
@@ -469,13 +476,13 @@ status_t TarArchiver::create(BPath* archive_path, const char* rel_path,
   // meaning we have everything ready and only need to create the leaf (by add)
   archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
-  status_t result =
+  status_t const result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
   if (result == BZR_DONE) {
-    BEntry temp_entry(archive_path_.Path(), true);
+    BEntry const temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
     }

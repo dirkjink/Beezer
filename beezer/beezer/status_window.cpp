@@ -41,13 +41,17 @@
 #include <OS.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/Button.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/GroupLayout.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutBuilder.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/StringView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <chrono>
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 
@@ -64,7 +68,8 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
     (void)AddToSubset(caller_window);
   }
 
-  SharedBitmap icon = BitmapPool::load_app_vector("Img:WarnAlert", 32, 32);
+  SharedBitmap const icon =
+      BitmapPool::load_app_vector("Img:WarnAlert", 32, 32);
   auto icon_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "StatusWindow:iconView",
       icon);

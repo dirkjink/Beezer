@@ -41,19 +41,28 @@
 #include <beezer/ui_constants.hpp>
 
 #include <String.h>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/AppDefs.hpp>
 #include <libngui/Application.hpp>
+#include <libngui/ControlLook.hpp>
 #include <libngui/Font.hpp>
-#include <libngui/GroupLayout.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutBuilder.hpp>
 #include <libngui/LayoutUtils.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Palette.hpp>
 #include <libngui/PopUpMenu.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Point.hpp>
 
 #include <cmath>
+#include <memory>
 #include <string>
+#include <utility>
 
 namespace beezer_app {
 
@@ -191,7 +200,7 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
     }
   }
 
-  int8 startup_action = prefs_misc.find_int8_def(pf_startup, 0);
+  int8 const startup_action = prefs_misc.find_int8_def(pf_startup, 0);
   if (startup_action == 0 || !startup) {
     wants_to_show_ = true;
   } else if (startup_action == 1) {

@@ -35,6 +35,7 @@
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
 #include <beezer/prefs_list_item.hpp>
+#include <beezer/prefs_view.hpp>
 #include <beezer/prefs_view_add.hpp>
 #include <beezer/prefs_view_extract.hpp>
 #include <beezer/prefs_view_interface.hpp>
@@ -45,17 +46,28 @@
 #include <beezer/prefs_view_windows.hpp>
 #include <beezer/ui_constants.hpp>
 
+#include <String.h>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/AppDefs.hpp>
 #include <libngui/Application.hpp>
 #include <libngui/Button.hpp>
 #include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/ListView.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/ScrollView.hpp>
+#include <libngui/TextSystem.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstring>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -94,7 +106,7 @@ PrefsWindow::PrefsWindow()
   current_panel_ = panel_list_.front();
   current_panel_->Show();
   set_active_panel(current_panel_);
-  int32 index =
+  int32 const index =
       std::clamp<int32>(prefs_misc.find_int8_def(pf_pref_panel_index, 0), 0,
                         (int32)panel_list_.size() - 1);
   list_view_->Select(index, false);
@@ -131,7 +143,7 @@ bool PrefsWindow::QuitRequested() {
 void PrefsWindow::MessageReceived(BMessage* message) {
   switch (message->what) {
     case M_PREFS_PANEL_SELECTED: {
-      int32 selected_item = list_view_->CurrentSelection();
+      int32 const selected_item = list_view_->CurrentSelection();
       if (selected_item >= 0L &&
           std::cmp_less(selected_item, panel_list_.size())) {
         PrefsView* selected_panel =
@@ -188,8 +200,8 @@ void PrefsWindow::set_active_panel(PrefsView* active_panel) {
   if (desc_text_view_->Text() != desc_text.String()) {
     auto tlen = (int32)strlen(current_panel_->title());
     desc_text_view_->SetText(desc_text.String());
-    BFont bold = BFont::Bold();
-    BFont plain = BFont::Plain();
+    BFont const bold = BFont::Bold();
+    BFont const plain = BFont::Plain();
     desc_text_view_->SetFontAndColor(0, tlen, &bold, kFontAll, &deep_red_color);
     desc_text_view_->SetFontAndColor(tlen, desc_text.Length(), &plain, kFontAll,
                                      &black_color);
@@ -206,16 +218,16 @@ void PrefsWindow::add_controls() {
   back_view_->SetViewColor(background_color);
   AddChild(std::move(back_view));
 
-  float margin = ui_margin + 2;
-  float max_width = 140;
-  gfx::Rect bounds = Bounds();
+  float const margin = ui_margin + 2;
+  float const max_width = 140;
+  gfx::Rect const bounds = Bounds();
   FontHeight fnt_ht;
   FontHeight bold_fnt_ht;
   BFont::Plain().GetHeight(&fnt_ht);
   BFont::Bold().GetHeight(&bold_fnt_ht);
-  float total_height = fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading +
-                       bold_fnt_ht.ascent + bold_fnt_ht.descent +
-                       bold_fnt_ht.leading + 8;
+  float const total_height = fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading +
+                             bold_fnt_ht.ascent + bold_fnt_ht.descent +
+                             bold_fnt_ht.leading + 8;
 
   // The list of pages
   auto list_view = std::make_unique<BListView>(
@@ -229,7 +241,7 @@ void PrefsWindow::add_controls() {
   auto scroll_view = std::make_unique<BScrollView>(
       "PrefsWindow:scrollView", std::move(list_view), kFollowLeftTop,
       BViewFlag::WillDraw, false, true, BBorderStyle::Fancy);
-  gfx::Rect scroll_frame = scroll_view->Frame();
+  gfx::Rect const scroll_frame = scroll_view->Frame();
   back_view_->AddChild(std::move(scroll_view));
 
   // The page's title and description
@@ -240,8 +252,8 @@ void PrefsWindow::add_controls() {
                 .y1 = margin + total_height + (float)bt_deep_thickness},
       "PrefsWindow:descViewDecor", bt_deep, kFollowLeftTop,
       BViewFlag::WillDraw);
-  float border = desc_view_decor->edge_thickness();
-  gfx::Rect decor_frame = desc_view_decor->Frame();
+  float const border = desc_view_decor->edge_thickness();
+  gfx::Rect const decor_frame = desc_view_decor->Frame();
   auto desc_text_view = std::make_unique<BTextView>(
       gfx::Rect{.x0 = border,
                 .y0 = border,
@@ -267,7 +279,7 @@ void PrefsWindow::add_controls() {
                            .y1 = scroll_frame.y1 - button_height - margin};
 
   // The buttons
-  float button_top = bounds.y1 - button_height - margin;
+  float const button_top = bounds.y1 - button_height - margin;
   float left = scroll_frame.x1 + margin;
   auto discard_btn =
       std::make_unique<BButton>(gfx::Rect{.x0 = left,

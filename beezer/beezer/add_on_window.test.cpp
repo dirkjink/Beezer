@@ -20,9 +20,10 @@
 
 #include <Directory.h>
 #include <Entry.h>
+#include <Errors.h>
+#include <SupportDefs.h>
 #include <gtest/gtest.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libbeezer/shared.hpp>
 #include <libngui/AppDefs.hpp>
 #include <libngui/Application.hpp>
 #include <libngui/Looper.hpp>
@@ -31,21 +32,25 @@
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/TextControl.hpp>
+#include <libngui/gfx/Point.hpp>
 #include <libngui/test/Driver.hpp>
 #include <libngui/test/GTest.hpp>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <functional>
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
-#include <cstdio>
-#include <cstdlib>
+#include <stdio.h>  // NOLINT(modernize-deprecated-headers): POSIX's pclose(), popen()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's setenv(), unsetenv()
 
 namespace beezer_app {
 
@@ -337,7 +342,7 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
     GTEST_SKIP() << "zip and unzip are missing";
   }
 
-  details::TempDirectory temp;
+  details::TempDirectory const temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   std::ofstream(temp.child("one.txt")) << "one\n";
@@ -354,7 +359,7 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
     Driver driver(app);
     (void)driver.WaitForIdle();
 
-    WindowRef window = driver.Window(str(s_ta_title));
+    WindowRef const window = driver.Window(str(s_ta_title));
     ASSERT_TRUE(window.IsValid());
     EXPECT_FALSE(driver.Window(K_APP_TITLE).IsValid()) << "no startup window";
 
@@ -385,7 +390,7 @@ TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed) {
     GTEST_SKIP() << "zip and unzip are missing";
   }
 
-  details::TempDirectory temp;
+  details::TempDirectory const temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   std::ofstream(temp.child("one.txt")) << "one\n";
@@ -404,8 +409,8 @@ TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed) {
     EXPECT_EQ(app.count_main_windows(), 2)
         << "the first argument is an archive, not the program";
 
-    WindowRef first_window = driver.Window("first.zip");
-    WindowRef second_window = driver.Window("second.zip");
+    WindowRef const first_window = driver.Window("first.zip");
+    WindowRef const second_window = driver.Window("second.zip");
     EXPECT_FALSE(driver.Window(K_APP_TITLE).IsValid()) << "no startup window";
     ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
     EXPECT_TRUE(details::wait_until_closed(first_window));

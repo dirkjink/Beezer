@@ -7,12 +7,16 @@
 
 #include <beezer/bitmap_pool.hpp>
 
+#include <SupportDefs.h>
 #include <png.h>
 #include <libngui/Bitmap.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <cstring>
+#include <filesystem>
+#include <memory>
 #include <mutex>
-#include <vector>
+#include <span>
 
 namespace beezer_app {
 
@@ -43,7 +47,7 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
     return nullptr;
   }
 
-  std::span<uint8> bits = bitmap->Bits();
+  std::span<uint8> const bits = bitmap->Bits();
   if (png_image_finish_read(&image, nullptr, bits.data(), bitmap->BytesPerRow(),
                             nullptr) == 0) {
     return nullptr;
@@ -52,7 +56,7 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
 }
 
 std::filesystem::path image_directory() {
-  std::lock_guard<std::mutex> locker(directory_lock);
+  std::lock_guard<std::mutex> const locker(directory_lock);
   if (cached_image_directory.empty()) {
     cached_image_directory =
         BitmapPool::icon_directory().parent_path().parent_path() / "images";
@@ -61,7 +65,7 @@ std::filesystem::path image_directory() {
 }
 
 void set_image_directory(const std::filesystem::path& directory) {
-  std::lock_guard<std::mutex> locker(directory_lock);
+  std::lock_guard<std::mutex> const locker(directory_lock);
   cached_image_directory = directory;
 }
 

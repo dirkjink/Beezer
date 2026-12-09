@@ -30,7 +30,6 @@
 
 #include <beezer/add_on_window.hpp>
 
-#include <beezer/app_constants.hpp>
 #include <beezer/archiver_mgr.hpp>
 #include <beezer/barber_pole.hpp>
 #include <beezer/beezer_string_view.hpp>
@@ -39,15 +38,15 @@
 #include <beezer/fs_utils/fs_utils.hpp>
 #include <beezer/image_loader.hpp>
 #include <beezer/lang_strings.hpp>
-#include <beezer/local_utils.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
 #include <beezer/ui_constants.hpp>
 
-#include <Directory.h>
+#include <Directory.h>  // IWYU pragma: keep, deletes a BDirectory
 #include <Entry.h>
 #include <OS.h>
 #include <Path.h>
+#include <SupportDefs.h>
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/msg_constants.hpp>
 #include <libbeezer/shared.hpp>
@@ -56,7 +55,9 @@
 #include <libngui/Application.hpp>
 #include <libngui/Button.hpp>
 #include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/Invoker.hpp>
+#include <libngui/LayoutUtils.hpp>
 #include <libngui/Menu.hpp>
 #include <libngui/MenuField.hpp>
 #include <libngui/MenuItem.hpp>
@@ -64,12 +65,22 @@
 #include <libngui/PopUpMenu.hpp>
 #include <libngui/StringView.hpp>
 #include <libngui/TextControl.hpp>
+#include <libngui/TextSystem.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstring>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace beezer_app {
@@ -112,7 +123,8 @@ std::filesystem::path common_folder(const std::vector<std::string>& paths) {
   std::filesystem::path common =
       std::filesystem::path(paths.front()).parent_path();
   for (const std::string& path : paths) {
-    std::filesystem::path parent = std::filesystem::path(path).parent_path();
+    std::filesystem::path const parent =
+        std::filesystem::path(path).parent_path();
     while (common.has_relative_path() &&
            std::ranges::mismatch(common, parent).in1 != common.end()) {
       common = common.parent_path();
@@ -149,7 +161,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
                           bounds.InsetByCopy(4, 2), "AddOnWindow:BackViewMain",
                           bt_no_bevel, kFollowAll, BViewFlag::WillDraw));
   back_view_main_->SetViewColor(background_color);
-  float main_width = back_view_main_->Frame().Width();
+  float const main_width = back_view_main_->Frame().Width();
 
   float divider = 0;
   for (const char* label :
@@ -171,7 +183,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   file_name->ResizeTo(main_width - (2 * ui_margin),
                       file_name->Frame().Height());
   file_name->SetDivider(divider);
-  for (char character : {':', '*', '?'}) {
+  for (char const character : {':', '*', '?'}) {
     file_name->TextView()->DisallowChar(static_cast<uint8>(character));
   }
   file_name_ = add(back_view_main_, std::move(file_name));
@@ -187,7 +199,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
     ark_type_pop_up_->AddItem(
         std::make_unique<BMenuItem>(type, std::move(click_msg)));
   }
-  float type_top = file_name_->Frame().y1 + ui_margin;
+  float const type_top = file_name_->Frame().y1 + ui_margin;
   ark_type_field_ = add(back_view_main_,
                         std::make_unique<BMenuField>(
                             gfx::Rect{.x0 = ui_margin,
@@ -200,7 +212,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   ark_type_field_->SetDivider(divider + 2);
 
   if (!ark_types_.empty()) {
-    std::string ark_type(prefs_misc.GetString(pf_default_ark, ""));
+    std::string const ark_type(prefs_misc.GetString(pf_default_ark, ""));
     BMenuItem* item =
         ark_type.empty() ? nullptr : ark_type_pop_up_->FindItem(ark_type);
     if (item == nullptr) {
@@ -227,7 +239,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
                                  BButtonWidth::AsUsual, BAlertType::Stop));
   }
 
-  float password_top = ark_type_field_->Frame().y1 + ui_margin;
+  float const password_top = ark_type_field_->Frame().y1 + ui_margin;
   password_ = add(back_view_main_,
                   std::make_unique<BTextControl>(
                       gfx::Rect{.x0 = ui_margin,
@@ -242,8 +254,8 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
 
   FontHeight fnt_ht;
   BFont::Plain().GetHeight(&fnt_ht);
-  float font_height = fnt_ht.ascent + fnt_ht.descent + 1;
-  float sep_top = bounds.y1 - font_height - 4;
+  float const font_height = fnt_ht.ascent + fnt_ht.descent + 1;
+  float const sep_top = bounds.y1 - font_height - 4;
   auto* sep_view2 =
       add(back_view_,
           std::make_unique<BevelView>(
@@ -251,7 +263,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
                   .x0 = -1, .y0 = sep_top, .x1 = bounds.x1, .y1 = sep_top + 1},
               "AddOnWindow:sepView2", bt_inset, follow_left_right_bottom,
               BViewFlag::WillDraw));
-  float sep_bottom = sep_view2->Frame().y1;
+  float const sep_bottom = sep_view2->Frame().y1;
 
   help_btn_ =
       add(back_view_,
@@ -279,7 +291,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
     ready_mode_ = false;
     back_view_main_->Hide();
 
-    float alt_bottom =
+    float const alt_bottom =
         bounds.y1 - 2 - (2 * ui_margin + button_height + 4 + font_height + 2);
     back_view_alt_ = add(
         back_view_,
@@ -300,7 +312,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
     drop_str->SetFont(font);
     drop_str->set_high_color(startup_main_heading);
     drop_str->ResizeToPreferred();
-    if (std::shared_ptr<BBitmap> bmp =
+    if (std::shared_ptr<BBitmap> const bmp =
             load_png(image_directory() / "Background.png")) {
       back_view_alt_->SetViewBitmap(*bmp);
       drop_str->SetViewBitmap(*bmp);
@@ -322,7 +334,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
                         "AddOnWindow:StatusStr", "", follow_left_right_bottom));
   status_str_->SetViewColor(background_color);
   status_str_->SetFontSize(std::min(10.0F, BFont::Plain().Size() - 1));
-  gfx::Rect status_frame = status_str_->Frame();
+  gfx::Rect const status_frame = status_str_->Frame();
   float width;
   float height;
   status_str_->GetPreferredSize(&width, &height);
@@ -332,7 +344,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   update_status(ready_mode_ ? str(s_ta_ready) : str(s_ta_not_ready));
 
   // The progress: a barber pole and the file being added, shown while creating
-  float add_top = password_->Frame().y1 + ui_margin;
+  float const add_top = password_->Frame().y1 + ui_margin;
   add_view_ = add(back_view_main_,
                   std::make_unique<BevelView>(
                       gfx::Rect{.x0 = ui_margin,
@@ -349,7 +361,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
                                    .y1 = ui_margin + font_height + ui_margin},
                          "AddOnWindow:BarberPole"));
   barber_pole_->ResizeToPreferred();
-  gfx::Rect pole_frame = barber_pole_->Frame();
+  gfx::Rect const pole_frame = barber_pole_->Frame();
   adding_file_str_ =
       add(add_view_, std::make_unique<BStringView>(
                          gfx::Rect{.x0 = pole_frame.x1 + ui_margin,
@@ -370,7 +382,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
 
   // Constrain the size of the window: as wide as the buttons need, the height
   // fixed (NewGUI has no B_NOT_V_RESIZABLE, the size limits keep it)
-  float w =
+  float const w =
       std::max((3 * ui_margin) + (2 * button_width) + 16, Bounds().Width());
   SetSizeLimits(w, kSizeUnlimited, Bounds().Height(), Bounds().Height());
 
@@ -516,7 +528,7 @@ void AddOnWindow::start_creating() {
   }
 
   // The files relative to the folder they have in common
-  std::filesystem::path launch_dir = common_folder(paths_);
+  std::filesystem::path const launch_dir = common_folder(paths_);
   auto data = std::make_unique<BMessage>(msg_addon_create);
   for (const std::string& path : paths_) {
     (void)data->AddString(
@@ -543,7 +555,7 @@ void AddOnWindow::start_creating() {
 
   cancel_ = false;
   BMessage* thread_data = data.release();
-  thread_id thread =
+  thread_id const thread =
       spawn_thread(creator, "_creator", B_NORMAL_PRIORITY, thread_data);
   if (thread < 0) {
     delete thread_data;
@@ -556,7 +568,7 @@ void AddOnWindow::start_creating() {
   SetDefaultButton(nullptr);
   enable_controls(false);
 
-  float grow = add_view_->Frame().Height() + ui_margin;
+  float const grow = add_view_->Frame().Height() + ui_margin;
   SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
   ResizeBy(0, grow);
   SetSizeLimits(
@@ -572,7 +584,7 @@ void AddOnWindow::start_creating() {
 void AddOnWindow::create_done(const BMessage* message) {
   in_progress_ = false;
   barber_pole_->set_value(false, false);
-  status_t result = message->GetInt32(result_field, BZR_ERROR);
+  status_t const result = message->GetInt32(result_field, BZR_ERROR);
 
   // Canceled: no half archive is left (an archive of that name was removed
   // before creating)
@@ -591,7 +603,7 @@ void AddOnWindow::create_done(const BMessage* message) {
   }
 
   add_view_->Hide();
-  float shrink = add_view_->Frame().Height() + ui_margin;
+  float const shrink = add_view_->Frame().Height() + ui_margin;
   SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
   ResizeBy(0, -shrink);
   SetSizeLimits(
@@ -616,11 +628,12 @@ int32 AddOnWindow::creator(void* arg) {
       const_cast<void*>(msg->GetPointer(cancel_flag_field, nullptr)));
   BMessenger window = msg->GetMessenger(window_field, BMessenger());
   BPath archive_path(std::string(msg->GetString(archive_field, "")).c_str());
-  std::string launch_dir(msg->GetString(launch_dir_field, ""));
+  std::string const launch_dir(msg->GetString(launch_dir_field, ""));
 
   BMessage newly_added_paths;
-  status_t result = ark->create(&archive_path, launch_dir.c_str(), msg.get(),
-                                &newly_added_paths, &window, cancel);
+  status_t const result =
+      ark->create(&archive_path, launch_dir.c_str(), msg.get(),
+                  &newly_added_paths, &window, cancel);
 
   BMessage back_message(msg_create_done);
   (void)back_message.AddInt32(result_field, result);
@@ -677,7 +690,7 @@ void AddOnWindow::create_archiver_and_menus() {
   // menu, the archiver still reads it)
   if (std::unique_ptr<BMenu> settings_menu =
           archiver_->release_settings_menu()) {
-    gfx::Rect type_frame = ark_type_field_->Frame();
+    gfx::Rect const type_frame = ark_type_field_->Frame();
     auto field = std::make_unique<BMenuField>(
         gfx::Rect{.x0 = str_width_of_ark_types_,
                   .y0 = type_frame.y0,
@@ -705,7 +718,7 @@ bool AddOnWindow::replace_extension_with(const char* new_ext) {
   BTextView* file_name_view = file_name_->TextView();
   file_name_view->GetSelection(&start, &end);
 
-  std::string existing_name(file_name_->Text());
+  std::string const existing_name(file_name_->Text());
   bool replaced_ext = false;
 
   // The longest extension the name ends with (".tar.gz" before ".gz")
@@ -756,7 +769,7 @@ void AddOnWindow::validate_data() {
 
   bool valid = true;
   if (ready_mode_) {
-    BEntry entry(archive_path().c_str(), false);
+    BEntry const entry(archive_path().c_str(), false);
     if (entry.Exists()) {
       update_status(str(s_ta_overwrite));
     } else {
@@ -766,14 +779,14 @@ void AddOnWindow::validate_data() {
     // The folder of the archive must be there, given by a full path (NewGUI
     // port: the root folder too, which Haiku's version took for a missing one)
     const std::string name = archive_path();
-    std::filesystem::path archive_path(name);
+    std::filesystem::path const archive_path(name);
     archive_dir_path_ = archive_path.parent_path().c_str();
-    bool bad_name = !archive_path.is_absolute() ||
-                    !archive_path.has_filename() ||
-                    name.find("//") !=
-                        std::string::npos;  // error as it is like /boot//a.zip
+    bool const bad_name =
+        !archive_path.is_absolute() || !archive_path.has_filename() ||
+        name.find("//") !=
+            std::string::npos;  // error as it is like /boot//a.zip
 
-    BEntry dir_entry(archive_dir_path_.String(), false);
+    BEntry const dir_entry(archive_dir_path_.String(), false);
     if (bad_name || !dir_entry.Exists() || !dir_entry.IsDirectory()) {
       update_status(str(s_ta_dir_missing));
       valid = false;
@@ -797,7 +810,8 @@ void AddOnWindow::set_paths(const std::vector<std::string>& paths) {
   paths_.clear();
   for (const std::string& path : paths) {
     std::error_code error;
-    std::filesystem::path absolute = std::filesystem::absolute(path, error);
+    std::filesystem::path const absolute =
+        std::filesystem::absolute(path, error);
     std::string normal =
         (error ? std::filesystem::path(path) : absolute.lexically_normal())
             .string();
@@ -821,7 +835,8 @@ void AddOnWindow::set_paths(const std::vector<std::string>& paths) {
   }
 
   BMenuItem* marked = ark_type_pop_up_->FindMarked();
-  int32 index = (marked != nullptr) ? ark_type_pop_up_->IndexOf(marked) : 0;
+  int32 const index =
+      (marked != nullptr) ? ark_type_pop_up_->IndexOf(marked) : 0;
   replace_extension_with(ark_types_[static_cast<size_t>(index)].second.c_str());
   ready_mode_ = true;
 }

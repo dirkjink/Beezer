@@ -30,24 +30,32 @@
 
 #include <beezer/prefs_view_add.hpp>
 
-#include <beezer/app_constants.hpp>
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/lang_strings.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
-#include <beezer/ui_constants.hpp>
+#include <beezer/prefs_view.hpp>
 
+#include <String.h>
+#include <SupportDefs.h>
 #include <libngui/CheckBox.hpp>
+#include <libngui/Control.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/MenuField.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/PopUpMenu.hpp>
 #include <libngui/StringView.hpp>
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/gfx/Rect.hpp>
 
+#include <algorithm>
 #include <cstdlib>
+#include <memory>
 #include <string>
+#include <utility>
 
 namespace beezer_app {
 
@@ -89,7 +97,7 @@ void PrefsViewAdd::render() {
   warn_mb_chk->ResizeToPreferred();
   warn_mb_chk_ = add(std::move(warn_mb_chk));
 
-  gfx::Rect warn_frame = warn_mb_chk_->Frame();
+  gfx::Rect const warn_frame = warn_mb_chk_->Frame();
   mb_view_ = add(std::make_unique<BTextControl>(
       gfx::Rect{.x0 = warn_frame.x1,
                 .y0 = warn_frame.y0 - 2,
@@ -148,7 +156,7 @@ void PrefsViewAdd::load() {
           replace_menu_->ItemAt(prefs_add.find_int8_def(pf_replace_files, 1))) {
     item->SetMarked(true);
   }
-  bool warn = prefs_add.find_bool_def(pf_warn_before_add, true);
+  bool const warn = prefs_add.find_bool_def(pf_warn_before_add, true);
   warn_mb_chk_->SetValue(static_cast<int32>(warn));
   toggle_mb_view(warn);
 

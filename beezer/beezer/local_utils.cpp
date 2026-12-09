@@ -35,8 +35,10 @@
 #include <Entry.h>
 #include <Path.h>
 #include <String.h>
+#include <SupportDefs.h>
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
+#include <libngui/Messenger.hpp>
 
 #include <array>
 #include <cerrno>
@@ -44,7 +46,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <thread>
+#include <vector>
 
+#include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -80,7 +84,7 @@ bool open_entry(const char* temp_dir_path, const char* entry_path,
   extracted_file_path << temp_dir_path << "/";
   extracted_file_path << entry_path;
 
-  BEntry entry(extracted_file_path.String());
+  BEntry const entry(extracted_file_path.String());
   if (!entry.Exists()) {
     return false;
   }
@@ -118,7 +122,7 @@ void open_with_desktop(const char* path) {
 }
 
 void open_folder(const char* path) {
-  BEntry entry(path);
+  BEntry const entry(path);
   if (entry.Exists()) {
     start_detached("xdg-open", path);
   }
@@ -204,11 +208,17 @@ BString locale_string_from_bytes(int64 v) {
 }
 
 void set_target_for_menu_recursive(BMenu* menu, const BMessenger& target) {
-  // Sets the target of all items of the menu and of its submenus
-  menu->SetTargetForItems(target);
-  for (int32 i = 0; i < menu->CountItems(); i++) {
-    if (BMenu* submenu = menu->ItemAt(i)->Submenu()) {
-      set_target_for_menu_recursive(submenu, target);
+  // Sets the target of all items of the menu and of its submenus; the menus
+  // still to do wait in a list (in place of a recursion)
+  std::vector<BMenu*> menus{menu};
+  while (!menus.empty()) {
+    BMenu* current = menus.back();
+    menus.pop_back();
+    current->SetTargetForItems(target);
+    for (int32 i = 0; i < current->CountItems(); i++) {
+      if (BMenu* submenu = current->ItemAt(i)->Submenu()) {
+        menus.push_back(submenu);
+      }
     }
   }
 }

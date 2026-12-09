@@ -47,8 +47,6 @@ namespace beezer_app {
 status_t join_file(const char* first_chunk_path_str, const char* output_dir,
                    const char* separator, BMessenger* progress,
                    const volatile bool* cancel);
-void join_copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
-                          size_t buf_size);
 void find_chunks(const char* first_chunk_path_str, const char* separator,
                  int32& file_count, off_t& total_size,
                  const volatile bool* cancel);

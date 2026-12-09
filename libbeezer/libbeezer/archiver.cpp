@@ -35,24 +35,42 @@
 #include <libbeezer/hash_table.hpp>
 #include <libbeezer/list_entry.hpp>
 #include <libbeezer/msg_constants.hpp>
+#include <libbeezer/shared.hpp>
 
 #include <Debug.h>
 #include <Directory.h>
+#include <Entry.h>
+#include <Errors.h>
 #include <File.h>
 #include <List.h>
+#include <OS.h>
+#include <Path.h>
+#include <StorageDefs.h>
+#include <String.h>
+#include <SupportDefs.h>
 #include <libngui/Bitmap.hpp>
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
+#include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
 #include <array>
 #include <csignal>
+#include <cstddef>
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <initializer_list>
+#include <memory>
 #include <optional>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
+#include <fcntl.h>
+#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup(), strnlen()
 #include <strings.h>
 #include <unistd.h>
 
@@ -85,14 +103,14 @@ Archiver::~Archiver() {
     free((char*)temp_dir_path_);
   }
 
-  int32 entry_count = entries_list_.CountItems();
+  int32 const entry_count = entries_list_.CountItems();
   for (int32 i = 0; i < entry_count; i++) {
     delete reinterpret_cast<ArchiveEntry*>(entries_list_.ItemAtFast(i));
   }
 
   delete hash_table_;
 
-  int32 mime_count = mime_list_.CountItems();
+  int32 const mime_count = mime_list_.CountItems();
   for (int32 i = 0; i < mime_count; i++) {
     free(reinterpret_cast<char*>(mime_list_.ItemAtFast(i)));
   }
@@ -479,7 +497,7 @@ const char* Archiver::text_after(const char* text, size_t offset) {
 }
 
 void Archiver::strip_newline(char* line) {
-  size_t length = strlen(line);
+  size_t const length = strlen(line);
   if (length > 0 && line[length - 1] == '\n') {
     line[length - 1] = '\0';
   }
@@ -490,7 +508,7 @@ BList Archiver::hidden_columns(BList* /*columns*/) const {
   // for the archiver Derived classes will over-ride removing unwanted column
   // indices Indices are: 0-name 1-size 2-packed 3-ratio 4-path 5-date 6-method
   // 7-crc
-  BList ret_list;
+  BList const ret_list;
   return ret_list;
 }
 
@@ -580,7 +598,7 @@ bool Archiver::is_binary_found(char* file_path, const char* file_name) {
   // NewGUI port: the directories of $PATH (Haiku's version asked BPathFinder
   // for the bin directories)
   const char* search_path = getenv("PATH");
-  BString paths =
+  BString const paths =
       search_path != nullptr ? search_path : "/usr/local/bin:/usr/bin:/bin";
   int32 start = 0;
   while (start <= paths.Length()) {
@@ -596,9 +614,9 @@ bool Archiver::is_binary_found(char* file_path, const char* file_name) {
       continue;
     }
 
-    BPath path(directory.String(), file_name);
+    BPath const path(directory.String(), file_name);
     if (path.InitCheck() == B_OK && access(path.Path(), X_OK) == 0) {
-      BEntry entry(path.Path());
+      BEntry const entry(path.Path());
       if (entry.Exists() && !entry.IsDirectory()) {
         strcpy(file_path, path.Path());
         return true;
@@ -634,22 +652,32 @@ void Archiver::build_default_menu() {
   // here)
 }
 
+namespace {
+
 // NewGUI port: Haiku's version archived the menu (BMenu::Archive()), which
 // NewGUI has not; the settings are which items are marked, so this saves them
 // by their labels and load_settings_menu() marks them in the default menu. A
 // label the menu no longer has is left out, a new one keeps its default.
-static void marked_items_of(BMenu* menu, BMessage& settings) {
-  for (int32 i = 0; i < menu->CountItems(); i++) {
-    BMenuItem* item = menu->ItemAt(i);
+void marked_items_of(BMenu* menu, BMessage& settings) {
+  // Depth first, in the order of the menu; the stack holds the menus being
+  // walked and the index of their next item
+  std::vector<std::pair<BMenu*, int32>> stack{{menu, 0}};
+  while (!stack.empty()) {
+    auto& [current, next] = stack.back();
+    if (next >= current->CountItems()) {
+      stack.pop_back();
+      continue;
+    }
+    BMenuItem* item = current->ItemAt(next++);
     if (BMenu* submenu = item->Submenu()) {
-      marked_items_of(submenu, settings);
+      stack.emplace_back(submenu, 0);
     } else if (!item->Label().empty()) {
       (void)settings.AddBool(item->Label(), item->IsMarked());
     }
   }
 }
 
-static BString settings_file_path(const char* directory, const char* type) {
+BString settings_file_path(const char* directory, const char* type) {
   BString temp = type;
   temp.ToLower();  // Use lowercase filenames :)
 
@@ -657,6 +685,8 @@ static BString settings_file_path(const char* directory, const char* type) {
   settings_file_path << "/" << temp.String() << "_settings";
   return settings_file_path;
 }
+
+}  // namespace
 
 void Archiver::save_settings_menu() {
   if (settings_menu_ == nullptr) {
@@ -670,7 +700,7 @@ void Archiver::save_settings_menu() {
     return;
   }
 
-  BDirectory settings_directory(settings_directory_path_);
+  BDirectory const settings_directory(settings_directory_path_);
   if (settings_directory.InitCheck() != B_OK) {
     return;
   }
@@ -709,7 +739,8 @@ void Archiver::load_settings_menu() {
     return;
   }
   std::vector<std::byte> data((size_t)size);
-  if (settings_file.Read(data.data(), data.size()) != (ssize_t)data.size()) {
+  if (std::cmp_not_equal(settings_file.Read(data.data(), data.size()),
+                         data.size())) {
     return;
   }
 
@@ -800,13 +831,13 @@ const char* Archiver::path_at(BMessage* message, int32 index) {
 status_t Archiver::check_extract(entry_ref* ref_to_dir, BMessage* message,
                                  bool check_dir, int32* count) const {
   if (check_dir) {
-    BEntry dir_entry(ref_to_dir);
+    BEntry const dir_entry(ref_to_dir);
     if (!dir_entry.Exists() || !dir_entry.IsDirectory()) {
       return BZR_EXTRACT_DIR_INIT_ERROR;
     }
   }
 
-  BEntry archive_entry(&archive_ref_, true);
+  BEntry const archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     return BZR_ARCHIVE_PATH_INIT_ERROR;
   }
@@ -828,7 +859,7 @@ void Archiver::make_time(struct tm* time_struct, time_t* time_value,
   memset((void*)time_struct, 0, sizeof(*time_struct));
 
   int num_year = atoi(year);
-  int num_month = atoi(month) - 1;
+  int const num_month = atoi(month) - 1;
   if (num_year >
       999) {  // Convert long year to short (as tm requires short year)
     num_year = num_year % 100;

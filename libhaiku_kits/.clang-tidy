@@ -1,6 +1,6 @@
 # Haiku's kits and their tests keep Haiku's style: its names and idioms (C
-# arrays, NULL, if without braces; CONVENTION.md, section "Beezer"), as
-# libhaiku_kits/.clang-format keeps Haiku's formatting. The bug and
-# performance checks stay.
+# arrays, NULL, if without braces, const and includes as Haiku sets them;
+# CONVENTION.md, section "Beezer"), as libhaiku_kits/.clang-format keeps
+# Haiku's formatting. The bug and performance checks stay.
 InheritParentConfig: true
-Checks: '-modernize-*,-readability-*'
+Checks: '-misc-const-correctness,-misc-include-cleaner,-modernize-*,-readability-*'

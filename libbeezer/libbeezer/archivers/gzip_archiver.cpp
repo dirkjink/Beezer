@@ -30,27 +30,36 @@
 
 #include <libbeezer/archivers/gzip_archiver.hpp>
 
-#include <libbeezer/app_utils.hpp>
 #include <libbeezer/archive_entry.hpp>
+#include <libbeezer/archiver.hpp>
+#include <libbeezer/archivers/factories.hpp>
 #include <libbeezer/archivers/gzip_strings.hpp>
+#include <libbeezer/archivers/tar_archiver.hpp>
+#include <libbeezer/shared.hpp>
 
 #include <Debug.h>
-#include <Directory.h>
 #include <Entry.h>
-#include <File.h>
-#include <NodeInfo.h>
+#include <Errors.h>
+#include <OS.h>
 #include <Path.h>
+#include <StorageDefs.h>
 #include <String.h>
+#include <SupportDefs.h>
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
 #include <array>
+#include <cstdio>
 #include <cstdlib>
-#include <fstream>
+#include <cstring>
+#include <ctime>
+#include <memory>
+#include <utility>
 
-#include <malloc.h>
+#include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
+#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
 #include <unistd.h>
 
 namespace beezer::details {
@@ -119,14 +128,14 @@ status_t GZipArchiver::read_open(FILE* fp) {
     // this should be accurate
     time_t mod_time;
     tm mod_tm;
-    BEntry archive_entry(archive_path_.Path(), true);
+    BEntry const archive_entry(archive_path_.Path(), true);
     archive_entry.GetModificationTime(&mod_time);
     localtime_r(&mod_time, &mod_tm);
     format_date(date_str.data(), 60, &mod_tm);
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
     // file
-    int32 path_length = path_string.Length() - 1;
+    int32 const path_length = path_string.Length() - 1;
     if (path_length >= 0 && path_string[path_length] == '/') {
       entries_list_.AddItem(new ArchiveEntry(
           true, path_string.String(), size_str.data(), packed_str.data(),
@@ -145,7 +154,7 @@ status_t GZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
-  BString dest_path = init_tar_file_path(ref->name);
+  BString const dest_path = init_tar_file_path(ref->name);
   // NewGUI port: the program's output goes into the file directly; Haiku's
   // version ran
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
@@ -165,8 +174,8 @@ status_t GZipArchiver::open(entry_ref* ref, BMessage* file_list) {
 
   // 0.08 -- Check if extension is ".tar"
   bool is_tar_extension = false;
-  BString extension_str = dest_path.String();
-  int32 found = extension_str.IFindLast(".tar");
+  BString const extension_str = dest_path.String();
+  int32 const found = extension_str.IFindLast(".tar");
   if (found == extension_str.Length() - 4) {
     is_tar_extension = true;
   }
@@ -175,10 +184,10 @@ status_t GZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   if (strcmp(mime_buf.data(), "application/tar") == 0 ||
       strcmp(mime_buf.data(), "application/x-tar") == 0 || is_tar_extension) {
     tar_ark_ = true;
-    BEntry dest_entry(dest_path.String(), false);
+    BEntry const dest_entry(dest_path.String(), false);
     entry_ref dest_ref;
     dest_entry.GetRef(&dest_ref);
-    status_t exit_code = TarArchiver::open(&dest_ref, file_list);
+    status_t const exit_code = TarArchiver::open(&dest_ref, file_list);
 
     // Reset these as TarArchiver's open() would have changed them
     archive_path_.SetTo(ref);
@@ -198,7 +207,7 @@ status_t GZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   BPath parent_path;
   archive_path_.GetParent(&parent_path);
   pipe_mgr_.set_working_directory(parent_path.Path());
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle unloadable error here
@@ -225,7 +234,7 @@ status_t GZipArchiver::open(entry_ref* ref, BMessage* file_list) {
 status_t GZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
                                BMessenger* progress, volatile bool* cancel) {
   if (!tar_ark_) {
-    BPath dest_path(ref_to_dir);
+    BPath const dest_path(ref_to_dir);
     if (strcmp(dest_path.Path(), temp_directory_path()) == 0) {
       return BZR_DONE;  // as we already have unpacked it in temp, don't repeat
     }
@@ -248,7 +257,7 @@ status_t GZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
     return BZR_DONE;
   }
   archive_path_ = tar_file_path_.data();
-  status_t exit_code =
+  status_t const exit_code =
       TarArchiver::extract(ref_to_dir, message, progress, cancel);
   archive_path_ = ark_file_path_.data();
   return exit_code;
@@ -257,7 +266,7 @@ status_t GZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
 status_t GZipArchiver::test(char*& output_str, BMessenger* progress,
                             volatile bool* /*cancel*/) {
   // Setup the archive testing process
-  BEntry archive_entry(archive_path_.Path(), true);
+  BEntry const archive_entry(archive_path_.Path(), true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
@@ -269,7 +278,7 @@ status_t GZipArchiver::test(char*& output_str, BMessenger* progress,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  thread_id const tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     output_str = nullptr;  // Handle unzip unloadable error here
@@ -302,8 +311,8 @@ status_t GZipArchiver::add(bool create_mode, const char* relative_path,
                            BMessenger* progress, volatile bool* cancel) {
   if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
-    status_t exit_code = TarArchiver::add(create_mode, relative_path, message,
-                                          added_paths, progress, cancel);
+    status_t const exit_code = TarArchiver::add(
+        create_mode, relative_path, message, added_paths, progress, cancel);
     archive_path_ = ark_file_path_.data();
 
     compress_from_temp();
@@ -317,7 +326,7 @@ status_t GZipArchiver::delete_files(char*& output_str, BMessage* message,
                                     volatile bool* cancel) {
   if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
-    status_t exit_code =
+    status_t const exit_code =
         TarArchiver::delete_files(output_str, message, progress, cancel);
     archive_path_ = ark_file_path_.data();
 
@@ -339,13 +348,13 @@ status_t GZipArchiver::create(BPath* archive_path, const char* rel_path,
   strcpy(ark_file_path_.data(), archive_path_.Path());
   init_tar_file_path((char*)archive_path->Leaf());
 
-  status_t result =
+  status_t const result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
   if (result == BZR_DONE) {
-    BEntry temp_entry(archive_path_.Path(), true);
+    BEntry const temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
     }
@@ -385,7 +394,7 @@ BString GZipArchiver::output_file_name(const char* full_file_name) {
   // returns the full filename
   BString output_file_name = full_file_name;
 
-  int8 extns_count = 2;
+  int8 const extns_count = 2;
   const auto extns = std::to_array<const char*>({".gz", ".Z"});
 
   int32 found = -1;
@@ -397,7 +406,7 @@ BString GZipArchiver::output_file_name(const char* full_file_name) {
     output_file_name.Truncate(found);
   }
 
-  else if (int32 tar_found = output_file_name.IFindLast(".tgz");
+  else if (int32 const tar_found = output_file_name.IFindLast(".tgz");
            tar_found > 0)  // special case
   {
     output_file_name.Truncate(tar_found);
@@ -411,7 +420,7 @@ BList GZipArchiver::hidden_columns(BList* columns) const {
   if (tar_ark_) {
     return TarArchiver::hidden_columns(columns);
   }
-  BList no_hidden_columns;
+  BList const no_hidden_columns;
   return no_hidden_columns;
 }
 

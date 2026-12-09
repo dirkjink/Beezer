@@ -65,6 +65,11 @@ Every deviation is commented with `Beezer:` in the code.
   `Message.h`, only `TypeConstants.h`, which is what they needed from it. `Mime.h` no longer
   includes `MimeType.h`; `app_verb` is now there. `NodeMonitor.h` no longer declares
   `watch_node()` and the other functions with `BMessenger`.
+- **`IWYU pragma: export`:** the headers in `headers/build/os/`, which only include their
+  counterpart in `headers/os/` (`#include <../os/support/SupportDefs.h>`), mark that include
+  with `// IWYU pragma: export`. clang-tidy's `misc-include-cleaner` then takes
+  `<SupportDefs.h>` as the header of `int32`; without the comment it asked for the path of the
+  header in `headers/os/`, which is not on the include path.
 - **`min_c`/`max_c`** (`SupportDefs.h`) are defined as in NewGUI's `SupportDefs.h`, so that both
   headers can be included in any order without a warning.
 - **`errno` per thread** (`errors.cpp`): the cache of the error mapping is `thread_local`. Haiku's

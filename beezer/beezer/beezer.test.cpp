@@ -16,21 +16,21 @@
 #include <beezer/private/ui_test.hpp>
 
 #include <Directory.h>
-#include <Entry.h>
+#include <Errors.h>
 #include <gtest/gtest.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/AppDefs.hpp>
 #include <libngui/Application.hpp>
-#include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/platform/HeadlessPlatform.hpp>
+#include <libngui/platform/Platform.hpp>
 #include <libngui/test/Driver.hpp>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
-#include <filesystem>
+#include <cstdlib>
 #include <fstream>
 #include <mutex>
 #include <regex>
@@ -38,7 +38,8 @@
 #include <thread>
 #include <vector>
 
-#include <cstdlib>
+#include <stdio.h>  // NOLINT(modernize-deprecated-headers): POSIX's pclose(), popen()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's setenv(), unsetenv()
 
 namespace beezer_app {
 
@@ -71,7 +72,7 @@ TEST(BeezerAppTest, NamesItselfToTheDesktop) {
   //   and notifications by this ID (Wayland's app_id, X11's WM_CLASS); with
   //   another one the windows show with a generic icon, apart from the launcher
   //   (data/desktop/README.md).
-  details::TempDirectory temp;
+  details::TempDirectory const temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   details::set_up_new_gui();
@@ -79,7 +80,7 @@ TEST(BeezerAppTest, NamesItselfToTheDesktop) {
   platform::AppMetadata metadata;
   {
     Beezer app;
-    Driver driver(app);
+    Driver const driver(app);
     metadata = driver.Platform().AppMetadata();
   }
 
@@ -103,7 +104,7 @@ TEST(BeezerAppTest, WritesItsSettingsWhenItGoes) {
   //   statics, which may be destroyed before them: the settings came out of
   //   freed memory, and Beezer crashed or hung as it ended (one run in ten,
   //   after SIGTERM as after closing its last window).
-  details::TempDirectory temp;
+  details::TempDirectory const temp;
   ASSERT_EQ(create_directory(temp.child("config").c_str(), 0755), B_OK);
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   details::set_up_new_gui();
@@ -163,7 +164,7 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
     driver.Platform().SetFileDialogAnswer(
         [&](const platform::FileDialogSpec& spec)
             -> platform::FileDialogResult {
-          std::lock_guard<std::mutex> locker(lock);
+          std::lock_guard<std::mutex> const locker(lock);
           dialogs.push_back(spec);
           if (spec.kind == platform::FileDialogSpec::Kind::Save) {
             return std::vector<std::string>{temp.child("backup")};
@@ -195,12 +196,12 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
 
     // the application quits with its window, which must be gone before the
     // driver
-    WindowRef window = driver.Window("backup.zip");
+    WindowRef const window = driver.Window("backup.zip");
     ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
     EXPECT_TRUE(details::wait_until_closed(window));
   }
 
-  std::lock_guard<std::mutex> locker(lock);
+  std::lock_guard<std::mutex> const locker(lock);
   ASSERT_EQ(dialogs.size(), 2U);
   EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Save);
   EXPECT_EQ(dialogs[0].title, str(s_create_panel_title));

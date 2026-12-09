@@ -31,7 +31,7 @@
 
 namespace beezer_app {
 
-const char* default_rules =
+inline constexpr const char* default_rules =
     "\
 # Mime correction rules for Beezer\n\
 # \n\

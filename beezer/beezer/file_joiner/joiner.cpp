@@ -27,28 +27,31 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <algorithm>
 #include <beezer/file_joiner/joiner.hpp>
+
+#include <beezer/fs_utils/fs_utils.hpp>
 
 #include <Directory.h>
 #include <Entry.h>
+#include <Errors.h>
 #include <File.h>
 #include <Node.h>
 #include <OS.h>
-#include <fs_attr.h>
+#include <StorageDefs.h>
+#include <SupportDefs.h>
 #include <libbeezer/shared.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
-#include <array>
-#include <memory>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 #include <utility>
 #include <vector>
 
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
+#include <fcntl.h>
 
 namespace beezer_app {
 
@@ -58,9 +61,9 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
   // The first piece's name is "<base><separator><number>"; the next ones count
   // up with as many digits, as long as they are there
   std::vector<std::string> paths;
-  BString first_chunk_path = first_chunk_path_str;
-  int32 index = first_chunk_path.FindLast('/');
-  int32 index2 = first_chunk_path.FindLast(separator);
+  BString const first_chunk_path = first_chunk_path_str;
+  int32 const index = first_chunk_path.FindLast('/');
+  int32 const index2 = first_chunk_path.FindLast(separator);
   if (separator[0] == '\0' || index2 <= 0 || index2 < index) {
     return paths;
   }
@@ -77,10 +80,10 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
     *base_name_out = base_name;
   }
 
-  int width = number_string.Length();
-  int start = atoi(
+  int const width = number_string.Length();
+  int const start = atoi(
       number_string.String());  // start from the number they choose eg 2 or 3
-  BDirectory dir(dir_string.String());
+  BDirectory const dir(dir_string.String());
   for (int number = start;; number++) {
     BString cur_file_name;
     cur_file_name.SetToFormat("%s%s%0*d", base_name.String(), separator, width,
@@ -100,7 +103,7 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
                    const char* separator, BMessenger* progress,
                    const volatile bool* cancel) {
   BString base_name;
-  std::vector<std::string> chunks =
+  std::vector<std::string> const chunks =
       chunk_paths(first_chunk_path_str, separator, &base_name);
   if (chunks.empty()) {
     return BZR_ERROR;
@@ -145,7 +148,8 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
       return BZR_ERROR;
     }
 
-    BString chunk_name = chunk_path.substr(chunk_path.rfind('/') + 1).c_str();
+    BString const chunk_name =
+        chunk_path.substr(chunk_path.rfind('/') + 1).c_str();
     for (;;) {
       if ((cancel != nullptr) && *cancel) {
         dest_file.Unset();
@@ -153,12 +157,12 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
         return BZR_CANCEL;
       }
 
-      ssize_t bytes = src_file.Read(buffer.data(), buf_size);
+      const auto bytes = src_file.Read(buffer.data(), buf_size);
       if (bytes <= 0) {
         break;
       }
 
-      ssize_t result =
+      const auto result =
           dest_file.WriteAt(write_position, buffer.data(), (size_t)bytes);
       if (progress != nullptr) {
         BMessage update_message(BZR_UPDATE_PROGRESS);
@@ -176,38 +180,9 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
   }
 
   // Copy attributes from first chunk to joint file
-  join_copy_attributes(&first_chunk, &dest_file, buffer.data(), buf_size);
+  copy_attributes(&first_chunk, &dest_file, buffer.data(), buf_size);
   dest_file.Unset();
   return BZR_DONE;
-}
-
-void join_copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
-                          size_t buf_size) {
-  src_node->RewindAttrs();
-  std::array<char, 256> name{};
-  while (src_node->GetNextAttrName(name.data()) == B_OK) {
-    attr_info info;
-    if (src_node->GetAttrInfo(name.data(), &info) != B_OK) {
-      continue;
-    }
-
-    ssize_t bytes;
-    auto num_to_read = (ssize_t)info.size;
-    for (off_t offset = 0; num_to_read > 0; offset += bytes) {
-      auto chunk_size = (size_t)num_to_read;
-      chunk_size = std::min(chunk_size, buf_size);
-
-      bytes = src_node->ReadAttr(name.data(), info.type, offset, buffer,
-                                 chunk_size);
-      if (bytes <= 0) {
-        break;
-      }
-
-      dest_node->WriteAttr(name.data(), info.type, offset, buffer,
-                           (size_t)bytes);
-      num_to_read -= bytes;
-    }
-  }
 }
 
 void find_chunks(const char* first_chunk_path_str, const char* separator,

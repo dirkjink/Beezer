@@ -35,10 +35,19 @@
 #include <beezer/prefs_fields.hpp>
 #include <beezer/ui_constants.hpp>
 
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
+#include <libngui/ControlLook.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Palette.hpp>
+#include <libngui/View.hpp>
 #include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Rect.hpp>
+
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 
@@ -127,7 +136,7 @@ BView* ToolBar::add_separator_view(float x, float top, float bottom_inset,
 
 float ToolBar::add_separator_item(bool final_separator) {
   const gfx::Color mid_col = offset_color(dark_edge1_, 20);
-  float x_pt = pt_to_draw_.x;
+  float const x_pt = pt_to_draw_.x;
 
   BView* sep_view_edge1 =
       add_separator_view(pt_to_draw_.x, 1, 2, mid_col, "Toolbar:Separator");
@@ -163,7 +172,7 @@ float ToolBar::add_separator_item(bool final_separator) {
 }
 
 gfx::Rect ToolBar::inner_frame() {
-  gfx::Rect bounds(Bounds());
+  gfx::Rect const bounds(Bounds());
   return {.x0 = bounds.x0,
           .y0 = bounds.y0,
           .x1 = bounds.x0 + pt_to_draw_.x,
@@ -181,8 +190,8 @@ void ToolBar::MouseDown(gfx::Point point) {
 }
 
 void ToolBar::toggle() {
-  int32 button_count = button_list_.CountItems();
-  int32 seperator_count = separator_list_.CountItems();
+  int32 const button_count = button_list_.CountItems();
+  int32 const seperator_count = separator_list_.CountItems();
   if (!is_hidden_) {
     for (int32 i = 0L; i < button_count; i++) {
       ((ImageButton*)button_list_.ItemAtFast(i))->Hide();
@@ -223,7 +232,7 @@ void ToolBar::set_enabled(bool enable) {
   }
 
   is_enabled_ = enable;
-  int32 button_count = button_list_.CountItems();
+  int32 const button_count = button_list_.CountItems();
   for (int32 i = 0L; i < button_count; i++) {
     ((ImageButton*)button_list_.ItemAtFast(i))->set_enabled(is_enabled_);
   }

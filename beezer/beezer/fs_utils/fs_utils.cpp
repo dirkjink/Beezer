@@ -27,17 +27,20 @@
  * POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <algorithm>
 #include <beezer/fs_utils/fs_utils.hpp>
 
 #include <Debug.h>
 #include <Directory.h>
 #include <Entry.h>
+#include <Errors.h>
 #include <File.h>
 #include <FindDirectory.h>
 #include <Node.h>
+#include <OS.h>
 #include <Path.h>
+#include <StorageDefs.h>
 #include <String.h>
+#include <SupportDefs.h>
 #include <SymLink.h>
 #include <fs_attr.h>
 #include <libbeezer/newgui.hpp>
@@ -47,25 +50,38 @@
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 #include <vector>
 
-#include <sys/stat.h>
+#include <fcntl.h>
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's mkdtemp()
+#include <sys/param.h>
 #include <unistd.h>
 
 namespace beezer_app {
 
 using StatStruct = struct stat;
 
+namespace {
+
 // Global object declares
 BLocker fs_utils_locker("_fs_utils_lock");
 
+}  // namespace
+
+// The recursion follows the folder tree: a stack in its place would have to
+// keep the read position of each folder, which a BDirectory loses when copied
+// NOLINTNEXTLINE(misc-no-recursion)
 status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
                         BMessenger* progress, volatile bool* cancel) {
-  BAutolock auto_locker(&fs_utils_locker);
+  BAutolock const auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }
@@ -115,8 +131,8 @@ status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
 }
 
 void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
-                        off_t& total_size, volatile bool* cancel) {
-  BAutolock auto_locker(&fs_utils_locker);
+                        off_t& total_size, const volatile bool* cancel) {
+  BAutolock const auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return;
   }
@@ -126,56 +142,53 @@ void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
     return;
   }
 
-  // The fileCount, folderCount, totalSize must be initialized to zero before
-  // this function is called (for the first time in its recursion - i.e. from
-  // the calling program)
-  folder_count++;
-  BDirectory dir(src_dir);
-  BEntry entry;
-  while (dir.GetNextEntry(&entry, false) == B_OK) {
-    if ((cancel != nullptr) && *cancel) {
-      return;
-    }
+  // The fileCount, folderCount, totalSize must be initialized to zero by the
+  // caller; the folders still to count wait in a list (in place of a
+  // recursion)
+  std::vector<BEntry> folders{*src_dir};
+  while (!folders.empty()) {
+    BDirectory dir(&folders.back());
+    folders.pop_back();
+    folder_count++;
+    BEntry entry;
+    while (dir.GetNextEntry(&entry, false) == B_OK) {
+      if ((cancel != nullptr) && *cancel) {
+        return;
+      }
 
-    if (!entry.IsDirectory()) {
-      off_t size;
-      entry.GetSize(&size);
-      file_count++;
-      total_size += size;
-    } else {
-      get_directory_info(&entry, file_count, folder_count, total_size, cancel);
+      if (!entry.IsDirectory()) {
+        off_t size;
+        entry.GetSize(&size);
+        file_count++;
+        total_size += size;
+      } else {
+        folders.push_back(entry);
+      }
     }
   }
 }
 
 void remove_directory(BDirectory* dir) {
-  BAutolock auto_locker(&fs_utils_locker);
+  BAutolock const auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return;
   }
 
   // Remove all entries in the given directory, (including all subdirs), and the
-  // dir itself
+  // dir itself; symbolic links are removed, not followed (NewGUI port:
+  // std::filesystem in place of Haiku's recursion)
   BEntry entry;
-  dir->Rewind();
-  while (dir->GetNextEntry(&entry, false) == B_OK) {
-    if (entry.IsDirectory()) {
-      BDirectory sub_dir(&entry);
-      remove_directory(&sub_dir);
-    } else {
-      entry.Remove();
-    }
+  if (dir->GetEntry(&entry) != B_OK) {
+    return;
   }
-
-  dir->GetEntry(&entry);
-  if (entry.Exists()) {
-    entry.Remove();
-  }
+  BPath const path(&entry);
+  std::error_code error;
+  std::filesystem::remove_all(path.Path(), error);
 }
 
 BString create_temp_directory(const char* prefix, BDirectory** created_dir,
                               bool create_now) {
-  BAutolock autolocker(&fs_utils_locker);
+  BAutolock const autolocker(&fs_utils_locker);
   if (!autolocker.IsLocked()) {
     return nullptr;
   }
@@ -194,7 +207,7 @@ BString create_temp_directory(const char* prefix, BDirectory** created_dir,
   BString temp_dir_name = tmp_path.Path();
   temp_dir_name << "/" << prefix_str << "XXXXXX";
   char* name = temp_dir_name.LockBuffer(0);
-  bool made = mkdtemp(name) != nullptr;
+  bool const made = mkdtemp(name) != nullptr;
   temp_dir_name.UnlockBuffer();
   if (!made) {
     return {};
@@ -281,11 +294,11 @@ status_t copy_data(BFile& src_file, BFile& dest_file, std::vector<char>& buffer,
     // The last read of a fragment takes only what the fragment still lacks
     const size_t chunk_size =
         std::min(max_bytes - bytes_written, static_cast<uint64>(buffer.size()));
-    const ssize_t bytes = src_file.Read(buffer.data(), chunk_size);
+    const auto bytes = src_file.Read(buffer.data(), chunk_size);
     if (bytes <= 0) {
       return B_OK;
     }
-    const ssize_t result =
+    const auto result =
         dest_file.Write(buffer.data(), static_cast<size_t>(bytes));
     send_progress(progress, progress_text, static_cast<float>(result));
     if (result != bytes) {
@@ -320,7 +333,7 @@ int number_width(uint16 fragment_count) {
 
 status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
                    BMessenger* progress, const volatile bool* cancel) {
-  BAutolock auto_locker(&fs_utils_locker);
+  BAutolock const auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }
@@ -374,22 +387,20 @@ void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
       continue;
     }
 
-    ssize_t bytes;
-    auto num_to_read = (ssize_t)info.size;
-
-    for (off_t offset = 0; num_to_read > 0; offset += bytes) {
-      auto chunk_size = (size_t)num_to_read;
-      chunk_size = std::min(chunk_size, buf_size);
-
-      bytes = src_node->ReadAttr(name.data(), info.type, offset, buffer,
-                                 chunk_size);
+    off_t num_to_read = info.size;
+    for (off_t offset = 0; num_to_read > 0;) {
+      const size_t chunk_size =
+          std::min(static_cast<size_t>(num_to_read), buf_size);
+      const auto bytes = src_node->ReadAttr(name.data(), info.type, offset,
+                                            buffer, chunk_size);
       if (bytes <= 0) {
         break;
       }
 
       dest_node->WriteAttr(name.data(), info.type, offset, buffer,
-                           (size_t)bytes);
+                           static_cast<size_t>(bytes));
       num_to_read -= bytes;
+      offset += bytes;
     }
   }
 }
@@ -398,7 +409,7 @@ status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
                     BMessenger* progress, uint64 fragment_size,
                     uint16 fragment_count, char* sep_string,
                     BString& first_chunk_name, const volatile bool* cancel) {
-  BAutolock auto_locker(&fs_utils_locker);
+  BAutolock const auto_locker(&fs_utils_locker);
   if (!auto_locker.IsLocked()) {
     return B_ERROR;
   }

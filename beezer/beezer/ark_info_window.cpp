@@ -38,21 +38,33 @@
 #include <beezer/static_bitmap_view.hpp>
 #include <beezer/ui_constants.hpp>
 
+#include <Entry.h>
 #include <Path.h>
+#include <StorageDefs.h>
 #include <String.h>
+#include <SupportDefs.h>
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/hash_table.hpp>
 #include <libbeezer/list_entry.hpp>
 #include <libngui/Font.hpp>
 #include <libngui/GridLayout.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutBuilder.hpp>
 #include <libngui/LayoutUtils.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/StatusBar.hpp>
 #include <libngui/StringView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <array>
 #include <cstdio>
 #include <ctime>
+#include <memory>
+#include <optional>
+#include <utility>
+
+#include <fcntl.h>
 
 namespace beezer_app {
 
@@ -83,7 +95,7 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
     (void)AddToSubset(caller_window);
   }
 
-  SharedBitmap info_bmp =
+  SharedBitmap const info_bmp =
       BitmapPool::load_app_vector("Img:ArchiveInfo", 32, 32);
   auto info_bmp_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "ArkInfoWindow:iconView",
@@ -263,7 +275,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   compressed_size_str_->SetText(buf.String());
 
   // Compute the inflated size from archive entries
-  int32 count = file_list->CountItems();
+  int32 const count = file_list->CountItems();
   off_t original_size = 0L;
   for (int32 i = 0; i < count; i++) {
     ListEntry* item = ((HashEntry*)file_list->ItemAtFast(i))->clv_item;
@@ -280,7 +292,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
 
   // Compute compression ratio (NewGUI port: none for an empty archive, Haiku's
   // divided by 0)
-  float ratio =
+  float const ratio =
       original_size > 0
           ? static_cast<float>(
                 100 * static_cast<double>(original_size - compressed_size) /

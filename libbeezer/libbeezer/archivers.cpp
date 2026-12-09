@@ -6,29 +6,19 @@
 #include <libbeezer/archivers.hpp>
 
 #include <libbeezer/archiver.hpp>
+#include <libbeezer/archivers/factories.hpp>
+
+#include <List.h>
+#include <SupportDefs.h>
 
 #include <array>
-#include <memory>
-
 #include <cstdlib>
 #include <cstring>
+#include <memory>
+
+#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
 
 namespace beezer {
-
-// The factories, one in each archiver's source; the archivers' headers define
-// the names of their programs as macros, which differ from header to header
-namespace details {
-
-Archiver* new_z7_archiver();
-Archiver* new_bzip_archiver();
-Archiver* new_gzip_archiver();
-Archiver* new_lha_archiver();
-Archiver* new_rar_archiver();
-Archiver* new_tar_archiver();
-Archiver* new_xz_archiver();
-Archiver* new_zip_archiver();
-
-}  // namespace details
 
 namespace {
 

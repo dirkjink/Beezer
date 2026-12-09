@@ -1,1 +1,1 @@
-#include <../os/kernel/image.h>
+#include <../os/kernel/image.h>  // IWYU pragma: export

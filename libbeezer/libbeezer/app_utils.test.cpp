@@ -9,6 +9,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <string>
@@ -65,7 +66,7 @@ TEST(AppUtils, PathsAndCounts) {
   EXPECT_EQ(count_chars_in_front("   testing:", ' '), 3);
   EXPECT_EQ(count_chars_in_front("--x", '-'), 2);
 
-  std::unique_ptr<char, decltype(&free)> parent(
+  std::unique_ptr<char, decltype(&free)> const parent(
       parent_path("dir/sub/c.png", true), &free);
   EXPECT_STREQ(parent.get(), "dir/sub");
 }

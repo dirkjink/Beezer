@@ -8,17 +8,25 @@
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/image_loader.hpp>
 
+#include <libngui/Application.hpp>
 #include <libngui/IconUtils.hpp>
+#include <libngui/Message.hpp>
 #include <libngui/TextSystem.hpp>
 #include <libngui/gfx/BackendRegistry.hpp>
 #include <libngui/gfx/SkiaBackend.hpp>
 #include <libngui/svg/LunaSvgRenderer.hpp>
+#include <libngui/test/Driver.hpp>
+#include <libngui/test/GTest.hpp>
 #include <libngui/text/FontTextSystem.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <cstdlib>
 #include <memory>
+#include <mutex>
 #include <thread>
+#include <utility>
+#include <vector>
 
 namespace beezer_app::details {
 
@@ -30,7 +38,7 @@ void set_up_once() {
     ngui::gfx::SkiaBackend::Register(ngui::gfx::BackendRegistry::Default());
 
     // for the life of the process, as in Beezer's main()
-    static std::unique_ptr<ngui::text::FontTextSystem> fonts =
+    static std::unique_ptr<ngui::text::FontTextSystem> const fonts =
         std::move(*ngui::text::FontTextSystem::CreateBundled());
     ngui::TextSystem::SetDefault(fonts.get());
     static const ngui::svg::LunaSvgRenderer icons;
@@ -76,14 +84,14 @@ RecordingApp::RecordingApp()
 
 void RecordingApp::MessageReceived(ngui::BMessage* message) {
   {
-    std::lock_guard<std::mutex> locker(lock_);
+    std::lock_guard<std::mutex> const locker(lock_);
     messages_.push_back(*message);
   }
   ngui::BApplication::MessageReceived(message);
 }
 
 std::vector<std::uint32_t> RecordingApp::commands() const {
-  std::lock_guard<std::mutex> locker(lock_);
+  std::lock_guard<std::mutex> const locker(lock_);
   std::vector<std::uint32_t> commands;
   commands.reserve(messages_.size());
   for (const ngui::BMessage& message : messages_) {
@@ -93,7 +101,7 @@ std::vector<std::uint32_t> RecordingApp::commands() const {
 }
 
 std::vector<ngui::BMessage> RecordingApp::messages() const {
-  std::lock_guard<std::mutex> locker(lock_);
+  std::lock_guard<std::mutex> const locker(lock_);
   return messages_;
 }
 
