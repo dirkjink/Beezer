@@ -49,7 +49,6 @@ class ProgressWindow : public BWindow {
  public:
   ProgressWindow(const BMessenger& caller_window, BMessage* action_message,
                  volatile bool*& cancel);
-  ~ProgressWindow() override;
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;

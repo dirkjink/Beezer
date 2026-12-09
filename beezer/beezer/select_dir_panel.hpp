@@ -50,7 +50,6 @@ class SelectDirPanel : public BFilePanel {
  public:
   SelectDirPanel(BMessenger target, std::string_view start_directory,
                  std::unique_ptr<BMessage> message);
-  ~SelectDirPanel();
 
   // Additional hooks
   void set_current_dir_button(const char* label);

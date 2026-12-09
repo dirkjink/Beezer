@@ -35,6 +35,7 @@
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
 #include <libngui/Messenger.hpp>
+#include <libngui/PopUpMenu.hpp>
 #include <libngui/View.hpp>
 #include <libngui/gfx/Color.hpp>
 
@@ -71,7 +72,6 @@ class ImageButton : public BView {
               bool pop_up_menu, const gfx::Color& bg_color,
               TextPosition text_pos = below_icon, bool borders = true,
               bool small_font = true, bool hover_highlight = true);
-  ~ImageButton() override;
 
   // Inherited hooks
   void Draw(DrawContext& context) override;

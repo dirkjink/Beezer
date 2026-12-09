@@ -45,7 +45,6 @@ namespace beezer_app {
 class PrefsListItem : public BStringItem {
  public:
   PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold = true);
-  ~PrefsListItem() override;
 
   // Inherited hooks
   void DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,

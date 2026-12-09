@@ -50,8 +50,6 @@ BeezerStringView::BeezerStringView(gfx::Rect frame, const char* name,
       text_(label != nullptr ? label : ""),
       foreground_(black_color) {}
 
-BeezerStringView::~BeezerStringView() = default;
-
 void BeezerStringView::Draw(DrawContext& context) {
   // The baseline three pixels above the bottom, three right of the left edge
   const gfx::Rect bounds = Bounds();

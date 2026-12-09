@@ -122,10 +122,10 @@ status_t ZipArchiver::read_open(FILE* fp) {
   // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went
   // on with the last line, or with an uninitialized one for an empty listing,
   // until feof())
-  bool more = false;
-  do {
+  bool more = fgets(line_string.data(), len, fp) != nullptr;
+  while (more && (strstr(line_string.data(), "--------") == nullptr)) {
     more = fgets(line_string.data(), len, fp) != nullptr;
-  } while (more && (strstr(line_string.data(), "--------") == nullptr));
+  }
 
   more = more && fgets(line_string.data(), len, fp) != nullptr;
 

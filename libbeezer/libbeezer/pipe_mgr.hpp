@@ -53,7 +53,6 @@ namespace beezer {
 class LIBBEEZER_EXPORT PipeMgr {
  public:
   PipeMgr();
-  virtual ~PipeMgr();
 
   //! Removes the arguments, the working directory, the files and the
   //! environment variable.

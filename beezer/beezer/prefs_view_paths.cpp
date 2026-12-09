@@ -86,8 +86,6 @@ PrefsViewPaths::PrefsViewPaths(gfx::Rect frame)
   render();
 }
 
-PrefsViewPaths::~PrefsViewPaths() = default;
-
 void PrefsViewPaths::render() {
   const float right = Bounds().x1;
   auto section = [this](float left, float top, const char* text) {

@@ -213,8 +213,6 @@ MainMenu::MainMenu(gfx::Rect frame) : BMenuBar(frame, "MainMenu") {
       item(str(s_log_context_copy), msg_log_context_copy));
 }
 
-MainMenu::~MainMenu() = default;
-
 void MainMenu::set_recent_menu(std::unique_ptr<BMenu> menu) {
   if (recent_menu != nullptr) {
     (void)file_menu->RemoveItem(recent_menu);

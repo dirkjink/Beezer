@@ -58,6 +58,10 @@ class LIBBEEZER_EXPORT HashEntry {
   HashEntry();
   //! Deletes the path (new[]), not the row: the window owns it.
   ~HashEntry();
+  HashEntry(const HashEntry&) = delete;
+  HashEntry& operator=(const HashEntry&) = delete;
+  HashEntry(HashEntry&&) = delete;
+  HashEntry& operator=(HashEntry&&) = delete;
 
   const char* path_str{nullptr};  //!< The path in the archive, owned (new[]).
   ListEntry* clv_item{
@@ -80,6 +84,10 @@ class LIBBEEZER_EXPORT HashTable {
   //! A table of \a sizeOfTable buckets, see optimal_size().
   HashTable(int32 size_of_table);
   ~HashTable();
+  HashTable(const HashTable&) = delete;
+  HashTable& operator=(const HashTable&) = delete;
+  HashTable(HashTable&&) = delete;
+  HashTable& operator=(HashTable&&) = delete;
 
   //! Deletes every entry and the buckets; the table is unusable afterwards.
   void delete_table();

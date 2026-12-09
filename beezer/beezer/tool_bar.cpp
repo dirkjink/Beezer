@@ -73,8 +73,6 @@ ToolBar::ToolBar(gfx::Rect frame, const char* name,
   dark_edge3_ = TintColor(back_color_, kDarken3Tint);
 }
 
-ToolBar::~ToolBar() = default;
-
 void ToolBar::AttachedToWindow() {
   SetViewColor(back_color_);
   Inherited::AttachedToWindow();

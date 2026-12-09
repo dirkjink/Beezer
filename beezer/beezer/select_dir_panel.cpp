@@ -46,8 +46,6 @@ SelectDirPanel::SelectDirPanel(BMessenger target,
     : BFilePanel(BFilePanelMode::Open, std::move(target), start_directory,
                  BNodeFlavor::Directory, false, std::move(message)) {}
 
-SelectDirPanel::~SelectDirPanel() = default;
-
 void SelectDirPanel::set_current_dir_button(const char* label) {
   SetButtonLabel(BFilePanelButton::Default, label);
 }

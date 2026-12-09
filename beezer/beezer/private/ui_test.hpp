@@ -44,6 +44,8 @@ class UiEnvironment {
 
   UiEnvironment(const UiEnvironment&) = delete;
   UiEnvironment& operator=(const UiEnvironment&) = delete;
+  UiEnvironment(UiEnvironment&&) = delete;
+  UiEnvironment& operator=(UiEnvironment&&) = delete;
 
  private:
   ngui::test::TestEnvironment environment_;

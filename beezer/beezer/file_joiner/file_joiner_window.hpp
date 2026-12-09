@@ -64,6 +64,10 @@ class FileJoinerWindow : public BWindow {
 
   FileJoinerWindow(RecentMgr* dirs);
   ~FileJoinerWindow() override;
+  FileJoinerWindow(const FileJoinerWindow&) = delete;
+  FileJoinerWindow& operator=(const FileJoinerWindow&) = delete;
+  FileJoinerWindow(FileJoinerWindow&&) = delete;
+  FileJoinerWindow& operator=(FileJoinerWindow&&) = delete;
 
   // Inherited hooks
   bool QuitRequested() override;

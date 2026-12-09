@@ -171,8 +171,6 @@ BeezerListView::BeezerListView(const char* name)
       }));
 }
 
-BeezerListView::~BeezerListView() = default;
-
 void BeezerListView::add_columns() {
   // The widths of Haiku's version; ratio, method and CRC a little wider for
   // NewGUI's font, which is wider than Haiku's 10 point font

@@ -60,7 +60,11 @@ class RecentMgr {
  public:
   RecentMgr(int32 max_num_paths, Preferences* pref,
             RecentItemType allowed_path_type, bool show_full_path);
-  virtual ~RecentMgr();
+  ~RecentMgr();
+  RecentMgr(const RecentMgr&) = delete;
+  RecentMgr& operator=(const RecentMgr&) = delete;
+  RecentMgr(RecentMgr&&) = delete;
+  RecentMgr& operator=(RecentMgr&&) = delete;
 
   // Public hooks
   void add_path(const char* path);

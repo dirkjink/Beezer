@@ -54,6 +54,10 @@ class BitmapPool {
  public:
   BitmapPool();
   ~BitmapPool();
+  BitmapPool(const BitmapPool&) = delete;
+  BitmapPool& operator=(const BitmapPool&) = delete;
+  BitmapPool(BitmapPool&&) = delete;
+  BitmapPool& operator=(BitmapPool&&) = delete;
 
   static SharedBitmap load_system_vector(const char* mimestring, int width,
                                          int height);

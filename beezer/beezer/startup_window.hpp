@@ -69,6 +69,10 @@ class StartupWindow : public BWindow {
   // Tells the application it is gone (Haiku's version did in Quit(), which
   // NewGUI's windows do not let override)
   ~StartupWindow() override;
+  StartupWindow(const StartupWindow&) = delete;
+  StartupWindow& operator=(const StartupWindow&) = delete;
+  StartupWindow(StartupWindow&&) = delete;
+  StartupWindow& operator=(StartupWindow&&) = delete;
 
   // Inherited hooks
   void MessageReceived(BMessage* message) override;
