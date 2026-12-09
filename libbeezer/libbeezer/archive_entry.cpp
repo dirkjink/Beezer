@@ -38,6 +38,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
+
+#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
 
 namespace beezer {
 

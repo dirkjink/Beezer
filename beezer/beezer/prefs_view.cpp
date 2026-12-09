@@ -30,12 +30,20 @@
 
 #include <beezer/prefs_view.hpp>
 
+#include <beezer/bevel_view.hpp>
+#include <beezer/bitmap_pool.hpp>
 #include <beezer/lang_strings.hpp>
 #include <beezer/ui_constants.hpp>
 
 #include <libngui/Button.hpp>
 #include <libngui/CheckBox.hpp>
+#include <libngui/Control.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Rect.hpp>
+
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 
@@ -65,7 +73,7 @@ bool PrefsView::is_checked(BCheckBox* chk_box) const {
 }
 
 void PrefsView::add_revert_button() {
-  gfx::Rect bounds = Bounds();
+  const gfx::Rect bounds = Bounds();
   revert_btn_ = add(std::make_unique<BButton>(
       gfx::Rect{.x0 = bounds.x1 - margin_ - button_width,
                 .y0 = bounds.y1 - margin_ - button_height - 1,

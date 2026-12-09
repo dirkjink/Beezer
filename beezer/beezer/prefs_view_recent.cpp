@@ -30,26 +30,25 @@
 
 #include <beezer/prefs_view_recent.hpp>
 
-#include <beezer/app_constants.hpp>
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/lang_strings.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
-#include <beezer/ui_constants.hpp>
+#include <beezer/prefs_view.hpp>
 
+#include <String.h>
+#include <SupportDefs.h>
 #include <libngui/CheckBox.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PopUpMenu.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/StringView.hpp>
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
-
-#include <algorithm>
-#include <string>
+#include <libngui/gfx/Rect.hpp>
 
 #include <cstdlib>
+#include <memory>
+#include <string>
+#include <utility>
 
 namespace beezer_app {
 
@@ -69,7 +68,7 @@ void PrefsViewRecent::render() {
     return add(std::move(view));
   };
   auto number = [this](float top, const char* name, const char* label) {
-    float str_w = StringWidth(label) + 6;
+    const float str_w = StringWidth(label) + 6;
     auto control = std::make_unique<BTextControl>(
         gfx::Rect{.x0 = 3 * margin_,
                   .y0 = top,
@@ -86,7 +85,7 @@ void PrefsViewRecent::render() {
   recent_ark_view_ =
       number(ark_str_view->Frame().y1 + v_gap_ + 2,
              "PrefsViewRecent:recentArkView", str(s_prefs_recent_numark));
-  float top = recent_ark_view_->Frame().y1 + v_gap_ + 2;
+  const float top = recent_ark_view_->Frame().y1 + v_gap_ + 2;
   auto show_path_chk = std::make_unique<BCheckBox>(
       gfx::Rect{
           .x0 = 3 * margin_, .y0 = top, .x1 = (3 * margin_) + 1, .y1 = top + 1},

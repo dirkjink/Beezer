@@ -30,23 +30,19 @@
 
 #include <beezer/prefs_view_windows.hpp>
 
-#include <beezer/app_constants.hpp>
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/lang_strings.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
-#include <beezer/ui_constants.hpp>
+#include <beezer/prefs_view.hpp>
 
+#include <SupportDefs.h>
 #include <libngui/CheckBox.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <cstdlib>
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 

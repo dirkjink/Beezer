@@ -34,16 +34,25 @@
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
 
+#include <Errors.h>
+#include <List.h>
+#include <SupportDefs.h>
 #include <libbeezer/archiver.hpp>
+#include <libbeezer/archivers.hpp>
 #include <libbeezer/msg_constants.hpp>
+#include <libbeezer/shared.hpp>
 #include <libngui/Alert.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/PopUpMenu.hpp>
 
 #include <cstdlib>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <strings.h>
@@ -55,7 +64,7 @@ std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
   // target is where the message will be sent when an archive type is selected
   // from the menu
   auto ark_type_pop_up = std::make_unique<BPopUpMenu>("");
-  BList ark_types = archivers_installed(ark_extensions);
+  const BList ark_types = archivers_installed(ark_extensions);
   for (int32 i = 0; i < ark_types.CountItems(); i++) {
     auto click_msg = std::make_unique<BMessage>(msg_ark_type_selected);
     (void)click_msg->AddString(text_field,
@@ -116,7 +125,7 @@ Archiver* new_archiver(const char* name, bool popup_errors,
     return ark;
   }
 
-  status_t result = ark->init_check();
+  const status_t result = ark->init_check();
   if (popup_errors) {
     show_archiver_errors(result);
   }
@@ -129,7 +138,7 @@ std::vector<std::pair<std::string, std::string>>
 archive_types_and_extensions() {
   std::vector<std::pair<std::string, std::string>> types;
   BList extensions;
-  BList names = archivers_installed(&extensions);
+  const BList names = archivers_installed(&extensions);
   for (int32 i = 0; i < names.CountItems(); i++) {
     types.emplace_back((const char*)names.ItemAtFast(i),
                        (const char*)extensions.ItemAtFast(i));
@@ -163,7 +172,7 @@ std::string archive_type_for_new_name(std::string& name) {
   }
 
   // The default type, whose extension the name gets
-  std::string default_type(prefs_misc.GetString(pf_default_ark, ""));
+  const std::string default_type(prefs_misc.GetString(pf_default_ark, ""));
   const std::pair<std::string, std::string>* chosen = &types.back();
   for (const auto& type : types) {
     if (type.first == default_type) {

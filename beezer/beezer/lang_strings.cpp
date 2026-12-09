@@ -38,7 +38,11 @@
 
 namespace beezer_app {
 
-static int current_language = lang_english;
+namespace {
+
+int current_language = lang_english;
+
+}  // namespace
 
 // The long texts are split over lines on purpose; the array has one entry per
 // string NOLINTBEGIN(bugprone-suspicious-missing-comma)

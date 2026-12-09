@@ -7,6 +7,9 @@
 // cmake/BeezerInstall.cmake): where the files go, that the installed program
 // finds what it loads, and the desktop files the desktop reads.
 
+#include <beezer/bitmap_pool.hpp>
+#include <beezer/private/temp_directory.hpp>
+
 #include <gtest/gtest.h>
 
 #include <cstdlib>
@@ -16,9 +19,7 @@
 #include <string>
 #include <vector>
 
-#include <sys/wait.h>
-#include <beezer/bitmap_pool.hpp>
-#include <beezer/private/temp_directory.hpp>
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's WEXITSTATUS, WIFEXITED
 
 namespace {
 
@@ -26,7 +27,7 @@ namespace fs = std::filesystem;
 
 std::string quoted(const std::string& text) {
   std::string quoted = "'";
-  for (char c : text) {
+  for (const char c : text) {
     quoted += c == '\'' ? std::string("'\\''") : std::string(1, c);
   }
   return quoted + "'";
@@ -40,7 +41,7 @@ int run_command(const std::string& command, const std::string& output) {
 }
 
 std::string read_file(const std::string& path) {
-  std::ifstream file(path);
+  const std::ifstream file(path);
   std::stringstream text;
   text << file.rdbuf();
   return text.str();
@@ -87,7 +88,7 @@ TEST(DataDirectory, IsBesideTheProgramInTheBuildTree) {
   // unpacked release and
   //   installed; it finds its icons, pictures and manual in each place only if
   //   this choice is right.
-  beezer_app::details::TempDirectory temp;
+  const beezer_app::details::TempDirectory temp;
   const fs::path build = fs::path(temp.path()) / "build";
   fs::create_directories(build / "icons" / "beezer");
   EXPECT_EQ(beezer_app::BitmapPool::data_directory(build), build);

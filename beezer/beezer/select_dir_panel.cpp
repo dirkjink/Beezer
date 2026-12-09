@@ -30,7 +30,13 @@
 
 #include <beezer/select_dir_panel.hpp>
 
+#include <libngui/FilePanel.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
+
+#include <memory>
+#include <string_view>
+#include <utility>
 
 namespace beezer_app {
 

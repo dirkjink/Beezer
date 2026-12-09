@@ -30,6 +30,7 @@
 #include <libbeezer/app_utils.hpp>
 
 #include <String.h>
+#include <SupportDefs.h>
 
 #include <array>
 #include <cctype>

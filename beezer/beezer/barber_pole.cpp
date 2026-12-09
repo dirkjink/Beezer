@@ -31,10 +31,14 @@
 #include <beezer/barber_pole.hpp>
 
 #include <beezer/app_constants.hpp>
+#include <beezer/bevel_view.hpp>
 #include <beezer/image_loader.hpp>
 
-#include <libngui/Bitmap.hpp>
+#include <libngui/Clock.hpp>
+#include <libngui/ControlLook.hpp>
+#include <libngui/View.hpp>
 #include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <chrono>
 

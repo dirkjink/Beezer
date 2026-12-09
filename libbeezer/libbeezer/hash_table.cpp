@@ -33,7 +33,11 @@
 
 #include <List.h>
 #include <String.h>
+#include <SupportDefs.h>
 #include <libngui/Message.hpp>
+
+#include <cstddef>
+#include <cstring>
 
 namespace beezer {
 
@@ -113,7 +117,7 @@ int32 HashTable::hash(const char* str) const {
 HashEntry* HashTable::force_insert(const char* str, bool copy_input) {
   // Never check if str exists already in the hashtable, simply insert what's
   // given
-  int32 hash_value = hash(str);
+  const int32 hash_value = hash(str);
   auto* bucket = new HashEntry();
   if (copy_input) {
     bucket->path_str = new char[strlen(str) + 1];
@@ -133,7 +137,7 @@ HashEntry* HashTable::force_insert(const char* str, bool copy_input) {
 
 HashEntry* HashTable::look_up(const char* str, bool insert, bool* was_found,
                               bool copy_input) {
-  int32 hash_value = hash(str);
+  const int32 hash_value = hash(str);
   HashEntry* bucket = nullptr;
   if (was_found != nullptr) {
     *was_found = false;
@@ -170,7 +174,7 @@ int32 HashTable::find_under(BMessage* message, const char* field_name,
   count++;
   for (int64 bucket = 0LL; bucket < table_size_; bucket++) {
     for (HashEntry* element = table_[bucket]; element != nullptr;) {
-      BString buf = element->path_str;
+      const BString buf = element->path_str;
       if (buf.FindFirst(directory_path) >= 0L) {
         BString buf = element->path_str;
         buf.ReplaceAll("*", "\\*");
@@ -227,7 +231,7 @@ bool HashTable::remove(char* str) {
   // between the elements
   HashEntry* target_element = nullptr;
   HashEntry* prev_element = nullptr;
-  int32 hash_value = hash(str);
+  const int32 hash_value = hash(str);
 
   for (target_element = table_[hash_value]; target_element != nullptr;
        target_element = target_element->m_next) {

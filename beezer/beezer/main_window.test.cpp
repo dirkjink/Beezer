@@ -15,7 +15,6 @@
 #include <beezer/beezer_list_view.hpp>
 #include <beezer/image_button.hpp>
 #include <beezer/lang_strings.hpp>
-#include <beezer/log_text_view.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
 #include <beezer/private/temp_directory.hpp>
@@ -26,6 +25,8 @@
 
 #include <Directory.h>
 #include <Entry.h>
+#include <Errors.h>
+#include <SupportDefs.h>
 #include <gtest/gtest.h>
 #include <libbeezer/list_entry.hpp>
 #include <libbeezer/msg_constants.hpp>
@@ -33,16 +34,20 @@
 #include <libngui/AppDefs.hpp>
 #include <libngui/Looper.hpp>
 #include <libngui/Menu.hpp>
-#include <libngui/MenuBar.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
 #include <libngui/TextControl.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
 #include <libngui/Window.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 #include <libngui/platform/HeadlessPlatform.hpp>
 #include <libngui/test/Driver.hpp>
 #include <libngui/test/GTest.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
@@ -51,15 +56,20 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <ios>
 #include <iterator>
 #include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
+#include <stdio.h>  // NOLINT(modernize-deprecated-headers): POSIX's pclose(), popen()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's setenv()
 #include <sys/time.h>
+#include <time.h>  // NOLINT(modernize-deprecated-headers): POSIX's tzset()
 
 namespace beezer_app {
 
@@ -127,9 +137,12 @@ class MainWindowTest : public testing::Test {
     write_file(temp_.child("source/dir/b.c"), "int b;\n");
     write_file(temp_.child("source/dir/sub/c.txt"), "gamma gamma gamma\n");
     // 2023-07-12 08:32 UTC
+    // <sys/time.h> provides timeval, which glibc declares in an internal header
+    // NOLINTBEGIN(misc-include-cleaner)
     const auto date =
         std::to_array<timeval>({{.tv_sec = 1689150720, .tv_usec = 0},
                                 {.tv_sec = 1689150720, .tv_usec = 0}});
+    // NOLINTEND(misc-include-cleaner)
     for (const char* path : {"a.txt", "dir/b.c", "dir/sub/c.txt"}) {
       ASSERT_EQ(utimes(temp_.child(std::string("source/") + path).c_str(),
                        date.data()),
@@ -333,7 +346,7 @@ class MainWindowTest : public testing::Test {
         })) {
       return false;
     }
-    ViewRef button = alert.FindByLabel(label);
+    const ViewRef button = alert.FindByLabel(label);
     if (!button.IsValid()) {
       return false;
     }
@@ -371,8 +384,8 @@ class MainWindowTest : public testing::Test {
         if (item.type != "text/uri-list") {
           continue;
         }
-        std::string list(reinterpret_cast<const char*>(item.data.data()),
-                         item.data.size());
+        const std::string list(reinterpret_cast<const char*>(item.data.data()),
+                               item.data.size());
         std::istringstream lines(list);
         for (std::string line; std::getline(lines, line);) {
           if (!line.empty() && line.back() == '\r') {
@@ -802,7 +815,7 @@ TEST_F(MainWindowTest, ShowsTheCommentAndSavesIt) {
     comment = driver_.Window(str(s_comment_window_title));
     return comment.IsValid();
   }));
-  ViewRef text = comment.Find("CommentWindow:TextView");
+  const ViewRef text = comment.Find("CommentWindow:TextView");
   EXPECT_NE(text.With<BTextView>(
                     [](BTextView& view) { return std::string(view.Text()); })
                 .value_or(std::string())
@@ -965,7 +978,7 @@ TEST_F(MainWindowTest, CreatesAFolderInTheArchive) {
   auto ask_for_name = [this]() {
     WindowRef ask;
     EXPECT_TRUE(wait_for([&]() {
-      for (WindowRef window : driver_.Windows()) {
+      for (const WindowRef& window : driver_.Windows()) {
         if (window.Find("InputAlert:Input").IsValid()) {
           ask = window;
         }

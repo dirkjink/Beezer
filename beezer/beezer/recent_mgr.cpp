@@ -35,15 +35,21 @@
 
 #include <Entry.h>
 #include <Path.h>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/PopUpMenu.hpp>
 
+#include <cstdlib>
 #include <cstring>
+#include <memory>
+#include <mutex>
+#include <utility>
 
-#include <malloc.h>
+#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup(), strndup()
 
 namespace beezer_app {
 
@@ -78,7 +84,7 @@ void RecentMgr::set_show_full_path(bool show_full_path) {
 void RecentMgr::set_command(uint32 command) { command_ = command; }
 
 void RecentMgr::add_path(const char* path) {
-  std::lock_guard<std::recursive_mutex> locker(lock_);
+  const std::lock_guard<std::recursive_mutex> locker(lock_);
 
   // NewGUI port: removes every copy (Haiku's version skipped the item after a
   // removed one)
@@ -100,7 +106,7 @@ void RecentMgr::add_path(const char* path) {
 }
 
 void RecentMgr::remove_path(const char* path) {
-  std::lock_guard<std::recursive_mutex> locker(lock_);
+  const std::lock_guard<std::recursive_mutex> locker(lock_);
 
   // NewGUI port: by the string (Haiku's version compared the pointer, which
   // never matched)
@@ -141,7 +147,7 @@ void RecentMgr::update_menu(BMenu* recent_menu, const char* field_name,
 
 void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
                           const BMessenger& target) {
-  std::lock_guard<std::recursive_mutex> locker(lock_);
+  const std::lock_guard<std::recursive_mutex> locker(lock_);
 
   // "menu" must be allocated before calling this function
   int32 added_count = 0L;
@@ -151,13 +157,13 @@ void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
       break;
     }
 
-    BPath path((const char*)paths_.ItemAtFast(i));
+    const BPath path((const char*)paths_.ItemAtFast(i));
     bool can_add_in_menu = true;
 
     // For a file item, the file MUST exist AND must be a file
     // For a folder item, either it must exist AND be a folder or it must not
     // exist
-    BEntry dummy_entry(path.Path(), true);
+    const BEntry dummy_entry(path.Path(), true);
     if (dummy_entry.Exists()) {
       if ((type_ == rit_file && !dummy_entry.IsFile()) ||
           (type_ == rit_folder && !dummy_entry.IsDirectory())) {
@@ -193,7 +199,7 @@ void RecentMgr::save_prefs() {
     return;
   }
 
-  std::lock_guard<std::recursive_mutex> locker(lock_);
+  const std::lock_guard<std::recursive_mutex> locker(lock_);
   prefs_->MakeEmpty();
   for (int32 i = 0; i < paths_.CountItems(); i++) {
     if (i >= RecentMgr::m_max_internal_count) {
@@ -211,7 +217,7 @@ void RecentMgr::load_prefs() {
     return;
   }
 
-  std::lock_guard<std::recursive_mutex> locker(lock_);
+  const std::lock_guard<std::recursive_mutex> locker(lock_);
   for (int32 i = 0;; i++) {
     auto path = prefs_->FindString(pf_recent_path, i);
     if (!path) {

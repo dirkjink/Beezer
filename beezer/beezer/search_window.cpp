@@ -36,11 +36,13 @@
 #include <beezer/static_bitmap_view.hpp>
 #include <beezer/ui_constants.hpp>
 
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/AppDefs.hpp>
 #include <libngui/Box.hpp>
 #include <libngui/Button.hpp>
 #include <libngui/CheckBox.hpp>
+#include <libngui/Control.hpp>
 #include <libngui/Font.hpp>
 #include <libngui/GroupView.hpp>
 #include <libngui/InterfaceDefs.hpp>
@@ -48,12 +50,18 @@
 #include <libngui/MenuField.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/PopUpMenu.hpp>
 #include <libngui/RadioButton.hpp>
 #include <libngui/StringView.hpp>
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
 
+#include <cstddef>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -104,7 +112,7 @@ SearchWindow::SearchWindow(
     expr_type = kContains;
   }
 
-  SharedBitmap search_bmp =
+  const SharedBitmap search_bmp =
       BitmapPool::load_app_vector("Img:SearchArchive", 32, 32);
 
   // Add icon view, make it hold the search picture
@@ -159,9 +167,9 @@ SearchWindow::SearchWindow(
   BTextView* text_view = search_text_control_->TextView();
 
   // Disallow the below meta keys as they aren't valid search text characters
-  for (char key : {keys::kEscape, keys::kInsert, keys::kTab, keys::kFunctionKey,
-                   keys::kDelete, keys::kPageUp, keys::kPageDown, keys::kHome,
-                   keys::kEnd}) {
+  for (const char key : {keys::kEscape, keys::kInsert, keys::kTab,
+                         keys::kFunctionKey, keys::kDelete, keys::kPageUp,
+                         keys::kPageDown, keys::kHome, keys::kEnd}) {
     text_view->DisallowChar(static_cast<unsigned char>(key));
   }
 
@@ -333,7 +341,7 @@ void SearchWindow::MessageReceived(BMessage* message) {
 
 int32 SearchWindow::expression_type() const {
   // Return the expression code from the menu field object m_matchField
-  int32 index = match_field_->Menu()->FindMarkedIndex();
+  const int32 index = match_field_->Menu()->FindMarkedIndex();
   if (index < kStartsWith || index > kRegexpMatch) {
     return kNone;
   }
@@ -343,7 +351,7 @@ int32 SearchWindow::expression_type() const {
 
 int32 SearchWindow::field() const {
   // The field of the column that is selected in the m_columnField menu
-  int32 index = column_field_->Menu()->FindMarkedIndex();
+  const int32 index = column_field_->Menu()->FindMarkedIndex();
   return index >= 0 && std::cmp_less(index, fields_.size())
              ? fields_[static_cast<size_t>(index)]
              : 0;

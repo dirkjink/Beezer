@@ -31,17 +31,22 @@
 #include <beezer/log_text_view.hpp>
 
 #include <String.h>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/Clipboard.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/PopUpMenu.hpp>
+#include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
 #include <libngui/Window.hpp>
-
-#include <span>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <cctype>
 #include <cstring>
+#include <span>
 
 namespace beezer_app {
 
@@ -99,8 +104,8 @@ void LogTextView::MouseDown(gfx::Point point) {
 
   // Detect right click for context menu popup
   if (button == 2 && context_menu_ != nullptr && TextLength() > 0) {
-    BMessenger window(Window());
-    BPopUpMenu::GoOptions options;
+    const BMessenger window(Window());
+    const BPopUpMenu::GoOptions options;
     (void)context_menu_->Go(
         ConvertToScreen(point), options, [window](BMenuItem* selected_item) {
           if (selected_item != nullptr && selected_item->Message() != nullptr) {
@@ -119,7 +124,7 @@ void LogTextView::Copy() {
   int32 sel_end;
   GetSelection(&sel_start, &sel_end);
   if (sel_start == sel_end) {
-    std::string_view text = Text();
+    const std::string_view text = Text();
     if (text.empty()) {
       return;
     }

@@ -39,11 +39,17 @@
 #include <libngui/LayoutBuilder.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/MessageFilter.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/StringView.hpp>
+#include <libngui/SupportDefs.hpp>
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
 
+#include <memory>
 #include <string>
+#include <utility>
 
 namespace beezer_app {
 
@@ -112,7 +118,7 @@ InputAlert::InputAlert(const char* title, const char* text,
   // (a filter as NewGUI's BAlert has, shortcuts need a modifier)
   AddCommonFilter(std::make_unique<BMessageFilter>(
       kKeyDown, [this](BMessage* message, BHandler**, BMessageFilter*) {
-        std::string_view bytes = message->GetString("bytes", "");
+        const std::string_view bytes = message->GetString("bytes", "");
         if (bytes.size() != 1 || bytes[0] != keys::kEscape) {
           return BFilterResult::Dispatch;
         }

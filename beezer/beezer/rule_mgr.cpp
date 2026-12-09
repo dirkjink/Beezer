@@ -33,16 +33,24 @@
 #include <beezer/rule_defaults.hpp>
 
 #include <Debug.h>
+#include <Directory.h>
+#include <Entry.h>
+#include <Errors.h>
 #include <File.h>
 #include <List.h>
+#include <Node.h>
 #include <NodeInfo.h>
+#include <OS.h>
 #include <Path.h>
+#include <StorageDefs.h>
 #include <String.h>
-#include <libbeezer/newgui.hpp>
+#include <SupportDefs.h>
 #include <libngui/MimeType.hpp>
 
 #include <array>
+#include <cstring>
 #include <fstream>
+#include <ios>
 
 namespace beezer_app {
 
@@ -88,7 +96,7 @@ void RuleMgr::read_rules(BEntry* rules_entry) {
       B_MIME_TYPE_LENGTH +
       30;  // we don't care for extensions more than 30 characters long ;-P
   std::array<char, len> buffer{};
-  BPath rule_path(rules_entry);
+  const BPath rule_path(rules_entry);
 
   std::fstream f(rule_path.Path(), std::ios::in);
   if (!f) {
@@ -103,11 +111,11 @@ void RuleMgr::read_rules(BEntry* rules_entry) {
       continue;
     }
 
-    BString temp_buf = buffer.data();
+    const BString temp_buf = buffer.data();
     BString mime;
     BString extension;
-    int32 equal_index = temp_buf.FindFirst('=');
-    int32 line_len = temp_buf.Length();
+    const int32 equal_index = temp_buf.FindFirst('=');
+    const int32 line_len = temp_buf.Length();
 
     if (equal_index > 0 && equal_index < line_len) {
       // abcd=defg           assume "abcd" is mimetype and "defg" is extension
@@ -131,10 +139,10 @@ BString RuleMgr::validate_file_type(BPath* file_path) const {
   // as before) whose extension the name ends with, the type attribute if it is
   // a type one of the rules knows, the type NewGUI guesses from the name. The
   // type is empty only if none is found.
-  BString file_name = file_path->Leaf();
+  const BString file_name = file_path->Leaf();
   for (int32 i = 0; i < rule_list_->CountItems(); i++) {
     auto* rule = (MimeRule*)rule_list_->ItemAtFast(i);
-    int32 found_index = file_name.IFindLast(rule->m_extension.String());
+    const int32 found_index = file_name.IFindLast(rule->m_extension.String());
 
     // xyz.zip           .zip
     // 0123457           0123
@@ -149,7 +157,7 @@ BString RuleMgr::validate_file_type(BPath* file_path) const {
   // Like say a .zip named "test" without any extension but with correct mime
   std::array<char, B_MIME_TYPE_LENGTH + 1> type{};
   BNode node(file_path->Path());
-  BNodeInfo node_info(&node);
+  const BNodeInfo node_info(&node);
   if (node_info.GetType(type.data()) == B_OK) {
     for (int32 i = 0; i < rule_list_->CountItems(); i++) {
       auto* rule = (MimeRule*)rule_list_->ItemAtFast(i);

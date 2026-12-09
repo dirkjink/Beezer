@@ -29,19 +29,34 @@
 
 #include <beezer/image_button.hpp>
 
+#include <beezer/bitmap_pool.hpp>
 #include <beezer/draw_utils.hpp>
 #include <beezer/ui_constants.hpp>
 
+#include <Errors.h>
+#include <SupportDefs.h>
 #include <libngui/Bitmap.hpp>
+#include <libngui/ControlLook.hpp>
 #include <libngui/Font.hpp>
+#include <libngui/Handler.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/Palette.hpp>
 #include <libngui/PopUpMenu.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
 #include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Paint.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <array>
 #include <cmath>
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 
@@ -366,7 +381,7 @@ void ImageButton::MouseUp(gfx::Point point) {
     return;
   }
 
-  BMessenger target =
+  const BMessenger target =
       handler_ != nullptr ? BMessenger(handler_) : BMessenger(Window());
   (void)target.SendMessage(*click_message_);
 }
@@ -387,9 +402,9 @@ void ImageButton::show_context_menu() {
   // Below the button, at its left edge
   const gfx::Point screen_pt =
       ConvertToScreen(gfx::Point{.x = 1, .y = Bounds().Height() + 1});
-  BMessenger target =
+  const BMessenger target =
       handler_ != nullptr ? BMessenger(handler_) : BMessenger(Window());
-  BPopUpMenu::GoOptions options;
+  const BPopUpMenu::GoOptions options;
   (void)context_menu_->Go(
       screen_pt, options, [this, target](BMenuItem* selected_item) {
         is_pushed_ = false;

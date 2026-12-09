@@ -1,1 +1,1 @@
-#include <../os/support/Flattenable.h>
+#include <../os/support/Flattenable.h>  // IWYU pragma: export

@@ -29,9 +29,15 @@
 
 #include <libbeezer/list_entry.hpp>
 
+#include <SupportDefs.h>
+#include <libngui/Bitmap.hpp>
+#include <libngui/ColumnListView.hpp>
 #include <libngui/ColumnTypes.hpp>
 
 #include <cstdlib>
+#include <ctime>
+#include <memory>
+#include <utility>
 
 namespace beezer {
 

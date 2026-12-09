@@ -14,8 +14,10 @@
 #include <beezer/bitmap_pool.hpp>
 
 #include <libngui/IconUtils.hpp>
+#include <libngui/TextSystem.hpp>
 #include <libngui/gfx/BackendRegistry.hpp>
 #include <libngui/gfx/SkiaBackend.hpp>
+#include <libngui/platform/PlatformRegistry.hpp>
 #include <libngui/platform/SdlPlatform.hpp>
 #include <libngui/svg/LunaSvgRenderer.hpp>
 #include <libngui/text/FontSource.hpp>

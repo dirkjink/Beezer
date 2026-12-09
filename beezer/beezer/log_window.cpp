@@ -34,11 +34,19 @@
 #include <beezer/prefs_fields.hpp>
 
 #include <libngui/AppDefs.hpp>
-#include <libngui/GroupLayout.hpp>
+#include <libngui/Font.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutBuilder.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/ScrollView.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
+
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 

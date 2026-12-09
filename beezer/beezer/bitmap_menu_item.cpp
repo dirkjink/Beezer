@@ -30,8 +30,16 @@
 
 #include <beezer/bitmap_menu_item.hpp>
 
-#include <libngui/Bitmap.hpp>
+#include <beezer/bitmap_pool.hpp>
+
 #include <libngui/ControlLook.hpp>
+#include <libngui/Menu.hpp>
+#include <libngui/MenuItem.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
+
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 

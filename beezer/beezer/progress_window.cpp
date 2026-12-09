@@ -40,16 +40,22 @@
 
 #include <OS.h>
 #include <String.h>
-#include <libbeezer/archiver.hpp>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
+#include <libbeezer/shared.hpp>
 #include <libngui/Button.hpp>
-#include <libngui/GroupLayout.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutBuilder.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/StatusBar.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <chrono>
+#include <memory>
 #include <string>
+#include <utility>
 
 namespace beezer_app {
 
@@ -181,8 +187,8 @@ void ProgressWindow::MessageReceived(BMessage* message) {
       // fill fully hence, we do this for it - but maybe we shouldn't be doing
       // it ... don't know Hmm, we don't do it for canceled operations
       if (!cancel_) {
-        float current_value = status_bar_->CurrentValue();
-        float max_value = status_bar_->MaxValue();
+        const float current_value = status_bar_->CurrentValue();
+        const float max_value = status_bar_->MaxValue();
         if (current_value < max_value) {
           status_bar_->Update(max_value - current_value);
         }

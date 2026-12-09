@@ -37,11 +37,18 @@
 #include <beezer/tools_menu.hpp>
 
 #include <String.h>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
+#include <libngui/InterfaceDefs.hpp>
 #include <libngui/Menu.hpp>
+#include <libngui/MenuBar.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/PopUpMenu.hpp>
+#include <libngui/gfx/Rect.hpp>
+
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 

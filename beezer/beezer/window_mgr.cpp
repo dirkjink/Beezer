@@ -31,11 +31,14 @@
 #include <beezer/window_mgr.hpp>
 
 #include <OS.h>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libngui/Application.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 
 #include <algorithm>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -54,7 +57,7 @@ WindowMgr::WindowMgr() {
 WindowMgr::~WindowMgr() { atomic_add(&m_run_count, -1); }
 
 bool WindowMgr::add_window(const BMessenger& window, const std::string& title) {
-  std::lock_guard<std::mutex> locker(lock_);
+  const std::lock_guard<std::mutex> locker(lock_);
   for (const Window& known : windows_) {
     if (known.messenger == window) {
       return false;
@@ -68,7 +71,7 @@ bool WindowMgr::add_window(const BMessenger& window, const std::string& title) {
 bool WindowMgr::remove_window(const BMessenger& window) {
   bool result = false;
   {
-    std::lock_guard<std::mutex> locker(lock_);
+    const std::lock_guard<std::mutex> locker(lock_);
     auto found = std::ranges::find_if(windows_, [&window](const Window& known) {
       return known.messenger == window;
     });
@@ -83,7 +86,7 @@ bool WindowMgr::remove_window(const BMessenger& window) {
 }
 
 void WindowMgr::set_title(const BMessenger& window, const std::string& title) {
-  std::lock_guard<std::mutex> locker(lock_);
+  const std::lock_guard<std::mutex> locker(lock_);
   for (Window& known : windows_) {
     if (known.messenger == window) {
       known.title = title;
@@ -92,12 +95,12 @@ void WindowMgr::set_title(const BMessenger& window, const std::string& title) {
 }
 
 std::vector<WindowMgr::Window> WindowMgr::windows() const {
-  std::lock_guard<std::mutex> locker(lock_);
+  const std::lock_guard<std::mutex> locker(lock_);
   return windows_;
 }
 
 int32 WindowMgr::count_windows() const {
-  std::lock_guard<std::mutex> locker(lock_);
+  const std::lock_guard<std::mutex> locker(lock_);
   return (int32)windows_.size();
 }
 

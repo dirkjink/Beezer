@@ -14,21 +14,22 @@
 #include <beezer/private/temp_directory.hpp>
 #include <beezer/private/ui_test.hpp>
 
-#include <Directory.h>
+#include <SupportDefs.h>
 #include <gtest/gtest.h>
-#include <libngui/AppDefs.hpp>
 #include <libngui/CheckBox.hpp>
+#include <libngui/Control.hpp>
 #include <libngui/ListView.hpp>
 #include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
 #include <libngui/View.hpp>
 #include <libngui/test/Driver.hpp>
 #include <libngui/test/GTest.hpp>
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace beezer_app {
@@ -109,9 +110,9 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
   // works with, and the
   //   application must learn that the window is gone so that it can open it
   //   again.
-  WindowRef window = open();
+  const WindowRef window = open();
   ASSERT_TRUE(window.IsValid());
-  ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
+  const ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
   EXPECT_EQ(
       open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
           .value_or(-1),
@@ -135,8 +136,8 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {
   // Why it matters: Revert and Discard are the user's way back; a change that
   // slipped into the
   //   preferences anyway would alter Beezer's behavior against their will.
-  WindowRef window = open();
-  ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
+  const WindowRef window = open();
+  const ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
   ASSERT_TRUE(driver_.Click(open_folder).has_value());
   EXPECT_EQ(
       open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
@@ -144,7 +145,7 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {
       kControlOff);
 
   // Revert loads the page's settings again (the button of the page shown)
-  ViewRef revert = window.FindIf([](BView& view) {
+  const ViewRef revert = window.FindIf([](BView& view) {
     return view.Name() == "PrefsView:defaultBtn" && view.Parent() != nullptr &&
            !view.Parent()->IsHidden();
   });

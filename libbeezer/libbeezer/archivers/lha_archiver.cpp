@@ -32,14 +32,21 @@
 
 #include <libbeezer/app_utils.hpp>
 #include <libbeezer/archive_entry.hpp>
+#include <libbeezer/archiver.hpp>
+#include <libbeezer/archivers/factories.hpp>
 #include <libbeezer/archivers/lha_strings.hpp>
+#include <libbeezer/shared.hpp>
 
 #include <Debug.h>
-#include <Directory.h>
 #include <Entry.h>
-#include <File.h>
+#include <Errors.h>
+#include <Node.h>
 #include <NodeInfo.h>
+#include <OS.h>
 #include <Path.h>
+#include <StorageDefs.h>
+#include <String.h>
+#include <SupportDefs.h>
 #include <libngui/Menu.hpp>
 #include <libngui/MenuItem.hpp>
 #include <libngui/Message.hpp>
@@ -47,11 +54,17 @@
 
 #include <array>
 #include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
+#include <ctime>
+#include <memory>
+#include <utility>
 
-#include <malloc.h>
+#include <linux/limits.h>
+#include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
+#include <stdlib.h>  // NOLINT(modernize-deprecated-headers): POSIX's realpath()
+#include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
 #include <strings.h>
 #include <unistd.h>
 
@@ -119,7 +132,7 @@ status_t LhaArchiver::read_open(FILE* fp) {
   // by lha
   time_t mod_time;
   tm mod_tm;
-  BEntry archive_entry(archive_path_.Path(), true);
+  const BEntry archive_entry(archive_path_.Path(), true);
   archive_entry.GetModificationTime(&mod_time);
   localtime_r(&mod_time, &mod_tm);
   sprintf(hour_str.data(), "%d", mod_tm.tm_hour);
@@ -188,7 +201,7 @@ status_t LhaArchiver::read_open(FILE* fp) {
 
     // Check to see if last char of pathStr = '/' add it as folder, else as a
     // file
-    int32 path_length = path_string.Length() - 1;
+    const int32 path_length = path_string.Length() - 1;
     if ((path_length >= 0 && path_string[path_length] == '/') ||
         perm_str[0] == 'd') {
       entries_list_.AddItem(new ArchiveEntry(
@@ -217,7 +230,7 @@ status_t LhaArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle lha unloadable error here
@@ -252,7 +265,7 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   }
 
   status_t exit_code = BZR_DONE;
-  BPath dir_path(ref_to_dir);
+  const BPath dir_path(ref_to_dir);
 
   // Setup argv, fill with selection names if needed
   BString combo_arg = "-xfw=";
@@ -273,7 +286,7 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   FILE* out;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle lha unloadable error here
@@ -321,7 +334,7 @@ status_t LhaArchiver::read_extract(FILE* fp, BMessenger* progress,
 
     strip_newline(line_string.data());
     buf = line_string.data();
-    int32 found = buf.FindLast("- Melting  :");
+    const int32 found = buf.FindLast("- Melting  :");
 
     // Don't report making of directories (only files)
     if (found > 0) {
@@ -336,7 +349,7 @@ status_t LhaArchiver::read_extract(FILE* fp, BMessenger* progress,
 status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
-  BEntry archive_entry(&archive_ref_, true);
+  const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
@@ -349,7 +362,7 @@ status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     output_str = nullptr;  // Handle lha unloadable error here
@@ -423,7 +436,7 @@ status_t LhaArchiver::read_test(FILE* fp, char*& output_str,
     }
     if (c == '\n') {
       full_output_str << buf.String() << "\n";
-      int32 found = buf.FindLast("- Tested");
+      const int32 found = buf.FindLast("- Tested");
 
       if (found > 0) {
         buf.Truncate(found - 1);
@@ -500,7 +513,7 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
     pipe_mgr_.set_working_directory(relative_path);
   }
 
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     return B_ERROR;  // Handle lha unloadable error here
@@ -510,7 +523,7 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
   close(errdes[1]);
   close(outdes[1]);
 
-  BString output_str;
+  const BString output_str;
   out = fdopen(outdes[0], "r");
   status_t exit_code = read_add(out, added_paths, progress, cancel);
   if (exit_code != BZR_CANCEL_ARCHIVER) {
@@ -559,7 +572,7 @@ status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
       continue;
     }
     if (c == '\n') {
-      int32 found = buf.FindLast("- Frozen(");
+      const int32 found = buf.FindLast("- Frozen(");
       if (found > 0) {
         buf.Truncate(found - 1);
         (void)added_paths->AddString(path_field, buf.String());
@@ -580,7 +593,7 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
   }
 
   // Setup deleting process
-  BEntry archive_entry(&archive_ref_, true);
+  const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
     output_str = nullptr;
     return BZR_ARCHIVE_PATH_INIT_ERROR;
@@ -612,7 +625,7 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
   FILE* err;
   std::array<int, 2> outdes{};
   std::array<int, 2> errdes{};
-  thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
+  const thread_id tid = pipe_mgr_.pipe(outdes.data(), errdes.data());
 
   if (tid == B_ERROR || tid == B_NO_MEMORY) {
     output_str = nullptr;  // Handle lha unloadable error here
@@ -676,13 +689,13 @@ status_t LhaArchiver::create(BPath* archive_path, const char* rel_path,
   // meaning we have everything ready and only need to create the leaf (by add)
   archive_path_.SetTo(archive_path->Path(), nullptr, true);
 
-  status_t result =
+  const status_t result =
       add(true, rel_path, file_list, added_paths, progress, cancel);
 
   // Once creating is done, set m_archiveRef to pointed to the existing archive
   // file
   if (result == BZR_DONE) {
-    BEntry temp_entry(archive_path_.Path(), true);
+    const BEntry temp_entry(archive_path_.Path(), true);
     if (temp_entry.Exists()) {
       temp_entry.GetRef(&archive_ref_);
     }

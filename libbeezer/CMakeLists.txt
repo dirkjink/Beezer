@@ -103,6 +103,7 @@ target_sources(libbeezer
         FILES
             libbeezer/archivers/bzip_archiver.hpp
             libbeezer/archivers/bzip_strings.hpp
+            libbeezer/archivers/factories.hpp
             libbeezer/archivers/gzip_archiver.hpp
             libbeezer/archivers/gzip_strings.hpp
             libbeezer/archivers/lha_archiver.hpp

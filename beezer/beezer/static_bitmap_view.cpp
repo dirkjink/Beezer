@@ -30,9 +30,14 @@
 
 #include <beezer/static_bitmap_view.hpp>
 
-#include <libngui/Bitmap.hpp>
+#include <beezer/bitmap_pool.hpp>
+
 #include <libngui/ControlLook.hpp>
 #include <libngui/Palette.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Rect.hpp>
+
+#include <utility>
 
 namespace beezer_app {
 

@@ -32,12 +32,21 @@
 
 #include <Directory.h>
 #include <Entry.h>
+#include <Errors.h>
 #include <File.h>
 #include <Path.h>
+#include <StorageDefs.h>
 #include <String.h>
+#include <SupportDefs.h>
+#include <libngui/gfx/Color.hpp>
 
 #include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <utility>
 #include <vector>
+
+#include <fcntl.h>
 
 namespace beezer_app {
 
@@ -78,10 +87,10 @@ void Preferences::write_prefs() {
   // Serialize contents of "prefs" to a file on disk
   if (prefs_path_str_.Length() > 0 && !IsEmpty()) {
     // Create settings directory if need be
-    BPath file_path(prefs_path_str_.String());
+    const BPath file_path(prefs_path_str_.String());
     BPath settings_dir_path;
     file_path.GetParent(&settings_dir_path);
-    BEntry settings_dir_entry(settings_dir_path.Path(), true);
+    const BEntry settings_dir_entry(settings_dir_path.Path(), true);
     if (!settings_dir_entry.Exists()) {
       create_directory(settings_dir_path.Path(), 0777);
     }
@@ -114,7 +123,7 @@ void Preferences::read_prefs() {
   }
 
   std::vector<std::byte> data((size_t)size);
-  if (file.Read(data.data(), data.size()) == (ssize_t)data.size()) {
+  if (std::cmp_equal(file.Read(data.data(), data.size()), data.size())) {
     (void)Unflatten(data);
   }
 }
@@ -153,7 +162,11 @@ gfx::Color Preferences::find_color_def(const char* name,
                                (uint8)(val >> 8), (uint8)val);
 }
 
-static BString cached_settings_directory;
+namespace {
+
+BString cached_settings_directory;
+
+}  // namespace
 
 void set_settings_directory(const char* path) {
   cached_settings_directory = path != nullptr ? path : "";

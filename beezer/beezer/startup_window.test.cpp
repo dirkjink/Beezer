@@ -14,9 +14,11 @@
 #include <beezer/private/ui_test.hpp>
 #include <beezer/recent_mgr.hpp>
 
+#include <SupportDefs.h>
 #include <gtest/gtest.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/Looper.hpp>
+#include <libngui/gfx/Rect.hpp>
 #include <libngui/platform/HeadlessPlatform.hpp>
 #include <libngui/test/Driver.hpp>
 #include <libngui/test/GTest.hpp>
@@ -24,6 +26,7 @@
 #include <algorithm>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace beezer_app {
@@ -74,12 +77,12 @@ TEST_F(StartupWindowTest, ShowsHeadingAndButtons) {
   //   button missing or its icon not loaded, users could not reach the commands
   //   from it.
   open();
-  WindowRef window = driver_.Window("Beezer");
+  const WindowRef window = driver_.Window("Beezer");
   ASSERT_TRUE(window.IsValid());
   for (const char* name : {"StartupWindow:HeadingView", "StartupWindow:New",
                            "StartupWindow:Open", "StartupWindow:OpenRecent",
                            "StartupWindow:Tools", "StartupWindow:Prefs"}) {
-    ViewRef view = window.Find(name);
+    const ViewRef view = window.Find(name);
     ASSERT_TRUE(view.IsValid()) << name;
     EXPECT_TRUE(view.IsVisible()) << name;
     const std::optional<gfx::Rect> frame = view.Frame();
@@ -98,7 +101,7 @@ TEST_F(StartupWindowTest, ButtonsAskTheApplication) {
   // application, which does the work; a button that sent
   //   nothing would be dead.
   open();
-  WindowRef window = driver_.Window("Beezer");
+  const WindowRef window = driver_.Window("Beezer");
   ASSERT_TRUE(driver_.Click(window.Find("StartupWindow:New")).has_value());
   ASSERT_TRUE(driver_.Click(window.Find("StartupWindow:Open")).has_value());
   ASSERT_TRUE(driver_.Click(window.Find("StartupWindow:Prefs")).has_value());
@@ -119,7 +122,7 @@ TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame) {
   // that this one is
   //   gone; the saved frame makes the window come back where the user left it.
   open();
-  WindowRef window = driver_.Window("Beezer");
+  const WindowRef window = driver_.Window("Beezer");
   const gfx::Rect frame = window.Frame();
   ASSERT_TRUE(window.PlatformWindow()->RequestClose().has_value());
   ASSERT_TRUE(driver_.WaitForIdle().has_value());

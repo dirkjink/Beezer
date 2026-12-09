@@ -39,13 +39,22 @@
 #include <beezer/ui_constants.hpp>
 
 #include <String.h>
-#include <libbeezer/app_utils.hpp>
+#include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
+#include <libngui/ControlLook.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Palette.hpp>
+#include <libngui/TextSystem.hpp>
+#include <libngui/View.hpp>
 #include <libngui/Window.hpp>
+#include <libngui/gfx/Canvas.hpp>
+#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/Point.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <cmath>
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 
@@ -91,16 +100,17 @@ void InfoBar::AttachedToWindow() {
 
   FontHeight fnt_ht;
   GetFontHeight(&fnt_ht);
-  float norm_font_height =
+  const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
 
   // Use realistic maximums for now, later figure a way to resize this
   // dynamically
-  float one_x = StringWidth(str(s_infobar_files)) + StringWidth(str(s_of)) +
-                (2 * StringWidth(" 9999999"));  // 99 million files
-  float two_x = StringWidth(str(s_infobar_bytes)) + StringWidth(str(s_of)) +
-                StringWidth("(100%)") +
-                (2 * StringWidth(" 1099511627776"));  // 1 TB
+  const float one_x = StringWidth(str(s_infobar_files)) +
+                      StringWidth(str(s_of)) +
+                      (2 * StringWidth(" 9999999"));  // 99 million files
+  const float two_x = StringWidth(str(s_infobar_bytes)) +
+                      StringWidth(str(s_of)) + StringWidth("(100%)") +
+                      (2 * StringWidth(" 1099511627776"));  // 1 TB
 
   const float top =
       std::floor((bounds.Height() / 2) - (norm_font_height / 2) - 1);
@@ -217,7 +227,7 @@ void InfoBar::MouseDown(gfx::Point point) {
 }
 
 void InfoBar::toggle() {
-  int32 separator_count = separator_list_.CountItems();
+  const int32 separator_count = separator_list_.CountItems();
   if (!is_hidden_) {
     barber_pole_->Hide();
     for (int32 i = 0L; i < separator_count; i++) {

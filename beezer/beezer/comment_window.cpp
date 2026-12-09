@@ -44,9 +44,16 @@
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/LayoutBuilder.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/ScrollView.hpp>
 #include <libngui/StringView.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/Window.hpp>
+#include <libngui/gfx/Rect.hpp>
+
+#include <memory>
+#include <utility>
 
 namespace beezer_app {
 
@@ -64,7 +71,8 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   }
 
   // Get comment icon, construct comment holding view etc.
-  SharedBitmap comment_bmp = BitmapPool::load_app_vector("Img:Comment", 32, 32);
+  const SharedBitmap comment_bmp =
+      BitmapPool::load_app_vector("Img:Comment", 32, 32);
   auto comment_bmp_view = std::make_unique<StaticBitmapView>(
       gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
       "CommentWindow:commentBmpView", comment_bmp);
@@ -79,9 +87,9 @@ CommentWindow::CommentWindow(const BMessenger& caller_window,
   text_view_ = text_view.get();
   text_view_->SetWordWrap(false);
   text_view_->SetText(comment_text != nullptr ? comment_text : "");
-  for (char key : {keys::kInsert, keys::kEscape, keys::kDelete, keys::kTab,
-                   keys::kFunctionKey, keys::kPageUp, keys::kPageDown,
-                   keys::kHome, keys::kEnd}) {
+  for (const char key : {keys::kInsert, keys::kEscape, keys::kDelete,
+                         keys::kTab, keys::kFunctionKey, keys::kPageUp,
+                         keys::kPageDown, keys::kHome, keys::kEnd}) {
     text_view_->DisallowChar(static_cast<unsigned char>(key));
   }
   text_view_->SetMaxBytes(32768L);
@@ -140,7 +148,7 @@ void CommentWindow::MessageReceived(BMessage* message) {
       // comments We will just pass it the comment (if any) as a field in a
       // BMessage
       BMessage save_message(msg_save_comment);
-      std::string_view comment_str = text_view_->Text();
+      const std::string_view comment_str = text_view_->Text();
       if (!comment_str.empty()) {
         (void)save_message.AddString(comment_content_field, comment_str);
       }

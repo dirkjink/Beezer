@@ -35,25 +35,34 @@
 #include <beezer/lang_strings.hpp>
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
+#include <beezer/prefs_view.hpp>
 #include <beezer/ui_constants.hpp>
 
+#include <String.h>
+#include <SupportDefs.h>
 #include <libbeezer/shared.hpp>
 #include <libngui/Alert.hpp>
 #include <libngui/Button.hpp>
 #include <libngui/CheckBox.hpp>
+#include <libngui/Control.hpp>
 #include <libngui/FilePanel.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/ListView.hpp>
 #include <libngui/Message.hpp>
+#include <libngui/Messenger.hpp>
 #include <libngui/RadioButton.hpp>
 #include <libngui/ScrollView.hpp>
 #include <libngui/StringItem.hpp>
 #include <libngui/StringView.hpp>
 #include <libngui/TextControl.hpp>
 #include <libngui/TextView.hpp>
+#include <libngui/View.hpp>
+#include <libngui/gfx/Rect.hpp>
 
 #include <algorithm>
+#include <memory>
 #include <string>
+#include <utility>
 
 namespace beezer_app {
 
@@ -80,7 +89,7 @@ PrefsViewPaths::PrefsViewPaths(gfx::Rect frame)
 PrefsViewPaths::~PrefsViewPaths() = default;
 
 void PrefsViewPaths::render() {
-  float right = Bounds().x1;
+  const float right = Bounds().x1;
   auto section = [this](float left, float top, const char* text) {
     auto view = std::make_unique<BStringView>(
         gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1}, "",
@@ -117,7 +126,7 @@ void PrefsViewPaths::render() {
     }
     control->TextView()->DisallowChar(keys::kInsert);
     BTextControl* added = add(std::move(control));
-    gfx::Rect frame = added->Frame();
+    const gfx::Rect frame = added->Frame();
     *button = add(std::make_unique<BButton>(
         gfx::Rect{.x0 = frame.x1 + margin_,
                   .y0 = frame.y0 - 4,
@@ -147,7 +156,7 @@ void PrefsViewPaths::render() {
   BStringView* extract_str = add(std::move(extract_str_view));
 
   top = extract_str->Frame().y1 + v_gap_;
-  float left = extract_str->Frame().x0 + (3 * margin_);
+  const float left = extract_str->Frame().x0 + (3 * margin_);
   auto ark_dir_opt = std::make_unique<BRadioButton>(
       gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1},
       "PrefsViewPaths:arkDirOpt", str(s_prefs_paths_arkdir),
@@ -163,7 +172,7 @@ void PrefsViewPaths::render() {
   use_dir_opt_ = add(std::move(use_dir_opt));
   use_dir_opt_->SetValue(kControlOn);
 
-  float extract_left =
+  const float extract_left =
       std::max(use_dir_opt_->Frame().x1 + 4, (3 * margin_) + divider);
   extract_path_view_ = make_path_field(
       extract_left, use_dir_opt_->Frame().y0, "PrefsViewPaths:extractPathView",
@@ -180,11 +189,11 @@ void PrefsViewPaths::render() {
       gfx::Rect{.x0 = 3 * margin_, .y0 = 0, .x1 = (3 * margin_) + 1, .y1 = 1},
       "PrefsViewPaths:genChk", str(s_prefs_paths_generate), nullptr);
   gen_chk->ResizeToPreferred();
-  float gen_height = gen_chk->Frame().Height();
+  const float gen_height = gen_chk->Frame().Height();
 
   const float scroll_bar = 14;
-  float list_top = fav_str_view->Frame().y1 + v_gap_ + margin_;
-  float list_bottom = Bounds().y1 - margin_ - scroll_bar - gen_height - 6;
+  const float list_top = fav_str_view->Frame().y1 + v_gap_ + margin_;
+  const float list_bottom = Bounds().y1 - margin_ - scroll_bar - gen_height - 6;
   auto fav_list_view = std::make_unique<BListView>(
       gfx::Rect{.x0 = 5 * margin_,
                 .y0 = list_top,
@@ -198,7 +207,7 @@ void PrefsViewPaths::render() {
       "PrefsViewPaths:scrollView", std::move(fav_list_view), kFollowLeftTop,
       BViewFlag::WillDraw | BViewFlag::FrameEvents, true, true,
       BBorderStyle::Fancy);
-  gfx::Rect scroll_frame = scroll_view->Frame();
+  const gfx::Rect scroll_frame = scroll_view->Frame();
   add(std::move(scroll_view));
 
   gen_chk->MoveTo(
@@ -216,7 +225,7 @@ void PrefsViewPaths::render() {
       std::make_unique<BMessage>(M_ADD_CLICKED), false,
       ViewColor().value_or(background_color), below_icon, true, true, true);
   add_btn_ = add(std::move(add_btn));
-  gfx::Rect add_frame = add_btn_->Frame();
+  const gfx::Rect add_frame = add_btn_->Frame();
   auto remove_btn = std::make_unique<ImageButton>(
       gfx::Rect{.x0 = add_frame.x0,
                 .y0 = add_frame.y1 + (2 * margin_) - 3,
@@ -255,7 +264,7 @@ void PrefsViewPaths::load() {
   extract_path_view_->SetText(prefs_paths.GetString(pf_def_extract_path, ""));
 
   if (prefs_paths.HasBool(pf_use_ark_dir)) {
-    bool use_ark_dir = prefs_paths.GetBool(pf_use_ark_dir, false);
+    const bool use_ark_dir = prefs_paths.GetBool(pf_use_ark_dir, false);
     if (use_ark_dir) {
       ark_dir_opt_->SetValue(kControlOn);
     } else {
@@ -277,7 +286,7 @@ void PrefsViewPaths::load() {
 }
 
 void PrefsViewPaths::AttachedToWindow() {
-  BMessenger self(this);
+  const BMessenger self(this);
   open_path_btn_->SetTarget(self);
   add_path_btn_->SetTarget(self);
   extract_path_btn_->SetTarget(self);
@@ -351,7 +360,7 @@ void PrefsViewPaths::on_select_open_path(BMessage* message) {
 }
 
 void PrefsViewPaths::on_path_selected(BMessage* message) {
-  std::string path(message->GetString("paths", ""));
+  const std::string path(message->GetString("paths", ""));
   if (path.empty()) {
     return;
   }
@@ -382,7 +391,7 @@ void PrefsViewPaths::on_path_selected(BMessage* message) {
         }
       }
 
-      int32 sel_index = fav_list_view_->CurrentSelection(0L);
+      const int32 sel_index = fav_list_view_->CurrentSelection(0L);
       if (sel_index >= 0) {
         fav_list_view_->AddItem(std::make_unique<BStringItem>(path), sel_index);
       } else {
@@ -396,7 +405,7 @@ void PrefsViewPaths::on_path_selected(BMessage* message) {
 }
 
 void PrefsViewPaths::on_remove_clicked() {
-  int32 sel_index = fav_list_view_->CurrentSelection(0L);
+  const int32 sel_index = fav_list_view_->CurrentSelection(0L);
   if (sel_index >= 0L) {
     (void)fav_list_view_->RemoveItem(sel_index);
     if (fav_list_view_->CountItems() - 1 >= sel_index) {

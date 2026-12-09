@@ -2,4 +2,4 @@
 #	error "Using build headers without compatibility headers, something is wrong!"
 #endif
 
-#include <../os/BeBuild.h>
+#include <../os/BeBuild.h>  // IWYU pragma: export

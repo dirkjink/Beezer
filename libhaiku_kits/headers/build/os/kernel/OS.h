@@ -6,4 +6,4 @@
 #define PAGESIZE 4096
 #endif
 
-#include <../os/kernel/OS.h>
+#include <../os/kernel/OS.h>  // IWYU pragma: export
