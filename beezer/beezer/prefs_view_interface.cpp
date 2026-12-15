@@ -221,13 +221,13 @@ void PrefsViewInterface::render() {
 }
 
 void PrefsViewInterface::save() {
-  (void)prefs_interface.SetBool(pf_full_length_bars,
-                                is_checked(full_length_bars_chk_));
-  prefs_interface.SetColor(pf_act_fore, act_fore_);
-  prefs_interface.SetColor(pf_act_back, act_back_);
-  (void)prefs_interface.SetInt16(pf_color_index,
-                                 (int16)color_pop_up_->FindMarkedIndex());
-  prefs_interface.write_prefs();
+  (void)prefs_interface().SetBool(pf_full_length_bars,
+                                  is_checked(full_length_bars_chk_));
+  prefs_interface().SetColor(pf_act_fore, act_fore_);
+  prefs_interface().SetColor(pf_act_back, act_back_);
+  (void)prefs_interface().SetInt16(pf_color_index,
+                                   (int16)color_pop_up_->FindMarkedIndex());
+  prefs_interface().write_prefs();
 
   // A sort of hack: the main window's settings file gets the defaults of this
   // page, its other fields (such as Window size and position, columns etc.)
@@ -246,13 +246,14 @@ void PrefsViewInterface::save() {
 
 void PrefsViewInterface::load() {
   full_length_bars_chk_->SetValue(static_cast<int32>(
-      prefs_interface.find_bool_def(pf_full_length_bars, false)));
+      prefs_interface().find_bool_def(pf_full_length_bars, false)));
   if (BMenuItem* item = color_pop_up_->ItemAt(
-          prefs_interface.find_int16_def(pf_color_index, 0))) {
+          prefs_interface().find_int16_def(pf_color_index, 0))) {
     item->SetMarked(true);
   }
-  act_fore_ = prefs_interface.find_color_def(pf_act_fore, active_fore_color);
-  act_back_ = prefs_interface.find_color_def(pf_act_back, active_select_color);
+  act_fore_ = prefs_interface().find_color_def(pf_act_fore, active_fore_color);
+  act_back_ =
+      prefs_interface().find_color_def(pf_act_back, active_select_color);
   if (BMenuItem* item = color_pop_up_->FindMarked()) {
     update_color_control(item);
   }

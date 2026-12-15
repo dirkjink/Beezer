@@ -213,7 +213,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   ark_type_field_->SetDivider(divider + 2);
 
   if (!ark_types_.empty()) {
-    const std::string ark_type(prefs_misc.GetString(pf_default_ark, ""));
+    const std::string ark_type(prefs_misc().GetString(pf_default_ark, ""));
     BMenuItem* item =
         ark_type.empty() ? nullptr : ark_type_pop_up_->FindItem(ark_type);
     if (item == nullptr) {
@@ -676,7 +676,7 @@ void AddOnWindow::create_archiver_and_menus() {
     return;
   }
 
-  archiver_->set_icon_list(glob_bitmap_pool->icon_list);
+  archiver_->set_icon_list(BitmapPool::current()->icon_list);
   archiver_->set_settings_directory_path(settings_directory());
   if (archiver_->needs_temp_directory()) {
     if (temp_dir_ == nullptr) {

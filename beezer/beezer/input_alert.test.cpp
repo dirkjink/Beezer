@@ -11,13 +11,13 @@
 
 #include <beezer/private/ui_test.hpp>
 
+#include <SupportDefs.h>
 #include <gtest/gtest.h>
 #include <libngui/Application.hpp>
 #include <libngui/InterfaceDefs.hpp>
 #include <libngui/Looper.hpp>
 #include <libngui/Message.hpp>
 #include <libngui/Messenger.hpp>
-#include <libngui/SupportDefs.hpp>
 #include <libngui/TextControl.hpp>
 #include <libngui/test/Driver.hpp>
 

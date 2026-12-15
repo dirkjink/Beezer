@@ -76,6 +76,7 @@ target_sources(libbeezer
         libbeezer/archivers/gzip_archiver.cpp
         libbeezer/archivers/lha_archiver.cpp
         libbeezer/archivers/rar_archiver.cpp
+        libbeezer/archivers/scan_fields.cpp
         libbeezer/archivers/tar_archiver.cpp
         libbeezer/archivers/xz_archiver.cpp
         libbeezer/archivers/zip_archiver.cpp
@@ -110,6 +111,7 @@ target_sources(libbeezer
             libbeezer/archivers/lha_strings.hpp
             libbeezer/archivers/rar_archiver.hpp
             libbeezer/archivers/rar_strings.hpp
+            libbeezer/archivers/scan_fields.hpp
             libbeezer/archivers/tar_archiver.hpp
             libbeezer/archivers/xz_archiver.hpp
             libbeezer/archivers/xz_strings.hpp
@@ -164,6 +166,7 @@ endfunction()
 
 libbeezer_add_unit_test(libbeezer/app_utils.test.cpp)
 libbeezer_add_unit_test(libbeezer/archiver.test.cpp)
+libbeezer_add_unit_test(libbeezer/archivers/scan_fields.test.cpp)
 
 # --- Fuzz targets -------------------------------------------------------------------
 # A fuzz target (*.fuzz.cpp next to the code, like a unit test) defines

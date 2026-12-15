@@ -39,6 +39,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 
 #include <string.h>  // NOLINT(modernize-deprecated-headers): POSIX's strdup()
 
@@ -139,7 +140,7 @@ void ArchiveEntry::recalculate_ratio() const {
   }
 
   // NewGUI port: never more than the 8 bytes of m_ratioStr
-  snprintf(ratio_str, 8, "%.1f%%", ratio);
+  *std::format_to_n(ratio_str, 7, "{:.1f}%", ratio).out = '\0';
 }
 
 }  // namespace beezer

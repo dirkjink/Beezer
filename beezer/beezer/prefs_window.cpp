@@ -105,7 +105,7 @@ PrefsWindow::PrefsWindow()
       std::make_unique<BMessage>(msg_prefs_panel_selected));
   set_active_panel(panel_list_.front());
   const int32 index =
-      std::clamp<int32>(prefs_misc.find_int8_def(pf_pref_panel_index, 0), 0,
+      std::clamp<int32>(prefs_misc().find_int8_def(pf_pref_panel_index, 0), 0,
                         (int32)panel_list_.size() - 1);
   list_view_->Select(index, false);
   list_view_->ScrollToSelection();
@@ -114,8 +114,8 @@ PrefsWindow::PrefsWindow()
   CenterOnScreen();
 
   // Restore from prefs
-  if (prefs_windows.find_bool_def(pf_prefs_wnd, true)) {
-    if (auto frame = prefs_windows.FindRect(pf_prefs_wnd_frame)) {
+  if (prefs_windows().find_bool_def(pf_prefs_wnd, true)) {
+    if (auto frame = prefs_windows().FindRect(pf_prefs_wnd_frame)) {
       MoveTo({.x = frame->x0, .y = frame->y0});
     }
   }
@@ -127,14 +127,14 @@ PrefsWindow::~PrefsWindow() {
 }
 
 bool PrefsWindow::QuitRequested() {
-  (void)prefs_misc.SetInt8(
+  (void)prefs_misc().SetInt8(
       pf_pref_panel_index,
       (int8)std::max<int32>(list_view_->CurrentSelection(0), 0));
-  if (prefs_windows.find_bool_def(pf_prefs_wnd, true)) {
-    (void)prefs_windows.SetRect(pf_prefs_wnd_frame, Frame());
+  if (prefs_windows().find_bool_def(pf_prefs_wnd, true)) {
+    (void)prefs_windows().SetRect(pf_prefs_wnd_frame, Frame());
   }
-  prefs_misc.write_prefs();
-  prefs_windows.write_prefs();
+  prefs_misc().write_prefs();
+  prefs_windows().write_prefs();
   return BWindow::QuitRequested();
 }
 

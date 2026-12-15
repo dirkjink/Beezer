@@ -176,7 +176,7 @@ MainMenu::MainMenu(gfx::Rect frame) : BMenuBar(frame, "MainMenu") {
   owned_system_menu->AddSeparatorItem();
   owned_system_menu->AddItem(item(str(s_quit), msg_file_quit, 'Q'));
   auto system_item = std::make_unique<BitmapMenuItem>(
-      std::move(owned_system_menu), glob_bitmap_pool->small_app_icon);
+      std::move(owned_system_menu), BitmapPool::current()->small_app_icon);
   system_menu = system_item.get();
 
   auto owned_tools_menu = build_tools_menu();

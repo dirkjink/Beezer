@@ -125,7 +125,7 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
   auto sep_view_dark_edge =
       separator_line("StartupWindow:SepViewDarkEdge", white_color);
 
-  BitmapPool* bmps = glob_bitmap_pool;
+  BitmapPool* bmps = BitmapPool::current();
   auto button = [&](const char* name, int text, SharedBitmap icon,
                     uint32 command) {
     auto created = std::make_unique<ImageButton>(
@@ -193,14 +193,14 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
   CenterOnScreen();
 
   // Restore from prefs
-  if (prefs_windows.find_bool_def(pf_welcome_wnd, true)) {
-    if (auto frame = prefs_windows.FindRect(pf_welcome_wnd_frame)) {
+  if (prefs_windows().find_bool_def(pf_welcome_wnd, true)) {
+    if (auto frame = prefs_windows().FindRect(pf_welcome_wnd_frame)) {
       MoveTo({.x = frame->x0, .y = frame->y0});
       ResizeTo(frame->Width(), frame->Height());
     }
   }
 
-  const int8 startup_action = prefs_misc.find_int8_def(pf_startup, 0);
+  const int8 startup_action = prefs_misc().find_int8_def(pf_startup, 0);
   if (startup_action == 0 || !startup) {
     wants_to_show_ = true;
   } else if (startup_action == 1) {
@@ -213,8 +213,8 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
 bool StartupWindow::wants_to_show() const { return wants_to_show_; }
 
 bool StartupWindow::QuitRequested() {
-  if (prefs_windows.find_bool_def(pf_welcome_wnd, true)) {
-    (void)prefs_windows.SetRect(pf_welcome_wnd_frame, Frame());
+  if (prefs_windows().find_bool_def(pf_welcome_wnd, true)) {
+    (void)prefs_windows().SetRect(pf_welcome_wnd_frame, Frame());
   }
 
   return BWindow::QuitRequested();

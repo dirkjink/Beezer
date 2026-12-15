@@ -238,11 +238,12 @@ void PrefsViewPaths::render() {
 }
 
 void PrefsViewPaths::save() {
-  (void)prefs_paths.SetString(pf_def_open_path, open_path_view_->Text());
-  (void)prefs_paths.SetString(pf_def_add_path, add_path_view_->Text());
-  (void)prefs_paths.SetString(pf_def_extract_path, extract_path_view_->Text());
-  (void)prefs_paths.SetBool(pf_use_ark_dir,
-                            ark_dir_opt_->Value() == kControlOn);
+  (void)prefs_paths().SetString(pf_def_open_path, open_path_view_->Text());
+  (void)prefs_paths().SetString(pf_def_add_path, add_path_view_->Text());
+  (void)prefs_paths().SetString(pf_def_extract_path,
+                                extract_path_view_->Text());
+  (void)prefs_paths().SetBool(pf_use_ark_dir,
+                              ark_dir_opt_->Value() == kControlOn);
 
   BMessage fav_path_msg('fav!');
   for (int32 i = 0; i < fav_list_view_->CountItems(); i++) {
@@ -250,19 +251,19 @@ void PrefsViewPaths::save() {
         path_field,
         dynamic_cast<BStringItem*>(fav_list_view_->ItemAt(i))->Text());
   }
-  (void)prefs_paths.RemoveName(pf_fav_paths_msg);
-  (void)prefs_paths.AddMessage(pf_fav_paths_msg, fav_path_msg);
-  (void)prefs_paths.SetBool(pf_gen_path, is_checked(gen_chk_));
-  prefs_paths.write_prefs();
+  (void)prefs_paths().RemoveName(pf_fav_paths_msg);
+  (void)prefs_paths().AddMessage(pf_fav_paths_msg, fav_path_msg);
+  (void)prefs_paths().SetBool(pf_gen_path, is_checked(gen_chk_));
+  prefs_paths().write_prefs();
 }
 
 void PrefsViewPaths::load() {
-  open_path_view_->SetText(prefs_paths.GetString(pf_def_open_path, ""));
-  add_path_view_->SetText(prefs_paths.GetString(pf_def_add_path, ""));
-  extract_path_view_->SetText(prefs_paths.GetString(pf_def_extract_path, ""));
+  open_path_view_->SetText(prefs_paths().GetString(pf_def_open_path, ""));
+  add_path_view_->SetText(prefs_paths().GetString(pf_def_add_path, ""));
+  extract_path_view_->SetText(prefs_paths().GetString(pf_def_extract_path, ""));
 
-  if (prefs_paths.HasBool(pf_use_ark_dir)) {
-    const bool use_ark_dir = prefs_paths.GetBool(pf_use_ark_dir, false);
+  if (prefs_paths().HasBool(pf_use_ark_dir)) {
+    const bool use_ark_dir = prefs_paths().GetBool(pf_use_ark_dir, false);
     if (use_ark_dir) {
       ark_dir_opt_->SetValue(kControlOn);
     } else {
@@ -271,7 +272,7 @@ void PrefsViewPaths::load() {
     toggle_extract_path_view(!use_ark_dir);
   }
 
-  if (auto fav_path_msg = prefs_paths.FindMessage(pf_fav_paths_msg)) {
+  if (auto fav_path_msg = prefs_paths().FindMessage(pf_fav_paths_msg)) {
     fav_list_view_->MakeEmpty();
     for (int32 i = 0; auto path = fav_path_msg->FindString(path_field, i);
          i++) {
@@ -280,7 +281,7 @@ void PrefsViewPaths::load() {
   }
 
   gen_chk_->SetValue(
-      static_cast<int32>(prefs_paths.find_bool_def(pf_gen_path, true)));
+      static_cast<int32>(prefs_paths().find_bool_def(pf_gen_path, true)));
 }
 
 void PrefsViewPaths::AttachedToWindow() {

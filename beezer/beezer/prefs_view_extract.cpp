@@ -79,22 +79,22 @@ void PrefsViewExtract::render() {
 }
 
 void PrefsViewExtract::save() {
-  (void)prefs_extract.SetBool(pf_open, is_checked(open_folder_chk_));
-  (void)prefs_extract.SetBool(pf_close, is_checked(close_chk_));
-  (void)prefs_extract.SetBool(pf_quit, is_checked(quit_chk_));
-  (void)prefs_extract.SetBool(pf_drag, is_checked(drag_chk_));
-  prefs_extract.write_prefs();
+  (void)prefs_extract().SetBool(pf_open, is_checked(open_folder_chk_));
+  (void)prefs_extract().SetBool(pf_close, is_checked(close_chk_));
+  (void)prefs_extract().SetBool(pf_quit, is_checked(quit_chk_));
+  (void)prefs_extract().SetBool(pf_drag, is_checked(drag_chk_));
+  prefs_extract().write_prefs();
 }
 
 void PrefsViewExtract::load() {
   open_folder_chk_->SetValue(
-      static_cast<int32>(prefs_extract.find_bool_def(pf_open, true)));
+      static_cast<int32>(prefs_extract().find_bool_def(pf_open, true)));
   close_chk_->SetValue(
-      static_cast<int32>(prefs_extract.find_bool_def(pf_close, false)));
+      static_cast<int32>(prefs_extract().find_bool_def(pf_close, false)));
   quit_chk_->SetValue(
-      static_cast<int32>(prefs_extract.find_bool_def(pf_quit, false)));
+      static_cast<int32>(prefs_extract().find_bool_def(pf_quit, false)));
   drag_chk_->SetValue(
-      static_cast<int32>(prefs_extract.find_bool_def(pf_drag, true)));
+      static_cast<int32>(prefs_extract().find_bool_def(pf_drag, true)));
 }
 
 }  // namespace beezer_app

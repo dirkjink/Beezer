@@ -32,7 +32,7 @@ int main(int argc, char** argv) {
 
   auto fonts = text::FontTextSystem::Create(text::SystemFontSource());
   if (!fonts.has_value()) {
-    std::fprintf(stderr, "%s\n", fonts.error().message.c_str());
+    std::fputs((fonts.error().message + '\n').c_str(), stderr);
     return 1;
   }
   TextSystem::SetDefault(fonts->get());
@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
   {
     Beezer app(argc, argv);
     if (auto used = app.UsePlatform(std::string_view()); !used.has_value()) {
-      std::fprintf(stderr, "%s\n", used.error().message.c_str());
+      std::fputs((used.error().message + '\n').c_str(), stderr);
       return 1;
     }
     result = app.Run();

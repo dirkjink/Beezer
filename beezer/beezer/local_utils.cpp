@@ -40,11 +40,11 @@
 #include <libngui/MenuItem.hpp>
 #include <libngui/Messenger.hpp>
 
-#include <array>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <optional>
 #include <string>
 #include <thread>
@@ -144,9 +144,8 @@ void open_folder(const char* path) {
 BString comma_format_string(off_t num) {
   // Taken from OpenTracker iirc.
   // Eg; if num is 2500 then its "2,500" is returned
-  std::array<char, 256> num_str{};
-  snprintf(num_str.data(), sizeof(num_str), "%lld", (long long)num);
-  const size_t length = strlen(num_str.data());
+  const std::string num_str = std::to_string(num);
+  const size_t length = num_str.size();
   BString bytes;
   if (length >= 4) {
     size_t chars_till_comma = length % 3;
@@ -193,26 +192,24 @@ int64 bytes_from_string(const char* text) {
 BString locale_string_from_bytes(int64 v) {
   BString text;
   if (v > -1) {
-    std::array<char, 50> buf{};
+    std::string buf;
     if (v > (1024LL * 1024LL * 1024LL * 1024LL)) {
-      snprintf(buf.data(), sizeof(buf), "%.2f %s",
-               ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL),
-               str(s_prefix_tb));
+      buf = std::format("{:.2f} {}",
+                        ((double)v) / (1024LL * 1024LL * 1024LL * 1024LL),
+                        str(s_prefix_tb));
     } else if (v > (1024LL * 1024LL * 1024LL)) {
-      snprintf(buf.data(), sizeof(buf), "%.2f %s",
-               ((double)v) / (1024LL * 1024LL * 1024LL), str(s_prefix_gb));
+      buf = std::format("{:.2f} {}", ((double)v) / (1024LL * 1024LL * 1024LL),
+                        str(s_prefix_gb));
     } else if (v > (1024LL * 1024LL)) {
-      snprintf(buf.data(), sizeof(buf), "%.2f %s",
-               ((double)v) / (1024LL * 1024LL), str(s_prefix_mb));
+      buf = std::format("{:.2f} {}", ((double)v) / (1024LL * 1024LL),
+                        str(s_prefix_mb));
     } else if (v > (1024LL)) {
-      snprintf(buf.data(), sizeof(buf), "%.2f %s", ((double)v) / 1024LL,
-               str(s_prefix_kb));
+      buf = std::format("{:.2f} {}", ((double)v) / 1024LL, str(s_prefix_kb));
     } else {
-      snprintf(buf.data(), sizeof(buf), "%lld %s", (long long)v,
-               str(s_prefix_bytes));
+      buf = std::format("{} {}", v, str(s_prefix_bytes));
     }
 
-    text = buf.data();
+    text = buf.c_str();
   } else {
     text = "-";
   }

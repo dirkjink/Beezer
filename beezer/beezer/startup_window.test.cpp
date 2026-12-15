@@ -45,8 +45,8 @@ bool contains(const std::vector<uint32>& commands, uint32 command) {
 class StartupWindowTest : public testing::Test {
  protected:
   void SetUp() override {
-    prefs_windows.MakeEmpty();
-    prefs_misc.MakeEmpty();
+    prefs_windows().MakeEmpty();
+    prefs_misc().MakeEmpty();
   }
 
   // Opens the startup window as Beezer does when it starts.
@@ -129,7 +129,7 @@ TEST_F(StartupWindowTest, ClosingTellsTheApplicationAndKeepsTheFrame) {
 
   EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_TRUE(contains(app_.commands(), msg_close_startup));
-  auto saved = prefs_windows.FindRect(pf_welcome_wnd_frame);
+  auto saved = prefs_windows().FindRect(pf_welcome_wnd_frame);
   ASSERT_TRUE(saved.has_value());
   EXPECT_EQ(saved->Width(), frame.Width());
 }
@@ -146,7 +146,7 @@ TEST_F(StartupWindowTest, StartupActionOpensInstead) {
   //   startup window.
 
   // "Open an archive" as what Beezer does when it starts
-  (void)prefs_misc.SetInt8(pf_startup, 2);
+  (void)prefs_misc().SetInt8(pf_startup, 2);
   auto window = std::make_unique<StartupWindow>(&recent_, true);
   EXPECT_FALSE(window->wants_to_show());
   const BMessenger hidden = *BLooper::Run(std::move(window));

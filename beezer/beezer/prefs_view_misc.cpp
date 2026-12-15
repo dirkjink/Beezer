@@ -129,32 +129,32 @@ void PrefsViewMisc::render() {
 }
 
 void PrefsViewMisc::save() {
-  (void)prefs_misc.SetBool(pf_welcome_on_quit,
-                           quit_pop_up_->ItemAt(0)->IsMarked());
-  (void)prefs_misc.SetInt8(pf_startup,
-                           (int8)startup_pop_up_->FindMarkedIndex());
-  (void)prefs_misc.SetBool(pf_show_comment_on_open, is_checked(comment_chk_));
+  (void)prefs_misc().SetBool(pf_welcome_on_quit,
+                             quit_pop_up_->ItemAt(0)->IsMarked());
+  (void)prefs_misc().SetInt8(pf_startup,
+                             (int8)startup_pop_up_->FindMarkedIndex());
+  (void)prefs_misc().SetBool(pf_show_comment_on_open, is_checked(comment_chk_));
   if (BMenuItem* item = ark_type_pop_up_->FindMarked()) {
-    (void)prefs_misc.SetString(pf_default_ark, item->Label());
+    (void)prefs_misc().SetString(pf_default_ark, item->Label());
   }
-  prefs_misc.write_prefs();
+  prefs_misc().write_prefs();
 }
 
 void PrefsViewMisc::load() {
   quit_pop_up_
-      ->ItemAt(prefs_misc.find_bool_def(pf_welcome_on_quit, true) ? 0 : 1)
+      ->ItemAt(prefs_misc().find_bool_def(pf_welcome_on_quit, true) ? 0 : 1)
       ->SetMarked(true);
   if (BMenuItem* item =
-          startup_pop_up_->ItemAt(prefs_misc.find_int8_def(pf_startup, 0))) {
+          startup_pop_up_->ItemAt(prefs_misc().find_int8_def(pf_startup, 0))) {
     item->SetMarked(true);
   }
   comment_chk_->SetValue(static_cast<int32>(
-      prefs_misc.find_bool_def(pf_show_comment_on_open, true)));
+      prefs_misc().find_bool_def(pf_show_comment_on_open, true)));
 
   BMenuItem* item = nullptr;
-  if (prefs_misc.HasString(pf_default_ark)) {
+  if (prefs_misc().HasString(pf_default_ark)) {
     item = ark_type_pop_up_->FindItem(
-        std::string(prefs_misc.GetString(pf_default_ark, "")));
+        std::string(prefs_misc().GetString(pf_default_ark, "")));
   }
   if (item == nullptr && ark_type_pop_up_->CountItems() > 0) {
     item = ark_type_pop_up_->ItemAt(ark_type_pop_up_->CountItems() - 1);

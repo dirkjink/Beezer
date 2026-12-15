@@ -71,12 +71,7 @@ bool wait_until_closed(const ngui::test::WindowRef& window) {
 
 UiEnvironment::UiEnvironment() {
   set_up_once();
-  glob_bitmap_pool = new BitmapPool();
-}
-
-UiEnvironment::~UiEnvironment() {
-  delete glob_bitmap_pool;
-  glob_bitmap_pool = nullptr;
+  bitmap_pool_ = std::make_unique<BitmapPool>();
 }
 
 RecordingApp::RecordingApp()

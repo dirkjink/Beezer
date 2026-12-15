@@ -22,8 +22,16 @@ namespace beezer_app {
 
 namespace {
 
-std::mutex directory_lock;
-std::filesystem::path cached_image_directory;
+// The directory of the images, found on first use, and its lock
+struct ImageDirectory {
+  std::mutex lock;
+  std::filesystem::path path;
+};
+
+ImageDirectory& image_directory_state() {
+  static ImageDirectory state;
+  return state;
+}
 
 }  // namespace
 
@@ -56,17 +64,19 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
 }
 
 std::filesystem::path image_directory() {
-  const std::lock_guard<std::mutex> locker(directory_lock);
-  if (cached_image_directory.empty()) {
-    cached_image_directory =
+  ImageDirectory& state = image_directory_state();
+  const std::lock_guard<std::mutex> locker(state.lock);
+  if (state.path.empty()) {
+    state.path =
         BitmapPool::icon_directory().parent_path().parent_path() / "images";
   }
-  return cached_image_directory;
+  return state.path;
 }
 
 void set_image_directory(const std::filesystem::path& directory) {
-  const std::lock_guard<std::mutex> locker(directory_lock);
-  cached_image_directory = directory;
+  ImageDirectory& state = image_directory_state();
+  const std::lock_guard<std::mutex> locker(state.lock);
+  state.path = directory;
 }
 
 }  // namespace beezer_app

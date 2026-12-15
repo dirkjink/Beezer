@@ -55,6 +55,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -422,9 +423,9 @@ std::vector<int32> XzArchiver::hidden_columns() const {
 
 void XzArchiver::compress_from_temp() {
   // Get the compression ratio from the settings menu
-  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level1_label)->Menu();
-  sprintf(level.data(), "-%d", 1 + (int)ratio_menu->FindMarkedIndex());
+  const std::string level =
+      std::format("-{}", 1 + ratio_menu->FindMarkedIndex());
 
   // Re-compress file, from .tar in temp to xz
   // NewGUI port: the program's output goes into the file directly; Haiku's
@@ -432,7 +433,8 @@ void XzArchiver::compress_from_temp() {
   // "/bin/sh -c" with the paths in quotes, which a quote or $(...) in a name
   // turned into other commands
   pipe_mgr_.flush_args();
-  pipe_mgr_ << xz_path_.data() << "-c" << level.data() << tar_file_path_.data();
+  pipe_mgr_ << xz_path_.data() << "-c" << level.c_str()
+            << tar_file_path_.data();
   pipe_mgr_.set_output_file(archive_path_.Path());
   pipe_mgr_.pipe();
 }

@@ -35,6 +35,7 @@
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/archivers/factories.hpp>
 #include <libbeezer/archivers/rar_strings.hpp>
+#include <libbeezer/archivers/scan_fields.hpp>
 #include <libbeezer/shared.hpp>
 
 #include <Debug.h>
@@ -58,6 +59,7 @@
 #include <cstring>
 #include <ctime>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
@@ -108,12 +110,11 @@ bool RarArchiver::merge_volume_duplicate(const char* path, const char* ratio,
       // NewGUI port: the sum in a string of its own (Haiku's version wrote it
       // over the old one, which a longer sum overran), unsigned so that it
       // cannot overflow
-      std::array<char, 32> sum{};
-      snprintf(sum.data(), sizeof(sum), "%llu",
-               strtoull(entry->packed_str, nullptr, 10) +
-                   strtoull(packed, nullptr, 10));
+      const std::string sum =
+          std::to_string(strtoull(entry->packed_str, nullptr, 10) +
+                         strtoull(packed, nullptr, 10));
       free(entry->packed_str);
-      entry->packed_str = strdup(sum.data());
+      entry->packed_str = strdup(sum.c_str());
       entry->recalculate_ratio();
     }
   }
@@ -137,7 +138,7 @@ status_t RarArchiver::read_open(FILE* fp) {
   std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
-  // size), and empty when sscanf() does not reach it
+  // size), and empty when scan_fields() does not reach it
 
   bool parse_line = false;
   // NewGUI port: ends when fgets() reads nothing (Haiku's version parsed the
@@ -151,13 +152,12 @@ status_t RarArchiver::read_open(FILE* fp) {
                     day_str.data(), perm_str.data(), month_str.data(),
                     year_str.data(), hour_str.data(), minute_str.data(),
                     crc_str.data(), path_str.data()});
-      sscanf(line_string.data(),
-             " %[^ ] %[0-9] %[0-9] %[^ ] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9] "
-             "%[^ ] %[^\n]",
-             perm_str.data(), size_str.data(), packed_str.data(),
-             ratio_str.data(), day_str.data(), month_str.data(),
-             year_str.data(), hour_str.data(), minute_str.data(),
-             crc_str.data(), path_str.data());
+      scan_fields(
+          line_string.data(),
+          " %[^ ] %[0-9] %[0-9] %[^ ] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9] "
+          "%[^ ] %[^\n]",
+          {perm_str, size_str, packed_str, ratio_str, day_str, month_str,
+           year_str, hour_str, minute_str, crc_str, path_str});
 
       struct tm time_struct{};
       time_t time_value = 0;

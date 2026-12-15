@@ -50,10 +50,75 @@
 
 namespace beezer_app {
 
-Preferences prefs_colors, prefs_paths, prefs_extract, prefs_add, prefs_state,
-    prefs_windows, prefs_recent, prefs_lang, prefs_misc, prefs_recent_archives,
-    prefs_recent_extract, prefs_interface, prefs_recent_splitfiles,
-    prefs_recent_splitdirs;
+Preferences& prefs_colors() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_paths() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_extract() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_add() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_state() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_windows() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_recent() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_lang() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_misc() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_recent_archives() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_recent_extract() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_interface() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_recent_splitfiles() {
+  static Preferences prefs;
+  return prefs;
+}
+
+Preferences& prefs_recent_splitdirs() {
+  static Preferences prefs;
+  return prefs;
+}
 
 Preferences::Preferences(const char* dir, const char* file) { init(dir, file); }
 
@@ -164,14 +229,19 @@ gfx::Color Preferences::find_color_def(const char* name,
 
 namespace {
 
-BString cached_settings_directory;
+BString& cached_settings_directory() {
+  static BString directory;
+  return directory;
+}
 
 }  // namespace
 
 void set_settings_directory(const char* path) {
-  cached_settings_directory = path != nullptr ? path : "";
+  cached_settings_directory() = path != nullptr ? path : "";
 }
 
-const char* settings_directory() { return cached_settings_directory.String(); }
+const char* settings_directory() {
+  return cached_settings_directory().String();
+}
 
 }  // namespace beezer_app

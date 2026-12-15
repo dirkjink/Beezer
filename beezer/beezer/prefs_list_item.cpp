@@ -54,9 +54,9 @@ namespace beezer_app {
 PrefsListItem::PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold)
     : BStringItem(text), make_bold_(make_bold), bitmap_(std::move(bmp)) {
   sel_text_color_ =
-      prefs_interface.find_color_def(pf_act_fore, active_fore_color);
+      prefs_interface().find_color_def(pf_act_fore, active_fore_color);
   sel_back_color_ =
-      prefs_interface.find_color_def(pf_act_back, active_select_color);
+      prefs_interface().find_color_def(pf_act_back, active_select_color);
 }
 
 void PrefsListItem::Update(BView* owner, const TextSystem& text,

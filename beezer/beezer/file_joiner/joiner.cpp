@@ -47,6 +47,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <format>
 #include <string>
 #include <utility>
 #include <vector>
@@ -86,8 +87,9 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
   const BDirectory dir(dir_string.String());
   for (int number = start;; number++) {
     BString cur_file_name;
-    cur_file_name.SetToFormat("%s%s%0*d", base_name.String(), separator, width,
-                              number);
+    cur_file_name =
+        std::format("{}{}{:0{}}", base_name.String(), separator, number, width)
+            .c_str();
     BEntry chunk_entry;
     if (dir.FindEntry(cur_file_name.String(), &chunk_entry, false) != B_OK) {
       break;

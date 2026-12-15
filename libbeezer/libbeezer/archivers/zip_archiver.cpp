@@ -34,6 +34,7 @@
 #include <libbeezer/archive_entry.hpp>
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/archivers/factories.hpp>
+#include <libbeezer/archivers/scan_fields.hpp>
 #include <libbeezer/archivers/zip_strings.hpp>
 #include <libbeezer/shared.hpp>
 
@@ -55,9 +56,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 #include <fstream>
 #include <ios>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include <stdio.h>   // NOLINT(modernize-deprecated-headers): POSIX's fdopen()
@@ -117,7 +120,7 @@ status_t ZipArchiver::read_open(FILE* fp) {
   std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
-  // size), and empty when sscanf() does not reach it
+  // size), and empty when scan_fields() does not reach it
 
   // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went
   // on with the last line, or with an uninitialized one for an empty listing,
@@ -136,12 +139,12 @@ status_t ZipArchiver::read_open(FILE* fp) {
                   ratio_str.data(), day_str.data(), month_str.data(),
                   year_str.data(), hour_str.data(), minute_str.data(),
                   crc_str.data(), path_str.data()});
-    sscanf(line_string.data(),
-           " %[0-9]  %[^ ] %[0-9]  %[^ ]  %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]  "
-           "%[^ ]%[^\n]",
-           size_str.data(), method_str.data(), packed_str.data(),
-           ratio_str.data(), month_str.data(), day_str.data(), year_str.data(),
-           hour_str.data(), minute_str.data(), crc_str.data(), path_str.data());
+    scan_fields(
+        line_string.data(),
+        " %[0-9]  %[^ ] %[0-9]  %[^ ]  %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]  "
+        "%[^ ]%[^\n]",
+        {size_str, method_str, packed_str, ratio_str, month_str, day_str,
+         year_str, hour_str, minute_str, crc_str, path_str});
 
     // Workaround bug fix, for paths with space before
     BString path_string = path_str.data();
@@ -571,11 +574,10 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   }
 
   pipe_mgr_.flush_args();
-  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
 
-  sprintf(level.data(), "-%d", (int)ratio_menu->FindMarkedIndex());
-  pipe_mgr_ << zip_path_.data() << "-y" << level.data();
+  const std::string level = std::format("-{}", ratio_menu->FindMarkedIndex());
+  pipe_mgr_ << zip_path_.data() << "-y" << level.c_str();
   if (is_marked(dir_recurse_label)) {
     pipe_mgr_ << "-r";
   }

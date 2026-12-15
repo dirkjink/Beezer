@@ -35,6 +35,7 @@
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/archivers/factories.hpp>
 #include <libbeezer/archivers/lha_strings.hpp>
+#include <libbeezer/archivers/scan_fields.hpp>
 #include <libbeezer/shared.hpp>
 
 #include <Debug.h>
@@ -58,7 +59,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <format>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include <linux/limits.h>
@@ -131,7 +134,7 @@ status_t LhaArchiver::read_open(FILE* fp) {
   std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
-  // size), and empty when sscanf() does not reach it
+  // size), and empty when scan_fields() does not reach it
 
   // Lha doesn't report the time for files (only date) hence we use the
   // modification time of the archive along with the corresponding date reported
@@ -141,9 +144,14 @@ status_t LhaArchiver::read_open(FILE* fp) {
   const BEntry archive_entry(archive_path_.Path(), true);
   archive_entry.GetModificationTime(&mod_time);
   localtime_r(&mod_time, &mod_tm);
-  sprintf(hour_str.data(), "%d", mod_tm.tm_hour);
-  sprintf(minute_str.data(), "%d", mod_tm.tm_min);
-  sprintf(second_str.data(), "%d", mod_tm.tm_sec);
+  *std::format_to_n(hour_str.data(), hour_str.size() - 1, "{}", mod_tm.tm_hour)
+       .out = '\0';
+  *std::format_to_n(minute_str.data(), minute_str.size() - 1, "{}",
+                    mod_tm.tm_min)
+       .out = '\0';
+  *std::format_to_n(second_str.data(), second_str.size() - 1, "{}",
+                    mod_tm.tm_sec)
+       .out = '\0';
 
   // NewGUI port: the loops end when fgets() reads nothing (Haiku's version went
   // on with the last line, or with an uninitialized one for an empty listing,
@@ -164,25 +172,23 @@ status_t LhaArchiver::read_open(FILE* fp) {
                     day_str.data(), month_str.data(), year_str.data(),
                     hour_str.data(), minute_str.data(), second_str.data(),
                     crc_str.data(), path_str.data()});
-      sscanf(line_string.data(),
-             "%[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ]%[^\n]",
-             perm_str.data(), packed_str.data(), size_str.data(),
-             ratio_str.data(), method_str.data(), crc_str.data(),
-             month_str.data(), day_str.data(), year_str.data(),
-             path_str.data());
+      scan_fields(
+          line_string.data(),
+          "%[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ] %[^ ]%[^\n]",
+          {perm_str, packed_str, size_str, ratio_str, method_str, crc_str,
+           month_str, day_str, year_str, path_str});
     } else {
       clear_fields({perm_str.data(), size_str.data(), uidgid_str.data(),
                     method_str.data(), packed_str.data(), ratio_str.data(),
                     day_str.data(), month_str.data(), year_str.data(),
                     hour_str.data(), minute_str.data(), second_str.data(),
                     crc_str.data(), path_str.data()});
-      sscanf(line_string.data(),
-             "%[^ ] %[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[0-9] %[^ "
-             "]%[^\n]",
-             perm_str.data(), uidgid_str.data(), packed_str.data(),
-             size_str.data(), ratio_str.data(), method_str.data(),
-             crc_str.data(), month_str.data(), day_str.data(), year_str.data(),
-             path_str.data());
+      scan_fields(
+          line_string.data(),
+          "%[^ ] %[^ ] %[0-9] %[0-9] %[^ ] %[^ ] %[^ ] %[^ ] %[0-9] %[^ "
+          "]%[^\n]",
+          {perm_str, uidgid_str, packed_str, size_str, ratio_str, method_str,
+           crc_str, month_str, day_str, year_str, path_str});
     }
 
     // Workaround bug fix for files/folder with space before them
@@ -195,7 +201,9 @@ status_t LhaArchiver::read_open(FILE* fp) {
     // Stupid lha! for directories and some other files reports time in-place of
     // year, fix that with current system year
     if (strstr(year_str.data(), ":") != nullptr) {
-      sprintf(year_str.data(), "%d", mod_tm.tm_year);
+      *std::format_to_n(year_str.data(), year_str.size() - 1, "{}",
+                        mod_tm.tm_year)
+           .out = '\0';
     }
 
     struct tm time_struct{};
@@ -483,7 +491,6 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
   // files from an open lha ark are deleted, (lha binary) deletes the archive
   // itself
   pipe_mgr_.flush_args();
-  std::array<char, 16> level{};
   BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
 
   BString buf = "-a";
@@ -491,8 +498,8 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
     buf << "g";
   }
 
-  sprintf(level.data(), "%d", (int)ratio_menu->FindMarkedIndex());
-  buf << level.data();
+  const std::string level = std::format("{}", ratio_menu->FindMarkedIndex());
+  buf << level.c_str();
   pipe_mgr_ << lha_path_.data() << buf.String() << archive_path_.Path();
 
   int32 count = 0L;

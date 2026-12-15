@@ -34,6 +34,7 @@
 #include <libbeezer/archive_entry.hpp>
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/archivers/factories.hpp>
+#include <libbeezer/archivers/scan_fields.hpp>
 #include <libbeezer/list_entry.hpp>
 #include <libbeezer/shared.hpp>
 
@@ -122,7 +123,7 @@ status_t TarArchiver::read_open(FILE* fp) {
   std::array<char, len> path_str{};
   // NewGUI port: every field as long as a line, so that no field of a line
   // overruns its buffer (Haiku's fixed sizes were overrun by a long name or
-  // size), and empty when sscanf() does not reach it
+  // size), and empty when scan_fields() does not reach it
 
   while (fgets(line_string.data(), len, fp) != nullptr) {
     strip_newline(line_string.data());
@@ -130,11 +131,10 @@ status_t TarArchiver::read_open(FILE* fp) {
     clear_fields({perm_str.data(), owner_str.data(), size_str.data(),
                   day_str.data(), month_str.data(), year_str.data(),
                   hour_str.data(), minute_str.data(), path_str.data()});
-    sscanf(line_string.data(),
-           "%[^ ] %[^ ] %[0-9] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]%[^\n]",
-           perm_str.data(), owner_str.data(), size_str.data(), year_str.data(),
-           month_str.data(), day_str.data(), hour_str.data(), minute_str.data(),
-           path_str.data());
+    scan_fields(line_string.data(),
+                "%[^ ] %[^ ] %[0-9] %[0-9]-%[0-9]-%[0-9] %[0-9]:%[0-9]%[^\n]",
+                {perm_str, owner_str, size_str, year_str, month_str, day_str,
+                 hour_str, minute_str, path_str});
 
     struct tm time_struct{};
     time_t time_value = 0;
