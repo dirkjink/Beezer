@@ -50,3 +50,8 @@ reason = "Quadratic CPU time in storeAtts for many valueless (#IMPLIED) default 
 id = "CVE-2026-141596"
 ignoreUntil = 2027-02-28
 reason = "NULL pointer dereference in doContent when a handler suspends the parser inside a CDATA section of an internal general entity; no expat release fixes it yet (2.11.0 is the last affected one); expat is not linked into Beezer, which parses no XML and suspends no parser (nm on the build with NewGUI e4cadd5, 2026-12-03). Assessed 2026-12-03."
+
+[[IgnoredVulns]]
+id = "CVE-2026-154165"
+ignoreUntil = 2027-02-28
+reason = "Out-of-bounds write in doProlog when external entity subparsers share the parent parser's DTD scaffold; it needs external entity parsers with parameter entity parsing on. No expat release fixes it yet (2.11.0 is the last affected one); expat is not linked into Beezer, which parses no XML (nm on the build with NewGUI 306ee7f, 2026-12-16). Assessed 2026-12-16."
