@@ -46,17 +46,17 @@
 #include <String.h>
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/ColorControl.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/color_control.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -84,15 +84,15 @@ BString main_window_settings_path() {
   return path;
 }
 
-BMessage read_main_window_settings() {
-  BMessage msg;
+Message read_main_window_settings() {
+  Message msg;
   BFile file(main_window_settings_path().String(), B_READ_ONLY);
   off_t size = 0;
   if (file.InitCheck() == B_OK && file.GetSize(&size) == B_OK && size > 0 &&
       size < 1024L * 1024L) {
     std::vector<std::byte> data((size_t)size);
     if (std::cmp_equal(file.Read(data.data(), data.size()), data.size())) {
-      (void)msg.Unflatten(data);
+      (void)msg.unflatten(data);
     }
   }
   return msg;
@@ -109,135 +109,127 @@ PrefsViewInterface::PrefsViewInterface(gfx::Rect frame)
 
 void PrefsViewInterface::render() {
   auto section = [this](float top, const char* text) {
-    auto view = std::make_unique<BStringView>(
-        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
-        "", text);
-    view->SetFont(section_font_);
-    view->ResizeToPreferred();
+    auto view = std::make_unique<widgets::Label>(
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+    view->set_font(section_font_);
+    view->resize_to_preferred();
     return add(std::move(view));
   };
   auto check_box = [this](float left, float top, const char* name,
                           const char* label) {
-    auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{.x0 = left, .y0 = top, .x1 = left + 1, .y1 = top + 1}, name,
-        label, nullptr);
-    box->ResizeToPreferred();
+    auto box = std::make_unique<widgets::CheckBox>(
+        gfx::Rect{left, top, left + 1, top + 1}, name, label, nullptr);
+    box->resize_to_preferred();
     return add(std::move(box));
   };
 
   full_length_bars_chk_ =
       check_box(margin_, margin_, "PrefsViewInterface:fullLenBars",
                 str(s_prefs_interface_fullbars));
-  BStringView* color_str_view =
-      section(full_length_bars_chk_->Frame().y1 + margin_ + (2 * v_gap_),
+  widgets::Label* color_str_view =
+      section(full_length_bars_chk_->frame().y1 + margin_ + (2 * v_gap_),
               str(s_prefs_interface_colors));
 
   // The color well: the chosen color in a frame
-  const float top = color_str_view->Frame().y1 + margin_;
-  auto outer_view =
-      std::make_unique<BevelView>(gfx::Rect{.x0 = 3 * margin_,
-                                            .y0 = top,
-                                            .x1 = (3 * margin_) + 31,
-                                            .y1 = top + 31},
-                                  "PrefsViewInterface:outerView", bt_deep,
-                                  kFollowLeftTop, BViewFlag::WillDraw);
+  const float top = color_str_view->frame().y1 + margin_;
+  auto outer_view = std::make_unique<BevelView>(
+      gfx::Rect{3 * margin_, top, (3 * margin_) + 31, top + 31},
+      "PrefsViewInterface:outerView", bt_deep, follow_left_top,
+      ViewFlag::will_draw);
   const float boundary = outer_view->edge_thickness();
-  const gfx::Rect outer_frame = outer_view->Frame();
-  auto color_well = std::make_unique<BView>(
-      gfx::Rect{.x0 = boundary,
-                .y0 = boundary,
-                .x1 = outer_frame.Width() - boundary,
-                .y1 = outer_frame.Height() - boundary},
-      "PrefsViewInterface:colorWell", kFollowLeftTop, BViewFlag::WillDraw);
+  const gfx::Rect outer_frame = outer_view->frame();
+  auto color_well = std::make_unique<View>(
+      gfx::Rect{boundary, boundary, outer_frame.width() - boundary,
+                outer_frame.height() - boundary},
+      "PrefsViewInterface:colorWell", follow_left_top, ViewFlag::will_draw);
   color_well_ = color_well.get();
-  color_well_->SetViewColor(black_color);
-  outer_view->AddChild(std::move(color_well));
+  color_well_->set_view_color(black_color);
+  outer_view->add_child(std::move(color_well));
   add(std::move(outer_view));
 
   // Which color the control sets
-  auto color_pop_up = std::make_unique<BPopUpMenu>("");
+  auto color_pop_up = std::make_unique<widgets::PopUpMenu>("");
   color_pop_up_ = color_pop_up.get();
-  color_pop_up_->AddItem(
-      std::make_unique<BMenuItem>(str(s_prefs_interface_actfore),
-                                  std::make_unique<BMessage>(msg_item_change)));
-  color_pop_up_->AddItem(
-      std::make_unique<BMenuItem>(str(s_prefs_interface_actback),
-                                  std::make_unique<BMessage>(msg_item_change)));
-  color_pop_up_->SetLabelFromMarked(true);
-  color_field_ = add(std::make_unique<BMenuField>(
-      gfx::Rect{.x0 = outer_frame.x1 + (3 * margin_),
-                .y0 = outer_frame.y0 + 2,
-                .x1 = Bounds().x1 - margin_,
-                .y1 = outer_frame.y0 + 3},
+  color_pop_up_->add_item(std::make_unique<widgets::MenuItem>(
+      str(s_prefs_interface_actfore),
+      std::make_unique<Message>(msg_item_change)));
+  color_pop_up_->add_item(std::make_unique<widgets::MenuItem>(
+      str(s_prefs_interface_actback),
+      std::make_unique<Message>(msg_item_change)));
+  color_pop_up_->set_label_from_marked(true);
+  color_field_ = add(std::make_unique<widgets::MenuField>(
+      gfx::Rect{outer_frame.x1 + (3 * margin_), outer_frame.y0 + 2,
+                bounds().x1 - margin_, outer_frame.y0 + 3},
       "PrefsViewInterface:colorField", "", std::move(color_pop_up)));
-  color_field_->SetDivider(0);
-  color_field_->ResizeToPreferred();
+  color_field_->set_divider(0);
+  color_field_->resize_to_preferred();
 
-  auto color_control = std::make_unique<BColorControl>(
-      gfx::Point{.x = 3 * margin_,
-                 .y = std::max(color_field_->Frame().y1, outer_frame.y1) +
-                      margin_ + 2},
-      BColorControlLayout::Cells32x8, 8, "PrefsViewInterface:colorControl",
-      std::make_unique<BMessage>(msg_color_change));
+  auto color_control = std::make_unique<widgets::ColorControl>(
+      gfx::Point{
+          3 * margin_,
+          std::max(color_field_->frame().y1, outer_frame.y1) + margin_ + 2},
+      widgets::ColorControlLayout::cells32x8, 8,
+      "PrefsViewInterface:colorControl",
+      std::make_unique<Message>(msg_color_change));
   color_control_ = add(std::move(color_control));
 
   // The main window's defaults
-  BStringView* def_str_view =
-      section(color_control_->Frame().y1 + (2 * margin_) + (2 * v_gap_),
+  widgets::Label* def_str_view =
+      section(color_control_->frame().y1 + (2 * margin_) + (2 * v_gap_),
               str(s_prefs_interface_defaults));
-  toolbar_chk_ = check_box(3 * margin_, def_str_view->Frame().y1 + v_gap_,
+  toolbar_chk_ = check_box(3 * margin_, def_str_view->frame().y1 + v_gap_,
                            "PrefsViewInterface:toolbarChk",
                            str(s_prefs_interface_toolbar));
-  infobar_chk_ = check_box(3 * margin_, toolbar_chk_->Frame().y1 + v_gap_,
+  infobar_chk_ = check_box(3 * margin_, toolbar_chk_->frame().y1 + v_gap_,
                            "PrefsViewInterface:infoBarChk",
                            str(s_prefs_interface_infobar));
-  action_log_chk_ = check_box(3 * margin_, infobar_chk_->Frame().y1 + v_gap_,
+  action_log_chk_ = check_box(3 * margin_, infobar_chk_->frame().y1 + v_gap_,
                               "PrefsViewInterface:actionLogChk",
                               str(s_prefs_interface_action_log));
 
-  auto folding_pop_up = std::make_unique<BPopUpMenu>("");
+  auto folding_pop_up = std::make_unique<widgets::PopUpMenu>("");
   folding_pop_up_ = folding_pop_up.get();
   for (const char* label :
        {str(s_settings_folding_none), str(s_settings_folding_one),
         str(s_settings_folding_two), str(s_settings_folding_all)}) {
-    folding_pop_up_->AddItem(std::make_unique<BMenuItem>(label, nullptr));
+    folding_pop_up_->add_item(
+        std::make_unique<widgets::MenuItem>(label, nullptr));
   }
-  folding_pop_up_->ItemAt(3)->SetMarked(true);
-  float max_w = std::max({StringWidth(str(s_prefs_interface_infobar)),
-                          StringWidth(str(s_prefs_interface_toolbar)),
-                          StringWidth(str(s_prefs_interface_action_log))});
+  folding_pop_up_->item_at(3)->set_marked(true);
+  float max_w = std::max({string_width(str(s_prefs_interface_infobar)),
+                          string_width(str(s_prefs_interface_toolbar)),
+                          string_width(str(s_prefs_interface_action_log))});
   max_w += 5 * margin_ + 30;
-  const gfx::Rect toolbar_frame = toolbar_chk_->Frame();
-  folding_field_ = add(std::make_unique<BMenuField>(
-      gfx::Rect{.x0 = toolbar_frame.x0 + max_w,
-                .y0 = toolbar_frame.y0,
-                .x1 = Bounds().x1 - margin_,
-                .y1 = toolbar_frame.y0 + 1},
+  const gfx::Rect toolbar_frame = toolbar_chk_->frame();
+  folding_field_ = add(std::make_unique<widgets::MenuField>(
+      gfx::Rect{toolbar_frame.x0 + max_w, toolbar_frame.y0,
+                bounds().x1 - margin_, toolbar_frame.y0 + 1},
       "PrefsViewInterface:foldingField", str(s_prefs_interface_folding),
       std::move(folding_pop_up)));
-  folding_field_->SetDivider(StringWidth(str(s_prefs_interface_folding)) + 10);
-  folding_field_->ResizeToPreferred();
+  folding_field_->set_divider(string_width(str(s_prefs_interface_folding)) +
+                              10);
+  folding_field_->resize_to_preferred();
   add_revert_button();
 }
 
 void PrefsViewInterface::save() {
-  (void)prefs_interface().SetBool(pf_full_length_bars,
-                                  is_checked(full_length_bars_chk_));
-  prefs_interface().SetColor(pf_act_fore, act_fore_);
-  prefs_interface().SetColor(pf_act_back, act_back_);
-  (void)prefs_interface().SetInt16(pf_color_index,
-                                   (int16)color_pop_up_->FindMarkedIndex());
+  (void)prefs_interface().set_bool(pf_full_length_bars,
+                                   is_checked(full_length_bars_chk_));
+  prefs_interface().set_color(pf_act_fore, act_fore_);
+  prefs_interface().set_color(pf_act_back, act_back_);
+  (void)prefs_interface().set_int16(pf_color_index,
+                                    (int16)color_pop_up_->find_marked_index());
   prefs_interface().write_prefs();
 
   // A sort of hack: the main window's settings file gets the defaults of this
   // page, its other fields (such as Window size and position, columns etc.)
   // remain unchanged
-  BMessage msg = read_main_window_settings();
-  (void)msg.SetBool(tool_bar_field, is_checked(toolbar_chk_));
-  (void)msg.SetBool(info_bar_field, is_checked(infobar_chk_));
-  (void)msg.SetBool(splitter_field, is_checked(action_log_chk_));
-  (void)msg.SetInt8(folding_field, (int8)folding_pop_up_->FindMarkedIndex());
-  if (auto flattened = msg.Flatten()) {
+  Message msg = read_main_window_settings();
+  (void)msg.set_bool(tool_bar_field, is_checked(toolbar_chk_));
+  (void)msg.set_bool(info_bar_field, is_checked(infobar_chk_));
+  (void)msg.set_bool(splitter_field, is_checked(action_log_chk_));
+  (void)msg.set_int8(folding_field, (int8)folding_pop_up_->find_marked_index());
+  if (auto flattened = msg.flatten()) {
     BFile write_file(main_window_settings_path().String(),
                      B_ERASE_FILE | B_CREATE_FILE | B_READ_WRITE);
     (void)write_file.Write(flattened->data(), flattened->size());
@@ -245,49 +237,51 @@ void PrefsViewInterface::save() {
 }
 
 void PrefsViewInterface::load() {
-  full_length_bars_chk_->SetValue(static_cast<int32>(
+  full_length_bars_chk_->set_value(static_cast<int32>(
       prefs_interface().find_bool_def(pf_full_length_bars, false)));
-  if (BMenuItem* item = color_pop_up_->ItemAt(
+  if (widgets::MenuItem* item = color_pop_up_->item_at(
           prefs_interface().find_int16_def(pf_color_index, 0))) {
-    item->SetMarked(true);
+    item->set_marked(true);
   }
   act_fore_ = prefs_interface().find_color_def(pf_act_fore, active_fore_color);
   act_back_ =
       prefs_interface().find_color_def(pf_act_back, active_select_color);
-  if (BMenuItem* item = color_pop_up_->FindMarked()) {
+  if (widgets::MenuItem* item = color_pop_up_->find_marked()) {
     update_color_control(item);
   }
 
   // The main window's defaults from its settings file
-  const BMessage msg = read_main_window_settings();
-  toolbar_chk_->SetValue(static_cast<int32>(msg.GetBool(tool_bar_field, true)));
-  infobar_chk_->SetValue(static_cast<int32>(msg.GetBool(info_bar_field, true)));
-  action_log_chk_->SetValue(
-      static_cast<int32>(msg.GetBool(splitter_field, true)));
-  if (BMenuItem* item =
-          folding_pop_up_->ItemAt(msg.GetInt8(folding_field, 3))) {
-    item->SetMarked(true);
+  const Message msg = read_main_window_settings();
+  toolbar_chk_->set_value(
+      static_cast<int32>(msg.get_bool(tool_bar_field, true)));
+  infobar_chk_->set_value(
+      static_cast<int32>(msg.get_bool(info_bar_field, true)));
+  action_log_chk_->set_value(
+      static_cast<int32>(msg.get_bool(splitter_field, true)));
+  if (widgets::MenuItem* item =
+          folding_pop_up_->item_at(msg.get_int8(folding_field, 3))) {
+    item->set_marked(true);
   }
 }
 
-void PrefsViewInterface::AttachedToWindow() {
-  color_control_->SetTarget(BMessenger(this));
-  color_pop_up_->SetTargetForItems(BMessenger(this));
-  PrefsView::AttachedToWindow();
+void PrefsViewInterface::attached_to_window() {
+  color_control_->set_target(Messenger(this));
+  color_pop_up_->set_target_for_items(Messenger(this));
+  PrefsView::attached_to_window();
 }
 
-void PrefsViewInterface::MessageReceived(BMessage* message) {
+void PrefsViewInterface::message_received(Message* message) {
   switch (message->what) {
     case msg_color_change: {
-      BMenuItem* item = color_pop_up_->FindMarked();
+      widgets::MenuItem* item = color_pop_up_->find_marked();
       if (item == nullptr) {
         break;
       }
 
-      if (item->Label() == str(s_prefs_interface_actfore)) {
-        act_fore_ = color_control_->ValueAsColor();
-      } else if (item->Label() == str(s_prefs_interface_actback)) {
-        act_back_ = color_control_->ValueAsColor();
+      if (item->label() == str(s_prefs_interface_actfore)) {
+        act_fore_ = color_control_->value_as_color();
+      } else if (item->label() == str(s_prefs_interface_actback)) {
+        act_back_ = color_control_->value_as_color();
       }
       update_color_well();
       break;
@@ -295,7 +289,7 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
 
     case msg_item_change: {
       // the menu's item (on this window's thread)
-      auto* item = message_pointer<BMenuItem>(*message, "source");
+      auto* item = message_pointer<widgets::MenuItem>(*message, "source");
       if (item != nullptr) {
         update_color_control(item);
       }
@@ -303,21 +297,21 @@ void PrefsViewInterface::MessageReceived(BMessage* message) {
     }
 
     default:
-      PrefsView::MessageReceived(message);
+      PrefsView::message_received(message);
       break;
   }
 }
 
 void PrefsViewInterface::update_color_well() {
-  color_well_->SetViewColor(color_control_->ValueAsColor());
-  color_well_->Invalidate();
+  color_well_->set_view_color(color_control_->value_as_color());
+  color_well_->invalidate();
 }
 
-void PrefsViewInterface::update_color_control(BMenuItem* item) {
-  if (item->Label() == str(s_prefs_interface_actfore)) {
-    color_control_->SetValue(act_fore_);
-  } else if (item->Label() == str(s_prefs_interface_actback)) {
-    color_control_->SetValue(act_back_);
+void PrefsViewInterface::update_color_control(widgets::MenuItem* item) {
+  if (item->label() == str(s_prefs_interface_actfore)) {
+    color_control_->set_value(act_fore_);
+  } else if (item->label() == str(s_prefs_interface_actback)) {
+    color_control_->set_value(act_back_);
   }
   update_color_well();
 }

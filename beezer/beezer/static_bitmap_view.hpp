@@ -33,20 +33,20 @@
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/namespaces.hpp>
 
-#include <libngui/View.hpp>
+#include <libngui/view.hpp>
 
 namespace beezer_app {
 
 // A view that shows a bitmap on the panel's background
-class StaticBitmapView : public BView {
+class StaticBitmapView : public View {
  public:
   StaticBitmapView(gfx::Rect frame, const char* name, SharedBitmap bmp,
-                   BResizingMode resize_mask = kFollowLeftTop,
-                   BViewFlags flags = BViewFlag::WillDraw);
+                   ResizingMode resize_mask = follow_left_top,
+                   ViewFlags flags = ViewFlag::will_draw);
 
   // Inherited hooks
-  void Draw(DrawContext& context) override;
-  void GetPreferredSize(float* width, float* height) override;
+  void draw(look::DrawContext& context) override;
+  void get_preferred_size(float* width, float* height) override;
 
  private:
   SharedBitmap bitmap_;

@@ -33,8 +33,8 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
 #include <string>
 #include <utility>
@@ -42,22 +42,22 @@
 
 namespace beezer_app {
 
-constexpr uint32 msg_all_entries = '_all';
-constexpr uint32 msg_visible_entries = '_vsb';
-constexpr uint32 msg_selected_entries = '_sel';
-constexpr uint32 msg_search_clicked = '_scl';
-constexpr uint32 msg_search_text_modified = 'stmf';
-constexpr uint32 msg_search_closed = 'Xsrc';
+constexpr std::uint32_t msg_all_entries = '_all';
+constexpr std::uint32_t msg_visible_entries = '_vsb';
+constexpr std::uint32_t msg_selected_entries = '_sel';
+constexpr std::uint32_t msg_search_clicked = '_scl';
+constexpr std::uint32_t msg_search_text_modified = 'stmf';
+constexpr std::uint32_t msg_search_closed = 'Xsrc';
 
-// NewGUI port: the caller shows it and hands it to BLooper::Run(). The columns
+// NewGUI port: the caller shows it and hands it to Looper::run(). The columns
 // to search come as their field numbers and titles (Haiku's version had the
 // column pointers and the archiver); msg_search and, when it closes,
 // msg_search_closed with the settings go to the caller's messenger.
-class SearchWindow : public BWindow {
+class SearchWindow : public Window {
  public:
-  SearchWindow(BMessenger caller, const BMessage* load_message,
-               const char* archive_name,
-               const std::vector<std::pair<int32, std::string>>& columns);
+  SearchWindow(
+      Messenger caller, const Message* load_message, const char* archive_name,
+      const std::vector<std::pair<std::int32_t, std::string>>& columns);
   ~SearchWindow() override;
   SearchWindow(const SearchWindow&) = delete;
   SearchWindow& operator=(const SearchWindow&) = delete;
@@ -65,23 +65,25 @@ class SearchWindow : public BWindow {
   SearchWindow& operator=(SearchWindow&&) = delete;
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
 
   // Additional hooks
-  int32 expression_type() const;
-  int32 field() const;
+  std::int32_t expression_type() const;
+  std::int32_t field() const;
   void set_tool_tips();
-  void get_settings(BMessage& msg, uint32 msgwhat) const;
+  void get_settings(Message& msg, std::uint32_t msgwhat) const;
 
  private:
   // Private members
-  std::vector<int32> fields_;
-  BMessenger caller_window_;
-  BTextControl* search_text_control_;
-  BButton* search_btn_;
-  BMenuField *column_field_, *match_field_;
-  BRadioButton *all_entries_opt_, *visible_entries_opt_, *sel_entries_opt_;
-  BCheckBox *add_to_sel_chk_, *ignore_case_chk_, *invert_chk_, *persistent_chk_;
+  std::vector<std::int32_t> fields_;
+  Messenger caller_window_;
+  widgets::TextField* search_text_control_;
+  widgets::Button* search_btn_;
+  widgets::MenuField *column_field_, *match_field_;
+  widgets::RadioButton *all_entries_opt_, *visible_entries_opt_,
+      *sel_entries_opt_;
+  widgets::CheckBox *add_to_sel_chk_, *ignore_case_chk_, *invert_chk_,
+      *persistent_chk_;
 };
 
 }  // namespace beezer_app

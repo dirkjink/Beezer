@@ -33,8 +33,8 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/FilePanel.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/file_panel.hpp>
 
 #include <memory>
 #include <string>
@@ -46,10 +46,10 @@ namespace beezer_app {
 // itself when the panel's flavor is a directory; the chosen folder comes in
 // "paths" of the message (Haiku: "refs"). The button's label becomes the
 // dialog's choose button.
-class SelectDirPanel : public BFilePanel {
+class SelectDirPanel : public widgets::FilePanel {
  public:
-  SelectDirPanel(BMessenger target, std::string_view start_directory,
-                 std::unique_ptr<BMessage> message);
+  SelectDirPanel(Messenger target, std::string_view start_directory,
+                 std::unique_ptr<Message> message);
 
   // Additional hooks
   void set_current_dir_button(const char* label);

@@ -34,7 +34,7 @@
 
 #include <String.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 #include <string>
@@ -57,16 +57,16 @@ constexpr uint32 msg_filename_changed = 'fnch';
 
 // QuickCreate: an archive of the files given, in their folder. Haiku's Tracker
 // add-on launched it with the selected files; under Linux "beezer --create
-// <files>" does (Beezer::ArgvReceived()). Without files it waits for files
+// <files>" does (Beezer::argv_received()). Without files it waits for files
 // dropped on it.
 //
-// NewGUI port: the caller shows it and hands it to BLooper::Run(); the
+// NewGUI port: the caller shows it and hands it to Looper::run(); the
 // application hears of its end in the destructor. The window makes its archiver
 // itself (Haiku's version had ArchiveRep for it), the thread gets copies of
 // what it needs and answers with a message. Files from several folders are
 // added relative to the folder they have in common (the Tracker's selection was
 // always in one folder).
-class AddOnWindow : public BWindow {
+class AddOnWindow : public Window {
  public:
   explicit AddOnWindow(const std::vector<std::string>& paths);
   ~AddOnWindow() override;
@@ -76,8 +76,8 @@ class AddOnWindow : public BWindow {
   AddOnWindow& operator=(AddOnWindow&&) = delete;
 
   // Inherited hooks
-  bool QuitRequested() override;
-  void MessageReceived(BMessage* message) override;
+  bool quit_requested() override;
+  void message_received(Message* message) override;
 
   // The archive the window will create
   std::string archive_path() const;
@@ -91,20 +91,20 @@ class AddOnWindow : public BWindow {
   void enable_controls(bool enable);
   void set_paths(const std::vector<std::string>& paths);
   void start_creating();
-  void create_done(const BMessage* message);
+  void create_done(const Message* message);
 
   // Thread functions
   static int32 creator(void* arg);
 
   // Private members
   BevelView *back_view_, *back_view_main_, *back_view_alt_{nullptr}, *add_view_;
-  BTextControl *file_name_, *password_;
-  BMenuField *ark_type_field_, *ark_settings_menu_field_{nullptr};
-  BPopUpMenu* ark_type_pop_up_;
+  widgets::TextField *file_name_, *password_;
+  widgets::MenuField *ark_type_field_, *ark_settings_menu_field_{nullptr};
+  widgets::PopUpMenu* ark_type_pop_up_;
   std::vector<std::pair<std::string, std::string>> ark_types_;
-  BButton *help_btn_, *create_btn_;
+  widgets::Button *help_btn_, *create_btn_;
   BeezerStringView* status_str_;
-  BStringView* adding_file_str_;
+  widgets::Label* adding_file_str_;
   BarberPole* barber_pole_;
   BString archive_dir_path_;
   std::unique_ptr<Archiver> archiver_;

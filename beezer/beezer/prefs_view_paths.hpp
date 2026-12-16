@@ -33,7 +33,7 @@
 #include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
 
-#include <libngui/FilePanel.hpp>
+#include <libngui/widgets/file_panel.hpp>
 
 #include <memory>
 
@@ -48,8 +48,8 @@ class PrefsViewPaths : public PrefsView {
   PrefsViewPaths(gfx::Rect frame);
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
-  void AttachedToWindow() override;
+  void message_received(Message* message) override;
+  void attached_to_window() override;
   void render() override;
   void save() override;
   void load() override;
@@ -58,18 +58,19 @@ class PrefsViewPaths : public PrefsView {
   virtual void toggle_extract_path_view(bool enable);
 
  private:
-  // The handlers of MessageReceived()'s messages
-  void on_select_open_path(BMessage* message);
-  void on_path_selected(BMessage* message);
+  // The handlers of message_received()'s messages
+  void on_select_open_path(Message* message);
+  void on_path_selected(Message* message);
   void on_remove_clicked();
 
   // Private members
-  std::unique_ptr<BFilePanel> open_panel_;
-  BTextControl *open_path_view_{}, *add_path_view_{}, *extract_path_view_{};
-  BButton *open_path_btn_{}, *add_path_btn_{}, *extract_path_btn_{};
-  BRadioButton *ark_dir_opt_{}, *use_dir_opt_{};
-  BCheckBox* gen_chk_{};
-  BListView* fav_list_view_{};
+  std::unique_ptr<widgets::FilePanel> open_panel_;
+  widgets::TextField *open_path_view_{}, *add_path_view_{},
+      *extract_path_view_{};
+  widgets::Button *open_path_btn_{}, *add_path_btn_{}, *extract_path_btn_{};
+  widgets::RadioButton *ark_dir_opt_{}, *use_dir_opt_{};
+  widgets::CheckBox* gen_chk_{};
+  widgets::ListView* fav_list_view_{};
   ImageButton *add_btn_{}, *remove_btn_{};
 };
 

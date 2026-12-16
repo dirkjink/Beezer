@@ -38,25 +38,25 @@
 #include <String.h>
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Bitmap.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/Handler.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/MessageRunner.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/LinearGradient.hpp>
-#include <libngui/gfx/Paint.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/linear_gradient.hpp>
+#include <libngui/gfx/paint.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/handler.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <array>
 #include <cmath>
@@ -68,79 +68,77 @@
 namespace beezer_app {
 
 MarqueeView::MarqueeView(gfx::Rect frame, const char* name, gfx::Rect text_rect,
-                         BResizingMode resize_mask, BViewFlags flags)
-    : BTextView(frame, name, text_rect, resize_mask, flags) {}
+                         ResizingMode resize_mask, ViewFlags flags)
+    : widgets::TextView(frame, name, text_rect, resize_mask, flags) {}
 
-void MarqueeView::Draw(DrawContext& context) {
-  BTextView::Draw(context);
+void MarqueeView::draw(look::DrawContext& context) {
+  widgets::TextView::draw(context);
 
   // The text fades in at the top: from the background color to transparent
-  const gfx::Rect bounds = Bounds();
-  const gfx::Color background = ViewColor().value_or(white_color);
+  const gfx::Rect view_bounds = bounds();
+  const gfx::Color background = view_color().value_or(white_color);
   gfx::Color clear = background;
   clear.a = 0;
   const auto stops =
       std::to_array<gfx::GradientStop>({{.offset = 0.0F, .color = background},
                                         {.offset = 1.0F, .color = clear}});
   auto gradient =
-      gfx::LinearGradient::Create({.x = bounds.x0, .y = bounds.y0},
-                                  {.x = bounds.x0, .y = bounds.y0 + 12}, stops);
+      gfx::LinearGradient::create({view_bounds.x0, view_bounds.y0},
+                                  {view_bounds.x0, view_bounds.y0 + 12}, stops);
   if (!gradient) {
     return;
   }
   gfx::Paint fade;
   fade.gradient = *gradient;
-  context.canvas.FillRect(
-      {.x0 = bounds.x0, .y0 = bounds.y0, .x1 = bounds.x1, .y1 = bounds.y0 + 12},
+  context.canvas.fill_rect(
+      {view_bounds.x0, view_bounds.y0, view_bounds.x1, view_bounds.y0 + 12},
       fade);
 }
 
 AboutWindow::AboutWindow(const std::string& compile_time_str)
-    : BWindow(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 320, .y1 = 375},
-              str(s_about_title), BWindowLook::Modal, BWindowFeel::ModalApp,
-              // NewGUI has no B_NOT_MINIMIZABLE (a modal window has no minimize
-              // button anyway)
-              BWindowFlag::NotZoomable | BWindowFlag::NotResizable) {
-  const gfx::Rect bounds(Bounds());
-  auto back_view = std::make_unique<BView>(bounds, "AboutWindow:BackView",
-                                           kFollowAll, BViewFlag::WillDraw);
+    : Window(gfx::Rect{0, 0, 320, 375}, str(s_about_title), WindowLook::modal,
+             WindowFeel::modal_app,
+             // NewGUI has no B_NOT_MINIMIZABLE (a modal window has no minimize
+             // button anyway)
+             WindowFlag::not_zoomable | WindowFlag::not_resizable) {
+  const gfx::Rect window_bounds = bounds();
+  auto back_view = std::make_unique<View>(window_bounds, "AboutWindow:BackView",
+                                          follow_all, ViewFlag::will_draw);
   back_view_ = back_view.get();
-  AddChild(std::move(back_view));
+  add_child(std::move(back_view));
 
   // NewGUI port: the picture is a file (data/images, Haiku's version had it as
   // a resource); without it the credits scroll on the panel's color (Haiku's
   // version told the user and closed)
-  if (const std::shared_ptr<BBitmap> title_bmp =
+  if (const std::shared_ptr<gfx::Bitmap> title_bmp =
           load_png(image_directory() / "AboutBox.png")) {
-    back_view_->SetViewColor(white_color);
-    back_view_->SetViewBitmap(*title_bmp);
+    back_view_->set_view_color(white_color);
+    back_view_->set_view_bitmap(*title_bmp);
   } else {
-    back_view_->SetViewUIColor(BColorWhich::PanelBackground);
+    back_view_->set_view_color(look::ColorRole::panel_background);
   }
 
   auto text_view = std::make_unique<MarqueeView>(
-      gfx::Rect{
-          .x0 = 15, .y0 = 130, .x1 = bounds.x1 - 15, .y1 = bounds.y1 - 45},
+      gfx::Rect{15, 130, window_bounds.x1 - 15, window_bounds.y1 - 45},
       "AboutWindow:CreditsView",
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = bounds.x1 - (2 * 15) - 5, .y1 = 0},
-      kFollowLeftTop);
+      gfx::Rect{0, 0, window_bounds.x1 - (2 * 15) - 5, 0}, follow_left_top);
   text_view_ = text_view.get();
-  back_view_->AddChild(std::move(text_view));
+  back_view_->add_child(std::move(text_view));
 
-  text_view_->SetStylable(true);
-  text_view_->MakeSelectable(false);
-  text_view_->MakeEditable(false);
-  text_view_->SetAlignment(BHorizontalAlignment::Center);
-  text_view_->SetViewColor(back_view_->ViewColor().value_or(white_color));
-  const BFont plain = BFont::Plain();
-  text_view_->SetFontAndColor(&plain, kFontAll, &black_color);
+  text_view_->set_stylable(true);
+  text_view_->make_selectable(false);
+  text_view_->make_editable(false);
+  text_view_->set_alignment(layout::HorizontalAlignment::center);
+  text_view_->set_view_color(back_view_->view_color().value_or(white_color));
+  const text::Font plain = text::Font::plain();
+  text_view_->set_font_and_color(&plain, text::font_all, &black_color);
 
   // Calculate no of '\n's to leave to make the text go to the bottom, calculate
   // the no. of lines
-  FontHeight fnt_ht{};
-  text_view_->GetFontHeight(&fnt_ht);
+  text::FontHeight fnt_ht{};
+  text_view_->get_font_height(&fnt_ht);
   const int32 no_of_lines =
-      (int32)(text_view_->Frame().Height() /
+      (int32)(text_view_->frame().height() /
               (fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading));
   for (int32 i = 0; i < no_of_lines; i++) {
     line_feeds_ << "\n";
@@ -166,8 +164,8 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
   format_str.ReplaceAll("$S_DISCLAIMER$", str(s_about_disclaimer));
   format_str.ReplaceAll("$S_SPECIAL_THANKS$", str(s_about_special_thanks));
 
-  text_view_->SetText(line_feeds_.String());
-  text_view_->Insert(line_feeds_.Length(), format_str.String());
+  text_view_->set_text(line_feeds_.String());
+  text_view_->insert(line_feeds_.Length(), format_str.String());
 
   const auto sub_headings = std::to_array<const char*>(
       {str(s_about_programming), str(s_about_column_list_view),
@@ -178,73 +176,75 @@ AboutWindow::AboutWindow(const std::string& compile_time_str)
        str(s_about_special_thanks)});
 
   // Search and color sub headings, then main headings
-  const BString temp(text_view_->Text().data(),
-                     static_cast<int32>(text_view_->Text().size()));
+  const BString temp(text_view_->text().data(),
+                     static_cast<int32>(text_view_->text().size()));
   for (const char* heading : sub_headings) {
     if (const int32 strt = temp.FindFirst(heading); strt != B_ERROR) {
-      text_view_->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
-                                  kFontAll, &about_sub_heading);
+      text_view_->set_font_and_color(strt, strt + (int32)strlen(heading),
+                                     &plain, text::font_all,
+                                     &about_sub_heading);
     }
   }
   for (const char* heading : main_headings) {
     if (const int32 strt = temp.FindFirst(heading); strt != B_ERROR) {
-      text_view_->SetFontAndColor(strt, strt + (int32)strlen(heading), &plain,
-                                  kFontAll, &about_main_heading);
+      text_view_->set_font_and_color(strt, strt + (int32)strlen(heading),
+                                     &plain, text::font_all,
+                                     &about_main_heading);
     }
   }
 
   // The credits start again when their end has scrolled past the window's
   // bottom
-  end_y_ =
-      text_view_->PointAt(text_view_->TextLength() - 1).y + bounds.Height();
+  end_y_ = text_view_->point_at(text_view_->text_length() - 1).y +
+           window_bounds.height();
 
   // Center window on-screen
-  CenterOnScreen();
+  center_on_screen();
 
-  scroller_ = std::make_unique<BMessageRunner>(
-      BMessenger(this), BMessage(msg_scroll_credits), scroll_delay);
+  scroller_ = std::make_unique<MessageRunner>(
+      Messenger(this), Message(msg_scroll_credits), scroll_delay);
 }
 
 AboutWindow::~AboutWindow() {
   scroller_.reset();
-  (void)AppMessenger().SendMessage(msg_close_about);
+  (void)app_messenger().send_message(msg_close_about);
 }
 
 MarqueeView* AboutWindow::credits_view() const { return text_view_; }
 
-void AboutWindow::MessageReceived(BMessage* message) {
+void AboutWindow::message_received(Message* message) {
   if (message->what == msg_switch_window) {
     // NewGUI port: the application asks it to come to the front
-    Activate(true);
+    activate(true);
     return;
   }
 
   if (message->what != msg_scroll_credits) {
-    BWindow::MessageReceived(message);
+    Window::message_received(message);
     return;
   }
 
   // Control the scrolling view
-  text_view_->ScrollBy(0, 1);
-  if (text_view_->Bounds().y1 > end_y_) {
-    text_view_->ScrollTo({.x = 0, .y = 0});
+  text_view_->scroll_by(0, 1);
+  if (text_view_->bounds().y1 > end_y_) {
+    text_view_->scroll_to({0, 0});
   }
 }
 
-void AboutWindow::DispatchMessage(BMessage* message, BHandler* handler) {
+void AboutWindow::dispatch_message(Message* message, Handler* handler) {
   switch (message->what) {
-    case kKeyDown:
-    case kMouseDown: {
+    case msg_key_down:
+    case msg_mouse_down: {
       // A click or a key closes the window; Quit() ends the loop after this
       // message
-      Quit();
+      quit();
       return;
     }
     default:
       break;
   }
 
-  BWindow::DispatchMessage(message, handler);
+  Window::dispatch_message(message, handler);
 }
 
 }  // namespace beezer_app

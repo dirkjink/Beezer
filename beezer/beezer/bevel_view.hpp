@@ -32,8 +32,8 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/view.hpp>
 
 namespace beezer_app {
 
@@ -50,17 +50,17 @@ enum BevelType { bt_inset, bt_deep, bt_outset, bt_bulge, bt_no_bevel };
 // NewGUI port: draws its edges on NewGUI's canvas; the colors follow the
 // parent's background when attached (Haiku's version took it in the
 // constructor, before it had a parent). NewGUI keeps what a view drew, so
-// FrameResized() needs no partial redraw.
-class BevelView : public BView {
+// frame_resized() needs no partial redraw.
+class BevelView : public View {
  public:
   BevelView(gfx::Rect frame, const char* name, BevelType bevel_mode,
-            BResizingMode resize_mask = kFollowLeftTop,
-            BViewFlags flags = BViewFlag::WillDraw);
+            ResizingMode resize_mask = follow_left_top,
+            ViewFlags flags = ViewFlag::will_draw);
 
   // Inherited hooks
-  void Draw(DrawContext& context) override;
-  void FrameResized(float new_width, float new_height) override;
-  void AttachedToWindow() override;
+  void draw(look::DrawContext& context) override;
+  void frame_resized(float new_width, float new_height) override;
+  void attached_to_window() override;
 
   // Additional hooks
   [[nodiscard]] float edge_thickness() const;

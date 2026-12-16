@@ -36,7 +36,7 @@
 
 #include <String.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Font.hpp>
+#include <libngui/text/font.hpp>
 
 #include <memory>
 
@@ -45,7 +45,7 @@ namespace beezer_app {
 constexpr uint32 msg_revert = 'pfrv';
 
 // NewGUI port: a page of the preferences. The pages still place their controls
-// with frames below each other, sized with ResizeToPreferred(); the revert
+// with frames below each other, sized with resize_to_preferred(); the revert
 // button's message goes up to the window.
 class PrefsView : public BevelView {
  public:
@@ -54,7 +54,7 @@ class PrefsView : public BevelView {
   // Additional hooks
   [[nodiscard]] const char* description() const;
   [[nodiscard]] const char* title() const;
-  virtual bool is_checked(BCheckBox* chk_box) const;
+  virtual bool is_checked(widgets::CheckBox* chk_box) const;
   virtual void render();
   virtual void save();
   virtual void load();
@@ -69,15 +69,15 @@ class PrefsView : public BevelView {
   template <typename ViewType>
   ViewType* add(std::unique_ptr<ViewType> view) {
     ViewType* added = view.get();
-    AddChild(std::move(view));
+    add_child(std::move(view));
     return added;
   }
 
   // Protected members
-  BButton* revert_btn_{nullptr};
+  widgets::Button* revert_btn_{nullptr};
   float margin_;
   float v_gap_{1};
-  BFont section_font_;
+  text::Font section_font_;
 
  private:
   // Private members

@@ -37,11 +37,11 @@
 #include <Path.h>
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/PopUpMenu.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
 #include <cstdlib>
 #include <cstring>
@@ -116,36 +116,36 @@ void RecentMgr::remove_path(const char* path) {
   }
 }
 
-std::unique_ptr<BMenu> RecentMgr::build_menu(
+std::unique_ptr<widgets::Menu> RecentMgr::build_menu(
     const char* menu_name, const char* field_name,
-    const BMessenger& target_for_items) {
+    const Messenger& target_for_items) {
   auto recent_menu =
-      std::make_unique<BMenu>(menu_name != nullptr ? menu_name : "");
+      std::make_unique<widgets::Menu>(menu_name != nullptr ? menu_name : "");
   fill_menu(recent_menu.get(), field_name, target_for_items);
   return recent_menu;
 }
 
-std::unique_ptr<BPopUpMenu> RecentMgr::build_pop_up_menu(
+std::unique_ptr<widgets::PopUpMenu> RecentMgr::build_pop_up_menu(
     const char* menu_name, const char* field_name,
-    const BMessenger& target_for_items) {
-  auto recent_menu = std::make_unique<BPopUpMenu>(
+    const Messenger& target_for_items) {
+  auto recent_menu = std::make_unique<widgets::PopUpMenu>(
       menu_name != nullptr ? menu_name : "", false, false);
   fill_menu(recent_menu.get(), field_name, target_for_items);
   return recent_menu;
 }
 
-void RecentMgr::update_menu(BMenu* recent_menu, const char* field_name,
-                            const BMessenger& target_for_items) {
+void RecentMgr::update_menu(widgets::Menu* recent_menu, const char* field_name,
+                            const Messenger& target_for_items) {
   // Non-destructive way to update an existing menu (without deleting because
-  // for a BMenu that is part of a BMenuField, you cannot delete and re-assign a
-  // new BMenu to a BMenuField because BMenuField does not allow that, so this
+  // for a Menu that is part of a MenuField, you cannot delete and re-assign a
+  // new Menu to a MenuField because MenuField does not allow that, so this
   // can be used to remove all items from a menu, and update with new items
-  recent_menu->RemoveItems(0, recent_menu->CountItems());
+  recent_menu->remove_items(0, recent_menu->count_items());
   fill_menu(recent_menu, field_name, target_for_items);
 }
 
-void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
-                          const BMessenger& target) {
+void RecentMgr::fill_menu(widgets::Menu* menu, const char* field_name,
+                          const Messenger& target) {
   const std::lock_guard<std::recursive_mutex> locker(lock_);
 
   // "menu" must be allocated before calling this function
@@ -179,16 +179,16 @@ void RecentMgr::fill_menu(BMenu* menu, const char* field_name,
         display_path = path.Leaf();
       }
 
-      auto target_message = std::make_unique<BMessage>(command_);
-      (void)target_message->AddString(field_name, path.Path());
-      menu->AddItem(
-          std::make_unique<BMenuItem>(display_path, std::move(target_message)));
+      auto target_message = std::make_unique<Message>(command_);
+      (void)target_message->add_string(field_name, path.Path());
+      menu->add_item(std::make_unique<widgets::MenuItem>(
+          display_path, std::move(target_message)));
       added_count++;
     }
   }
 
-  if (target.IsValid()) {
-    menu->SetTargetForItems(target);
+  if (target.is_valid()) {
+    menu->set_target_for_items(target);
   }
 }
 
@@ -199,14 +199,14 @@ void RecentMgr::save_prefs() {
   }
 
   const std::lock_guard<std::recursive_mutex> locker(lock_);
-  prefs_->MakeEmpty();
+  prefs_->make_empty();
   for (int32 i = 0; i < paths_.CountItems(); i++) {
     if (i >= RecentMgr::m_max_internal_count) {
       break;
     }
 
-    (void)prefs_->AddString(pf_recent_path,
-                            static_cast<const char*>(paths_.ItemAtFast(i)));
+    (void)prefs_->add_string(pf_recent_path,
+                             static_cast<const char*>(paths_.ItemAtFast(i)));
   }
 
   prefs_->write_prefs();
@@ -219,7 +219,7 @@ void RecentMgr::load_prefs() {
 
   const std::lock_guard<std::recursive_mutex> locker(lock_);
   for (int32 i = 0;; i++) {
-    auto path = prefs_->FindString(pf_recent_path, i);
+    auto path = prefs_->find_string(pf_recent_path, i);
     if (!path) {
       break;
     }

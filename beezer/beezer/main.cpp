@@ -13,47 +13,48 @@
 #include <beezer/beezer.hpp>
 #include <beezer/bitmap_pool.hpp>
 
-#include <libngui/IconUtils.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/gfx/BackendRegistry.hpp>
-#include <libngui/gfx/SkiaBackend.hpp>
-#include <libngui/platform/PlatformRegistry.hpp>
-#include <libngui/platform/SdlPlatform.hpp>
-#include <libngui/svg/LunaSvgRenderer.hpp>
-#include <libngui/text/FontSource.hpp>
-#include <libngui/text/FontTextSystem.hpp>
+#include <libngui/gfx/backend_registry.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/skia_backend.hpp>
+#include <libngui/platform/platform_registry.hpp>
+#include <libngui/platform/sdl_platform.hpp>
+#include <libngui/svg/lunasvg_renderer.hpp>
+#include <libngui/text/font_source.hpp>
+#include <libngui/text/font_text_system.hpp>
+#include <libngui/text/text_system.hpp>
 
 #include <cstdio>
 
 int main(int argc, char** argv) {
   using namespace beezer_app;
 
-  gfx::SkiaBackend::Register(gfx::BackendRegistry::Default());
+  gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
 
-  auto fonts = text::FontTextSystem::Create(text::SystemFontSource());
+  auto fonts = text::FontTextSystem::create(text::system_font_source());
   if (!fonts.has_value()) {
     std::fputs((fonts.error().message + '\n').c_str(), stderr);
     return 1;
   }
-  TextSystem::SetDefault(fonts->get());
+  text::TextSystem::set_default(fonts->get());
 
   const svg::LunaSvgRenderer icons;
-  VectorIconRenderer::SetDefault(&icons);
-  BIconUtils::SetSystemIconDirectory(
+  gfx::VectorIconRenderer::set_default(&icons);
+  gfx::IconUtils::set_system_icon_directory(
       BitmapPool::icon_directory().parent_path() / "haiku");
 
-  (void)platform::SdlPlatform::Register(platform::PlatformRegistry::Default());
+  (void)platform::SdlPlatform::add_to_registry(
+      platform::PlatformRegistry::get_default());
   int result = 1;
   {
     Beezer app(argc, argv);
-    if (auto used = app.UsePlatform(std::string_view()); !used.has_value()) {
+    if (auto used = app.use_platform(std::string_view()); !used.has_value()) {
       std::fputs((used.error().message + '\n').c_str(), stderr);
       return 1;
     }
-    result = app.Run();
+    result = app.run();
   }
 
-  VectorIconRenderer::SetDefault(nullptr);
-  TextSystem::SetDefault(nullptr);
+  gfx::VectorIconRenderer::set_default(nullptr);
+  text::TextSystem::set_default(nullptr);
   return result;
 }

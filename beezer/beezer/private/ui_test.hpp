@@ -12,10 +12,10 @@
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/namespaces.hpp>
 
-#include <libngui/Application.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/GTest.hpp>
+#include <libngui/application.hpp>
+#include <libngui/message.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
 
 #include <cstdint>
 #include <memory>
@@ -28,9 +28,9 @@ namespace beezer_app::details {
 // tolerance for text
 ngui::test::SnapshotOptions window_snapshot();
 
-// Waits until \a window has closed: the driver's WaitForIdle() returns once the
+// Waits until \a window has closed: the driver's wait_for_idle() returns once the
 // window's loop has ended, while its platform window closes at the end of
-// BWindow's destructor.
+// Window's destructor.
 bool wait_until_closed(const ngui::test::WindowRef& window);
 
 // Sets NewGUI up once per process as Beezer's main() does (for a test with
@@ -49,18 +49,18 @@ class UiEnvironment {
 };
 
 // An application that keeps the commands of the messages sent to it.
-class RecordingApp : public ngui::BApplication {
+class RecordingApp : public ngui::Application {
  public:
   RecordingApp();
 
-  void MessageReceived(ngui::BMessage* message) override;
+  void message_received(ngui::Message* message) override;
 
   std::vector<std::uint32_t> commands() const;
-  std::vector<ngui::BMessage> messages() const;
+  std::vector<ngui::Message> messages() const;
 
  private:
   mutable std::mutex lock_;
-  std::vector<ngui::BMessage> messages_;
+  std::vector<ngui::Message> messages_;
 };
 
 }  // namespace beezer_app::details

@@ -30,9 +30,9 @@
 
 #include <beezer/select_dir_panel.hpp>
 
-#include <libngui/FilePanel.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/file_panel.hpp>
 
 #include <memory>
 #include <string_view>
@@ -40,14 +40,15 @@
 
 namespace beezer_app {
 
-SelectDirPanel::SelectDirPanel(BMessenger target,
+SelectDirPanel::SelectDirPanel(Messenger target,
                                std::string_view start_directory,
-                               std::unique_ptr<BMessage> message)
-    : BFilePanel(BFilePanelMode::Open, std::move(target), start_directory,
-                 BNodeFlavor::Directory, false, std::move(message)) {}
+                               std::unique_ptr<Message> message)
+    : widgets::FilePanel(widgets::FilePanelMode::open, std::move(target),
+                         start_directory, widgets::NodeFlavor::directory, false,
+                         std::move(message)) {}
 
 void SelectDirPanel::set_current_dir_button(const char* label) {
-  SetButtonLabel(BFilePanelButton::Default, label);
+  set_button_label(widgets::FilePanelButton::default_button, label);
 }
 
 }  // namespace beezer_app

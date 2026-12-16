@@ -38,127 +38,126 @@
 #include <beezer/ui_constants.hpp>
 
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 #include <utility>
 
 namespace beezer_app {
 
-CommentWindow::CommentWindow(const BMessenger& caller_window,
+CommentWindow::CommentWindow(const Messenger& caller_window,
                              const char* archive_name, const char* comment_text,
-                             const BFont* display_font)
-    : BWindow(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 591, .y1 = 291},
-              str(s_comment_window_title), BWindowLook::Floating,
-              caller_window.IsValid() ? BWindowFeel::ModalSubset
-                                      : BWindowFeel::Normal,
-              BWindowFlag::AutoUpdateSizeLimits),
+                             const text::Font* display_font)
+    : Window(gfx::Rect{0, 0, 591, 291}, str(s_comment_window_title),
+             WindowLook::floating,
+             caller_window.is_valid() ? WindowFeel::modal_subset
+                                      : WindowFeel::normal,
+             WindowFlag::auto_update_size_limits),
       caller_window_(caller_window) {
-  if (caller_window_.IsValid()) {
-    (void)AddToSubset(caller_window_);
+  if (caller_window_.is_valid()) {
+    (void)add_to_subset(caller_window_);
   }
 
   // Get comment icon, construct comment holding view etc.
   const SharedBitmap comment_bmp =
       BitmapPool::load_app_vector("Img:Comment", 32, 32);
   auto comment_bmp_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
-      "CommentWindow:commentBmpView", comment_bmp);
+      gfx::Rect{0, 0, 32, 32}, "CommentWindow:commentBmpView", comment_bmp);
 
   // Add the file name string view (align it vertically with the icon view)
-  auto file_name_str =
-      std::make_unique<BStringView>("CommentWindow:FileNameView", archive_name);
-  file_name_str->SetFont(BFont::Bold());
+  auto file_name_str = std::make_unique<widgets::Label>(
+      "CommentWindow:FileNameView", archive_name);
+  file_name_str->set_font(text::Font::bold());
 
-  auto text_view = std::make_unique<BTextView>(
-      "CommentWindow:TextView", display_font, nullptr, BViewFlag::WillDraw);
+  auto text_view = std::make_unique<widgets::TextView>(
+      "CommentWindow:TextView", display_font, nullptr, ViewFlag::will_draw);
   text_view_ = text_view.get();
-  text_view_->SetWordWrap(false);
-  text_view_->SetText(comment_text != nullptr ? comment_text : "");
-  for (const char key : {keys::kInsert, keys::kEscape, keys::kDelete,
-                         keys::kTab, keys::kFunctionKey, keys::kPageUp,
-                         keys::kPageDown, keys::kHome, keys::kEnd}) {
-    text_view_->DisallowChar(static_cast<unsigned char>(key));
+  text_view_->set_word_wrap(false);
+  text_view_->set_text(comment_text != nullptr ? comment_text : "");
+  for (const char key :
+       {keys::insert, keys::escape, keys::del, keys::tab, keys::function_key,
+        keys::page_up, keys::page_down, keys::home, keys::end}) {
+    text_view_->disallow_char(static_cast<unsigned char>(key));
   }
-  text_view_->SetMaxBytes(32768L);
-  auto scroll_view = std::make_unique<BScrollView>(
-      "CommentWindow:ScrollView", std::move(text_view), BViewFlag::WillDraw,
-      true, true, BBorderStyle::Plain);
+  text_view_->set_max_bytes(32768L);
+  auto scroll_view = std::make_unique<widgets::ScrollView>(
+      "CommentWindow:ScrollView", std::move(text_view), ViewFlag::will_draw,
+      true, true, BorderStyle::plain);
 
-  auto save_button = std::make_unique<BButton>(
+  auto save_button = std::make_unique<widgets::Button>(
       "CommentWindow:SaveButton", str(s_comment_window_save),
-      std::make_unique<BMessage>(msg_save_comment));
-  auto close_button = std::make_unique<BButton>(
+      std::make_unique<Message>(msg_save_comment));
+  auto close_button = std::make_unique<widgets::Button>(
       "CommentWindow:CloseButton", str(s_comment_window_close),
-      std::make_unique<BMessage>(kQuitRequested));
+      std::make_unique<Message>(msg_quit_requested));
 
-  BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
-      .AddGroup(BOrientation::Horizontal)
-      .AddStrut(30)
-      .Add(std::move(comment_bmp_view), 0.0F)
-      .Add(std::move(file_name_str), 1.0F)
-      .AddGlue()
-      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
-      .End()
-      .Add(std::move(scroll_view))
-      .AddGroup(BOrientation::Horizontal)
-      .AddGlue()
-      .Add(std::move(close_button), 0.0F)
-      .Add(std::move(save_button), 0.0F)
-      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
-      .End();
+  layout::builder::Group<>(this, layout::Orientation::vertical, 0)
+      .add_group(layout::Orientation::horizontal)
+      .add_strut(30)
+      .add(std::move(comment_bmp_view), 0.0F)
+      .add(std::move(file_name_str), 1.0F)
+      .add_glue()
+      .set_insets(ui_margin, ui_margin, ui_margin, ui_margin)
+      .end()
+      .add(std::move(scroll_view))
+      .add_group(layout::Orientation::horizontal)
+      .add_glue()
+      .add(std::move(close_button), 0.0F)
+      .add(std::move(save_button), 0.0F)
+      .set_insets(ui_margin, ui_margin, ui_margin, ui_margin)
+      .end();
 
   // Center our window on screen
-  CenterOnScreen();
-  text_view_->MakeFocus(true);
+  center_on_screen();
+  text_view_->make_focus(true);
 
   // Load from prefs the window dimensions
   if (prefs_windows().find_bool_def(pf_comment_wnd, true)) {
-    if (auto frame = prefs_windows().FindRect(pf_comment_wnd_frame)) {
-      MoveTo({.x = frame->x0, .y = frame->y0});
-      ResizeTo(frame->Width(), frame->Height());
+    if (auto frame = prefs_windows().find_rect(pf_comment_wnd_frame)) {
+      move_to({frame->x0, frame->y0});
+      resize_to(frame->width(), frame->height());
     }
   }
 }
 
-bool CommentWindow::QuitRequested() {
+bool CommentWindow::quit_requested() {
   if (prefs_windows().find_bool_def(pf_comment_wnd, true)) {
-    (void)prefs_windows().SetRect(pf_comment_wnd_frame, Frame());
+    (void)prefs_windows().set_rect(pf_comment_wnd_frame, frame());
   }
 
-  return BWindow::QuitRequested();
+  return Window::quit_requested();
 }
 
-void CommentWindow::MessageReceived(BMessage* message) {
+void CommentWindow::message_received(Message* message) {
   switch (message->what) {
     case msg_save_comment: {
       // Let the main window handle talking with the archiver to write the
       // comments We will just pass it the comment (if any) as a field in a
-      // BMessage
-      BMessage save_message(msg_save_comment);
-      const std::string_view comment_str = text_view_->Text();
+      // Message
+      Message save_message(msg_save_comment);
+      const std::string_view comment_str = text_view_->text();
       if (!comment_str.empty()) {
-        (void)save_message.AddString(comment_content_field, comment_str);
+        (void)save_message.add_string(comment_content_field, comment_str);
       }
-      (void)caller_window_.SendMessage(save_message);
-      (void)PostMessage(kQuitRequested);
+      (void)caller_window_.send_message(save_message);
+      (void)post_message(msg_quit_requested);
       break;
     }
 
     default:
-      BWindow::MessageReceived(message);
+      Window::message_received(message);
       break;
   }
 }

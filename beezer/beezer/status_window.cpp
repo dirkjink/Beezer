@@ -40,84 +40,81 @@
 
 #include <OS.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 #include <utility>
 
 namespace beezer_app {
 
-StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
+StatusWindow::StatusWindow(const char* title, const Messenger& caller_window,
                            const char* text, volatile bool* cancel)
-    : BWindow(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 301, .y1 = 1}, title,
-              BWindowLook::Modal,
-              caller_window.IsValid() ? BWindowFeel::ModalSubset
-                                      : BWindowFeel::Normal,
-              BWindowFlag::NotResizable | BWindowFlag::NotZoomable |
-                  BWindowFlag::NotClosable |
-                  BWindowFlag::AutoUpdateSizeLimits) {
-  if (caller_window.IsValid()) {
-    (void)AddToSubset(caller_window);
+    : Window(gfx::Rect{0, 0, 301, 1}, title, WindowLook::modal,
+             caller_window.is_valid() ? WindowFeel::modal_subset
+                                      : WindowFeel::normal,
+             WindowFlag::not_resizable | WindowFlag::not_zoomable |
+                 WindowFlag::not_closable |
+                 WindowFlag::auto_update_size_limits) {
+  if (caller_window.is_valid()) {
+    (void)add_to_subset(caller_window);
   }
 
   const SharedBitmap icon =
       BitmapPool::load_app_vector("Img:WarnAlert", 32, 32);
   auto icon_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "StatusWindow:iconView",
-      icon);
-  icon_view->SetExplicitMinSize({.w = 32, .h = 32});
-  icon_view->SetExplicitMaxSize({.w = 32, .h = 32});
+      gfx::Rect{0, 0, 32, 32}, "StatusWindow:iconView", icon);
+  icon_view->set_explicit_min_size({32, 32});
+  icon_view->set_explicit_max_size({32, 32});
   auto title_str_view = std::make_unique<HeadingView>(
       "StatusWindow:StringView", title, startup_main_heading);
-  auto barber_pole = std::make_unique<BarberPole>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 2, .y1 = 2},
-      "StatusWindow::BarberPole");
+  auto barber_pole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
+                                                  "StatusWindow::BarberPole");
   barber_pole_ = barber_pole.get();
   float pole_width = 0.0F;
   float pole_height = 0.0F;
-  barber_pole_->GetPreferredSize(&pole_width, &pole_height);
-  barber_pole_->SetExplicitMinSize({.w = pole_width, .h = 16});
-  barber_pole_->SetExplicitMaxSize({.w = pole_width, .h = 16});
+  barber_pole_->get_preferred_size(&pole_width, &pole_height);
+  barber_pole_->set_explicit_min_size({pole_width, 16});
+  barber_pole_->set_explicit_max_size({pole_width, 16});
   auto text_label =
-      std::make_unique<BStringView>("StatusWindow:StringView", text);
+      std::make_unique<widgets::Label>("StatusWindow:StringView", text);
 
-  BLayoutBuilder::Group<> layout(this, BOrientation::Vertical);
-  layout.AddGroup(BOrientation::Horizontal)
-      .Add(std::move(icon_view), 0)
-      .AddGroup(BOrientation::Vertical, 0)
-      .Add(std::move(title_str_view))
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(barber_pole), 0)
-      .Add(std::move(text_label))
-      .AddGlue()
-      .End()
-      .End()
-      .AddGlue()
-      .End()
-      .SetInsets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
+  layout::builder::Group<> layout(this, layout::Orientation::vertical);
+  layout.add_group(layout::Orientation::horizontal)
+      .add(std::move(icon_view), 0)
+      .add_group(layout::Orientation::vertical, 0)
+      .add(std::move(title_str_view))
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(barber_pole), 0)
+      .add(std::move(text_label))
+      .add_glue()
+      .end()
+      .end()
+      .add_glue()
+      .end()
+      .set_insets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
 
   if (cancel != nullptr) {
-    layout.AddGroup(BOrientation::Horizontal, 0)
-        .AddGlue()
-        .Add(std::make_unique<BButton>(
+    layout.add_group(layout::Orientation::horizontal, 0)
+        .add_glue()
+        .add(std::make_unique<widgets::Button>(
             "StatusWindow:CancelButton", str(s_stop_operation),
-            std::make_unique<BMessage>(msg_stop_operation)))
-        .AddGlue()
-        .End();
+            std::make_unique<Message>(msg_stop_operation)))
+        .add_glue()
+        .end();
   }
 
   // Center our window on screen
-  ResizeToPreferred();
-  CenterOnScreen();
+  resize_to_preferred();
+  center_on_screen();
 
-  SetPulseRate(barber_pole_pulse_rate);
+  set_pulse_rate(barber_pole_pulse_rate);
   barber_pole_->set_value(true, false);
   if (cancel != nullptr) {
     *cancel = false;
@@ -126,7 +123,7 @@ StatusWindow::StatusWindow(const char* title, const BMessenger& caller_window,
   cancel_ = cancel;
 }
 
-void StatusWindow::MessageReceived(BMessage* message) {
+void StatusWindow::message_received(Message* message) {
   switch (message->what) {
     case msg_stop_operation: {
       barber_pole_->set_value(false, false);
@@ -140,12 +137,12 @@ void StatusWindow::MessageReceived(BMessage* message) {
     case msg_close: {
       snooze(70000);
       barber_pole_->set_value(false, false);
-      Quit();
+      quit();
       break;
     }
 
     default: {
-      BWindow::MessageReceived(message);
+      Window::message_received(message);
       break;
     }
   }

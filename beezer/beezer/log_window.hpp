@@ -33,20 +33,20 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
 namespace beezer_app {
 
-// NewGUI port: the caller shows it and hands it to BLooper::Run(); the window
+// NewGUI port: the caller shows it and hands it to Looper::run(); the window
 // that makes it modal comes as a messenger.
-class LogWindow : public BWindow {
+class LogWindow : public Window {
  public:
-  LogWindow(const BMessenger& caller_window, const char* title,
-            const char* log_text, const BFont* display_font = nullptr);
+  LogWindow(const Messenger& caller_window, const char* title,
+            const char* log_text, const text::Font* display_font = nullptr);
 
   // Inherited hooks
-  bool QuitRequested() override;
+  bool quit_requested() override;
 };
 
 }  // namespace beezer_app

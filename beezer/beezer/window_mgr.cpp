@@ -33,9 +33,9 @@
 #include <OS.h>
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/application.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 #include <algorithm>
 #include <mutex>
@@ -56,7 +56,7 @@ WindowMgr::WindowMgr() {
 
 WindowMgr::~WindowMgr() { atomic_add(&m_run_count, -1); }
 
-bool WindowMgr::add_window(const BMessenger& window, const std::string& title) {
+bool WindowMgr::add_window(const Messenger& window, const std::string& title) {
   const std::lock_guard<std::mutex> locker(lock_);
   for (const Window& known : windows_) {
     if (known.messenger == window) {
@@ -68,7 +68,7 @@ bool WindowMgr::add_window(const BMessenger& window, const std::string& title) {
   return true;
 }
 
-bool WindowMgr::remove_window(const BMessenger& window) {
+bool WindowMgr::remove_window(const Messenger& window) {
   bool result = false;
   {
     const std::lock_guard<std::mutex> locker(lock_);
@@ -85,7 +85,7 @@ bool WindowMgr::remove_window(const BMessenger& window) {
   return result;
 }
 
-void WindowMgr::set_title(const BMessenger& window, const std::string& title) {
+void WindowMgr::set_title(const Messenger& window, const std::string& title) {
   const std::lock_guard<std::mutex> locker(lock_);
   for (Window& known : windows_) {
     if (known.messenger == window) {
@@ -104,21 +104,21 @@ int32 WindowMgr::count_windows() const {
   return (int32)windows_.size();
 }
 
-void WindowMgr::update_from(const BMessenger& source_wnd,
+void WindowMgr::update_from(const Messenger& source_wnd,
                             bool update_be_app) const {
-  update_from(source_wnd, BMessage(msg_broadcast_status), update_be_app);
+  update_from(source_wnd, Message(msg_broadcast_status), update_be_app);
 }
 
-void WindowMgr::update_from(const BMessenger& source_wnd,
-                            const BMessage& message, bool update_be_app) const {
+void WindowMgr::update_from(const Messenger& source_wnd, const Message& message,
+                            bool update_be_app) const {
   for (const Window& window : windows()) {
     if (window.messenger != source_wnd) {
-      (void)window.messenger.SendMessage(message);
+      (void)window.messenger.send_message(message);
     }
   }
 
   if (update_be_app) {
-    (void)AppMessenger().SendMessage(message);
+    (void)app_messenger().send_message(message);
   }
 }
 

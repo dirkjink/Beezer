@@ -46,32 +46,32 @@ class Z7Archiver : public Archiver {
   void build_default_menu() override;
 
   // Abstract Implementations & overridables
-  status_t open(entry_ref* ref, BMessage* file_list) override;
+  status_t open(entry_ref* ref, Message* file_list) override;
   status_t read_open(FILE* fp);
 
-  static status_t read_extract(FILE* fp, BMessenger* progress,
+  static status_t read_extract(FILE* fp, Messenger* progress,
                                const volatile bool* cancel);
-  status_t extract(entry_ref* dir, BMessage* message, BMessenger* progress,
+  status_t extract(entry_ref* dir, Message* message, Messenger* progress,
                    volatile bool* cancel) override;
 
-  status_t test(char*& output_str, BMessenger* progress,
+  status_t test(char*& output_str, Messenger* progress,
                 volatile bool* cancel) override;
-  static status_t read_test(FILE* fp, char*& output_str, BMessenger* progress,
+  static status_t read_test(FILE* fp, char*& output_str, Messenger* progress,
                             const volatile bool* cancel);
 
-  static status_t read_add(FILE* fp, BMessage* added_paths,
-                           BMessenger* progress, const volatile bool* cancel);
-  status_t add(bool create_mode, const char* relative_path, BMessage* message,
-               BMessage* added_paths, BMessenger* progress,
+  static status_t read_add(FILE* fp, Message* added_paths, Messenger* progress,
+                           const volatile bool* cancel);
+  status_t add(bool create_mode, const char* relative_path, Message* message,
+               Message* added_paths, Messenger* progress,
                volatile bool* cancel) override;
 
-  status_t create(BPath* archive_path, const char* rel_path,
-                  BMessage* file_list, BMessage* added_paths,
-                  BMessenger* progress, volatile bool* cancel) override;
+  status_t create(BPath* archive_path, const char* rel_path, Message* file_list,
+                  Message* added_paths, Messenger* progress,
+                  volatile bool* cancel) override;
 
-  status_t delete_files(char*& output_str, BMessage* message,
-                        BMessenger* progress, volatile bool* cancel) override;
-  static status_t read_delete(FILE* fp, char*& output_str, BMessenger* progress,
+  status_t delete_files(char*& output_str, Message* message,
+                        Messenger* progress, volatile bool* cancel) override;
+  static status_t read_delete(FILE* fp, char*& output_str, Messenger* progress,
                               const volatile bool* cancel);
 
   [[nodiscard]] bool supports_folder_entity() const override;

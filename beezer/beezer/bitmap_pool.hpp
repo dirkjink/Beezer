@@ -45,10 +45,10 @@ namespace beezer_app {
 // Beezer's own come from the directory set_icon_directory() names
 // (beezer/data/icons/beezer, converted from the Icon-O-Matic files in Icons/;
 // Haiku's version had them as HVIF resources), the icons of file types from
-// Haiku's set NewGUI knows (BIconUtils::GetTypeIcon()). The bitmaps are shared
+// Haiku's set NewGUI knows (gfx::IconUtils::get_type_icon()). The bitmaps are shared
 // (std::shared_ptr) by everyone who shows them.
 
-using SharedBitmap = std::shared_ptr<const BBitmap>;
+using SharedBitmap = std::shared_ptr<const gfx::Bitmap>;
 
 class BitmapPool {
  public:

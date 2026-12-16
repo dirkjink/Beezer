@@ -48,10 +48,10 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <array>
 #include <cstdio>
@@ -198,7 +198,7 @@ status_t RarArchiver::read_open(FILE* fp) {
   return bzr_done;
 }
 
-status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
+status_t RarArchiver::open(entry_ref* ref, Message* /*fileList*/) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
@@ -234,8 +234,8 @@ status_t RarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   return exit_code;
 }
 
-status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
-                              BMessenger* progress, volatile bool* cancel) {
+status_t RarArchiver::extract(entry_ref* ref_to_dir, Message* message,
+                              Messenger* progress, volatile bool* cancel) {
   // The folder is checked only for an extraction, which has a messenger
   int32 count = 0;
   const status_t check =
@@ -341,7 +341,7 @@ status_t RarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   return exit_code;
 }
 
-status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
+status_t RarArchiver::read_extract(FILE* fp, Messenger* progress,
                                    const volatile bool* cancel) {
   // Reads output of rar while extracting files and updates progress window
   // (thru messenger)
@@ -368,7 +368,7 @@ status_t RarArchiver::read_extract(FILE* fp, BMessenger* progress,
   return bzr_done;
 }
 
-status_t RarArchiver::test(char*& output_str, BMessenger* progress,
+status_t RarArchiver::test(char*& output_str, Messenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
   const BEntry archive_entry(&archive_ref_, true);
@@ -435,7 +435,7 @@ status_t RarArchiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t RarArchiver::read_test(FILE* fp, char*& output_str,
-                                BMessenger* progress,
+                                Messenger* progress,
                                 const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
@@ -500,67 +500,67 @@ bool RarArchiver::can_partially_open() const {
 }
 
 status_t RarArchiver::add(bool /*createMode*/, const char* /*relativePath*/,
-                          BMessage* /*message*/, BMessage* /*addedPaths*/,
-                          BMessenger* /*progress*/, volatile bool* /*cancel*/) {
+                          Message* /*message*/, Message* /*addedPaths*/,
+                          Messenger* /*progress*/, volatile bool* /*cancel*/) {
   return bzr_not_supported;
 }
 
-status_t RarArchiver::delete_files(char*& /*outputStr*/, BMessage* /*message*/,
-                                   BMessenger* /*progress*/,
+status_t RarArchiver::delete_files(char*& /*outputStr*/, Message* /*message*/,
+                                   Messenger* /*progress*/,
                                    volatile bool* /*cancel*/) {
   return bzr_not_supported;
 }
 
 status_t RarArchiver::create(BPath* /*archivePath*/, const char* /*relPath*/,
-                             BMessage* /*fileList*/, BMessage* /*addedPaths*/,
-                             BMessenger* /*progress*/,
+                             Message* /*fileList*/, Message* /*addedPaths*/,
+                             Messenger* /*progress*/,
                              volatile bool* /*cancel*/) {
   return bzr_not_supported;
 }
 
 void RarArchiver::build_default_menu() {
-  std::unique_ptr<BMenuItem> item;
+  std::unique_ptr<widgets::MenuItem> item;
 
-  set_settings_menu(std::make_unique<BMenu>(type_str_));
+  set_settings_menu(std::make_unique<widgets::Menu>(type_str_));
 
   // Build the "While Extracting" sub-menu
-  auto extract_menu = std::make_unique<BMenu>(extracting_label);
-  extract_menu->SetRadioMode(true);
+  auto extract_menu = std::make_unique<widgets::Menu>(extracting_label);
+  extract_menu->set_radio_mode(true);
 
-  item = std::make_unique<BMenuItem>(always_overwrite_label, nullptr);
-  item->SetMarked(true);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(always_overwrite_label, nullptr);
+  item->set_marked(true);
+  extract_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(no_overwrite_label, nullptr);
-  item->SetMarked(false);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(no_overwrite_label, nullptr);
+  item->set_marked(false);
+  extract_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(update_label, nullptr);
-  item->SetMarked(false);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(update_label, nullptr);
+  item->set_marked(false);
+  extract_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(freshen_label, nullptr);
-  item->SetMarked(false);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(freshen_label, nullptr);
+  item->set_marked(false);
+  extract_menu->add_item(std::move(item));
 
   // Build the "Other Options" sub-menu
-  auto others_menu = std::make_unique<BMenu>(other_options_label);
-  others_menu->SetRadioMode(false);
+  auto others_menu = std::make_unique<widgets::Menu>(other_options_label);
+  others_menu->set_radio_mode(false);
 
-  item = std::make_unique<BMenuItem>(
+  item = std::make_unique<widgets::MenuItem>(
       process_attributes_label,
-      std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(true);
-  others_menu->AddItem(std::move(item));
+      std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(true);
+  others_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(
-      keep_broken_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(false);
-  others_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      keep_broken_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(false);
+  others_menu->add_item(std::move(item));
 
   // Add sub-menus to settings menu
-  settings_menu_->AddItem(std::move(extract_menu));
-  settings_menu_->AddItem(std::move(others_menu));
+  settings_menu_->add_item(std::move(extract_menu));
+  settings_menu_->add_item(std::move(others_menu));
 }
 
 void RarArchiver::set_mime_type() {

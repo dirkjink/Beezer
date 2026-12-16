@@ -34,22 +34,23 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/StringItem.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/widgets/string_item.hpp>
 
 namespace beezer_app {
 
 // NewGUI port: an item of the list of preference pages, with the page's icon.
 // Haiku's version drew the selected item's text bold; NewGUI's items draw with
 // the list's font.
-class PrefsListItem : public BStringItem {
+class PrefsListItem : public widgets::StringItem {
  public:
   PrefsListItem(const char* text, SharedBitmap bmp, bool make_bold = true);
 
   // Inherited hooks
-  void DrawItem(BView* owner, DrawContext& context, gfx::Rect frame,
-                const gfx::Color& text_color, bool complete = false) override;
-  void Update(BView* owner, const TextSystem& text, const BFont* font) override;
+  void draw_item(View* owner, look::DrawContext& context, gfx::Rect frame,
+                 const gfx::Color& text_color, bool complete = false) override;
+  void update(View* owner, const text::TextSystem& text,
+              const text::Font* font) override;
 
  private:
   // Private members

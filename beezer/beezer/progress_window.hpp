@@ -33,32 +33,32 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
 namespace beezer_app {
 
 class BarberPole;
 
 // NewGUI port: the window that makes it modal comes as a messenger; the caller
-// shows it, hands it to BLooper::Run() and gives the archiver that messenger
+// shows it, hands it to Looper::run() and gives the archiver that messenger
 // for the progress (Haiku's version made a BMessenger on the heap for the
 // caller). The cancel flag stays the window's, as before: the worker that reads
 // it ends before the window gets msg_close.
-class ProgressWindow : public BWindow {
+class ProgressWindow : public Window {
  public:
-  ProgressWindow(const BMessenger& caller_window, BMessage* action_message,
+  ProgressWindow(const Messenger& caller_window, Message* action_message,
                  volatile bool*& cancel);
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
 
  protected:
   // Protected members
   BarberPole* barber_pole_;
-  BStatusBar* status_bar_;
-  BButton* cancel_button_;
-  int32 file_count_, progress_count_{1L};
+  widgets::StatusBar* status_bar_;
+  widgets::Button* cancel_button_;
+  std::int32_t file_count_, progress_count_{1L};
   volatile bool cancel_{false};
 };
 

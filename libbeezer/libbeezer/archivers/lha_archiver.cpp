@@ -48,10 +48,10 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <array>
 #include <climits>
@@ -233,7 +233,7 @@ status_t LhaArchiver::read_open(FILE* fp) {
   return bzr_done;
 }
 
-status_t LhaArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
+status_t LhaArchiver::open(entry_ref* ref, Message* /*fileList*/) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
@@ -268,8 +268,8 @@ status_t LhaArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   return exit_code;
 }
 
-status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
-                              BMessenger* progress, volatile bool* cancel) {
+status_t LhaArchiver::extract(entry_ref* ref_to_dir, Message* message,
+                              Messenger* progress, volatile bool* cancel) {
   // The folder is checked only for an extraction, which has a messenger
   int32 count = 0;
   const status_t check =
@@ -334,7 +334,7 @@ status_t LhaArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   return exit_code;
 }
 
-status_t LhaArchiver::read_extract(FILE* fp, BMessenger* progress,
+status_t LhaArchiver::read_extract(FILE* fp, Messenger* progress,
                                    const volatile bool* cancel) {
   // Reads output of lha while extracting files and updates progress window
   // (thru messenger)
@@ -360,7 +360,7 @@ status_t LhaArchiver::read_extract(FILE* fp, BMessenger* progress,
   return bzr_done;
 }
 
-status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
+status_t LhaArchiver::test(char*& output_str, Messenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
   const BEntry archive_entry(&archive_ref_, true);
@@ -418,7 +418,7 @@ status_t LhaArchiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t LhaArchiver::read_test(FILE* fp, char*& output_str,
-                                BMessenger* progress,
+                                Messenger* progress,
                                 const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
@@ -480,8 +480,8 @@ bool LhaArchiver::can_partially_open() const {
 }
 
 status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
-                          BMessage* message, BMessage* added_paths,
-                          BMessenger* progress, volatile bool* cancel) {
+                          Message* message, Message* added_paths,
+                          Messenger* progress, volatile bool* cancel) {
   // NewGUI port: lhasa cannot
   if (extract_only_) {
     return bzr_not_supported;
@@ -491,14 +491,14 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
   // files from an open lha ark are deleted, (lha binary) deletes the archive
   // itself
   pipe_mgr_.flush_args();
-  BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
+  widgets::Menu* ratio_menu = settings_menu_->find_item(level0_label)->menu();
 
   BString buf = "-a";
   if (is_marked(generic_ark_label)) {
     buf << "g";
   }
 
-  const std::string level = std::format("{}", ratio_menu->FindMarkedIndex());
+  const std::string level = std::format("{}", ratio_menu->find_marked_index());
   buf << level.c_str();
   pipe_mgr_ << lha_path_.data() << buf.String() << archive_path_.Path();
 
@@ -556,8 +556,8 @@ status_t LhaArchiver::add(bool /*createMode*/, const char* relative_path,
   return exit_code;
 }
 
-status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
-                               BMessenger* progress,
+status_t LhaArchiver::read_add(FILE* fp, Message* added_paths,
+                               Messenger* progress,
                                const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = bzr_done;
@@ -588,7 +588,7 @@ status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
       const int32 found = buf.FindLast("- Frozen(");
       if (found > 0) {
         buf.Truncate(found - 1);
-        (void)added_paths->AddString(path_field, buf.String());
+        (void)added_paths->add_string(path_field, buf.String());
         send_progress(progress, leaf_from_path(buf.String()));
       }
     }
@@ -597,9 +597,8 @@ status_t LhaArchiver::read_add(FILE* fp, BMessage* added_paths,
   return exit_code;
 }
 
-status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
-                                   BMessenger* progress,
-                                   volatile bool* cancel) {
+status_t LhaArchiver::delete_files(char*& output_str, Message* message,
+                                   Messenger* progress, volatile bool* cancel) {
   // NewGUI port: lhasa cannot
   if (extract_only_) {
     return bzr_not_supported;
@@ -670,7 +669,7 @@ status_t LhaArchiver::delete_files(char*& output_str, BMessage* message,
 }
 
 status_t LhaArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
-                                  BMessenger* progress,
+                                  Messenger* progress,
                                   const volatile bool* cancel) {
   const int32 len = B_PATH_NAME_LENGTH + sizeof("Delete ") - 1 + 2;
   std::array<char, len> line_string{};
@@ -691,8 +690,8 @@ status_t LhaArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
 }
 
 status_t LhaArchiver::create(BPath* archive_path, const char* rel_path,
-                             BMessage* file_list, BMessage* added_paths,
-                             BMessenger* progress, volatile bool* cancel) {
+                             Message* file_list, Message* added_paths,
+                             Messenger* progress, volatile bool* cancel) {
   // NewGUI port: lhasa cannot
   if (extract_only_) {
     return bzr_not_supported;
@@ -762,32 +761,35 @@ int8 LhaArchiver::month_str_to_num(const char* month) {
 }
 
 void LhaArchiver::build_default_menu() {
-  std::unique_ptr<BMenuItem> item;
+  std::unique_ptr<widgets::MenuItem> item;
 
-  set_settings_menu(std::make_unique<BMenu>(type_str_));
+  set_settings_menu(std::make_unique<widgets::Menu>(type_str_));
 
   // Build the header-level sub-menu
-  auto ratio_menu = std::make_unique<BMenu>(header_level_label);
-  ratio_menu->SetRadioMode(true);
+  auto ratio_menu = std::make_unique<widgets::Menu>(header_level_label);
+  ratio_menu->set_radio_mode(true);
 
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level0_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level1_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level2_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level0_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level1_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level2_label, nullptr));
 
-  ratio_menu->FindItem(level2_label)->SetMarked(true);
+  ratio_menu->find_item(level2_label)->set_marked(true);
 
   // Build the "Other options" sub-menu
-  auto other_menu = std::make_unique<BMenu>(other_options_label);
-  other_menu->SetRadioMode(false);
+  auto other_menu = std::make_unique<widgets::Menu>(other_options_label);
+  other_menu->set_radio_mode(false);
 
-  item = std::make_unique<BMenuItem>(
-      generic_ark_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(false);
-  other_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      generic_ark_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(false);
+  other_menu->add_item(std::move(item));
 
   // Add sub-menus to settings menu
-  settings_menu_->AddItem(std::move(ratio_menu));
-  settings_menu_->AddItem(std::move(other_menu));
+  settings_menu_->add_item(std::move(ratio_menu));
+  settings_menu_->add_item(std::move(other_menu));
 }
 
 void LhaArchiver::set_mime_type() {

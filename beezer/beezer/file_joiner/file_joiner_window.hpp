@@ -34,7 +34,7 @@
 
 #include <String.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 
@@ -45,10 +45,10 @@ class BevelView;
 class RecentMgr;
 class SelectDirPanel;
 
-// NewGUI port: the caller shows it and hands it to BLooper::Run(). The threads
+// NewGUI port: the caller shows it and hands it to Looper::run(). The threads
 // get copies of what they need and answer with messages; the window shows the
 // progress without Haiku's animation.
-class FileJoinerWindow : public BWindow {
+class FileJoinerWindow : public Window {
  public:
   // The window's messages (two windows share some of the codes)
   static constexpr uint32 msg_select_join_file = 'sljf';
@@ -70,20 +70,20 @@ class FileJoinerWindow : public BWindow {
   FileJoinerWindow& operator=(FileJoinerWindow&&) = delete;
 
   // Inherited hooks
-  bool QuitRequested() override;
-  void MessageReceived(BMessage* message) override;
+  bool quit_requested() override;
+  void message_received(Message* message) override;
 
  private:
-  // The handlers of MessageReceived()'s messages
+  // The handlers of message_received()'s messages
   void on_join_now();
-  void on_answer_force_close(BMessage* message);
+  void on_answer_force_close(Message* message);
   void on_select_join_file();
-  void on_join_file_selected(BMessage* message);
+  void on_join_file_selected(Message* message);
   void on_select_join_folder();
-  void on_join_folder_selected(BMessage* message);
-  void on_calc_complete(BMessage* message);
+  void on_join_folder_selected(Message* message);
+  void on_calc_complete(Message* message);
   void on_separator_changed();
-  void on_operation_complete(BMessage* message);
+  void on_operation_complete(Message* message);
 
   // Private threads
   static int32 calcsize(void* arg);
@@ -99,22 +99,23 @@ class FileJoinerWindow : public BWindow {
 
   // Private members
   BevelView *back_view_, *inner_view_;
-  BStringView *desc_str_, *desc_str2_, *size_str_;
+  widgets::Label *desc_str_, *desc_str2_, *size_str_;
   BeezerStringView* pieces_str_;
-  BTextControl *file_path_view_, *folder_path_view_, *separator_view_;
-  BMenu* folder_menu_;
-  BMenuField* folder_field_;
-  BButton *select_file_btn_, *select_folder_btn_, *join_btn_, *refresh_btn_;
-  std::unique_ptr<BFilePanel> file_panel_;
+  widgets::TextField *file_path_view_, *folder_path_view_, *separator_view_;
+  widgets::Menu* folder_menu_;
+  widgets::MenuField* folder_field_;
+  widgets::Button *select_file_btn_, *select_folder_btn_, *join_btn_,
+      *refresh_btn_;
+  std::unique_ptr<widgets::FilePanel> file_panel_;
   std::unique_ptr<SelectDirPanel> dir_panel_;
-  BCheckBox *open_chk_, *delete_chk_, *close_chk_;
+  widgets::CheckBox *open_chk_, *delete_chk_, *close_chk_;
   bool join_in_progress_{false}, quit_now_{false};
   int32 calc_generation_{0};
   volatile bool cancel_{false};
   BString separator_str_, chunk_path_str_, dir_path_str_;
   int32 no_of_pieces_{0};
   off_t total_size_{0};
-  BStatusBar* status_bar_;
+  widgets::StatusBar* status_bar_;
   float hide_progress_, show_progress_, min_width_;
   RecentMgr* recent_split_dirs_;  // yes split is used for both !
 };

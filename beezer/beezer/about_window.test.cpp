@@ -13,10 +13,10 @@
 
 #include <SupportDefs.h>
 #include <gtest/gtest.h>
-#include <libngui/Looper.hpp>
-#include <libngui/View.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/GTest.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/view.hpp>
 
 #include <algorithm>
 #include <memory>
@@ -38,15 +38,15 @@ class AboutWindowTest : public testing::Test {
  protected:
   void open() {
     auto window = std::make_unique<AboutWindow>("2026-12-01");
-    window->Show();
-    window_ = *BLooper::Run(std::move(window));
-    ASSERT_TRUE(driver_.WaitForIdle().has_value());
+    window->show();
+    window_ = *Looper::run(std::move(window));
+    ASSERT_TRUE(driver_.wait_for_idle().has_value());
   }
 
   UiEnvironment environment_;
   RecordingApp app_;
   Driver driver_{app_};
-  BMessenger window_;
+  Messenger window_;
 };
 
 TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
@@ -62,24 +62,25 @@ TEST_F(AboutWindowTest, ShowsPictureAndCredits) {
   // text); only a
   //   snapshot shows that the port draws it in Be's look as Haiku's Beezer did.
   open();
-  const WindowRef window = driver_.Window(str(s_about_title));
-  ASSERT_TRUE(window.IsValid());
-  EXPECT_EQ(window.Frame().Width(), 320);
+  const WindowRef window = driver_.window(str(s_about_title));
+  ASSERT_TRUE(window.is_valid());
+  EXPECT_EQ(window.frame().width(), 320);
 
-  const ViewRef credits = window.Find("AboutWindow:CreditsView");
-  ASSERT_TRUE(credits.IsValid());
-  EXPECT_NE(credits.Text().find("2026-12-01"), std::string::npos);
-  EXPECT_NE(credits.Text().find("Version " BEEZER_VERSION), std::string::npos)
+  const ViewRef credits = window.find("AboutWindow:CreditsView");
+  ASSERT_TRUE(credits.is_valid());
+  EXPECT_NE(credits.text().find("2026-12-01"), std::string::npos);
+  EXPECT_NE(credits.text().find("Version " BEEZER_VERSION), std::string::npos)
       << "the version is the project's, as the release tag checks it";
-  EXPECT_NE(credits.Text().find(str(s_about_credits)), std::string::npos);
+  EXPECT_NE(credits.text().find(str(s_about_credits)), std::string::npos);
 
-  EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow", details::window_snapshot());
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow",
+                                details::window_snapshot());
 
   // the credits come up from the bottom, their headings in color
-  ASSERT_TRUE(driver_.Advance(scroll_delay * 150).has_value());
-  ASSERT_TRUE(driver_.WaitForIdle().has_value());
-  EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow_scrolled",
-                        details::window_snapshot());
+  ASSERT_TRUE(driver_.advance(scroll_delay * 150).has_value());
+  ASSERT_TRUE(driver_.wait_for_idle().has_value());
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window, "AboutWindow_scrolled",
+                                details::window_snapshot());
 }
 
 TEST_F(AboutWindowTest, CreditsScroll) {
@@ -93,18 +94,18 @@ TEST_F(AboutWindowTest, CreditsScroll) {
   // runner fired at another
   //   rate or not at all, the credits would jump or stand still.
   open();
-  const WindowRef window = driver_.Window(str(s_about_title));
-  const ViewRef credits = window.Find("AboutWindow:CreditsView");
+  const WindowRef window = driver_.window(str(s_about_title));
+  const ViewRef credits = window.find("AboutWindow:CreditsView");
   float before = -1;
   float after = -1;
   ASSERT_TRUE(
-      credits.Run([&](BView& view) { before = view.Bounds().y0; }).has_value());
+      credits.run([&](View& view) { before = view.bounds().y0; }).has_value());
 
   // one pixel per step of the runner (scroll_delay)
-  ASSERT_TRUE(driver_.Advance(scroll_delay * 10).has_value());
-  ASSERT_TRUE(driver_.WaitForIdle().has_value());
+  ASSERT_TRUE(driver_.advance(scroll_delay * 10).has_value());
+  ASSERT_TRUE(driver_.wait_for_idle().has_value());
   ASSERT_TRUE(
-      credits.Run([&](BView& view) { after = view.Bounds().y0; }).has_value());
+      credits.run([&](View& view) { after = view.bounds().y0; }).has_value());
   EXPECT_EQ(after - before, 10);
 }
 
@@ -115,11 +116,11 @@ TEST_F(AboutWindowTest, ClickCloses) {
   // about window, and the application must
   //   be told it is gone so that it can show it again.
   open();
-  const WindowRef window = driver_.Window(str(s_about_title));
+  const WindowRef window = driver_.window(str(s_about_title));
   // the window closes when the button goes down, so the release that follows
-  // may find it gone already (then ClickAt() reports an error)
-  (void)driver_.ClickAt(window, {.x = 160, .y = 60});
-  ASSERT_TRUE(driver_.WaitForIdle().has_value());
+  // may find it gone already (then click_at() reports an error)
+  (void)Driver::click_at(window, {160, 60});
+  ASSERT_TRUE(driver_.wait_for_idle().has_value());
 
   EXPECT_TRUE(details::wait_until_closed(window));
   const std::vector<uint32> commands = app_.commands();

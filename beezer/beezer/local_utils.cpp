@@ -36,9 +36,9 @@
 #include <Path.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <cerrno>
 #include <cstdio>
@@ -217,16 +217,17 @@ BString locale_string_from_bytes(int64 v) {
   return text;
 }
 
-void set_target_for_menu_recursive(BMenu* menu, const BMessenger& target) {
+void set_target_for_menu_recursive(widgets::Menu* menu,
+                                   const Messenger& target) {
   // Sets the target of all items of the menu and of its submenus; the menus
   // still to do wait in a list (in place of a recursion)
-  std::vector<BMenu*> menus{menu};
+  std::vector<widgets::Menu*> menus{menu};
   while (!menus.empty()) {
-    BMenu* current = menus.back();
+    widgets::Menu* current = menus.back();
     menus.pop_back();
-    current->SetTargetForItems(target);
-    for (int32 i = 0; i < current->CountItems(); i++) {
-      if (BMenu* submenu = current->ItemAt(i)->Submenu()) {
+    current->set_target_for_items(target);
+    for (int32 i = 0; i < current->count_items(); i++) {
+      if (widgets::Menu* submenu = current->item_at(i)->submenu()) {
         menus.push_back(submenu);
       }
     }

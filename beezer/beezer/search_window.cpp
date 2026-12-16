@@ -38,27 +38,27 @@
 
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Box.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Control.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/GroupView.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/RadioButton.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/group_view.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/control.hpp>
+#include <libngui/widgets/group_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/radio_button.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <cstddef>
 #include <memory>
@@ -70,15 +70,14 @@
 namespace beezer_app {
 
 SearchWindow::SearchWindow(
-    BMessenger caller_window, const BMessage* load_message,
+    Messenger caller_window, const Message* load_message,
     const char* archive_name,
     const std::vector<std::pair<int32, std::string>>& columns)
-    : BWindow(gfx::Rect{.x0 = 30, .y0 = 30, .x1 = 441, .y1 = 313},
-              str(s_search_window_title), BWindowLook::Floating,
-              BWindowFeel::ModalSubset,
-              BWindowFlag::NotZoomable | BWindowFlag::AutoUpdateSizeLimits),
+    : Window(gfx::Rect{30, 30, 441, 313}, str(s_search_window_title),
+             WindowLook::floating, WindowFeel::modal_subset,
+             WindowFlag::not_zoomable | WindowFlag::auto_update_size_limits),
       caller_window_(std::move(caller_window)) {
-  (void)AddToSubset(caller_window_);
+  (void)add_to_subset(caller_window_);
 
   // Get previous settings (assign default values - for the first time)
   std::string search_text;
@@ -92,19 +91,19 @@ SearchWindow::SearchWindow(
   bool persistent = false;
   std::optional<gfx::Rect> windowrect;
   if (load_message != nullptr) {
-    search_text = load_message->GetString(expr_field, "");
-    expr_type = load_message->GetInt32(expr_type_field, expr_type);
-    field = load_message->GetInt32(search_field_field, field);
-    ignore_case = load_message->GetBool(ignore_case_field, ignore_case);
+    search_text = load_message->get_string(expr_field, "");
+    expr_type = load_message->get_int32(expr_type_field, expr_type);
+    field = load_message->get_int32(search_field_field, field);
+    ignore_case = load_message->get_bool(ignore_case_field, ignore_case);
     invert_search =
-        load_message->GetBool(invert_selection_field, invert_search);
+        load_message->get_bool(invert_selection_field, invert_search);
     add_to_selection =
-        load_message->GetBool(add_to_selection_field, add_to_selection);
+        load_message->get_bool(add_to_selection_field, add_to_selection);
     search_selection =
-        load_message->GetBool(search_selection_field, search_selection);
-    all_files = load_message->GetBool(all_files_field, all_files);
-    persistent = load_message->GetBool(persistent_field, persistent);
-    if (auto rect = load_message->FindRect(window_rect_field)) {
+        load_message->get_bool(search_selection_field, search_selection);
+    all_files = load_message->get_bool(all_files_field, all_files);
+    persistent = load_message->get_bool(persistent_field, persistent);
+    if (auto rect = load_message->find_rect(window_rect_field)) {
       windowrect = *rect;
     }
   }
@@ -117,165 +116,170 @@ SearchWindow::SearchWindow(
 
   // Add icon view, make it hold the search picture
   auto search_bmp_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
-      "SearchWindow:searchBmpView", search_bmp);
+      gfx::Rect{0, 0, 32, 32}, "SearchWindow:searchBmpView", search_bmp);
 
   // Add the file name string view (align it vertically with the icon view)
-  auto file_name_str =
-      std::make_unique<BStringView>("SearchWindow:FileNameView", archive_name);
-  file_name_str->SetFont(BFont::Bold());
+  auto file_name_str = std::make_unique<widgets::Label>(
+      "SearchWindow:FileNameView", archive_name);
+  file_name_str->set_font(text::Font::bold());
 
   // The columns the archiver has information for - no point in searching the
   // others
-  auto column_menu = std::make_unique<BPopUpMenu>("");
+  auto column_menu = std::make_unique<widgets::PopUpMenu>("");
   int32 marked = 0;
   for (const auto& [fieldIndex, title] : columns) {
     if (fieldIndex == field) {
       marked = (int32)fields_.size();
     }
     fields_.push_back(fieldIndex);
-    column_menu->AddItem(std::make_unique<BMenuItem>(title, nullptr));
+    column_menu->add_item(std::make_unique<widgets::MenuItem>(title, nullptr));
   }
-  column_menu->SetLabelFromMarked(true);
-  if (column_menu->CountItems() > 0) {
-    column_menu->ItemAt(marked)->SetMarked(true);
+  column_menu->set_label_from_marked(true);
+  if (column_menu->count_items() > 0) {
+    column_menu->item_at(marked)->set_marked(true);
   }
-  auto column_field = std::make_unique<BMenuField>(
+  auto column_field = std::make_unique<widgets::MenuField>(
       "SearchWindow:ColumnField", str(s_search_column), std::move(column_menu));
   column_field_ = column_field.get();
 
   // Setup the match type and the match type menu
-  auto match_menu = std::make_unique<BPopUpMenu>("");
+  auto match_menu = std::make_unique<widgets::PopUpMenu>("");
   for (const char* label :
        {str(s_search_starts_with), str(s_search_ends_with),
         str(s_search_contains), str(s_search_wildcard_expression),
         str(s_search_regular_expression)}) {
-    match_menu->AddItem(std::make_unique<BMenuItem>(label, nullptr));
+    match_menu->add_item(std::make_unique<widgets::MenuItem>(label, nullptr));
   }
-  match_menu->SetLabelFromMarked(true);
-  match_menu->ItemAt(expr_type)->SetMarked(true);
-  auto match_field = std::make_unique<BMenuField>("SearchWindow:MatchField", "",
-                                                  std::move(match_menu));
+  match_menu->set_label_from_marked(true);
+  match_menu->item_at(expr_type)->set_marked(true);
+  auto match_field = std::make_unique<widgets::MenuField>(
+      "SearchWindow:MatchField", "", std::move(match_menu));
   match_field_ = match_field.get();
 
   // Setup the 'search for' text control
-  auto search_text_control = std::make_unique<BTextControl>(
+  auto search_text_control = std::make_unique<widgets::TextField>(
       "SearchWindow:SearchTextControl", "", search_text, nullptr);
   search_text_control_ = search_text_control.get();
-  search_text_control_->SetModificationMessage(
-      std::make_unique<BMessage>(msg_search_text_modified));
-  BTextView* text_view = search_text_control_->TextView();
+  search_text_control_->set_modification_message(
+      std::make_unique<Message>(msg_search_text_modified));
+  widgets::TextView* text_view = search_text_control_->text_view();
 
   // Disallow the below meta keys as they aren't valid search text characters
-  for (const char key : {keys::kEscape, keys::kInsert, keys::kTab,
-                         keys::kFunctionKey, keys::kDelete, keys::kPageUp,
-                         keys::kPageDown, keys::kHome, keys::kEnd}) {
-    text_view->DisallowChar(static_cast<unsigned char>(key));
+  for (const char key :
+       {keys::escape, keys::insert, keys::tab, keys::function_key, keys::del,
+        keys::page_up, keys::page_down, keys::home, keys::end}) {
+    text_view->disallow_char(static_cast<unsigned char>(key));
   }
 
   // The scope: radio buttons in a group box
-  auto all_entries_opt = std::make_unique<BRadioButton>(
+  auto all_entries_opt = std::make_unique<widgets::RadioButton>(
       "SearchWindow:AllEntriesOpt", str(s_search_all_entries),
-      std::make_unique<BMessage>(msg_all_entries));
+      std::make_unique<Message>(msg_all_entries));
   all_entries_opt_ = all_entries_opt.get();
-  auto visible_entries_opt = std::make_unique<BRadioButton>(
+  auto visible_entries_opt = std::make_unique<widgets::RadioButton>(
       "SearchWindow:VisibleEntriesOpt", str(s_search_visible_entries),
-      std::make_unique<BMessage>(msg_visible_entries));
+      std::make_unique<Message>(msg_visible_entries));
   visible_entries_opt_ = visible_entries_opt.get();
-  auto sel_entries_opt = std::make_unique<BRadioButton>(
+  auto sel_entries_opt = std::make_unique<widgets::RadioButton>(
       "SearchWindow:SelectedEntriesOpt", str(s_search_selected_entries),
-      std::make_unique<BMessage>(msg_selected_entries));
+      std::make_unique<Message>(msg_selected_entries));
   sel_entries_opt_ = sel_entries_opt.get();
   if (search_selection) {
-    sel_entries_opt_->SetValue(kControlOn);
+    sel_entries_opt_->set_value(widgets::control_on);
   } else if (all_files) {
-    all_entries_opt_->SetValue(kControlOn);
+    all_entries_opt_->set_value(widgets::control_on);
   } else {
-    visible_entries_opt_->SetValue(kControlOn);
+    visible_entries_opt_->set_value(widgets::control_on);
   }
 
-  auto scope_group = std::make_unique<BGroupView>(BOrientation::Vertical, 0);
-  BLayoutBuilder::Group<>(scope_group.get())
-      .Add(std::move(all_entries_opt))
-      .Add(std::move(visible_entries_opt))
-      .Add(std::move(sel_entries_opt))
-      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin);
-  auto scope_box = std::make_unique<BBox>(
-      "SearchWindow:ScopeBox", BViewFlag::WillDraw | BViewFlag::FrameEvents,
-      BBorderStyle::Fancy, std::move(scope_group));
-  scope_box->SetLabel(str(s_search_search));
+  auto scope_group =
+      std::make_unique<layout::GroupView>(layout::Orientation::vertical, 0);
+  layout::builder::Group<>(scope_group.get())
+      .add(std::move(all_entries_opt))
+      .add(std::move(visible_entries_opt))
+      .add(std::move(sel_entries_opt))
+      .set_insets(ui_margin, ui_margin, ui_margin, ui_margin);
+  auto scope_box = std::make_unique<widgets::GroupBox>(
+      "SearchWindow:ScopeBox", ViewFlag::will_draw | ViewFlag::frame_events,
+      BorderStyle::fancy, std::move(scope_group));
+  scope_box->set_label(str(s_search_search));
 
   // The options: check boxes in a group box
-  auto add_to_sel_chk = std::make_unique<BCheckBox>(
+  auto add_to_sel_chk = std::make_unique<widgets::CheckBox>(
       "SearchWindow:AddSelChk", str(s_search_add_to_selection), nullptr);
   add_to_sel_chk_ = add_to_sel_chk.get();
-  add_to_sel_chk_->SetValue(add_to_selection ? kControlOn : kControlOff);
-  auto ignore_case_chk = std::make_unique<BCheckBox>(
+  add_to_sel_chk_->set_value(add_to_selection ? widgets::control_on
+                                              : widgets::control_off);
+  auto ignore_case_chk = std::make_unique<widgets::CheckBox>(
       "SearchWindow:IgnoreCaseChk", str(s_search_ignore_case), nullptr);
   ignore_case_chk_ = ignore_case_chk.get();
-  ignore_case_chk_->SetValue(ignore_case ? kControlOn : kControlOff);
-  auto invert_chk = std::make_unique<BCheckBox>("SearchWindow:InvertChk",
-                                                str(s_search_invert), nullptr);
+  ignore_case_chk_->set_value(ignore_case ? widgets::control_on
+                                          : widgets::control_off);
+  auto invert_chk = std::make_unique<widgets::CheckBox>(
+      "SearchWindow:InvertChk", str(s_search_invert), nullptr);
   invert_chk_ = invert_chk.get();
-  invert_chk_->SetValue(invert_search ? kControlOn : kControlOff);
+  invert_chk_->set_value(invert_search ? widgets::control_on
+                                       : widgets::control_off);
 
-  auto options_group = std::make_unique<BGroupView>(BOrientation::Vertical, 0);
-  BLayoutBuilder::Group<>(options_group.get())
-      .Add(std::move(add_to_sel_chk))
-      .Add(std::move(ignore_case_chk))
-      .Add(std::move(invert_chk))
-      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin);
-  auto options_box = std::make_unique<BBox>(
-      "SearchWindow:OptionsBox", BViewFlag::WillDraw | BViewFlag::FrameEvents,
-      BBorderStyle::Fancy, std::move(options_group));
-  options_box->SetLabel(str(s_search_options));
+  auto options_group =
+      std::make_unique<layout::GroupView>(layout::Orientation::vertical, 0);
+  layout::builder::Group<>(options_group.get())
+      .add(std::move(add_to_sel_chk))
+      .add(std::move(ignore_case_chk))
+      .add(std::move(invert_chk))
+      .set_insets(ui_margin, ui_margin, ui_margin, ui_margin);
+  auto options_box = std::make_unique<widgets::GroupBox>(
+      "SearchWindow:OptionsBox", ViewFlag::will_draw | ViewFlag::frame_events,
+      BorderStyle::fancy, std::move(options_group));
+  options_box->set_label(str(s_search_options));
 
   // The search button and whether the window stays after a search
-  auto search_btn =
-      std::make_unique<BButton>("SearchWindow:SearchBtn", str(s_search),
-                                std::make_unique<BMessage>(msg_search_clicked));
+  auto search_btn = std::make_unique<widgets::Button>(
+      "SearchWindow:SearchBtn", str(s_search),
+      std::make_unique<Message>(msg_search_clicked));
   search_btn_ = search_btn.get();
-  search_btn_->SetEnabled(!search_text.empty());
-  auto persistent_chk = std::make_unique<BCheckBox>(
+  search_btn_->set_enabled(!search_text.empty());
+  auto persistent_chk = std::make_unique<widgets::CheckBox>(
       "SearchWindow:CloseChk", str(s_search_persistent), nullptr);
   persistent_chk_ = persistent_chk.get();
-  persistent_chk_->SetValue(persistent ? kControlOn : kControlOff);
+  persistent_chk_->set_value(persistent ? widgets::control_on
+                                        : widgets::control_off);
 
-  BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(search_bmp_view), 0)
-      .Add(std::move(file_name_str), 0)
-      .AddGlue()
-      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
-      .End()
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(column_field))
-      .Add(std::move(match_field))
-      .End()
-      .Add(std::move(search_text_control))
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(scope_box))
-      .Add(std::move(options_box))
-      .End()
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(persistent_chk))
-      .Add(std::move(search_btn))
-      .End()
-      .SetInsets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
+  layout::builder::Group<>(this, layout::Orientation::vertical)
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(search_bmp_view), 0)
+      .add(std::move(file_name_str), 0)
+      .add_glue()
+      .set_insets(ui_margin, ui_margin, ui_margin, ui_margin)
+      .end()
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(column_field))
+      .add(std::move(match_field))
+      .end()
+      .add(std::move(search_text_control))
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(scope_box))
+      .add(std::move(options_box))
+      .end()
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(persistent_chk))
+      .add(std::move(search_btn))
+      .end()
+      .set_insets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
 
-  SetDefaultButton(search_btn_);
-  if (sel_entries_opt_->Value() == kControlOn) {
-    PostMessage(msg_selected_entries);
+  set_default_button(search_btn_);
+  if (sel_entries_opt_->value() == widgets::control_on) {
+    post_message(msg_selected_entries);
   }
-  search_text_control_->MakeFocus(true);
+  search_text_control_->make_focus(true);
 
   // Center window on-screen
-  CenterOnScreen();
+  center_on_screen();
 
   // Move according to the previous position (if any)
   if (windowrect.has_value() && windowrect->x0 > 0) {
-    MoveTo({.x = windowrect->x0, .y = windowrect->y0});
-    ResizeTo(windowrect->Width(), windowrect->Height());
+    move_to({windowrect->x0, windowrect->y0});
+    resize_to(windowrect->width(), windowrect->height());
   }
 
   // Assign tooltips
@@ -285,63 +289,63 @@ SearchWindow::SearchWindow(
 SearchWindow::~SearchWindow() {
   // NewGUI port: the caller hears of the closing with the settings (Haiku's
   // Quit() told it)
-  BMessage msg;
+  Message msg;
   get_settings(msg, msg_search_closed);
-  (void)caller_window_.SendMessage(msg);
+  (void)caller_window_.send_message(msg);
 }
 
-void SearchWindow::MessageReceived(BMessage* message) {
+void SearchWindow::message_received(Message* message) {
   switch (message->what) {
     case msg_search_text_modified: {
-      search_btn_->SetEnabled(
-          !search_text_control_->TextView()->Text().empty());
+      search_btn_->set_enabled(
+          !search_text_control_->text_view()->text().empty());
       break;
     }
 
     case msg_all_entries:
     case msg_visible_entries: {
-      if (add_to_sel_chk_->Label() != str(s_search_add_to_selection)) {
-        add_to_sel_chk_->SetToolTip(str(s_search_add_to_selection_bh));
-        add_to_sel_chk_->SetLabel(str(s_search_add_to_selection));
+      if (add_to_sel_chk_->label() != str(s_search_add_to_selection)) {
+        add_to_sel_chk_->set_tool_tip(str(s_search_add_to_selection_bh));
+        add_to_sel_chk_->set_label(str(s_search_add_to_selection));
       }
       break;
     }
 
     case msg_selected_entries: {
-      if (add_to_sel_chk_->Label() !=
+      if (add_to_sel_chk_->label() !=
           str(s_search_deselect_unmatched_entries)) {
-        add_to_sel_chk_->SetToolTip(
+        add_to_sel_chk_->set_tool_tip(
             str(s_search_deselect_unmatched_entries_bh));
-        add_to_sel_chk_->SetLabel(str(s_search_deselect_unmatched_entries));
+        add_to_sel_chk_->set_label(str(s_search_deselect_unmatched_entries));
       }
       break;
     }
 
     case msg_search_clicked: {
-      if (search_text_control_->TextView()->Text().empty()) {
+      if (search_text_control_->text_view()->text().empty()) {
         // Shouldn't really come here
-        search_btn_->SetEnabled(false);
+        search_btn_->set_enabled(false);
         break;
       }
 
-      BMessage msg;
+      Message msg;
       get_settings(msg, msg_search);
-      (void)caller_window_.SendMessage(msg);
-      if (!msg.GetBool(persistent_field, false)) {
-        (void)PostMessage(kQuitRequested);
+      (void)caller_window_.send_message(msg);
+      if (!msg.get_bool(persistent_field, false)) {
+        (void)post_message(msg_quit_requested);
       }
       break;
     }
 
     default:
-      BWindow::MessageReceived(message);
+      Window::message_received(message);
       break;
   }
 }
 
 int32 SearchWindow::expression_type() const {
   // Return the expression code from the menu field object m_matchField
-  const int32 index = match_field_->Menu()->FindMarkedIndex();
+  const int32 index = match_field_->menu()->find_marked_index();
   if (index < kStartsWith || index > kRegexpMatch) {
     return kNone;
   }
@@ -351,39 +355,43 @@ int32 SearchWindow::expression_type() const {
 
 int32 SearchWindow::field() const {
   // The field of the column that is selected in the m_columnField menu
-  const int32 index = column_field_->Menu()->FindMarkedIndex();
+  const int32 index = column_field_->menu()->find_marked_index();
   return index >= 0 && std::cmp_less(index, fields_.size())
              ? fields_[static_cast<size_t>(index)]
              : 0;
 }
 
 void SearchWindow::set_tool_tips() {
-  all_entries_opt_->SetToolTip(str(s_search_all_entries_bh));
-  visible_entries_opt_->SetToolTip(str(s_search_visible_entries_bh));
-  sel_entries_opt_->SetToolTip(str(s_search_selected_entries_bh));
-  add_to_sel_chk_->SetToolTip(str(s_search_add_to_selection_bh));
-  ignore_case_chk_->SetToolTip(str(s_search_ignore_case_bh));
-  invert_chk_->SetToolTip(str(s_search_invert_bh));
-  search_text_control_->SetToolTip(str(s_search_for_bh));
-  match_field_->SetToolTip(str(s_search_match_bh));
-  column_field_->SetToolTip(str(s_search_column_bh));
-  persistent_chk_->SetToolTip(str(s_search_persistent_bh));
+  all_entries_opt_->set_tool_tip(str(s_search_all_entries_bh));
+  visible_entries_opt_->set_tool_tip(str(s_search_visible_entries_bh));
+  sel_entries_opt_->set_tool_tip(str(s_search_selected_entries_bh));
+  add_to_sel_chk_->set_tool_tip(str(s_search_add_to_selection_bh));
+  ignore_case_chk_->set_tool_tip(str(s_search_ignore_case_bh));
+  invert_chk_->set_tool_tip(str(s_search_invert_bh));
+  search_text_control_->set_tool_tip(str(s_search_for_bh));
+  match_field_->set_tool_tip(str(s_search_match_bh));
+  column_field_->set_tool_tip(str(s_search_column_bh));
+  persistent_chk_->set_tool_tip(str(s_search_persistent_bh));
 }
 
-void SearchWindow::get_settings(BMessage& msg, uint32 msgwhat) const {
+void SearchWindow::get_settings(Message& msg, uint32 msgwhat) const {
   msg.what = msgwhat;
-  (void)msg.AddInt32(expr_type_field, expression_type());
-  (void)msg.AddString(expr_field, search_text_control_->TextView()->Text());
-  (void)msg.AddInt32(search_field_field, field());
-  (void)msg.AddBool(ignore_case_field, ignore_case_chk_->Value() == kControlOn);
-  (void)msg.AddBool(invert_selection_field, invert_chk_->Value() == kControlOn);
-  (void)msg.AddBool(add_to_selection_field,
-                    add_to_sel_chk_->Value() == kControlOn);
-  (void)msg.AddBool(search_selection_field,
-                    sel_entries_opt_->Value() == kControlOn);
-  (void)msg.AddBool(all_files_field, all_entries_opt_->Value() == kControlOn);
-  (void)msg.AddBool(persistent_field, persistent_chk_->Value() == kControlOn);
-  (void)msg.AddRect(window_rect_field, Frame());
+  (void)msg.add_int32(expr_type_field, expression_type());
+  (void)msg.add_string(expr_field, search_text_control_->text_view()->text());
+  (void)msg.add_int32(search_field_field, field());
+  (void)msg.add_bool(ignore_case_field,
+                     ignore_case_chk_->value() == widgets::control_on);
+  (void)msg.add_bool(invert_selection_field,
+                     invert_chk_->value() == widgets::control_on);
+  (void)msg.add_bool(add_to_selection_field,
+                     add_to_sel_chk_->value() == widgets::control_on);
+  (void)msg.add_bool(search_selection_field,
+                     sel_entries_opt_->value() == widgets::control_on);
+  (void)msg.add_bool(all_files_field,
+                     all_entries_opt_->value() == widgets::control_on);
+  (void)msg.add_bool(persistent_field,
+                     persistent_chk_->value() == widgets::control_on);
+  (void)msg.add_rect(window_rect_field, frame());
 }
 
 }  // namespace beezer_app

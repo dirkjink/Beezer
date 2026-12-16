@@ -39,8 +39,8 @@
 
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/CheckBox.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/widgets/check_box.hpp>
 
 #include <cstdlib>
 #include <memory>
@@ -56,44 +56,43 @@ PrefsViewExtract::PrefsViewExtract(gfx::Rect frame)
 
 void PrefsViewExtract::render() {
   auto check_box = [this](float top, const char* name, const char* label) {
-    auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
-        name, label, nullptr);
-    box->ResizeToPreferred();
+    auto box = std::make_unique<widgets::CheckBox>(
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, name, label, nullptr);
+    box->resize_to_preferred();
     return add(std::move(box));
   };
 
   open_folder_chk_ = check_box(margin_, "PrefsViewExtract:openFolderChk",
                                str(s_prefs_extract_open_dir));
   close_chk_ =
-      check_box(open_folder_chk_->Frame().y1 + v_gap_,
+      check_box(open_folder_chk_->frame().y1 + v_gap_,
                 "PrefsViewExtract:closeChk", str(s_prefs_extract_close_window));
   BString s = str(s_prefs_extract_quit_app);
   s.ReplaceAll("%s", app_title);
-  quit_chk_ = check_box(close_chk_->Frame().y1 + v_gap_,
+  quit_chk_ = check_box(close_chk_->frame().y1 + v_gap_,
                         "PrefsViewExtract:quitChk", s.String());
   drag_chk_ =
-      check_box(quit_chk_->Frame().y1 + v_gap_, "PrefsViewExtract:dragChk",
+      check_box(quit_chk_->frame().y1 + v_gap_, "PrefsViewExtract:dragChk",
                 str(s_prefs_extract_drag_path));
   add_revert_button();
 }
 
 void PrefsViewExtract::save() {
-  (void)prefs_extract().SetBool(pf_open, is_checked(open_folder_chk_));
-  (void)prefs_extract().SetBool(pf_close, is_checked(close_chk_));
-  (void)prefs_extract().SetBool(pf_quit, is_checked(quit_chk_));
-  (void)prefs_extract().SetBool(pf_drag, is_checked(drag_chk_));
+  (void)prefs_extract().set_bool(pf_open, is_checked(open_folder_chk_));
+  (void)prefs_extract().set_bool(pf_close, is_checked(close_chk_));
+  (void)prefs_extract().set_bool(pf_quit, is_checked(quit_chk_));
+  (void)prefs_extract().set_bool(pf_drag, is_checked(drag_chk_));
   prefs_extract().write_prefs();
 }
 
 void PrefsViewExtract::load() {
-  open_folder_chk_->SetValue(
+  open_folder_chk_->set_value(
       static_cast<int32>(prefs_extract().find_bool_def(pf_open, true)));
-  close_chk_->SetValue(
+  close_chk_->set_value(
       static_cast<int32>(prefs_extract().find_bool_def(pf_close, false)));
-  quit_chk_->SetValue(
+  quit_chk_->set_value(
       static_cast<int32>(prefs_extract().find_bool_def(pf_quit, false)));
-  drag_chk_->SetValue(
+  drag_chk_->set_value(
       static_cast<int32>(prefs_extract().find_bool_def(pf_drag, true)));
 }
 

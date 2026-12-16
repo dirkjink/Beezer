@@ -41,16 +41,16 @@
 #include <String.h>
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
 #include <cmath>
 #include <memory>
@@ -60,88 +60,81 @@ namespace beezer_app {
 
 InfoBar::InfoBar(gfx::Rect frame, const char* name,
                  const gfx::Color& back_color)
-    : BView(frame, name,
-            BResizingMode{.horizontal = BHorizontalFollow::LeftRight,
-                          .vertical = BVerticalFollow::Top},
-            BViewFlag::WillDraw),
+    : View(frame, name,
+           ResizingMode{.horizontal = HorizontalFollow::left_right,
+                        .vertical = VerticalFollow::top},
+           ViewFlag::will_draw),
 
       horiz_gap_((int32)mk_horiz_spacing),
       vert_gap_((int32)mk_vert_spacing),
 
-      un_hidden_height_(frame.Height() - mk_vert_spacing),
+      un_hidden_height_(frame.height() - mk_vert_spacing),
 
       back_color_(back_color),
       light_edge_(white_color) {
-  SetViewColor(back_color_);
-  dark_edge1_ = offset_color(TintColor(back_color_, kDarken1Tint), -10);
-  dark_edge2_ = TintColor(back_color_, kDarken2Tint);
-  dark_edge3_ = TintColor(back_color_, kDarken3Tint);
+  set_view_color(back_color_);
+  dark_edge1_ =
+      offset_color(look::tint_color(back_color_, look::darken1_tint), -10);
+  dark_edge2_ = look::tint_color(back_color_, look::darken2_tint);
+  dark_edge3_ = look::tint_color(back_color_, look::darken3_tint);
 }
 
-void InfoBar::AttachedToWindow() {
-  BView::AttachedToWindow();
+void InfoBar::attached_to_window() {
+  View::attached_to_window();
   if (barber_pole_ != nullptr) {
     return;
   }
 
   // NewGUI port: Haiku's frames are inclusive (right = left + width - 1),
   // NewGUI's not
-  const gfx::Rect bounds = Bounds();
+  const gfx::Rect view_bounds = bounds();
   auto barber_pole = std::make_unique<BarberPole>(
-      gfx::Rect{.x0 = (float)horiz_gap_ + 6,
-                .y0 = (float)vert_gap_,
-                .x1 = 1,
-                .y1 = bounds.Height() - static_cast<float>(vert_gap_) + 1},
+      gfx::Rect{(float)horiz_gap_ + 6, (float)vert_gap_, 1,
+                view_bounds.height() - static_cast<float>(vert_gap_) + 1},
       "InfoBar:BarberPole");
   barber_pole_ = barber_pole.get();
-  AddChild(std::move(barber_pole));
+  add_child(std::move(barber_pole));
 
-  FontHeight fnt_ht{};
-  GetFontHeight(&fnt_ht);
+  text::FontHeight fnt_ht{};
+  get_font_height(&fnt_ht);
   const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
 
   // Use realistic maximums for now, later figure a way to resize this
   // dynamically
-  const float one_x = StringWidth(str(s_infobar_files)) +
-                      StringWidth(str(s_of)) +
-                      (2 * StringWidth(" 9999999"));  // 99 million files
-  const float two_x = StringWidth(str(s_infobar_bytes)) +
-                      StringWidth(str(s_of)) + StringWidth("(100%)") +
-                      (2 * StringWidth(" 1099511627776"));  // 1 TB
+  const float one_x = string_width(str(s_infobar_files)) +
+                      string_width(str(s_of)) +
+                      (2 * string_width(" 9999999"));  // 99 million files
+  const float two_x = string_width(str(s_infobar_bytes)) +
+                      string_width(str(s_of)) + string_width("(100%)") +
+                      (2 * string_width(" 1099511627776"));  // 1 TB
 
   const float top =
-      std::floor((bounds.Height() / 2) - (norm_font_height / 2) - 1);
-  const float bottom = std::ceil((bounds.Height() / 2) -
+      std::floor((view_bounds.height() / 2) - (norm_font_height / 2) - 1);
+  const float bottom = std::ceil((view_bounds.height() / 2) -
                                  (norm_font_height / 2) + norm_font_height) +
                        1;
   const float files_left =
-      barber_pole_->Frame().x1 + static_cast<float>(horiz_gap_) + 6;
+      barber_pole_->frame().x1 + static_cast<float>(horiz_gap_) + 6;
   auto files_str = std::make_unique<BeezerStringView>(
-      gfx::Rect{.x0 = files_left,
-                .y0 = top,
-                .x1 = files_left + std::ceil(one_x),
-                .y1 = bottom},
+      gfx::Rect{files_left, top, files_left + std::ceil(one_x), bottom},
       "InfoBar:FilesStr", str(s_infobar_files));
   files_str_ = files_str.get();
-  AddChild(std::move(files_str));
+  add_child(std::move(files_str));
   files_str_->send_mouse_events_to(this);
   update_files_display(0L, 0L, true);
-  add_separator_item(files_str_->Frame().x1, false);
+  add_separator_item(files_str_->frame().x1, false);
 
   const float bytes_left =
-      files_str_->Frame().x1 + static_cast<float>(horiz_gap_) + 6;
+      files_str_->frame().x1 + static_cast<float>(horiz_gap_) + 6;
   auto bytes_str = std::make_unique<BeezerStringView>(
-      gfx::Rect{.x0 = bytes_left,
-                .y0 = top,
-                .x1 = bytes_left + std::ceil(two_x),
-                .y1 = bottom},
+      gfx::Rect{bytes_left, top, bytes_left + std::ceil(two_x), bottom},
       "InfoBar:BytesStr", str(s_infobar_bytes));
   bytes_str_ = bytes_str.get();
-  AddChild(std::move(bytes_str));
+  add_child(std::move(bytes_str));
   bytes_str_->send_mouse_events_to(this);
   update_bytes_display(0L, 0L, true);
-  add_separator_item(files_str_->Frame().x1 + static_cast<float>(horiz_gap_) +
+  add_separator_item(files_str_->frame().x1 + static_cast<float>(horiz_gap_) +
                          6 + std::ceil(two_x),
                      true);
 }
@@ -188,12 +181,12 @@ void InfoBar::update_by(int32 count_by, int64 bytes_by) {
   bytes_str_->set_text(bytes.String());
 }
 
-void InfoBar::Draw(DrawContext& context) { render_edges(context.canvas); }
+void InfoBar::draw(look::DrawContext& context) { render_edges(context.canvas); }
 
 void InfoBar::render_edges(gfx::Canvas& canvas) {
-  const gfx::Rect bounds(Bounds());
-  const float right = bounds.x1 - 1;
-  const float bottom = bounds.y1 - 1;
+  const gfx::Rect view_bounds = bounds();
+  const float right = view_bounds.x1 - 1;
+  const float bottom = view_bounds.y1 - 1;
   const gfx::Color mid_col = offset_color(dark_edge1_, 20);
   const gfx::Color mid_col_dark = dark_edge2_;
 
@@ -214,70 +207,69 @@ void InfoBar::render_edges(gfx::Canvas& canvas) {
   draw_pixel_line(canvas, 0, 0, right_limit, 0, light_edge_);
 }
 
-void InfoBar::MouseDown(gfx::Point point) {
+void InfoBar::mouse_down(gfx::Point point) {
   // Right click detection
-  const BMessage* message = Window()->CurrentMessage();
-  if (message != nullptr && message->GetInt32("buttons", 0) == 2) {
+  const Message* message = window()->current_message();
+  if (message != nullptr && message->get_int32("buttons", 0) == 2) {
     toggle();
   }
 
-  BView::MouseDown(point);
+  View::mouse_down(point);
 }
 
 void InfoBar::toggle() {
   const int32 separator_count = separator_list_.CountItems();
   if (!is_hidden_) {
-    barber_pole_->Hide();
+    barber_pole_->hide();
     for (int32 i = 0L; i < separator_count; i++) {
-      static_cast<BView*>(separator_list_.ItemAtFast(i))->Hide();
+      static_cast<View*>(separator_list_.ItemAtFast(i))->hide();
     }
 
-    ResizeBy(0, -un_hidden_height_);
+    resize_by(0, -un_hidden_height_);
   } else {
     if (barber_pole_->is_animating()) {
-      barber_pole_->Show();
+      barber_pole_->show();
     }
 
     for (int32 i = 0L; i < separator_count; i++) {
-      static_cast<BView*>(separator_list_.ItemAtFast(i))->Show();
+      static_cast<View*>(separator_list_.ItemAtFast(i))->show();
     }
 
-    ResizeBy(0, un_hidden_height_);
+    resize_by(0, un_hidden_height_);
   }
 
   is_hidden_ = !is_hidden_;
-  Invalidate();
+  invalidate();
 
   // Inform the window about our state change
-  BMessage notifier_message(msg_infobar_toggled);
-  (void)notifier_message.AddBool(hidden_field, is_hidden_);
-  (void)notifier_message.AddFloat(bar_height_field, un_hidden_height_);
-  (void)Window()->PostMessage(notifier_message);
+  Message notifier_message(msg_infobar_toggled);
+  (void)notifier_message.add_bool(hidden_field, is_hidden_);
+  (void)notifier_message.add_float(bar_height_field, un_hidden_height_);
+  (void)window()->post_message(notifier_message);
 }
 
-BView* InfoBar::add_separator_view(float x, float top, float bottom_inset,
-                                   const gfx::Color& color, const char* name) {
-  auto view = std::make_unique<BView>(
-      gfx::Rect{
-          .x0 = x, .y0 = top, .x1 = x + 1, .y1 = Bounds().y1 - bottom_inset},
-      name, kFollowLeftTop, BViewFlag::WillDraw);
-  view->SetViewColor(color);
-  BView* added = view.get();
-  AddChild(std::move(view));
+View* InfoBar::add_separator_view(float x, float top, float bottom_inset,
+                                  const gfx::Color& color, const char* name) {
+  auto view = std::make_unique<View>(
+      gfx::Rect{x, top, x + 1, bounds().y1 - bottom_inset}, name,
+      follow_left_top, ViewFlag::will_draw);
+  view->set_view_color(color);
+  View* added = view.get();
+  add_child(std::move(view));
   return added;
 }
 
 void InfoBar::add_separator_item(float x, bool final_separator) {
   const gfx::Color mid_col = offset_color(dark_edge1_, 20);
-  BView* sep_view_edge1 =
+  View* sep_view_edge1 =
       add_separator_view(x, 1, 2, mid_col, "Infobar:Separator");
   x++;
-  BView* sep_view =
+  View* sep_view =
       add_separator_view(x, 0, 1, dark_edge2_, "InfoBar:Separator");
   x++;
 
   if (!final_separator) {
-    BView* sep_view_edge2 =
+    View* sep_view_edge2 =
         add_separator_view(x, 0, 1, light_edge_, "InfoBar:SeparatorEdge");
     x++;
     separator_list_.AddItem(sep_view_edge2);
@@ -289,8 +281,8 @@ void InfoBar::add_separator_item(float x, bool final_separator) {
 
     // If full length bars are needed by user then hide the final separators
     if (prefs_interface().find_bool_def(pf_full_length_bars, false)) {
-      final_sep_edge_->Hide();
-      final_sep_->Hide();
+      final_sep_edge_->hide();
+      final_sep_->hide();
     }
   }
 
@@ -309,9 +301,9 @@ BarberPole* InfoBar::load_indicator() const { return barber_pole_; }
 
 float InfoBar::height() const {
   if (is_hidden_) {
-    return Frame().Height() - static_cast<float>(vert_gap_);
+    return frame().height() - static_cast<float>(vert_gap_);
   }
-  return Frame().Height();
+  return frame().height();
 }
 
 void InfoBar::redraw() {
@@ -322,14 +314,14 @@ void InfoBar::redraw() {
 
   // If full length bars are needed by user then hide the final separators
   if (prefs_interface().find_bool_def(pf_full_length_bars, false)) {
-    final_sep_edge_->Hide();
-    final_sep_->Hide();
+    final_sep_edge_->hide();
+    final_sep_->hide();
   } else {
-    final_sep_edge_->Show();
-    final_sep_->Show();
+    final_sep_edge_->show();
+    final_sep_->show();
   }
 
-  Invalidate();
+  invalidate();
 }
 
 }  // namespace beezer_app

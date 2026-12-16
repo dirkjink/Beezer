@@ -32,44 +32,40 @@
 
 #include <beezer/bitmap_pool.hpp>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <memory>
 #include <utility>
 
 namespace beezer_app {
 
-BitmapMenuItem::BitmapMenuItem(std::unique_ptr<BMenu> sub_menu,
+BitmapMenuItem::BitmapMenuItem(std::unique_ptr<widgets::Menu> sub_menu,
                                SharedBitmap bitmap)
-    : BMenuItem(std::move(sub_menu)), bitmap_(std::move(bitmap)) {}
+    : widgets::MenuItem(std::move(sub_menu)), bitmap_(std::move(bitmap)) {}
 
-void BitmapMenuItem::DrawContent(DrawContext& context) {
+void BitmapMenuItem::draw_content(look::DrawContext& context) {
   if (!bitmap_) {
     return;
   }
 
-  const gfx::Rect pixels = bitmap_->Bounds();
-  const gfx::Point where = ContentLocation();
-  context.canvas.DrawImage(
-      bitmap_->Image(),
-      {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
-      {.x0 = where.x,
-       .y0 = where.y,
-       .x1 = where.x + pixels.Width(),
-       .y1 = where.y + pixels.Height()});
+  const gfx::Rect pixels = bitmap_->bounds();
+  const gfx::Point where = content_location();
+  context.canvas.draw_image(
+      bitmap_->image(), {0, 0, pixels.width(), pixels.height()},
+      {where.x, where.y, where.x + pixels.width(), where.y + pixels.height()});
 }
 
-void BitmapMenuItem::GetContentSize(float* width, float* height) {
+void BitmapMenuItem::get_content_size(float* width, float* height) {
   // NewGUI asks for one of them alone at times (the other is nullptr)
   if (width != nullptr) {
-    *width = bitmap_ ? bitmap_->Bounds().Width() : 16;
+    *width = bitmap_ ? bitmap_->bounds().width() : 16;
   }
   if (height != nullptr) {
-    *height = bitmap_ ? bitmap_->Bounds().Height() : 16;
+    *height = bitmap_ ? bitmap_->bounds().height() : 16;
   }
 }
 

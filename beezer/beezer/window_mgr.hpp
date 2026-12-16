@@ -34,7 +34,7 @@
 
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/messenger.hpp>
 
 #include <mutex>
 #include <string>
@@ -49,7 +49,7 @@ namespace beezer_app {
 class WindowMgr {
  public:
   struct Window {
-    BMessenger messenger;
+    Messenger messenger;
     std::string title;
   };
 
@@ -61,11 +61,11 @@ class WindowMgr {
   WindowMgr& operator=(WindowMgr&&) = delete;
 
   // Public hooks
-  bool add_window(const BMessenger& window, const std::string& title);
-  bool remove_window(const BMessenger& window);
-  void set_title(const BMessenger& window, const std::string& title);
-  void update_from(const BMessenger& source_wnd, bool update_be_app) const;
-  void update_from(const BMessenger& source_wnd, const BMessage& message,
+  bool add_window(const Messenger& window, const std::string& title);
+  bool remove_window(const Messenger& window);
+  void set_title(const Messenger& window, const std::string& title);
+  void update_from(const Messenger& source_wnd, bool update_be_app) const;
+  void update_from(const Messenger& source_wnd, const Message& message,
                    bool update_be_app) const;
   int32 count_windows() const;
   std::vector<Window> windows() const;

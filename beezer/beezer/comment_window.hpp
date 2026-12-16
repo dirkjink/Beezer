@@ -33,26 +33,27 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
 namespace beezer_app {
 
-// NewGUI port: the caller shows it and hands it to BLooper::Run();
+// NewGUI port: the caller shows it and hands it to Looper::run();
 // msg_save_comment goes to the caller's messenger.
-class CommentWindow : public BWindow {
+class CommentWindow : public Window {
  public:
-  CommentWindow(const BMessenger& caller_window, const char* archive_name,
-                const char* comment_text, const BFont* display_font = nullptr);
+  CommentWindow(const Messenger& caller_window, const char* archive_name,
+                const char* comment_text,
+                const text::Font* display_font = nullptr);
 
   // Inherited hooks
-  bool QuitRequested() override;
-  void MessageReceived(BMessage* message) override;
+  bool quit_requested() override;
+  void message_received(Message* message) override;
 
  private:
   // Private members
-  BTextView* text_view_;
-  BMessenger caller_window_;
+  widgets::TextView* text_view_;
+  Messenger caller_window_;
 };
 
 }  // namespace beezer_app

@@ -121,7 +121,7 @@ class LIBBEEZER_EXPORT HashTable {
   //! Adds \a directoryPath to the field \a fieldName of \a message, and the
   //! rows of every entry whose path contains it to \a folderList (folders) or
   //! \a fileList (files). Returns the number of strings added to the message.
-  int32 find_under(BMessage* message, const char* field_name,
+  int32 find_under(Message* message, const char* field_name,
                    const char* directory_path, BList* file_list,
                    BList* folder_list);
   //! The smallest size of kTableSizes that is at least \a minSize, or 0 for

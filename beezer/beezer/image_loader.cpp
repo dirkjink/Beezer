@@ -9,8 +9,8 @@
 
 #include <SupportDefs.h>
 #include <png.h>
-#include <libngui/Bitmap.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/rect.hpp>
 
 #include <cstring>
 #include <filesystem>
@@ -35,7 +35,7 @@ ImageDirectory& image_directory_state() {
 
 }  // namespace
 
-std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
+std::shared_ptr<gfx::Bitmap> load_png(const std::filesystem::path& path) {
   png_image image;
   std::memset(&image, 0, sizeof(image));
   image.version = PNG_IMAGE_VERSION;
@@ -45,19 +45,17 @@ std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path) {
 
   // B, G, R, A in memory: NewGUI's RGBA32, as Haiku's B_RGBA32
   image.format = PNG_FORMAT_BGRA;
-  auto bitmap = std::make_shared<BBitmap>(gfx::Rect{.x0 = 0,
-                                                    .y0 = 0,
-                                                    .x1 = (float)image.width,
-                                                    .y1 = (float)image.height},
-                                          BColorSpace::RGBA32);
-  if (!bitmap->InitCheck().has_value()) {
+  auto bitmap = std::make_shared<gfx::Bitmap>(
+      gfx::Rect{0, 0, (float)image.width, (float)image.height},
+      gfx::ColorSpace::rgba32);
+  if (!bitmap->init_check().has_value()) {
     png_image_free(&image);
     return nullptr;
   }
 
-  const std::span<uint8> bits = bitmap->Bits();
-  if (png_image_finish_read(&image, nullptr, bits.data(), bitmap->BytesPerRow(),
-                            nullptr) == 0) {
+  const std::span<uint8> bits = bitmap->bits();
+  if (png_image_finish_read(&image, nullptr, bits.data(),
+                            bitmap->bytes_per_row(), nullptr) == 0) {
     return nullptr;
   }
   return bitmap;

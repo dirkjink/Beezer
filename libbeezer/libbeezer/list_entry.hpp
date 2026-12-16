@@ -33,15 +33,15 @@
 #include <libbeezer/newgui.hpp>
 
 #include <String.h>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/ColumnTypes.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/column_types.hpp>
 
 #include <ctime>
 #include <memory>
 
 namespace beezer {
 
-// NewGUI port: a row of ngui::BColumnListView instead of an item of the
+// NewGUI port: a row of ngui::widgets::ColumnListView instead of an item of the
 // ColumnListView of Be's days (CLVEasyItem). The fields are in the order of
 // the columns that Archiver::HiddenColumns() counts: the name (with the
 // icon), size, packed size, ratio, path, date, method and CRC. Folders have
@@ -64,21 +64,21 @@ enum ListEntryField {
 };
 
 //! The name of a file or folder with its icon.
-class LIBBEEZER_EXPORT ListEntryNameField : public BStringField {
+class LIBBEEZER_EXPORT ListEntryNameField : public widgets::StringField {
  public:
   //! The name \a name (NULL for "") with \a icon, shared with the archiver's
   //! other rows;
   //! \a folder for a folder, which the list sorts before the files.
-  ListEntryNameField(const char* name, std::shared_ptr<const BBitmap> icon,
+  ListEntryNameField(const char* name, std::shared_ptr<const gfx::Bitmap> icon,
                      bool folder = false);
 
   //! The icon, or NULL.
-  [[nodiscard]] const BBitmap* icon() const;
+  [[nodiscard]] const gfx::Bitmap* icon() const;
   //! Whether the name is a folder's.
   [[nodiscard]] bool is_folder() const;
 
  private:
-  std::shared_ptr<const BBitmap> icon_;
+  std::shared_ptr<const gfx::Bitmap> icon_;
   bool folder_;
 };
 
@@ -86,17 +86,17 @@ class LIBBEEZER_EXPORT ListEntryNameField : public BStringField {
         \brief A row of the archive's list: a file or a folder of the archive.
 
         Archiver::FillLists() makes one per file and folder; the window adds
-        them to its BColumnListView below the row of their folder and owns them
+        them to its ColumnListView below the row of their folder and owns them
         from then on. A folder (a "super item") shows only its name.
 */
-class LIBBEEZER_EXPORT ListEntry : public BRow {
+class LIBBEEZER_EXPORT ListEntry : public widgets::Row {
  public:
   //! A row at depth \a level; \a superitem for a folder, \a expanded whether it
   //! starts open. The texts may be NULL; \a fullPath is the path in the
   //! archive, \a dirPath its folder, \a length and \a packed the sizes in
   //! bytes, \a timeValue the time of the last change.
   ListEntry(uint32 level, bool superitem, bool expanded,
-            std::shared_ptr<const BBitmap> icon, const char* name,
+            std::shared_ptr<const gfx::Bitmap> icon, const char* name,
             const char* ratio, const char* directory, const char* method,
             const char* crc, const char* full, int64 length, int64 packed,
             time_t timestamp);

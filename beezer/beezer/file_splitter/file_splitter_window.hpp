@@ -36,7 +36,7 @@
 #include <Entry.h>
 #include <String.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 
@@ -47,13 +47,13 @@ class BevelView;
 class RecentMgr;
 class SelectDirPanel;
 
-// NewGUI port: the caller shows it and hands it to BLooper::Run(). The thread
+// NewGUI port: the caller shows it and hands it to Looper::run(). The thread
 // gets copies of what it needs and answers with a message; the self-joining
 // "executable" is a shell script (Haiku's version copied its JoinerStub program
 // beside the pieces). The window shows the progress without Haiku's animation;
 // its height stays fixed (NewGUI has no B_NOT_V_RESIZABLE, the size limits keep
 // it).
-class FileSplitterWindow : public BWindow {
+class FileSplitterWindow : public Window {
  public:
   // The window's messages (two windows share some of the codes)
   static constexpr uint32 msg_split_now = 'splt';
@@ -75,19 +75,19 @@ class FileSplitterWindow : public BWindow {
   FileSplitterWindow& operator=(FileSplitterWindow&&) = delete;
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
-  bool QuitRequested() override;
+  void message_received(Message* message) override;
+  bool quit_requested() override;
 
  private:
-  // The handlers of MessageReceived()'s messages
+  // The handlers of message_received()'s messages
   void on_split_now();
-  void on_answer_force_close(BMessage* message);
-  void on_operation_complete(BMessage* message);
+  void on_answer_force_close(Message* message);
+  void on_operation_complete(Message* message);
   void on_select_split_file();
-  void on_split_file_selected(BMessage* message);
+  void on_split_file_selected(Message* message);
   void on_select_split_folder();
-  void on_split_folder_selected(BMessage* message);
-  void on_simple_data(BMessage* message);
+  void on_split_folder_selected(Message* message);
+  void on_simple_data(Message* message);
 
   // Private hooks
   void toggle_window_height(bool expand);
@@ -104,18 +104,18 @@ class FileSplitterWindow : public BWindow {
 
   // Private members
   BevelView *back_view_, *inner_view_;
-  BMenu *file_menu_, *folder_menu_;
-  BMenuField *file_field_, *folder_field_, *size_field_, *prefix_field_;
-  BPopUpMenu *size_pop_up_, *prefix_pop_up_;
-  BTextControl *file_path_view_, *folder_path_view_, *custom_size_view_,
+  widgets::Menu *file_menu_, *folder_menu_;
+  widgets::MenuField *file_field_, *folder_field_, *size_field_, *prefix_field_;
+  widgets::PopUpMenu *size_pop_up_, *prefix_pop_up_;
+  widgets::TextField *file_path_view_, *folder_path_view_, *custom_size_view_,
       *separator_view_;
-  BButton *select_file_btn_{}, *select_folder_btn_{}, *split_btn_;
-  BStringView *desc_str_, *desc_str2_, *size_str_;
+  widgets::Button *select_file_btn_{}, *select_folder_btn_{}, *split_btn_;
+  widgets::Label *desc_str_, *desc_str2_, *size_str_;
   BeezerStringView* pieces_str_;
-  BCheckBox *create_chk_, *open_dir_chk_, *close_chk_;
-  BStatusBar* status_bar_;
+  widgets::CheckBox *create_chk_, *open_dir_chk_, *close_chk_;
+  widgets::StatusBar* status_bar_;
   std::unique_ptr<SelectDirPanel> dir_panel_;
-  std::unique_ptr<BFilePanel> file_panel_;
+  std::unique_ptr<widgets::FilePanel> file_panel_;
   float hide_progress_, show_progress_, min_width_;
   BEntry file_entry_;
   BDirectory dest_dir_;

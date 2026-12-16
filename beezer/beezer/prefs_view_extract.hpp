@@ -47,7 +47,8 @@ class PrefsViewExtract : public PrefsView {
 
  private:
   // Private members
-  BCheckBox *open_folder_chk_{}, *close_chk_{}, *quit_chk_{}, *drag_chk_{};
+  widgets::CheckBox *open_folder_chk_{}, *close_chk_{}, *quit_chk_{},
+      *drag_chk_{};
 };
 
 }  // namespace beezer_app

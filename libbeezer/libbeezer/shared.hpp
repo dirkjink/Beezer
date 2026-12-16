@@ -65,7 +65,7 @@ constexpr status_t bzr_archive_path_init_error = 'apie';
 //! The user canceled the archiver's operation.
 constexpr status_t bzr_cancel_archiver = 'cana';
 
-//! The message an operation sends its BMessenger for each file, with the
+//! The message an operation sends its Messenger for each file, with the
 //! file's name in "text" and the step of the progress in "delta"; it waits for
 //! the reply.
 constexpr uint32 bzr_update_progress = 'upda';

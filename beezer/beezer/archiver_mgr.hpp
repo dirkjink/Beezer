@@ -36,7 +36,7 @@
 #include <SupportDefs.h>
 #include <libbeezer/archivers.hpp>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/messenger.hpp>
 
 #include <memory>
 #include <string>
@@ -52,8 +52,8 @@ namespace beezer_app {
 // NewGUI port: the archivers are part of Beezer (Archivers.h); what is left
 // here is for the windows: the menu of archive types and making an archiver
 // with the user told of missing programs.
-std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
-                                                     BList* ark_extensions);
+std::unique_ptr<widgets::PopUpMenu> build_archive_types_menu(
+    const Messenger& target, BList* ark_extensions);
 Archiver* new_archiver(const char* name, bool popup_errors,
                        status_t* return_code);
 void show_archiver_errors(status_t result);
@@ -62,7 +62,7 @@ void show_archiver_errors(status_t result);
 // (bzr_menuitem_selected, \a message): a check item is toggled, if it is still
 // one of that menu (radio items mark themselves)
 void toggle_archiver_menu_item(const Archiver* archiver,
-                               const BMessage* message);
+                               const Message* message);
 
 // NewGUI port: the save dialog of the system takes no menu of archive types
 // (Haiku's panel had one), so the name tells the type: the archive types with

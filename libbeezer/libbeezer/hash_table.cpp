@@ -34,7 +34,7 @@
 #include <List.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
 #include <cstddef>
 #include <cstring>
@@ -158,14 +158,14 @@ HashEntry* HashTable::look_up(const char* str, bool insert, bool* was_found,
   return force_insert(str, copy_input);
 }
 
-int32 HashTable::find_under(BMessage* message, const char* field_name,
+int32 HashTable::find_under(Message* message, const char* field_name,
                             const char* directory_path, BList* file_list,
                             BList* folder_list) {
   // Add all hashitems which is under the specified directoryPath,
   // eg: if directory path is be/book, then add be/book/* (everything under it)
   // Could be an expensive operation since entire table is scanned
   int32 count = 0L;
-  (void)message->AddString(field_name, directory_path);
+  (void)message->add_string(field_name, directory_path);
   count++;
   for (int64 bucket = 0LL; bucket < table_size_; bucket++) {
     for (HashEntry* element = table_[bucket]; element != nullptr;) {

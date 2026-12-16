@@ -79,7 +79,7 @@ submodule.
 
 | Path | Version | Commit | License | Upstream | Linked by |
 | --- | --- | --- | --- | --- | --- |
-| external/NewGUI | main (after v0.1.0-rc.1) | e5f5cd206ab5be8325b9d74a12172b77a070d07f | MIT | https://github.com/dirkjink/NewGUI.git | libbeezer (PUBLIC), beezer |
+| external/NewGUI | main (after v0.1.0-rc.2) | 306ee7f1b38b12da42dec42db36286e016b7315f | MIT | https://github.com/dirkjink/NewGUI.git | libbeezer (PUBLIC), beezer |
 
 **Beezer: NewGUI is pinned to a commit of its branch `main`, not to a
 release tag** (a deviation from rules 2 and 4). Beezer is the trial port that

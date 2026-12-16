@@ -33,7 +33,7 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/window.hpp>
 
 #include <vector>
 
@@ -42,14 +42,14 @@ namespace beezer_app {
 class BevelView;
 class PrefsView;
 
-constexpr uint32 msg_close_prefs = 'clpf';
-constexpr uint32 msg_save_prefs = 'svpf';
-constexpr uint32 msg_prefs_panel_selected = 'pspf';
+constexpr std::uint32_t msg_close_prefs = 'clpf';
+constexpr std::uint32_t msg_save_prefs = 'svpf';
+constexpr std::uint32_t msg_prefs_panel_selected = 'pspf';
 
-// NewGUI port: the caller shows it and hands it to BLooper::Run(); it tells the
+// NewGUI port: the caller shows it and hands it to Looper::run(); it tells the
 // application when it closes (msg_close_prefs, from the destructor: Quit() is
 // not virtual in NewGUI).
-class PrefsWindow : public BWindow {
+class PrefsWindow : public Window {
  public:
   PrefsWindow();
   ~PrefsWindow() override;
@@ -59,8 +59,8 @@ class PrefsWindow : public BWindow {
   PrefsWindow& operator=(PrefsWindow&&) = delete;
 
   // Inherited hooks
-  bool QuitRequested() override;
-  void MessageReceived(BMessage* message) override;
+  bool quit_requested() override;
+  void message_received(Message* message) override;
 
  private:
   // Private hooks
@@ -72,8 +72,8 @@ class PrefsWindow : public BWindow {
   std::vector<PrefsView*> panel_list_;
   PrefsView* current_panel_{nullptr};
   BevelView* back_view_{};
-  BListView* list_view_{};
-  BTextView* desc_text_view_{};
+  widgets::ListView* list_view_{};
+  widgets::TextView* desc_text_view_{};
 };
 
 }  // namespace beezer_app

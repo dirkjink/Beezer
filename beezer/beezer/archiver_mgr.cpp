@@ -41,13 +41,13 @@
 #include <libbeezer/archivers.hpp>
 #include <libbeezer/msg_constants.hpp>
 #include <libbeezer/shared.hpp>
-#include <libngui/Alert.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/PopUpMenu.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/alert.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
 #include <cstdlib>
 #include <memory>
@@ -59,21 +59,21 @@
 
 namespace beezer_app {
 
-std::unique_ptr<BPopUpMenu> build_archive_types_menu(const BMessenger& target,
-                                                     BList* ark_extensions) {
+std::unique_ptr<widgets::PopUpMenu> build_archive_types_menu(
+    const Messenger& target, BList* ark_extensions) {
   // target is where the message will be sent when an archive type is selected
   // from the menu
-  auto ark_type_pop_up = std::make_unique<BPopUpMenu>("");
+  auto ark_type_pop_up = std::make_unique<widgets::PopUpMenu>("");
   const BList ark_types = archivers_installed(ark_extensions);
   for (int32 i = 0; i < ark_types.CountItems(); i++) {
-    auto click_msg = std::make_unique<BMessage>(msg_ark_type_selected);
-    (void)click_msg->AddString(
+    auto click_msg = std::make_unique<Message>(msg_ark_type_selected);
+    (void)click_msg->add_string(
         text_field, static_cast<const char*>(ark_extensions->ItemAtFast(i)));
-    auto ark_type_item = std::make_unique<BMenuItem>(
+    auto ark_type_item = std::make_unique<widgets::MenuItem>(
         static_cast<const char*>(ark_types.ItemAtFast(i)),
         std::move(click_msg));
-    ark_type_item->SetTarget(target);
-    ark_type_pop_up->AddItem(std::move(ark_type_item));
+    ark_type_item->set_target(target);
+    ark_type_pop_up->add_item(std::move(ark_type_item));
     free(ark_types.ItemAtFast(i));
   }
 
@@ -84,35 +84,37 @@ void show_archiver_errors(status_t result) {
   // Tells the user of the archive program the archiver did not find (NewGUI's
   // alerts do not wait)
   if (result == bzr_binary_missing) {
-    (void)BAlert::Go(std::make_unique<BAlert>(
+    (void)widgets::Alert::go(std::make_unique<widgets::Alert>(
         "error", str(s_binary_missing), str(s_ok), "", "",
-        BButtonWidth::AsUsual, BButtonSpacing::Even, BAlertType::Stop));
+        ButtonWidth::as_usual, widgets::ButtonSpacing::even,
+        widgets::AlertType::stop));
   } else if (result == bzr_optional_binary_missing) {
-    (void)BAlert::Go(std::make_unique<BAlert>(
+    (void)widgets::Alert::go(std::make_unique<widgets::Alert>(
         "error", str(s_optional_binary_missing), str(s_ok), "", "",
-        BButtonWidth::AsUsual, BButtonSpacing::Even, BAlertType::Info));
+        ButtonWidth::as_usual, widgets::ButtonSpacing::even,
+        widgets::AlertType::info));
   }
 }
 
 void toggle_archiver_menu_item(const Archiver* archiver,
-                               const BMessage* message) {
-  const auto* source =
-      static_cast<const BMenuItem*>(message->GetPointer("source", nullptr));
+                               const Message* message) {
+  const auto* source = static_cast<const widgets::MenuItem*>(
+      message->get_pointer("source", nullptr));
   if (archiver == nullptr || archiver->settings_menu() == nullptr ||
       source == nullptr) {
     return;
   }
 
-  std::vector<BMenu*> menus = {archiver->settings_menu()};
+  std::vector<widgets::Menu*> menus = {archiver->settings_menu()};
   while (!menus.empty()) {
-    BMenu* menu = menus.back();
+    widgets::Menu* menu = menus.back();
     menus.pop_back();
-    for (int32 i = 0; i < menu->CountItems(); i++) {
-      BMenuItem* item = menu->ItemAt(i);
-      if (item->Submenu() != nullptr) {
-        menus.push_back(item->Submenu());
-      } else if (item == source && !menu->IsRadioMode()) {
-        item->SetMarked(!item->IsMarked());
+    for (int32 i = 0; i < menu->count_items(); i++) {
+      widgets::MenuItem* item = menu->item_at(i);
+      if (item->submenu() != nullptr) {
+        menus.push_back(item->submenu());
+      } else if (item == source && !menu->is_radio_mode()) {
+        item->set_marked(!item->is_marked());
       }
     }
   }
@@ -173,7 +175,7 @@ std::string archive_type_for_new_name(std::string& name) {
   }
 
   // The default type, whose extension the name gets
-  const std::string default_type(prefs_misc().GetString(pf_default_ark, ""));
+  const std::string default_type(prefs_misc().get_string(pf_default_ark, ""));
   const std::pair<std::string, std::string>* chosen = &types.back();
   for (const auto& type : types) {
     if (type.first == default_type) {

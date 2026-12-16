@@ -58,14 +58,14 @@
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/msg_constants.hpp>
 #include <libbeezer/shared.hpp>
-#include <libngui/Alert.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/FilePanel.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/alert.hpp>
+#include <libngui/widgets/file_panel.hpp>
 
 #include <cstdlib>
 #include <filesystem>
@@ -82,17 +82,17 @@ namespace beezer_app {
 #endif
 
 Beezer::Beezer(int argc, char** argv)
-    : BApplication(app_signature, argc, argv),
+    : Application(app_signature, argc, argv),
       // NewGUI port: the size Haiku's version took for screens larger than
-      // 640x480 (NewGUI has no BScreen; MoveOnScreen() keeps a window on a
+      // 640x480 (NewGUI has no BScreen; move_on_screen() keeps a window on a
       // smaller one)
-      default_window_rect_(gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 711, .y1 = 501}),
+      default_window_rect_(gfx::Rect{0, 0, 711, 501}),
       new_window_rect_(default_window_rect_) {
   // NewGUI port: the desktop finds Beezer's desktop file, its name and icon,
   // for its windows and notifications by this ID (Wayland's app_id, X11's
-  // WM_CLASS; data/desktop); before UsePlatform(), which hands it on, and the
+  // WM_CLASS; data/desktop); before use_platform(), which hands it on, and the
   // first window. The ID is a valid one (BeezerAppTest).
-  (void)SetAppMetadata("Beezer", BEEZER_VERSION, BEEZER_APP_ID);
+  (void)set_app_metadata("Beezer", BEEZER_VERSION, BEEZER_APP_ID);
 
   // Very important, critically ordered!
   init_paths();
@@ -126,21 +126,21 @@ Beezer::~Beezer() {
   close_prefs();
 }
 
-void Beezer::ReadyToRun() {
-  if (n_windows_ == 0 && !startup_wnd_.IsValid() && !add_on_wnd_.IsValid()) {
+void Beezer::ready_to_run() {
+  if (n_windows_ == 0 && !startup_wnd_.is_valid() && !add_on_wnd_.is_valid()) {
     show_startup_window(true);
   }
 }
 
-bool Beezer::QuitRequested() {
+bool Beezer::quit_requested() {
   // NewGUI port: a window busy with its archive closes when its work is done;
   // then the last window's msg_unreg_window quits the application (Haiku's
   // version quit the windows as they were)
   quitting_ = true;
-  return BApplication::QuitRequested();
+  return Application::quit_requested();
 }
 
-void Beezer::MessageReceived(BMessage* message) {
+void Beezer::message_received(Message* message) {
   switch (message->what) {
     case msg_file_new: {
       show_create_panel();
@@ -166,11 +166,10 @@ void Beezer::MessageReceived(BMessage* message) {
           prefs_recent().find_int8_def(pf_num_recent_ext, 5));
 
       // Update extract path menu
-      window_mgr_->update_from(BMessenger(), BMessage(msg_update_recent),
+      window_mgr_->update_from(Messenger(), Message(msg_update_recent), false);
+      window_mgr_->update_from(Messenger(), Message(msg_update_interface),
                                false);
-      window_mgr_->update_from(BMessenger(), BMessage(msg_update_interface),
-                               false);
-      prefs_wnd_ = BMessenger();
+      prefs_wnd_ = Messenger();
       break;
     }
 
@@ -190,7 +189,7 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     case msg_close_file_splitter: {
-      split_wnd_ = BMessenger();
+      split_wnd_ = Messenger();
       break;
     }
 
@@ -200,7 +199,7 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     case msg_close_file_joiner: {
-      join_wnd_ = BMessenger();
+      join_wnd_ = Messenger();
       break;
     }
 
@@ -210,11 +209,11 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     case msg_close_about: {
-      about_wnd_ = BMessenger();
+      about_wnd_ = Messenger();
       break;
     }
 
-    case ngui::kCancel: {
+    case ngui::msg_cancel: {
       on_ngui(message);
       break;
     }
@@ -252,98 +251,98 @@ void Beezer::MessageReceived(BMessage* message) {
     }
 
     default:
-      BApplication::MessageReceived(message);
+      Application::message_received(message);
       break;
   }
 }
 
 void Beezer::on_edit_preferences() {
-  if (!prefs_wnd_.IsValid()) {
+  if (!prefs_wnd_.is_valid()) {
     auto prefs_wnd = std::make_unique<PrefsWindow>();
-    prefs_wnd->Show();
-    if (auto messenger = BLooper::Run(std::move(prefs_wnd))) {
+    prefs_wnd->show();
+    if (auto messenger = Looper::run(std::move(prefs_wnd))) {
       prefs_wnd_ = *messenger;
     }
   } else {
-    (void)prefs_wnd_.SendMessage(msg_switch_window);
+    (void)prefs_wnd_.send_message(msg_switch_window);
   }
 }
 
-void Beezer::on_tools_file_splitter(BMessage* message) {
-  if (!split_wnd_.IsValid()) {
+void Beezer::on_tools_file_splitter(Message* message) {
+  if (!split_wnd_.is_valid()) {
     auto split_wnd = std::make_unique<FileSplitterWindow>(
         split_files_mgr_.get(), split_dirs_mgr_.get());
-    split_wnd->Show();
-    if (auto messenger = BLooper::Run(std::move(split_wnd))) {
+    split_wnd->show();
+    if (auto messenger = Looper::run(std::move(split_wnd))) {
       split_wnd_ = *messenger;
     }
 
     // message might have the path of a file (an archive's window sends it),
     // so pass it on
-    if (message->HasString("paths")) {
-      (void)split_wnd_.SendMessage(*message);
+    if (message->has_string("paths")) {
+      (void)split_wnd_.send_message(*message);
     }
   } else {
-    (void)split_wnd_.SendMessage(msg_switch_window);
+    (void)split_wnd_.send_message(msg_switch_window);
   }
 }
 
-void Beezer::on_launch_tracker_addon(BMessage* message) {
+void Beezer::on_launch_tracker_addon(Message* message) {
   // QuickCreate for the files in "paths" (Haiku's Tracker add-on sent their
   // refs)
   std::vector<std::string> paths;
-  for (int32 i = 0; auto value = message->FindString("paths", i); i++) {
+  for (int32 i = 0; auto value = message->find_string("paths", i); i++) {
     paths.emplace_back(*value);
   }
   show_add_on_window(paths);
 }
 
 void Beezer::on_close_addon() {
-  add_on_wnd_ = BMessenger();
-  if (n_windows_ == 0 && !startup_wnd_.IsValid()) {
-    (void)PostMessage(kQuitRequested);
+  add_on_wnd_ = Messenger();
+  if (n_windows_ == 0 && !startup_wnd_.is_valid()) {
+    (void)post_message(msg_quit_requested);
   }
 }
 
 void Beezer::on_tools_file_joiner() {
-  if (!join_wnd_.IsValid()) {
+  if (!join_wnd_.is_valid()) {
     auto join_wnd = std::make_unique<FileJoinerWindow>(split_dirs_mgr_.get());
-    join_wnd->Show();
-    if (auto messenger = BLooper::Run(std::move(join_wnd))) {
+    join_wnd->show();
+    if (auto messenger = Looper::run(std::move(join_wnd))) {
       join_wnd_ = *messenger;
     }
   } else {
-    (void)join_wnd_.SendMessage(msg_switch_window);
+    (void)join_wnd_.send_message(msg_switch_window);
   }
 }
 
 void Beezer::on_file_about() {
-  if (!about_wnd_.IsValid()) {
+  if (!about_wnd_.is_valid()) {
     auto about_wnd = std::make_unique<AboutWindow>(BEEZER_BUILD_DATE);
-    about_wnd->Show();
-    if (auto messenger = BLooper::Run(std::move(about_wnd))) {
+    about_wnd->show();
+    if (auto messenger = Looper::run(std::move(about_wnd))) {
       about_wnd_ = *messenger;
     }
   } else {
-    (void)about_wnd_.SendMessage(msg_switch_window);
+    (void)about_wnd_.send_message(msg_switch_window);
   }
 }
 
-void Beezer::on_ngui(BMessage* message) {
+void Beezer::on_ngui(Message* message) {
   // The open panel was closed without a choice, or after one
-  if (n_windows_ == 0 && !startup_wnd_.IsValid() &&
-      message->GetInt32("old_what", 0) != (int32)kRefsReceived) {
-    (void)PostMessage(kQuitRequested);
+  if (n_windows_ == 0 && !startup_wnd_.is_valid() &&
+      message->get_int32("old_what", 0) != (int32)msg_refs_received) {
+    (void)post_message(msg_quit_requested);
   }
 }
 
 void Beezer::on_close_startup() {
   // Only the startup window that was shown counts; one that did not show
   // (the preferences start with the open panel) closes at once
-  const bool was_shown = startup_wnd_.IsValid();
-  startup_wnd_ = BMessenger();
+  const bool was_shown = startup_wnd_.is_valid();
+  startup_wnd_ = Messenger();
   if (was_shown && n_windows_ == 0) {
-    (void)PostMessage(kQuitRequested);
+    (void)post_message(msg_quit_requested);
   }
 }
 
@@ -351,21 +350,21 @@ void Beezer::on_file_help() {
   const BPath help_file_path(docs_path_.c_str(), "Index.html");
   const BEntry help_file_entry(help_file_path.Path(), true);
   if (!help_file_entry.Exists()) {
-    (void)BAlert::Go(std::make_unique<BAlert>(
+    (void)widgets::Alert::go(std::make_unique<widgets::Alert>(
         "error", str(s_help_file_not_found), str(s_ok), "", "",
-        BButtonWidth::AsUsual, BAlertType::Stop));
+        ButtonWidth::as_usual, widgets::AlertType::stop));
   } else {
     open_entry(docs_path_.c_str(), "Index.html", false);
   }
 }
 
-void Beezer::RefsReceived(BMessage* message) {
+void Beezer::refs_received(Message* message) {
   // NewGUI: the paths of files in "paths" (the open panel, files dropped on the
   // startup window)
   open_paths(message, "paths");
 }
 
-void Beezer::ArgvReceived(std::span<const std::string> arguments) {
+void Beezer::argv_received(std::span<const std::string> arguments) {
   // "--create <files>": QuickCreate, an archive of the files (Haiku's Tracker
   // add-on)
   if (!arguments.empty() &&
@@ -387,8 +386,8 @@ void Beezer::ArgvReceived(std::span<const std::string> arguments) {
 }
 
 void Beezer::show_add_on_window(const std::vector<std::string>& paths) {
-  if (add_on_wnd_.IsValid()) {
-    (void)add_on_wnd_.SendMessage(msg_switch_window);
+  if (add_on_wnd_.is_valid()) {
+    (void)add_on_wnd_.send_message(msg_switch_window);
     return;
   }
 
@@ -401,20 +400,20 @@ void Beezer::show_add_on_window(const std::vector<std::string>& paths) {
   }
 
   auto add_on_wnd = std::make_unique<AddOnWindow>(existing);
-  add_on_wnd->Show();
-  if (auto messenger = BLooper::Run(std::move(add_on_wnd))) {
+  add_on_wnd->show();
+  if (auto messenger = Looper::run(std::move(add_on_wnd))) {
     add_on_wnd_ = *messenger;
   }
 }
 
-void Beezer::open_paths(const BMessage* message, const char* field) {
-  for (const BFieldInfo& info : message->Fields(BTypeCode::String)) {
+void Beezer::open_paths(const Message* message, const char* field) {
+  for (const FieldInfo& info : message->fields(TypeCode::string)) {
     if (info.name != field) {
       continue;
     }
 
     for (int32 i = info.count - 1; i >= 0; i--) {
-      auto value = message->FindString(field, i);
+      auto value = message->find_string(field, i);
       if (!value) {
         continue;
       }
@@ -428,8 +427,8 @@ void Beezer::open_paths(const BMessage* message, const char* field) {
   }
 }
 
-BMessenger Beezer::register_window(const char* path) {
-  new_window_rect_.OffsetBy(15, 15);
+Messenger Beezer::register_window(const char* path) {
+  new_window_rect_.offset_by(15, 15);
   if (new_window_rect_.x0 - default_window_rect_.x0 > 10 * 15) {
     new_window_rect_ = default_window_rect_;
   }
@@ -437,9 +436,9 @@ BMessenger Beezer::register_window(const char* path) {
   if (path != nullptr) {
     // Try and locate the window that has this file open, if so activate THAT
     // window and return
-    BMessenger window = window_for_path(path);
-    if (window.IsValid()) {
-      (void)window.SendMessage(msg_switch_window);
+    Messenger window = window_for_path(path);
+    if (window.is_valid()) {
+      (void)window.send_message(msg_switch_window);
       return window;
     }
   }
@@ -458,38 +457,38 @@ void Beezer::un_register_window() {
   // it or else quit)
   if (n_windows_ == 0) {
     if (!quitting_ && prefs_misc().find_bool_def(pf_welcome_on_quit, true)) {
-      if (!startup_wnd_.IsValid()) {
+      if (!startup_wnd_.is_valid()) {
         show_startup_window(false);
       }
     } else {
-      (void)PostMessage(kQuitRequested);
+      (void)post_message(msg_quit_requested);
     }
   }
 }
 
 int32 Beezer::count_main_windows() const { return (int32)n_windows_; }
 
-BMessenger Beezer::window_for_path(const char* path) const {
+Messenger Beezer::window_for_path(const char* path) const {
   // Find a window that has the corresponding archive already open. We will try
   // as much as possible not to have 2 copies of the same archive running in 2
   // different windows
   auto found = window_paths_.find(path);
-  if (found != window_paths_.end() && found->second.IsValid()) {
+  if (found != window_paths_.end() && found->second.is_valid()) {
     return found->second;
   }
 
   return {};
 }
 
-BMessenger Beezer::create_window(const char* path) {
+Messenger Beezer::create_window(const char* path) {
   // Increment real window count
   n_windows_++;
 
   // Close startup window (NewGUI port: Haiku's version hid it and showed it
   // again later)
-  if (startup_wnd_.IsValid()) {
-    (void)startup_wnd_.SendMessage(kQuitRequested);
-    startup_wnd_ = BMessenger();
+  if (startup_wnd_.is_valid()) {
+    (void)startup_wnd_.send_message(msg_quit_requested);
+    startup_wnd_ = Messenger();
   }
 
   auto window = std::make_unique<MainWindow>(
@@ -501,9 +500,9 @@ BMessenger Beezer::create_window(const char* path) {
     window->load_default_settings();  // in case of creating an archive
   }
 
-  window->MoveOnScreen();
-  window->Show();
-  auto messenger = BLooper::Run(std::move(window));
+  window->move_on_screen();
+  window->show();
+  auto messenger = Looper::run(std::move(window));
   if (!messenger) {
     n_windows_--;
     return {};
@@ -514,9 +513,9 @@ BMessenger Beezer::create_window(const char* path) {
     // NewGUI port: the window opens the archive on its own; if it cannot, it
     // closes (Haiku's version waited for its answer)
     window_paths_[path] = *messenger;
-    BMessage msg(msg_open_requested);
-    (void)msg.AddString(path_field, path);
-    (void)messenger->SendMessage(msg);
+    Message msg(msg_open_requested);
+    (void)msg.add_string(path_field, path);
+    (void)messenger->send_message(msg);
   }
 
   return *messenger;
@@ -529,21 +528,22 @@ void Beezer::show_startup_window(bool startup) {
     return;
   }
 
-  startup_wnd->Show();
-  if (auto messenger = BLooper::Run(std::move(startup_wnd))) {
+  startup_wnd->show();
+  if (auto messenger = Looper::run(std::move(startup_wnd))) {
     startup_wnd_ = *messenger;
   }
 }
 
 void Beezer::show_open_panel() {
   if (open_file_panel_ == nullptr) {
-    open_file_panel_ = std::make_unique<BFilePanel>(
-        BFilePanelMode::Open, BMessenger(this),
-        prefs_paths().GetString(pf_def_open_path, ""), BNodeFlavor::File, true);
-    open_file_panel_->SetTitle(str(s_open_panel_title));
+    open_file_panel_ = std::make_unique<widgets::FilePanel>(
+        widgets::FilePanelMode::open, Messenger(this),
+        prefs_paths().get_string(pf_def_open_path, ""),
+        widgets::NodeFlavor::file, true);
+    open_file_panel_->set_title(str(s_open_panel_title));
   }
 
-  (void)open_file_panel_->Show();
+  (void)open_file_panel_->show();
 }
 
 void Beezer::show_create_panel() {
@@ -551,17 +551,18 @@ void Beezer::show_create_panel() {
   // the name's extension tells the type (Haiku's panel had a menu of the types,
   // which set the extension)
   if (create_file_panel_ == nullptr) {
-    create_file_panel_ = std::make_unique<BFilePanel>(
-        BFilePanelMode::Save, BMessenger(this),
-        prefs_paths().GetString(pf_def_open_path, ""), BNodeFlavor::File, false,
-        std::make_unique<BMessage>(msg_create_requested));
-    create_file_panel_->SetTitle(str(s_create_panel_title));
-    create_file_panel_->SetButtonLabel(BFilePanelButton::Default,
-                                       str(s_create));
+    create_file_panel_ = std::make_unique<widgets::FilePanel>(
+        widgets::FilePanelMode::save, Messenger(this),
+        prefs_paths().get_string(pf_def_open_path, ""),
+        widgets::NodeFlavor::file, false,
+        std::make_unique<Message>(msg_create_requested));
+    create_file_panel_->set_title(str(s_create_panel_title));
+    create_file_panel_->set_button_label(
+        widgets::FilePanelButton::default_button, str(s_create));
     // A filter names the extension without its dot ("zip", "tar.gz"); SDL
     // refuses "*.zip", and the dialog did not open
     for (const auto& [type, extension] : archive_types_and_extensions()) {
-      create_file_panel_->AddFilter(
+      create_file_panel_->add_filter(
           type, extension.substr(extension.starts_with('.') ? 1 : 0));
     }
   }
@@ -569,13 +570,13 @@ void Beezer::show_create_panel() {
   // The name starts with the default type's extension
   std::string name = str(s_untitled);
   (void)archive_type_for_new_name(name);
-  create_file_panel_->SetSaveText(name);
-  (void)create_file_panel_->Show();
+  create_file_panel_->set_save_text(name);
+  (void)create_file_panel_->show();
 }
 
-void Beezer::create_archive(const BMessage* message) {
-  const std::string directory(message->GetString("directory", ""));
-  std::string name(message->GetString("name", ""));
+void Beezer::create_archive(const Message* message) {
+  const std::string directory(message->get_string("directory", ""));
+  std::string name(message->get_string("name", ""));
   if (directory.empty() || name.empty()) {
     return;
   }
@@ -589,12 +590,12 @@ void Beezer::create_archive(const BMessage* message) {
   }
 
   // The window makes its own archiver and asks for the files
-  const BMessenger window = register_window();
-  BMessage create(msg_create_requested);
-  (void)create.AddString("directory", directory);
-  (void)create.AddString("name", name);
-  (void)create.AddString(text_field, type);
-  (void)window.SendMessage(create);
+  const Messenger window = register_window();
+  Message create(msg_create_requested);
+  (void)create.add_string("directory", directory);
+  (void)create.add_string("name", name);
+  (void)create.add_string(text_field, type);
+  (void)window.send_message(create);
 }
 
 void Beezer::init_paths() {

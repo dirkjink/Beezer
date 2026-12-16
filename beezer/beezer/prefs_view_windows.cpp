@@ -37,8 +37,8 @@
 #include <beezer/prefs_view.hpp>
 
 #include <SupportDefs.h>
-#include <libngui/CheckBox.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/widgets/check_box.hpp>
 
 #include <cstdlib>
 #include <memory>
@@ -55,11 +55,10 @@ PrefsViewWindows::PrefsViewWindows(gfx::Rect frame)
 void PrefsViewWindows::render() {
   float top = margin_;
   auto check_box = [this, &top](const char* name, const char* label) {
-    auto box = std::make_unique<BCheckBox>(
-        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
-        name, label, nullptr);
-    box->ResizeToPreferred();
-    top = box->Frame().y1 + v_gap_;
+    auto box = std::make_unique<widgets::CheckBox>(
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, name, label, nullptr);
+    box->resize_to_preferred();
+    top = box->frame().y1 + v_gap_;
     return add(std::move(box));
   };
 
@@ -78,27 +77,27 @@ void PrefsViewWindows::render() {
 }
 
 void PrefsViewWindows::save() {
-  (void)prefs_windows().SetBool(pf_search_wnd, is_checked(search_chk_));
-  (void)prefs_windows().SetBool(pf_log_wnd, is_checked(log_chk_));
-  (void)prefs_windows().SetBool(pf_comment_wnd, is_checked(comment_chk_));
-  (void)prefs_windows().SetBool(pf_ark_info_wnd, is_checked(ark_info_chk_));
-  (void)prefs_windows().SetBool(pf_welcome_wnd, is_checked(welcome_chk_));
-  (void)prefs_windows().SetBool(pf_prefs_wnd, is_checked(prefs_chk_));
+  (void)prefs_windows().set_bool(pf_search_wnd, is_checked(search_chk_));
+  (void)prefs_windows().set_bool(pf_log_wnd, is_checked(log_chk_));
+  (void)prefs_windows().set_bool(pf_comment_wnd, is_checked(comment_chk_));
+  (void)prefs_windows().set_bool(pf_ark_info_wnd, is_checked(ark_info_chk_));
+  (void)prefs_windows().set_bool(pf_welcome_wnd, is_checked(welcome_chk_));
+  (void)prefs_windows().set_bool(pf_prefs_wnd, is_checked(prefs_chk_));
   prefs_windows().write_prefs();
 }
 
 void PrefsViewWindows::load() {
-  search_chk_->SetValue(
+  search_chk_->set_value(
       static_cast<int32>(prefs_windows().find_bool_def(pf_search_wnd, false)));
-  log_chk_->SetValue(
+  log_chk_->set_value(
       static_cast<int32>(prefs_windows().find_bool_def(pf_log_wnd, true)));
-  comment_chk_->SetValue(
+  comment_chk_->set_value(
       static_cast<int32>(prefs_windows().find_bool_def(pf_comment_wnd, true)));
-  ark_info_chk_->SetValue(
+  ark_info_chk_->set_value(
       static_cast<int32>(prefs_windows().find_bool_def(pf_ark_info_wnd, true)));
-  welcome_chk_->SetValue(
+  welcome_chk_->set_value(
       static_cast<int32>(prefs_windows().find_bool_def(pf_welcome_wnd, true)));
-  prefs_chk_->SetValue(
+  prefs_chk_->set_value(
       static_cast<int32>(prefs_windows().find_bool_def(pf_prefs_wnd, true)));
 }
 

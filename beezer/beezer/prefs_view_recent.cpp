@@ -38,12 +38,12 @@
 
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/CheckBox.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
 
 #include <cstdlib>
 #include <memory>
@@ -60,69 +60,65 @@ PrefsViewRecent::PrefsViewRecent(gfx::Rect frame)
 
 void PrefsViewRecent::render() {
   auto section = [this](float top, const char* text) {
-    auto view = std::make_unique<BStringView>(
-        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
-        "", text);
-    view->SetFont(section_font_);
-    view->ResizeToPreferred();
+    auto view = std::make_unique<widgets::Label>(
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+    view->set_font(section_font_);
+    view->resize_to_preferred();
     return add(std::move(view));
   };
   auto number = [this](float top, const char* name, const char* label) {
-    const float str_w = StringWidth(label) + 6;
-    auto control = std::make_unique<BTextControl>(
-        gfx::Rect{.x0 = 3 * margin_,
-                  .y0 = top,
-                  .x1 = (3 * margin_) + str_w + StringWidth("WWW") + 8,
-                  .y1 = top + 1},
+    const float str_w = string_width(label) + 6;
+    auto control = std::make_unique<widgets::TextField>(
+        gfx::Rect{3 * margin_, top,
+                  (3 * margin_) + str_w + string_width("WWW") + 8, top + 1},
         name, label, "", nullptr);
-    control->TextView()->SetMaxBytes(2);
-    control->TextView()->DisallowChar(keys::kInsert);
-    control->SetDivider(str_w);
+    control->text_view()->set_max_bytes(2);
+    control->text_view()->disallow_char(keys::insert);
+    control->set_divider(str_w);
     return add(std::move(control));
   };
 
-  BStringView* ark_str_view = section(margin_, str(s_prefs_recent_archives));
+  widgets::Label* ark_str_view = section(margin_, str(s_prefs_recent_archives));
   recent_ark_view_ =
-      number(ark_str_view->Frame().y1 + v_gap_ + 2,
+      number(ark_str_view->frame().y1 + v_gap_ + 2,
              "PrefsViewRecent:recentArkView", str(s_prefs_recent_numark));
-  const float top = recent_ark_view_->Frame().y1 + v_gap_ + 2;
-  auto show_path_chk = std::make_unique<BCheckBox>(
-      gfx::Rect{
-          .x0 = 3 * margin_, .y0 = top, .x1 = (3 * margin_) + 1, .y1 = top + 1},
+  const float top = recent_ark_view_->frame().y1 + v_gap_ + 2;
+  auto show_path_chk = std::make_unique<widgets::CheckBox>(
+      gfx::Rect{3 * margin_, top, (3 * margin_) + 1, top + 1},
       "PrefsViewRecent:showPathChk", str(s_prefs_recent_showpath), nullptr);
-  show_path_chk->ResizeToPreferred();
+  show_path_chk->resize_to_preferred();
   show_path_chk_ = add(std::move(show_path_chk));
-  BStringView* ext_str_view = section(show_path_chk_->Frame().y1 + v_gap_ + 8,
-                                      str(s_prefs_recent_extracts));
+  widgets::Label* ext_str_view = section(
+      show_path_chk_->frame().y1 + v_gap_ + 8, str(s_prefs_recent_extracts));
   recent_ext_view_ =
-      number(ext_str_view->Frame().y1 + v_gap_ + 2,
+      number(ext_str_view->frame().y1 + v_gap_ + 2,
              "PrefsViewRecent:recentExtView", str(s_prefs_recent_numext));
   add_revert_button();
 }
 
 void PrefsViewRecent::save() {
-  (void)prefs_recent().SetBool(pf_show_path_in_recent,
-                               is_checked(show_path_chk_));
-  (void)prefs_recent().SetInt8(
+  (void)prefs_recent().set_bool(pf_show_path_in_recent,
+                                is_checked(show_path_chk_));
+  (void)prefs_recent().set_int8(
       pf_num_recent_ark,
-      (int8)abs(atoi(std::string(recent_ark_view_->Text()).c_str())));
-  (void)prefs_recent().SetInt8(
+      (int8)abs(atoi(std::string(recent_ark_view_->text()).c_str())));
+  (void)prefs_recent().set_int8(
       pf_num_recent_ext,
-      (int8)abs(atoi(std::string(recent_ext_view_->Text()).c_str())));
+      (int8)abs(atoi(std::string(recent_ext_view_->text()).c_str())));
   // NewGUI port: the recent settings (Haiku's version wrote the state settings
   // here)
   prefs_recent().write_prefs();
 }
 
 void PrefsViewRecent::load() {
-  show_path_chk_->SetValue(static_cast<int32>(
+  show_path_chk_->set_value(static_cast<int32>(
       prefs_recent().find_bool_def(pf_show_path_in_recent, false)));
   BString buf;
   buf << prefs_recent().find_int8_def(pf_num_recent_ark, 10);
-  recent_ark_view_->SetText(buf.String());
+  recent_ark_view_->set_text(buf.String());
   buf = "";
   buf << prefs_recent().find_int8_def(pf_num_recent_ext, 5);
-  recent_ext_view_->SetText(buf.String());
+  recent_ext_view_->set_text(buf.String());
 }
 
 }  // namespace beezer_app

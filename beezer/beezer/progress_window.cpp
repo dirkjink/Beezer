@@ -43,14 +43,14 @@
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libbeezer/shared.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/StatusBar.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 #include <string>
@@ -58,18 +58,17 @@
 
 namespace beezer_app {
 
-ProgressWindow::ProgressWindow(const BMessenger& caller_window,
-                               BMessage* action_message, volatile bool*& cancel)
-    : BWindow(
-          gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 371, .y1 = 1}, "",
-          BWindowLook::Modal,
-          caller_window.IsValid() ? BWindowFeel::ModalSubset
-                                  : BWindowFeel::Normal,
+ProgressWindow::ProgressWindow(const Messenger& caller_window,
+                               Message* action_message, volatile bool*& cancel)
+    : Window(
+          gfx::Rect{0, 0, 371, 1}, "", WindowLook::modal,
+          caller_window.is_valid() ? WindowFeel::modal_subset
+                                   : WindowFeel::normal,
           // NewGUI has no B_NOT_V_RESIZABLE; the layout keeps the height fixed
-          BWindowFlag::NotZoomable | BWindowFlag::NotClosable |
-              BWindowFlag::AutoUpdateSizeLimits) {
-  if (caller_window.IsValid()) {
-    (void)AddToSubset(caller_window);
+          WindowFlag::not_zoomable | WindowFlag::not_closable |
+              WindowFlag::auto_update_size_limits) {
+  if (caller_window.is_valid()) {
+    (void)add_to_subset(caller_window);
   }
 
   const char* icon_name = nullptr;
@@ -93,82 +92,81 @@ ProgressWindow::ProgressWindow(const BMessenger& caller_window,
     default:
       break;
   }
-  const int32 file_count = action_message->GetInt32(count_field, 0);
+  const int32 file_count = action_message->get_int32(count_field, 0);
   const std::string action(
-      action_message->GetString(progress_action_field, ""));
+      action_message->get_string(progress_action_field, ""));
   const std::string prepare_string(
-      action_message->GetString(preparing_field, ""));
+      action_message->get_string(preparing_field, ""));
 
   auto icon_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32},
-      "ProgressWindow:iconView",
+      gfx::Rect{0, 0, 32, 32}, "ProgressWindow:iconView",
       icon_name != nullptr ? BitmapPool::load_app_vector(icon_name, 32, 32)
                            : nullptr);
-  icon_view->SetExplicitMinSize({.w = 32, .h = 32});
-  icon_view->SetExplicitMaxSize({.w = 32, .h = 32});
+  icon_view->set_explicit_min_size({32, 32});
+  icon_view->set_explicit_max_size({32, 32});
   auto str_view = std::make_unique<HeadingView>(
       "ProgressWindow:StringView", action.c_str(), startup_main_heading);
 
-  auto status_bar = std::make_unique<BStatusBar>("ProgressWindow:StatusBar");
+  auto status_bar =
+      std::make_unique<widgets::StatusBar>("ProgressWindow:StatusBar");
   status_bar_ = status_bar.get();
-  status_bar_->SetText(prepare_string);
-  status_bar_->SetBarHeight(progressbar_height);
-  status_bar_->SetBarColor(progress_color);
-  status_bar_->SetMaxValue(static_cast<float>(file_count));
+  status_bar_->set_text(prepare_string);
+  status_bar_->set_bar_height(progressbar_height);
+  status_bar_->set_bar_color(progress_color);
+  status_bar_->set_max_value(static_cast<float>(file_count));
   file_count_ = file_count;
 
-  auto cancel_button = std::make_unique<BButton>(
+  auto cancel_button = std::make_unique<widgets::Button>(
       "ProgressWindow:CancelButton", str(s_stop_operation),
-      std::make_unique<BMessage>(msg_stop_operation));
+      std::make_unique<Message>(msg_stop_operation));
   cancel_button_ = cancel_button.get();
 
   // FIXME? this doesn't show up unless the SetValue call is changed below
   // leaving it as is for now
-  auto barber_pole = std::make_unique<BarberPole>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 2, .y1 = 2},
-      "ProgressWindow::BarberPole");
+  auto barber_pole = std::make_unique<BarberPole>(gfx::Rect{0, 0, 2, 2},
+                                                  "ProgressWindow::BarberPole");
   barber_pole_ = barber_pole.get();
 
-  BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(icon_view), 0)
-      .AddGroup(BOrientation::Vertical, 0)
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(str_view), 0)
-      .AddGlue()
-      .End()
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(barber_pole), 0)
-      .Add(std::move(status_bar))
-      .End()
-      .End()
-      .End()
-      .AddGroup(BOrientation::Horizontal)
-      .AddGlue()
-      .Add(std::move(cancel_button), 0)
-      .End()
-      .SetInsets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
+  layout::builder::Group<>(this, layout::Orientation::vertical)
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(icon_view), 0)
+      .add_group(layout::Orientation::vertical, 0)
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(str_view), 0)
+      .add_glue()
+      .end()
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(barber_pole), 0)
+      .add(std::move(status_bar))
+      .end()
+      .end()
+      .end()
+      .add_group(layout::Orientation::horizontal)
+      .add_glue()
+      .add(std::move(cancel_button), 0)
+      .end()
+      .set_insets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
 
   // Center window on-screen & set the constraints
-  ResizeToPreferred();
-  if (Frame().Width() < 371) {
-    ResizeTo(371, Frame().Height());
+  resize_to_preferred();
+  if (frame().width() < 371) {
+    resize_to(371, frame().height());
   }
-  CenterOnScreen();
+  center_on_screen();
 
   cancel = &cancel_;
   barber_pole_->set_value(false, false);
-  SetPulseRate(barber_pole_pulse_rate);
+  set_pulse_rate(barber_pole_pulse_rate);
 }
 
-void ProgressWindow::MessageReceived(BMessage* message) {
+void ProgressWindow::message_received(Message* message) {
   switch (message->what) {
     case bzr_update_progress: {
       BString file_count_update_str;
       file_count_update_str << progress_count_++ << " of " << file_count_;
-      status_bar_->Update(1.0F, message->GetString("text", ""),
+      status_bar_->update(1.0F, message->get_string("text", ""),
                           file_count_update_str.String());
-      (void)message->SendReply(BMessage('repl'));
+      (void)message->send_reply(Message('repl'));
       break;
     }
 
@@ -184,10 +182,10 @@ void ProgressWindow::MessageReceived(BMessage* message) {
       // fill fully hence, we do this for it - but maybe we shouldn't be doing
       // it ... don't know Hmm, we don't do it for canceled operations
       if (!cancel_) {
-        const float current_value = status_bar_->CurrentValue();
-        const float max_value = status_bar_->MaxValue();
+        const float current_value = status_bar_->current_value();
+        const float max_value = status_bar_->max_value();
         if (current_value < max_value) {
-          status_bar_->Update(max_value - current_value);
+          status_bar_->update(max_value - current_value);
         }
 
         snooze(65000);
@@ -197,12 +195,12 @@ void ProgressWindow::MessageReceived(BMessage* message) {
       // updates
       snooze(90000);
       barber_pole_->set_value(false, false);
-      Quit();
+      quit();
       break;
     }
 
     default: {
-      BWindow::MessageReceived(message);
+      Window::message_received(message);
       break;
     }
   }

@@ -38,7 +38,7 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
 
 #include <cmath>
 #include <cstddef>
@@ -150,7 +150,7 @@ void Preferences::close() {
 
 void Preferences::write_prefs() {
   // Serialize contents of "prefs" to a file on disk
-  if (prefs_path_str_.Length() > 0 && !IsEmpty()) {
+  if (prefs_path_str_.Length() > 0 && !is_empty()) {
     // Create settings directory if need be
     const BPath file_path(prefs_path_str_.String());
     BPath settings_dir_path;
@@ -160,9 +160,9 @@ void Preferences::write_prefs() {
       create_directory(settings_dir_path.Path(), 0777);
     }
 
-    // NewGUI port: NewGUI's BMessage flattens into bytes (its own format, not
+    // NewGUI port: NewGUI's Message flattens into bytes (its own format, not
     // Haiku's)
-    auto flattened = Flatten();
+    auto flattened = flatten();
     if (!flattened) {
       return;
     }
@@ -189,42 +189,42 @@ void Preferences::read_prefs() {
 
   std::vector<std::byte> data((size_t)size);
   if (std::cmp_equal(file.Read(data.data(), data.size()), data.size())) {
-    (void)Unflatten(data);
+    (void)unflatten(data);
   }
 }
 
-void Preferences::SetColor(const char* name, const gfx::Color& color) {
+void Preferences::set_color(const char* name, const gfx::Color& color) {
   auto component = [](float value) -> uint32 {
     return (uint32)std::lround(std::fmin(std::fmax(value, 0.0F), 1.0F) *
                                255.0F);
   };
-  (void)SetInt32(
+  (void)set_int32(
       name, (int32)((component(color.r) << 24) | (component(color.g) << 16) |
                     (component(color.b) << 8) | component(color.a)));
 }
 
 bool Preferences::find_bool_def(const char* name, bool default_value) const {
-  return GetBool(name, default_value);
+  return get_bool(name, default_value);
 }
 
 int8 Preferences::find_int8_def(const char* name, int8 default_value) const {
-  return GetInt8(name, default_value);
+  return get_int8(name, default_value);
 }
 
 int16 Preferences::find_int16_def(const char* name, int16 default_value) const {
-  return GetInt16(name, default_value);
+  return get_int16(name, default_value);
 }
 
 gfx::Color Preferences::find_color_def(const char* name,
                                        const gfx::Color& default_value) const {
-  auto value = FindInt32(name);
+  auto value = find_int32(name);
   if (!value) {
     return default_value;
   }
 
   const auto val = (uint32)*value;
-  return gfx::Color::FromRgba8((uint8)(val >> 24), (uint8)(val >> 16),
-                               (uint8)(val >> 8), (uint8)val);
+  return gfx::Color::from_rgba8((uint8)(val >> 24), (uint8)(val >> 16),
+                                (uint8)(val >> 8), (uint8)val);
 }
 
 namespace {

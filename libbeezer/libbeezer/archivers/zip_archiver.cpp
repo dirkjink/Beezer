@@ -46,10 +46,10 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <array>
 #include <cstdio>
@@ -186,7 +186,7 @@ status_t ZipArchiver::read_open(FILE* fp) {
   return bzr_done;
 }
 
-status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
+status_t ZipArchiver::open(entry_ref* ref, Message* file_list) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
@@ -232,8 +232,8 @@ status_t ZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   return exit_code;
 }
 
-status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
-                              BMessenger* progress, volatile bool* cancel) {
+status_t ZipArchiver::extract(entry_ref* ref_to_dir, Message* message,
+                              Messenger* progress, volatile bool* cancel) {
   // The folder is checked only for an extraction, which has a messenger
   int32 count = 0;
   const status_t check =
@@ -317,7 +317,7 @@ status_t ZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   return exit_code;
 }
 
-status_t ZipArchiver::read_extract(FILE* fp, BMessenger* progress,
+status_t ZipArchiver::read_extract(FILE* fp, Messenger* progress,
                                    const volatile bool* cancel) {
   // Reads output of unzip while extracting files and updates progress window
   // (thru messenger)
@@ -346,7 +346,7 @@ status_t ZipArchiver::read_extract(FILE* fp, BMessenger* progress,
   return bzr_done;
 }
 
-status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
+status_t ZipArchiver::test(char*& output_str, Messenger* progress,
                            volatile bool* cancel) {
   // Setup the archive testing process
   const BEntry archive_entry(&archive_ref_, true);
@@ -383,7 +383,7 @@ status_t ZipArchiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t ZipArchiver::read_test(FILE* fp, char*& output_str,
-                                BMessenger* progress,
+                                Messenger* progress,
                                 const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
@@ -563,8 +563,8 @@ bool ZipArchiver::supports_folder_entity() const {
 }
 
 status_t ZipArchiver::add(bool create_mode, const char* relative_path,
-                          BMessage* message, BMessage* added_paths,
-                          BMessenger* progress, volatile bool* cancel) {
+                          Message* message, Message* added_paths,
+                          Messenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
   if (!create_mode) {
     const BEntry archive_entry(&archive_ref_, true);
@@ -574,9 +574,9 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   }
 
   pipe_mgr_.flush_args();
-  BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
+  widgets::Menu* ratio_menu = settings_menu_->find_item(level0_label)->menu();
 
-  const std::string level = std::format("-{}", ratio_menu->FindMarkedIndex());
+  const std::string level = std::format("-{}", ratio_menu->find_marked_index());
   pipe_mgr_ << zip_path_.data() << "-y" << level.c_str();
   if (is_marked(dir_recurse_label)) {
     pipe_mgr_ << "-r";
@@ -638,8 +638,8 @@ status_t ZipArchiver::add(bool create_mode, const char* relative_path,
   return exit_code;
 }
 
-status_t ZipArchiver::read_add(FILE* fp, BMessage* added_paths,
-                               BMessenger* progress,
+status_t ZipArchiver::read_add(FILE* fp, Message* added_paths,
+                               Messenger* progress,
                                const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = bzr_done;
@@ -669,16 +669,15 @@ status_t ZipArchiver::read_add(FILE* fp, BMessage* added_paths,
         send_progress(progress, file_name);
       }
 
-      (void)added_paths->AddString(path_field, file_path.String());
+      (void)added_paths->add_string(path_field, file_path.String());
     }
   }
 
   return exit_code;
 }
 
-status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
-                                   BMessenger* progress,
-                                   volatile bool* cancel) {
+status_t ZipArchiver::delete_files(char*& output_str, Message* message,
+                                   Messenger* progress, volatile bool* cancel) {
   // Setup deleting process
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
@@ -752,7 +751,7 @@ status_t ZipArchiver::delete_files(char*& output_str, BMessage* message,
 }
 
 status_t ZipArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
-                                  BMessenger* progress,
+                                  Messenger* progress,
                                   const volatile bool* cancel) {
   std::array<char, 999> line_string{};
   BString full_str;
@@ -778,8 +777,8 @@ status_t ZipArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
 }
 
 status_t ZipArchiver::create(BPath* archive_path, const char* rel_path,
-                             BMessage* file_list, BMessage* added_paths,
-                             BMessenger* progress, volatile bool* cancel) {
+                             Message* file_list, Message* added_paths,
+                             Messenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
   archive_path_.SetTo(archive_path->Path(), nullptr, true);
@@ -800,70 +799,70 @@ status_t ZipArchiver::create(BPath* archive_path, const char* rel_path,
 }
 
 void ZipArchiver::build_default_menu() {
-  std::unique_ptr<BMenuItem> item;
+  std::unique_ptr<widgets::MenuItem> item;
 
-  set_settings_menu(std::make_unique<BMenu>(type_str_));
+  set_settings_menu(std::make_unique<widgets::Menu>(type_str_));
 
   // Build the compression-level sub-menu (sorry we can't avoid using english
   // strings here)
-  auto ratio_menu = std::make_unique<BMenu>(compression_level_label);
-  ratio_menu->SetRadioMode(true);
+  auto ratio_menu = std::make_unique<widgets::Menu>(compression_level_label);
+  ratio_menu->set_radio_mode(true);
 
   for (const char* level :
        {level0_label, level1_label, level2_label, level3_label, level4_label,
         level5_label, level6_label, level7_label, level8_label, level9_label}) {
-    ratio_menu->AddItem(std::make_unique<BMenuItem>(level, nullptr));
+    ratio_menu->add_item(std::make_unique<widgets::MenuItem>(level, nullptr));
   }
 
-  ratio_menu->FindItem(level9_label)->SetMarked(true);
+  ratio_menu->find_item(level9_label)->set_marked(true);
 
   // Build the "While adding" sub-menu
-  auto add_menu = std::make_unique<BMenu>(adding_label);
-  add_menu->SetRadioMode(false);
+  auto add_menu = std::make_unique<widgets::Menu>(adding_label);
+  add_menu->set_radio_mode(false);
 
-  item = std::make_unique<BMenuItem>(
-      archive_attribs_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(true);
-  add_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      archive_attribs_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(true);
+  add_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(
-      dir_recurse_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(true);
-  add_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      dir_recurse_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(true);
+  add_menu->add_item(std::move(item));
 
   // Build the extract sub-menu
-  auto extract_menu = std::make_unique<BMenu>(extracting_label);
-  extract_menu->SetRadioMode(false);
+  auto extract_menu = std::make_unique<widgets::Menu>(extracting_label);
+  extract_menu->set_radio_mode(false);
 
-  item = std::make_unique<BMenuItem>(
-      extract_attribs_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(true);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      extract_attribs_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(true);
+  extract_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(
-      dir_extract_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(true);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      dir_extract_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(true);
+  extract_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(
-      no_overwrite_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(false);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      no_overwrite_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(false);
+  extract_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(
-      update_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(false);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      update_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(false);
+  extract_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(
-      update_only_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(false);
-  extract_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      update_only_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(false);
+  extract_menu->add_item(std::move(item));
 
   // Add sub-menus to settings menu
-  settings_menu_->AddItem(std::move(ratio_menu));
-  settings_menu_->AddItem(std::move(add_menu));
-  settings_menu_->AddItem(std::move(extract_menu));
+  settings_menu_->add_item(std::move(ratio_menu));
+  settings_menu_->add_item(std::move(add_menu));
+  settings_menu_->add_item(std::move(extract_menu));
 }
 
 // NewGUI port: in place of the add-on's load_archiver() (see archivers.cpp)

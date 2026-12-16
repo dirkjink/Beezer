@@ -35,8 +35,8 @@
 #include <String.h>
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 #include <optional>
 #include <string>
@@ -67,16 +67,17 @@ void open_folder(const char* path);
 BString comma_format_string(off_t num);
 BString locale_string_from_bytes(int64 val);
 int64 bytes_from_string(const char* text);
-void set_target_for_menu_recursive(BMenu* menu, const BMessenger& target);
+void set_target_for_menu_recursive(widgets::Menu* menu,
+                                   const Messenger& target);
 
 // The pointer field \a name of \a message as a T*, nullptr if it has none.
-// NewGUI's BMessage keeps pointers as const void* (Haiku's as void*), while
+// NewGUI's Message keeps pointers as const void* (Haiku's as void*), while
 // Beezer passes objects for changing in messages, such as an archiver or the
 // cancel flag of a thread.
 template <typename T>
-T* message_pointer(const BMessage& message, std::string_view name) {
+T* message_pointer(const Message& message, std::string_view name) {
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast): see above
-  return static_cast<T*>(const_cast<void*>(message.GetPointer(name, nullptr)));
+  return static_cast<T*>(const_cast<void*>(message.get_pointer(name, nullptr)));
 }
 
 }  // namespace beezer_app

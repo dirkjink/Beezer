@@ -22,10 +22,10 @@
 #include <gtest/gtest.h>
 #include <libbeezer/msg_constants.hpp>
 #include <libbeezer/shared.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <fstream>
 #include <memory>
@@ -50,11 +50,10 @@ TEST(Preferences, WritesAndReadsAgain) {
   const details::TempDirectory temp;
   {
     Preferences prefs(temp.child("settings").c_str(), "misc_settings");
-    (void)prefs.SetBool("flag", true);
-    (void)prefs.SetInt8("startup", 2);
-    (void)prefs.SetRect("frame",
-                        gfx::Rect{.x0 = 10, .y0 = 20, .x1 = 330, .y1 = 420});
-    prefs.SetColor("color", active_select_color);
+    (void)prefs.set_bool("flag", true);
+    (void)prefs.set_int8("startup", 2);
+    (void)prefs.set_rect("frame", gfx::Rect{10, 20, 330, 420});
+    prefs.set_color("color", active_select_color);
     // written when it goes, into a folder made for it
   }
 
@@ -63,7 +62,7 @@ TEST(Preferences, WritesAndReadsAgain) {
   EXPECT_TRUE(prefs.find_bool_def("flag", false));
   EXPECT_EQ(prefs.find_int8_def("startup", 0), 2);
   EXPECT_EQ(prefs.find_int8_def("missing", 7), 7);
-  EXPECT_EQ(prefs.GetRect("frame", {}), (gfx::Rect{10, 20, 330, 420}));
+  EXPECT_EQ(prefs.get_rect("frame", {}), (gfx::Rect{10, 20, 330, 420}));
   EXPECT_EQ(prefs.find_color_def("color", black_color), active_select_color);
   EXPECT_EQ(prefs.find_color_def("missing", black_color), black_color);
 }
@@ -77,7 +76,7 @@ TEST(Preferences, IgnoresBrokenFiles) {
   const details::TempDirectory temp;
   std::ofstream(temp.child("broken")) << "not a flattened message";
   const Preferences prefs(temp.path().c_str(), "broken");
-  EXPECT_TRUE(prefs.IsEmpty());
+  EXPECT_TRUE(prefs.is_empty());
 }
 
 TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
@@ -96,7 +95,7 @@ TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
   const details::TempDirectory temp;
   {
     Preferences prefs(temp.path().c_str(), "misc_settings");
-    (void)prefs.SetInt8("startup", 2);
+    (void)prefs.set_int8("startup", 2);
     prefs.close();
     EXPECT_EQ(prefs.location(), nullptr);
 
@@ -104,7 +103,7 @@ TEST(Preferences, CloseWritesAndLetsGoOfTheFile) {
     EXPECT_EQ(written.find_int8_def("startup", 0), 2);
     written.set_location("");
 
-    (void)prefs.SetInt8("later", 3);
+    (void)prefs.set_int8("later", 3);
   }
 
   const Preferences prefs(temp.path().c_str(), "misc_settings");
@@ -143,13 +142,14 @@ TEST(RecentMgr, KeepsTheNewestFirstOnce) {
 
   // saved and loaded again; a file that is gone is not offered, at most two are
   RecentMgr recent(2, &prefs, rit_file, false);
-  std::unique_ptr<BMenu> menu = recent.build_menu("Open", "refs", BMessenger());
-  ASSERT_EQ(menu->CountItems(), 2);
-  EXPECT_EQ(menu->ItemAt(0)->Label(), "c.zip");
-  EXPECT_EQ(menu->ItemAt(1)->Label(), "a.zip");
-  ASSERT_NE(menu->ItemAt(0)->Message(), nullptr);
-  EXPECT_EQ(menu->ItemAt(0)->Message()->what, (uint32)msg_recent_item);
-  EXPECT_EQ(menu->ItemAt(0)->Message()->GetString("refs", ""),
+  std::unique_ptr<widgets::Menu> menu =
+      recent.build_menu("Open", "refs", Messenger());
+  ASSERT_EQ(menu->count_items(), 2);
+  EXPECT_EQ(menu->item_at(0)->label(), "c.zip");
+  EXPECT_EQ(menu->item_at(1)->label(), "a.zip");
+  ASSERT_NE(menu->item_at(0)->message(), nullptr);
+  EXPECT_EQ(menu->item_at(0)->message()->what, (uint32)msg_recent_item);
+  EXPECT_EQ(menu->item_at(0)->message()->get_string("refs", ""),
             temp.child("c.zip"));
 
   // folders that do not exist (yet) are offered as extraction targets
@@ -157,11 +157,11 @@ TEST(RecentMgr, KeepsTheNewestFirstOnce) {
   folders.set_command(msg_recent_extract_item);
   folders.add_path(temp.child("not yet").c_str());
   folders.add_path(temp.child("a.zip").c_str());
-  std::unique_ptr<BMenu> extract =
-      folders.build_menu("Extract to", path_field, BMessenger());
-  ASSERT_EQ(extract->CountItems(), 1);
-  EXPECT_EQ(extract->ItemAt(0)->Label(), temp.child("not yet"));
-  EXPECT_EQ(extract->ItemAt(0)->Message()->what,
+  std::unique_ptr<widgets::Menu> extract =
+      folders.build_menu("Extract to", path_field, Messenger());
+  ASSERT_EQ(extract->count_items(), 1);
+  EXPECT_EQ(extract->item_at(0)->label(), temp.child("not yet"));
+  EXPECT_EQ(extract->item_at(0)->message()->what,
             (uint32)msg_recent_extract_item);
 }
 

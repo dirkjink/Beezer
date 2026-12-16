@@ -2,7 +2,7 @@
 
 What `cmake --install` puts in place for the Linux desktop ([beezer/cmake/BeezerInstall.cmake](../../cmake/BeezerInstall.cmake)).
 All files use the app ID `io.github.dirkjink.Beezer` (in CMake `BEEZER_APP_ID`).
-Beezer gives the same ID to its windows with NewGUI's `BApplication::SetAppMetadata()`, as
+Beezer gives the same ID to its windows with NewGUI's `Application::set_app_metadata()`, as
 `app_id` on Wayland and as `WM_CLASS` on X11, and to its notifications (`desktop-entry`).
 This is how the desktop brings window, menu entry and icon together.
 

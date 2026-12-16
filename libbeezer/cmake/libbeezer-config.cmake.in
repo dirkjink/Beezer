@@ -2,7 +2,7 @@
 
 include(CMakeFindDependencyMacro)
 # libbeezer links Haiku's kits and NewGUI publicly: their headers are part of
-# its API (BString, BMessage).
+# its API (BString, Message).
 find_dependency(libhaiku_kits 0.9)
 find_dependency(libngui)
 

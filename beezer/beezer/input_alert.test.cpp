@@ -13,13 +13,13 @@
 
 #include <SupportDefs.h>
 #include <gtest/gtest.h>
-#include <libngui/Application.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/application.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/widgets/text_field.hpp>
 
 #include <memory>
 #include <string>
@@ -43,22 +43,22 @@ class InputAlertTest : public testing::Test {
   WindowRef show(const char* initial_text) {
     auto alert = std::make_unique<InputAlert>(
         "Password", "Password:", initial_text, true, "Cancel", "Clear", "OK",
-        AppMessenger(), std::make_unique<BMessage>(expected_answer));
-    alert->Show();
-    (void)BLooper::Run(std::move(alert));
-    EXPECT_TRUE(driver_.WaitForIdle().has_value());
-    return driver_.Window("Password");
+        app_messenger(), std::make_unique<Message>(expected_answer));
+    alert->show();
+    (void)Looper::run(std::move(alert));
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+    return driver_.window("Password");
   }
 
   // The answers the application got: "<button> <text>"
   std::vector<std::string> answers() {
-    (void)driver_.WaitForIdle();
+    (void)driver_.wait_for_idle();
     std::vector<std::string> answers;
-    for (const BMessage& message : app_.messages()) {
+    for (const Message& message : app_.messages()) {
       if (message.what == expected_answer) {
         answers.push_back(
-            std::to_string(message.GetInt32(button_index_field, -1)) + " " +
-            std::string(message.GetString(input_text_field, "")));
+            std::to_string(message.get_int32(button_index_field, -1)) + " " +
+            std::string(message.get_string(input_text_field, "")));
       }
     }
     return answers;
@@ -81,21 +81,21 @@ TEST_F(InputAlertTest, AnswersWithTheButtonAndTheText) {
   // and OK must not
   //   let an empty answer through.
   const WindowRef alert = show("");
-  ASSERT_TRUE(alert.IsValid());
-  const ViewRef ok = alert.FindByLabel("OK");
-  EXPECT_FALSE(ok.IsEnabled()) << "OK needs text";
+  ASSERT_TRUE(alert.is_valid());
+  const ViewRef ok = alert.find_by_label("OK");
+  EXPECT_FALSE(ok.is_enabled()) << "OK needs text";
 
   ASSERT_TRUE(
-      driver_.Type(alert.Find("InputAlert:Input"), "secret").has_value());
-  ASSERT_TRUE(driver_.WaitForIdle().has_value());
-  EXPECT_EQ(alert.Find("InputAlert:Input")
-                .With<BTextControl>([](BTextControl& control) {
-                  return std::string(control.Text());
+      driver_.type(alert.find("InputAlert:Input"), "secret").has_value());
+  ASSERT_TRUE(driver_.wait_for_idle().has_value());
+  EXPECT_EQ(alert.find("InputAlert:Input")
+                .with<widgets::TextField>([](widgets::TextField& control) {
+                  return std::string(control.text());
                 })
                 .value_or("?"),
             "secret");
-  EXPECT_TRUE(ok.IsEnabled());
-  ASSERT_TRUE(driver_.Click(ok).has_value());
+  EXPECT_TRUE(ok.is_enabled());
+  ASSERT_TRUE(driver_.click(ok).has_value());
   EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"2 secret"}));
 }
@@ -109,9 +109,9 @@ TEST_F(InputAlertTest, EscapeIsTheFirstButton) {
   // another button it would
   //   act on a prompt the user meant to dismiss.
   const WindowRef alert = show("old");
-  ASSERT_TRUE(alert.IsValid());
-  EXPECT_TRUE(alert.FindByLabel("OK").IsEnabled());
-  ASSERT_TRUE(driver_.Key(keys::kEscape).has_value());
+  ASSERT_TRUE(alert.is_valid());
+  EXPECT_TRUE(alert.find_by_label("OK").is_enabled());
+  ASSERT_TRUE(driver_.key(keys::escape).has_value());
   EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"0 old"}));
 }
@@ -123,7 +123,7 @@ TEST_F(InputAlertTest, ClearIsTheMiddleButton) {
   // mixed-up indexes
   //   would make Beezer do something else than the button pressed says.
   const WindowRef alert = show("old");
-  ASSERT_TRUE(driver_.Click(alert.FindByLabel("Clear")).has_value());
+  ASSERT_TRUE(driver_.click(alert.find_by_label("Clear")).has_value());
   EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"1 old"}));
 }

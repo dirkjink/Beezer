@@ -40,8 +40,8 @@
 #include <StorageDefs.h>
 #include <SupportDefs.h>
 #include <libbeezer/shared.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 #include <algorithm>
 #include <cstdio>
@@ -102,7 +102,7 @@ std::vector<std::string> chunk_paths(const char* first_chunk_path_str,
 }
 
 status_t join_file(const char* first_chunk_path_str, const char* output_dir,
-                   const char* separator, BMessenger* progress,
+                   const char* separator, Messenger* progress,
                    const volatile bool* cancel) {
   BString base_name;
   const std::vector<std::string> chunks =
@@ -167,11 +167,11 @@ status_t join_file(const char* first_chunk_path_str, const char* output_dir,
       const auto result =
           dest_file.WriteAt(write_position, buffer.data(), (size_t)bytes);
       if (progress != nullptr) {
-        BMessage update_message(bzr_update_progress);
-        BMessage reply('DUMB');
-        (void)update_message.AddString("text", chunk_name.String());
-        (void)update_message.AddFloat("delta", (float)result);
-        (void)progress->SendMessage(update_message, &reply);
+        Message update_message(bzr_update_progress);
+        Message reply('DUMB');
+        (void)update_message.add_string("text", chunk_name.String());
+        (void)update_message.add_float("delta", (float)result);
+        (void)progress->send_message(update_message, &reply);
       }
 
       if (result != bytes) {

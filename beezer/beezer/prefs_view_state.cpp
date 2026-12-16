@@ -37,9 +37,9 @@
 #include <beezer/prefs_view.hpp>
 
 #include <SupportDefs.h>
-#include <libngui/CheckBox.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/label.hpp>
 
 #include <cstdlib>
 #include <memory>
@@ -55,58 +55,55 @@ PrefsViewState::PrefsViewState(gfx::Rect frame)
 
 void PrefsViewState::render() {
   auto section = [this](float top, const char* text) {
-    auto view = std::make_unique<BStringView>(
-        gfx::Rect{.x0 = margin_, .y0 = top, .x1 = margin_ + 1, .y1 = top + 1},
-        "", text);
-    view->SetFont(section_font_);
-    view->ResizeToPreferred();
+    auto view = std::make_unique<widgets::Label>(
+        gfx::Rect{margin_, top, margin_ + 1, top + 1}, "", text);
+    view->set_font(section_font_);
+    view->resize_to_preferred();
     return add(std::move(view));
   };
   auto check_box = [this](float top, const char* name, const char* label) {
-    auto box = std::make_unique<BCheckBox>(gfx::Rect{.x0 = 3 * margin_,
-                                                     .y0 = top,
-                                                     .x1 = (3 * margin_) + 1,
-                                                     .y1 = top + 1},
-                                           name, label, nullptr);
-    box->ResizeToPreferred();
+    auto box = std::make_unique<widgets::CheckBox>(
+        gfx::Rect{3 * margin_, top, (3 * margin_) + 1, top + 1}, name, label,
+        nullptr);
+    box->resize_to_preferred();
     return add(std::move(box));
   };
 
-  BStringView* store_str_view = section(margin_, str(s_prefs_state_store));
-  store_ui_chk_ = check_box(store_str_view->Frame().y1 + v_gap_,
+  widgets::Label* store_str_view = section(margin_, str(s_prefs_state_store));
+  store_ui_chk_ = check_box(store_str_view->frame().y1 + v_gap_,
                             "PrefsViewState:storeUIChk", str(s_prefs_state_ui));
   store_ark_chk_ =
-      check_box(store_ui_chk_->Frame().y1 + v_gap_,
+      check_box(store_ui_chk_->frame().y1 + v_gap_,
                 "PrefsViewState:storeArkChk", str(s_prefs_state_ark));
-  BStringView* restore_str_view =
-      section(store_ark_chk_->Frame().y1 + v_gap_ +
-                  (store_ark_chk_->Frame().Height() / 2),
+  widgets::Label* restore_str_view =
+      section(store_ark_chk_->frame().y1 + v_gap_ +
+                  (store_ark_chk_->frame().height() / 2),
               str(s_prefs_state_restore));
   restore_ui_chk_ =
-      check_box(restore_str_view->Frame().y1 + v_gap_,
+      check_box(restore_str_view->frame().y1 + v_gap_,
                 "PrefsViewState:restoreUIChk", str(s_prefs_state_ui));
   restore_ark_chk_ =
-      check_box(restore_ui_chk_->Frame().y1 + v_gap_,
+      check_box(restore_ui_chk_->frame().y1 + v_gap_,
                 "PrefsViewState:restoreArkChk", str(s_prefs_state_ark));
   add_revert_button();
 }
 
 void PrefsViewState::save() {
-  (void)prefs_state().SetBool(pf_store_ui, is_checked(store_ui_chk_));
-  (void)prefs_state().SetBool(pf_restore_ui, is_checked(restore_ui_chk_));
-  (void)prefs_state().SetBool(pf_store_ark, is_checked(store_ark_chk_));
-  (void)prefs_state().SetBool(pf_restore_ark, is_checked(restore_ark_chk_));
+  (void)prefs_state().set_bool(pf_store_ui, is_checked(store_ui_chk_));
+  (void)prefs_state().set_bool(pf_restore_ui, is_checked(restore_ui_chk_));
+  (void)prefs_state().set_bool(pf_store_ark, is_checked(store_ark_chk_));
+  (void)prefs_state().set_bool(pf_restore_ark, is_checked(restore_ark_chk_));
   prefs_state().write_prefs();
 }
 
 void PrefsViewState::load() {
-  store_ui_chk_->SetValue(
+  store_ui_chk_->set_value(
       static_cast<int32>(prefs_state().find_bool_def(pf_store_ui, false)));
-  restore_ui_chk_->SetValue(
+  restore_ui_chk_->set_value(
       static_cast<int32>(prefs_state().find_bool_def(pf_restore_ui, true)));
-  store_ark_chk_->SetValue(
+  store_ark_chk_->set_value(
       static_cast<int32>(prefs_state().find_bool_def(pf_store_ark, false)));
-  restore_ark_chk_->SetValue(
+  restore_ark_chk_->set_value(
       static_cast<int32>(prefs_state().find_bool_def(pf_restore_ark, true)));
 }
 

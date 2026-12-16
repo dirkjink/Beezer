@@ -34,9 +34,9 @@
 
 #include <String.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/MessageRunner.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/message_runner.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 #include <string>
@@ -48,22 +48,21 @@ constexpr uint32 msg_close_about = 'clab';
 constexpr uint32 msg_scroll_credits = 'scrl';
 
 // NewGUI port: the credits scroll on the window's thread, one pixel per message
-// of a BMessageRunner; Haiku's version had a thread of its own that locked the
+// of a MessageRunner; Haiku's version had a thread of its own that locked the
 // window, which NewGUI's windows do not allow. The fading at the top is a
 // gradient drawn over the text (Haiku's version drew a white band into the view
 // while it scrolled).
 
-class MarqueeView : public BTextView {
+class MarqueeView : public widgets::TextView {
  public:
   MarqueeView(gfx::Rect frame, const char* name, gfx::Rect text_rect,
-              BResizingMode resize_mask,
-              BViewFlags flags = BViewFlag::WillDraw);
+              ResizingMode resize_mask, ViewFlags flags = ViewFlag::will_draw);
 
   // Inherited hooks
-  void Draw(DrawContext& context) override;
+  void draw(look::DrawContext& context) override;
 };
 
-class AboutWindow : public BWindow {
+class AboutWindow : public Window {
  public:
   AboutWindow(const std::string& compile_time_str);
   // Tells the application it is gone (Haiku's version did in Quit())
@@ -74,18 +73,18 @@ class AboutWindow : public BWindow {
   AboutWindow& operator=(AboutWindow&&) = delete;
 
   // Inherited hooks
-  void DispatchMessage(BMessage* message, BHandler* handler) override;
-  void MessageReceived(BMessage* message) override;
+  void dispatch_message(Message* message, Handler* handler) override;
+  void message_received(Message* message) override;
 
   MarqueeView* credits_view() const;
 
  private:
   // Private members
-  BView* back_view_{nullptr};
+  View* back_view_{nullptr};
   BString line_feeds_;
   MarqueeView* text_view_{nullptr};
   float end_y_{0};
-  std::unique_ptr<BMessageRunner> scroller_;
+  std::unique_ptr<MessageRunner> scroller_;
 };
 
 }  // namespace beezer_app

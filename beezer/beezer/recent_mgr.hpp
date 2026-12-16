@@ -34,7 +34,7 @@
 
 #include <List.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/messenger.hpp>
 
 #include <memory>
 #include <mutex>
@@ -52,7 +52,7 @@ enum RecentItemType {
 // NewGUI port: the menus' items carry their path as a string in the field the
 // caller names
 // ("refs" as before; Haiku's version flattened a BPath into it) and go to a
-// messenger (the application has no BHandler a window could name). NewGUI's
+// messenger (the application has no Handler a window could name). NewGUI's
 // menus own their items, so the menus come as std::unique_ptr. A mutex takes
 // the place of the BLocker.
 
@@ -74,19 +74,19 @@ class RecentMgr {
   void set_command(uint32 command);
   void set_max_paths(int32 max_num_paths);
   void set_show_full_path(bool show_full_path);
-  std::unique_ptr<BMenu> build_menu(const char* menu_name,
-                                    const char* field_name,
-                                    const BMessenger& target_for_items);
-  std::unique_ptr<BPopUpMenu> build_pop_up_menu(
+  std::unique_ptr<widgets::Menu> build_menu(const char* menu_name,
+                                            const char* field_name,
+                                            const Messenger& target_for_items);
+  std::unique_ptr<widgets::PopUpMenu> build_pop_up_menu(
       const char* menu_name, const char* field_name,
-      const BMessenger& target_for_items);
-  void update_menu(BMenu* recent_menu, const char* field_name,
-                   const BMessenger& target_for_items);
+      const Messenger& target_for_items);
+  void update_menu(widgets::Menu* recent_menu, const char* field_name,
+                   const Messenger& target_for_items);
 
  private:
   // Private hooks
-  void fill_menu(BMenu* menu, const char* field_name,
-                 const BMessenger& target_for_items);
+  void fill_menu(widgets::Menu* menu, const char* field_name,
+                 const Messenger& target_for_items);
 
   // Static members
   static int32 m_max_internal_count;

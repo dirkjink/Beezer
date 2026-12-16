@@ -56,9 +56,9 @@ HeaderFilterRegex: '.*/([a-z0-9_]+)/\1/.*'
 # section "Beezer"); their sources are skipped with SKIP_LINTING, their
 # headers here.
 ExcludeHeaderFilterRegex: '.*/RegExString/.*'
-# Names as CONVENTION.md, section 5, and the template's Appendix B ask.
-# A function that overrides one of NewGUI's (MessageReceived(), Draw())
-# keeps the base class's name: the check does not report overrides.
+# Names as CONVENTION.md, section 5, and the template's Appendix B ask;
+# NewGUI follows the same rules, so its overrides (message_received(),
+# draw()) need no exception.
 CheckOptions:
   # GoogleTest's EXPECT_* and ASSERT_* expand to if and else: counted, they
   # make every longer test too complex (CONVENTION.md, section 10).
