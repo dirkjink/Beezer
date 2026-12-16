@@ -463,6 +463,11 @@ void Beezer::un_register_window() {
     } else {
       (void)post_message(msg_quit_requested);
     }
+  } else if (quitting_) {
+    // The quit stopped at a window that was busy (it closes once its work is
+    // done, MainWindow::quit_requested()); the application asks no window
+    // after one that said no, so the others are asked again now
+    (void)post_message(msg_quit_requested);
   }
 }
 

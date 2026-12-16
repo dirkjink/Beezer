@@ -65,8 +65,8 @@ class ImageButton : public View {
               bool hover_highlight = true,
               ResizingMode resize_mask = follow_left_top,
               ViewFlags flags = ViewFlag::will_draw);
-  // For layouts: the size comes from get_preferred_size() (Haiku's version had a
-  // frame only)
+  // For layouts: the size comes from get_preferred_size() (Haiku's version had
+  // a frame only)
   ImageButton(const char* name, const char* text, SharedBitmap small_icon,
               SharedBitmap disabled, std::unique_ptr<Message> message,
               bool pop_up_menu, const gfx::Color& bg_color,

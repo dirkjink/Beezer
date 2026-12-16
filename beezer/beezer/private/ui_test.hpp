@@ -28,8 +28,8 @@ namespace beezer_app::details {
 // tolerance for text
 ngui::test::SnapshotOptions window_snapshot();
 
-// Waits until \a window has closed: the driver's wait_for_idle() returns once the
-// window's loop has ended, while its platform window closes at the end of
+// Waits until \a window has closed: the driver's wait_for_idle() returns once
+// the window's loop has ended, while its platform window closes at the end of
 // Window's destructor.
 bool wait_until_closed(const ngui::test::WindowRef& window);
 
