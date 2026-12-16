@@ -111,10 +111,9 @@ TEST_F(InputAlertTest, EscapeIsTheFirstButton) {
   const WindowRef alert = show("old");
   ASSERT_TRUE(alert.is_valid());
   EXPECT_TRUE(alert.find_by_label("OK").is_enabled());
-  // the alert closes when Escape goes down, so the release that follows may
-  // find it gone already (then key() reports an error); what counts is the
-  // answer below
-  (void)driver_.key(keys::escape);
+  // (the alert closes when Escape goes down; the driver takes the release
+  // that then goes nowhere as done)
+  EXPECT_TRUE(driver_.key(keys::escape).has_value());
   EXPECT_TRUE(details::wait_until_closed(alert));
   EXPECT_EQ(answers(), (std::vector<std::string>{"0 old"}));
 }
