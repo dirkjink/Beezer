@@ -34,17 +34,17 @@
 
 #include <String.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/message.hpp>
 
 namespace beezer_app {
 
-// NewGUI port: NewGUI's BMessage has SetBool(), SetRect() ... (add or replace)
-// and GetBool(name, default) ... itself, which Haiku's lacked and this class
+// NewGUI port: NewGUI's Message has set_bool(), set_rect() ... (add or replace)
+// and get_bool(name, default) ... itself, which Haiku's lacked and this class
 // added; the ones left here are the reading with a default under Beezer's names
 // and the colors, which are kept as one int32 (0xRRGGBBAA) as before.
 
-class Preferences : public BMessage {
+class Preferences : public Message {
  public:
   Preferences();
   Preferences(const char* dir, const char* file);
@@ -66,7 +66,7 @@ class Preferences : public BMessage {
   // (Beezer::~Beezer())
   void close();
 
-  void SetColor(const char* name, const gfx::Color& color);
+  void set_color(const char* name, const gfx::Color& color);
 
   bool find_bool_def(const char* name, bool default_value) const;
   int8 find_int8_def(const char* name, int8 default_value) const;

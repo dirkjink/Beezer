@@ -35,8 +35,8 @@
 #include <Entry.h>
 #include <List.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
 namespace beezer {
 class Archiver;
@@ -44,16 +44,16 @@ class Archiver;
 
 namespace beezer_app {
 
-// NewGUI port: the caller shows it and hands it to BLooper::Run(). The details
+// NewGUI port: the caller shows it and hands it to Looper::run(). The details
 // are taken from the archiver when it is made (the archiver belongs to the
 // caller's thread); the archive's entry is a copy.
-class ArkInfoWindow : public BWindow {
+class ArkInfoWindow : public Window {
  public:
-  ArkInfoWindow(const BMessenger& caller_window, Archiver* archiver,
+  ArkInfoWindow(const Messenger& caller_window, Archiver* archiver,
                 const BEntry* archive_entry);
 
   // Inherited hooks
-  bool QuitRequested() override;
+  bool quit_requested() override;
 
   // Whether the archive was there to show (else the caller tells so)
   bool is_valid() const;
@@ -65,8 +65,8 @@ class ArkInfoWindow : public BWindow {
   // Private members
   BEntry entry_;
   bool valid_{false};
-  BStatusBar* compress_ratio_bar_;
-  BStringView *file_name_str_, *compressed_size_str_, *original_size_str_,
+  widgets::StatusBar* compress_ratio_bar_;
+  widgets::Label *file_name_str_, *compressed_size_str_, *original_size_str_,
       *file_count_str_, *folder_count_str_, *total_count_str_, *type_str_,
       *path_str_, *created_str_, *modified_str_;
 };

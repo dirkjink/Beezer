@@ -48,11 +48,11 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Bitmap.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <array>
 #include <csignal>
@@ -141,10 +141,10 @@ HashTable* Archiver::table() const { return hash_table_; }
 
 const BList* Archiver::mime_type_list() const { return &mime_list_; }
 
-const BMessage* Archiver::error_message() const { return &error_details_; }
+const Message* Archiver::error_message() const { return &error_details_; }
 
 void Archiver::set_icon_list(
-    const std::vector<std::shared_ptr<const BBitmap>>& list) {
+    const std::vector<std::shared_ptr<const gfx::Bitmap>>& list) {
   // Store named pointer variables - for convenience and quick reference
   auto icon = [&list](size_t index) {
     return index < list.size() ? list[index] : nullptr;
@@ -396,12 +396,12 @@ HashEntry* Archiver::add_file_path_to_table(BList* file_list,
   return nullptr;
 }
 
-std::shared_ptr<const BBitmap> Archiver::bitmap_for_extension(
+std::shared_ptr<const gfx::Bitmap> Archiver::bitmap_for_extension(
     const char* str) const {
   // It seems this is fine, implementing a hashmap or similar structure won't
   // give a significant speed boost according to NathanW of BeShare
   const std::optional<std::string> extn = extension(str, 4);
-  std::shared_ptr<const BBitmap> icon = binary_bmp_;
+  std::shared_ptr<const gfx::Bitmap> icon = binary_bmp_;
   if (extn) {
     if (*extn == "htm" || *extn == "html") {
       icon = html_bmp_;
@@ -446,9 +446,9 @@ status_t Archiver::read_err_stream(FILE* fp, const char* escape_seq) {
       return bzr_done;
     }
 
-    (void)error_details_.RemoveName(error_string_field);
-    (void)error_details_.AddString(error_string_field,
-                                   full_error_string.String());
+    (void)error_details_.remove_name(error_string_field);
+    (void)error_details_.add_string(error_string_field,
+                                    full_error_string.String());
     return bzr_errstream_found;
   }
 
@@ -610,14 +610,14 @@ void Archiver::set_settings_directory_path(const char* path) {
   settings_directory_path_ = strdup(path);
 }
 
-BMenu* Archiver::settings_menu() const { return settings_menu_; }
+widgets::Menu* Archiver::settings_menu() const { return settings_menu_; }
 
-void Archiver::set_settings_menu(std::unique_ptr<BMenu> menu) {
+void Archiver::set_settings_menu(std::unique_ptr<widgets::Menu> menu) {
   owned_settings_menu_ = std::move(menu);
   settings_menu_ = owned_settings_menu_.get();
 }
 
-std::unique_ptr<BMenu> Archiver::release_settings_menu() {
+std::unique_ptr<widgets::Menu> Archiver::release_settings_menu() {
   return std::move(owned_settings_menu_);
 }
 
@@ -632,21 +632,21 @@ namespace {
 // NewGUI has not; the settings are which items are marked, so this saves them
 // by their labels and load_settings_menu() marks them in the default menu. A
 // label the menu no longer has is left out, a new one keeps its default.
-void marked_items_of(BMenu* menu, BMessage& settings) {
+void marked_items_of(widgets::Menu* menu, Message& settings) {
   // Depth first, in the order of the menu; the stack holds the menus being
   // walked and the index of their next item
-  std::vector<std::pair<BMenu*, int32>> stack{{menu, 0}};
+  std::vector<std::pair<widgets::Menu*, int32>> stack{{menu, 0}};
   while (!stack.empty()) {
     auto& [current, next] = stack.back();
-    if (next >= current->CountItems()) {
+    if (next >= current->count_items()) {
       stack.pop_back();
       continue;
     }
-    BMenuItem* item = current->ItemAt(next++);
-    if (BMenu* submenu = item->Submenu()) {
+    widgets::MenuItem* item = current->item_at(next++);
+    if (widgets::Menu* submenu = item->submenu()) {
       stack.emplace_back(submenu, 0);
-    } else if (!item->Label().empty()) {
-      (void)settings.AddBool(item->Label(), item->IsMarked());
+    } else if (!item->label().empty()) {
+      (void)settings.add_bool(item->label(), item->is_marked());
     }
   }
 }
@@ -679,9 +679,9 @@ void Archiver::save_settings_menu() {
     return;
   }
 
-  BMessage settings_msg;
+  Message settings_msg;
   marked_items_of(settings_menu_, settings_msg);
-  auto flattened = settings_msg.Flatten();
+  auto flattened = settings_msg.flatten();
   if (!flattened) {
     return;
   }
@@ -718,7 +718,7 @@ void Archiver::load_settings_menu() {
     return;
   }
 
-  auto settings_msg = BMessage::FromFlattened(data);
+  auto settings_msg = Message::from_flattened(data);
   if (!settings_msg) {
     return;
   }
@@ -726,38 +726,38 @@ void Archiver::load_settings_menu() {
   set_settings_state(*settings_msg);
 }
 
-void Archiver::get_settings_state(BMessage& state) const {
+void Archiver::get_settings_state(Message& state) const {
   if (settings_menu_ != nullptr) {
     marked_items_of(settings_menu_, state);
   }
 }
 
-void Archiver::set_settings_state(const BMessage& state) {
-  for (const BFieldInfo& info : state.Fields(BTypeCode::Bool)) {
-    mark_settings_item(info.name.c_str(), state.GetBool(info.name, false));
+void Archiver::set_settings_state(const Message& state) {
+  for (const FieldInfo& info : state.fields(TypeCode::boolean)) {
+    mark_settings_item(info.name.c_str(), state.get_bool(info.name, false));
   }
 }
 
 void Archiver::mark_settings_item(const char* label, bool marked) {
-  BMenuItem* item =
-      settings_menu_ != nullptr ? settings_menu_->FindItem(label) : nullptr;
-  if (item == nullptr || item->Submenu() != nullptr) {
+  widgets::MenuItem* item =
+      settings_menu_ != nullptr ? settings_menu_->find_item(label) : nullptr;
+  if (item == nullptr || item->submenu() != nullptr) {
     return;
   }
 
   // In a radio menu only marking counts: marking one unmarks the others
-  if (marked || item->Menu() == nullptr || !item->Menu()->IsRadioMode()) {
-    item->SetMarked(marked);
+  if (marked || item->menu() == nullptr || !item->menu()->is_radio_mode()) {
+    item->set_marked(marked);
   }
 }
 
 bool Archiver::is_marked(const char* label) const {
-  BMenuItem* item =
-      settings_menu_ != nullptr ? settings_menu_->FindItem(label) : nullptr;
-  return item != nullptr && item->IsMarked();
+  widgets::MenuItem* item =
+      settings_menu_ != nullptr ? settings_menu_->find_item(label) : nullptr;
+  return item != nullptr && item->is_marked();
 }
 
-void Archiver::send_progress(BMessenger* progress, const char* text,
+void Archiver::send_progress(Messenger* progress, const char* text,
                              const char* error) {
   // Haiku's archivers sent bzr_update_progress with a delta of one, the text
   // and an error if there was one, and waited for the reply
@@ -765,19 +765,19 @@ void Archiver::send_progress(BMessenger* progress, const char* text,
     return;
   }
 
-  BMessage update_message(bzr_update_progress);
-  BMessage reply('DUMB');
-  (void)update_message.AddFloat("delta", 1.0F);
+  Message update_message(bzr_update_progress);
+  Message reply('DUMB');
+  (void)update_message.add_float("delta", 1.0F);
   if (text != nullptr) {
-    (void)update_message.AddString("text", text);
+    (void)update_message.add_string("text", text);
   }
   if (error != nullptr) {
-    (void)update_message.AddString("error", error);
+    (void)update_message.add_string("error", error);
   }
-  (void)progress->SendMessage(update_message, &reply);
+  (void)progress->send_message(update_message, &reply);
 }
 
-int32 Archiver::count_paths(BMessage* message) {
+int32 Archiver::count_paths(Message* message) {
   // The number of paths (strings) in the field kPath, 0 without the field, -1
   // if it holds something else (Haiku's archivers asked GetInfo() and returned
   // bzr_unknown for that)
@@ -785,24 +785,24 @@ int32 Archiver::count_paths(BMessage* message) {
     return 0;
   }
 
-  auto info = message->GetInfo(path_field);
+  auto info = message->get_info(path_field);
   if (!info) {
     return 0;
   }
-  if (info->type != BTypeCode::String) {
+  if (info->type != TypeCode::string) {
     return -1;
   }
   return info->count;
 }
 
-const char* Archiver::path_at(BMessage* message, int32 index) {
+const char* Archiver::path_at(Message* message, int32 index) {
   // The strings of a message are std::strings, so the view's data ends with a
   // null
-  auto path = message->FindString(path_field, index);
+  auto path = message->find_string(path_field, index);
   return path ? path->data() : nullptr;
 }
 
-status_t Archiver::check_extract(entry_ref* ref_to_dir, BMessage* message,
+status_t Archiver::check_extract(entry_ref* ref_to_dir, Message* message,
                                  bool check_dir, int32* count) const {
   if (check_dir) {
     const BEntry dir_entry(ref_to_dir);

@@ -33,9 +33,9 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/view.hpp>
 
 #include <string>
 
@@ -44,27 +44,27 @@ namespace beezer_app {
 // NewGUI port: a label with a text color of its own (Haiku's version kept the
 // high color and drew through a bitmap against flicker, which NewGUI's views do
 // not need); mouse downs can go to another view, as before.
-class BeezerStringView : public BView {
+class BeezerStringView : public View {
  public:
   BeezerStringView(gfx::Rect frame, const char* name, const char* label,
-                   BResizingMode rmask = kFollowLeftTop,
-                   BViewFlags flags = BViewFlag::WillDraw);
+                   ResizingMode rmask = follow_left_top,
+                   ViewFlags flags = ViewFlag::will_draw);
 
   // Inherited hooks
-  void MouseDown(gfx::Point point) override;
-  void Draw(DrawContext& context) override;
-  void GetPreferredSize(float* width, float* height) override;
-  void AttachedToWindow() override;
+  void mouse_down(gfx::Point point) override;
+  void draw(look::DrawContext& context) override;
+  void get_preferred_size(float* width, float* height) override;
+  void attached_to_window() override;
 
   // Additional hooks
   virtual void set_high_color(const gfx::Color& color);
   virtual void set_text(const char* text);
   [[nodiscard]] virtual const char* text() const;
-  virtual void send_mouse_events_to(BView* target_view);
+  virtual void send_mouse_events_to(View* target_view);
 
  protected:
   // Data members
-  BView* mouse_target_view_{nullptr};
+  View* mouse_target_view_{nullptr};
   std::string text_;
   gfx::Color foreground_;
 };

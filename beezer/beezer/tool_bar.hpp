@@ -33,8 +33,8 @@
 
 #include <List.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/view.hpp>
 
 #include <memory>
 
@@ -44,14 +44,14 @@ class ImageButton;
 
 // NewGUI port: draws on NewGUI's canvas; buttons and separators are child views
 // at fixed frames as before, AddItem() takes the button's ownership.
-class ToolBar : public BView {
+class ToolBar : public View {
  public:
   ToolBar(gfx::Rect frame, const char* name, const gfx::Color& back_color);
 
   // Inherited hooks
-  void AttachedToWindow() override;
-  void Draw(DrawContext& context) override;
-  void MouseDown(gfx::Point point) override;
+  void attached_to_window() override;
+  void draw(look::DrawContext& context) override;
+  void mouse_down(gfx::Point point) override;
 
   // Additional hooks
   virtual void redraw();
@@ -72,11 +72,11 @@ class ToolBar : public BView {
  protected:
   // Protected members
   virtual void render_edges(gfx::Canvas& canvas);
-  BView* add_separator_view(float x, float top, float bottom_inset,
-                            const gfx::Color& color, const char* name);
+  View* add_separator_view(float x, float top, float bottom_inset,
+                           const gfx::Color& color, const char* name);
 
   // Protected members
-  BView *final_sep_{nullptr}, *final_sep_edge_{nullptr};
+  View *final_sep_{nullptr}, *final_sep_edge_{nullptr};
   bool is_enabled_{true};
   bool is_hidden_{false};
   gfx::Point pt_to_draw_;
@@ -85,7 +85,7 @@ class ToolBar : public BView {
   BList button_list_, separator_list_;
   gfx::Color back_color_, light_edge_{}, dark_edge1_{}, dark_edge2_{},
       dark_edge3_{};
-  using Inherited = BView;
+  using Inherited = View;
 };
 
 }  // namespace beezer_app

@@ -16,13 +16,13 @@
 
 #include <SupportDefs.h>
 #include <gtest/gtest.h>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Control.hpp>
-#include <libngui/ListView.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/View.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/GTest.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/control.hpp>
+#include <libngui/widgets/list_view.hpp>
 
 #include <algorithm>
 #include <array>
@@ -48,28 +48,28 @@ class PrefsWindowTest : public testing::Test {
     for (Preferences* prefs :
          {&prefs_extract(), &prefs_add(), &prefs_state(), &prefs_windows(),
           &prefs_paths(), &prefs_recent(), &prefs_interface(), &prefs_misc()}) {
-      prefs->MakeEmpty();
+      prefs->make_empty();
     }
-    (void)prefs_windows().SetBool(pf_prefs_wnd, false);
+    (void)prefs_windows().set_bool(pf_prefs_wnd, false);
   }
 
   void TearDown() override { set_settings_directory(nullptr); }
 
   WindowRef open() {
     auto window = std::make_unique<PrefsWindow>();
-    window->Show();
-    (void)BLooper::Run(std::move(window));
-    EXPECT_TRUE(driver_.WaitForIdle().has_value());
-    return driver_.Window(str(s_preferences_title));
+    window->show();
+    (void)Looper::run(std::move(window));
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
+    return driver_.window(str(s_preferences_title));
   }
 
   void show_page(WindowRef& window, int32 index) {
-    (void)window.Find("PrefsWindow:listView")
-        .With<BListView>([index](BListView& list) {
-          list.Select(index);
+    (void)window.find("PrefsWindow:listView")
+        .with<widgets::ListView>([index](widgets::ListView& list) {
+          list.select(index);
           return true;
         });
-    EXPECT_TRUE(driver_.WaitForIdle().has_value());
+    EXPECT_TRUE(driver_.wait_for_idle().has_value());
   }
 
   UiEnvironment environment_;
@@ -87,17 +87,17 @@ TEST_F(PrefsWindowTest, ShowsEachPage) {
   // NewGUI; a snapshot
   //   catches controls that overlap, are cut off or are missing.
   WindowRef window = open();
-  ASSERT_TRUE(window.IsValid());
+  ASSERT_TRUE(window.is_valid());
   const auto pages =
       std::to_array<const char*>({"Extract", "Add", "State", "Windows", "Paths",
                                   "Recent", "Interface", "Misc"});
   for (int32 i = 0; i < 8; i++) {
     show_page(window, i);
-    EXPECT_IMAGE_SNAPSHOT(
+    LIBNGUI_EXPECT_IMAGE_SNAPSHOT(
         window, std::string("PrefsWindow_") + pages[static_cast<size_t>(i)],
         details::window_snapshot());
   }
-  ASSERT_TRUE(window.PlatformWindow()->RequestClose().has_value());
+  ASSERT_TRUE(window.platform_window()->request_close().has_value());
   EXPECT_TRUE(details::wait_until_closed(window));
 }
 
@@ -111,15 +111,16 @@ TEST_F(PrefsWindowTest, SavesAndTellsTheApplication) {
   //   application must learn that the window is gone so that it can open it
   //   again.
   const WindowRef window = open();
-  ASSERT_TRUE(window.IsValid());
-  const ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
-  EXPECT_EQ(
-      open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
-          .value_or(-1),
-      kControlOn);
+  ASSERT_TRUE(window.is_valid());
+  const ViewRef open_folder = window.find("PrefsViewExtract:openFolderChk");
+  EXPECT_EQ(open_folder
+                .with<widgets::CheckBox>(
+                    [](widgets::CheckBox& box) { return box.value(); })
+                .value_or(-1),
+            widgets::control_on);
 
-  ASSERT_TRUE(driver_.Click(open_folder).has_value());
-  ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:saveBtn")).has_value());
+  ASSERT_TRUE(driver_.click(open_folder).has_value());
+  ASSERT_TRUE(driver_.click(window.find("PrefsWindow:saveBtn")).has_value());
   EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_FALSE(prefs_extract().find_bool_def(pf_open, true));
   const std::vector<uint32> commands = app_.commands();
@@ -138,29 +139,31 @@ TEST_F(PrefsWindowTest, RevertsAPageAndDiscards) {
   // slipped into the
   //   preferences anyway would alter Beezer's behavior against their will.
   const WindowRef window = open();
-  const ViewRef open_folder = window.Find("PrefsViewExtract:openFolderChk");
-  ASSERT_TRUE(driver_.Click(open_folder).has_value());
-  EXPECT_EQ(
-      open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
-          .value_or(-1),
-      kControlOff);
+  const ViewRef open_folder = window.find("PrefsViewExtract:openFolderChk");
+  ASSERT_TRUE(driver_.click(open_folder).has_value());
+  EXPECT_EQ(open_folder
+                .with<widgets::CheckBox>(
+                    [](widgets::CheckBox& box) { return box.value(); })
+                .value_or(-1),
+            widgets::control_off);
 
   // Revert loads the page's settings again (the button of the page shown)
-  const ViewRef revert = window.FindIf([](BView& view) {
-    return view.Name() == "PrefsView:defaultBtn" && view.Parent() != nullptr &&
-           !view.Parent()->IsHidden();
+  const ViewRef revert = window.find_if([](View& view) {
+    return view.name() == "PrefsView:defaultBtn" && view.parent() != nullptr &&
+           !view.parent()->is_hidden();
   });
-  ASSERT_TRUE(revert.IsValid());
-  ASSERT_TRUE(driver_.Click(revert).has_value());
-  ASSERT_TRUE(driver_.WaitForIdle().has_value());
-  EXPECT_EQ(
-      open_folder.With<BCheckBox>([](BCheckBox& box) { return box.Value(); })
-          .value_or(-1),
-      kControlOn);
+  ASSERT_TRUE(revert.is_valid());
+  ASSERT_TRUE(driver_.click(revert).has_value());
+  ASSERT_TRUE(driver_.wait_for_idle().has_value());
+  EXPECT_EQ(open_folder
+                .with<widgets::CheckBox>(
+                    [](widgets::CheckBox& box) { return box.value(); })
+                .value_or(-1),
+            widgets::control_on);
 
   // Discard keeps the settings as they were
-  ASSERT_TRUE(driver_.Click(open_folder).has_value());
-  ASSERT_TRUE(driver_.Click(window.Find("PrefsWindow:discardBtn")).has_value());
+  ASSERT_TRUE(driver_.click(open_folder).has_value());
+  ASSERT_TRUE(driver_.click(window.find("PrefsWindow:discardBtn")).has_value());
   EXPECT_TRUE(details::wait_until_closed(window));
   EXPECT_TRUE(prefs_extract().find_bool_def(pf_open, true));
 }

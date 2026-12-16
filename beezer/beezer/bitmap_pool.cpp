@@ -33,10 +33,10 @@
 #include <OS.h>
 #include <StorageDefs.h>
 #include <SupportDefs.h>
-#include <libngui/Bitmap.hpp>
-#include <libngui/IconUtils.hpp>
-#include <libngui/MimeType.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/gfx/icon_utils.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/mime_type.hpp>
 
 #include <array>
 #include <cmath>
@@ -132,10 +132,9 @@ std::filesystem::path executable_directory() {
       .parent_path();
 }
 
-std::shared_ptr<BBitmap> new_icon(int width, int height) {
-  return std::make_shared<BBitmap>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = (float)width, .y1 = (float)height},
-      BColorSpace::RGBA32);
+std::shared_ptr<gfx::Bitmap> new_icon(int width, int height) {
+  return std::make_shared<gfx::Bitmap>(
+      gfx::Rect{0, 0, (float)width, (float)height}, gfx::ColorSpace::rgba32);
 }
 
 }  // namespace
@@ -235,14 +234,14 @@ std::filesystem::path BitmapPool::data_directory(
 SharedBitmap BitmapPool::load_system_vector(const char* mimestring, int width,
                                             int height) {
   // NewGUI's Haiku icons by type; like Haiku's version, the supertype's and
-  // then the generic file's if the type has none (GetTypeIcon() does both)
-  const BMimeType mime(mimestring);
-  if (!mime.IsValid()) {
+  // then the generic file's if the type has none (get_type_icon() does both)
+  const MimeType mime(mimestring);
+  if (!mime.is_valid()) {
     return nullptr;
   }
 
   auto icon = new_icon(width, height);
-  if (!BIconUtils::GetTypeIcon(mime, icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_type_icon(mime, icon.get()).has_value()) {
     return nullptr;
   }
   return icon;
@@ -270,7 +269,7 @@ SharedBitmap BitmapPool::load_app_vector(const char* resource, int width,
                                 std::istreambuf_iterator<char>());
 
   auto icon = new_icon(width, height);
-  if (!BIconUtils::GetVectorIcon(data, icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_vector_icon(data, icon.get()).has_value()) {
     return nullptr;
   }
   return icon;

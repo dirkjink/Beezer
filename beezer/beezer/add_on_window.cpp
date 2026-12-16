@@ -51,28 +51,28 @@
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/msg_constants.hpp>
 #include <libbeezer/shared.hpp>
-#include <libngui/Alert.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Button.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/Invoker.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/invoker.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/alert.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/widgets/text_field.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -100,24 +100,23 @@ const char* const archive_field = "bzr:archive_path";
 
 // B_FOLLOW_LEFT_RIGHT, B_FOLLOW_LEFT | B_FOLLOW_BOTTOM and B_FOLLOW_RIGHT |
 // B_FOLLOW_BOTTOM
-constexpr BResizingMode follow_left_right = {
-    .horizontal = BHorizontalFollow::LeftRight,
-    .vertical = BVerticalFollow::Top};
-constexpr BResizingMode follow_left_right_bottom = {
-    .horizontal = BHorizontalFollow::LeftRight,
-    .vertical = BVerticalFollow::Bottom};
-constexpr BResizingMode follow_left_bottom = {
-    .horizontal = BHorizontalFollow::Left, .vertical = BVerticalFollow::Bottom};
-constexpr BResizingMode follow_right_bottom = {
-    .horizontal = BHorizontalFollow::Right,
-    .vertical = BVerticalFollow::Bottom};
+constexpr ResizingMode follow_left_right = {
+    .horizontal = HorizontalFollow::left_right,
+    .vertical = VerticalFollow::top};
+constexpr ResizingMode follow_left_right_bottom = {
+    .horizontal = HorizontalFollow::left_right,
+    .vertical = VerticalFollow::bottom};
+constexpr ResizingMode follow_left_bottom = {
+    .horizontal = HorizontalFollow::left, .vertical = VerticalFollow::bottom};
+constexpr ResizingMode follow_right_bottom = {
+    .horizontal = HorizontalFollow::right, .vertical = VerticalFollow::bottom};
 
 // The colors of the status line
-constexpr gfx::Color sc_ready = gfx::Color::FromRgba8(0, 128, 0, 255);
-constexpr gfx::Color sc_not_ready = gfx::Color::FromRgba8(0, 0, 0, 255);
-constexpr gfx::Color sc_dir_missing = gfx::Color::FromRgba8(182, 0, 0, 255);
-constexpr gfx::Color sc_overwrite = gfx::Color::FromRgba8(128, 0, 0, 255);
-constexpr gfx::Color sc_busy = gfx::Color::FromRgba8(0, 0, 128, 255);
+constexpr gfx::Color sc_ready = gfx::Color::from_rgba8(0, 128, 0, 255);
+constexpr gfx::Color sc_not_ready = gfx::Color::from_rgba8(0, 0, 0, 255);
+constexpr gfx::Color sc_dir_missing = gfx::Color::from_rgba8(182, 0, 0, 255);
+constexpr gfx::Color sc_overwrite = gfx::Color::from_rgba8(128, 0, 0, 255);
+constexpr gfx::Color sc_busy = gfx::Color::from_rgba8(0, 0, 128, 255);
 
 // The folder the paths have in common
 std::filesystem::path common_folder(const std::vector<std::string>& paths) {
@@ -137,255 +136,238 @@ std::filesystem::path common_folder(const std::vector<std::string>& paths) {
 }  // namespace
 
 AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
-    : BWindow(gfx::Rect{.x0 = 10, .y0 = 10, .x1 = 420, .y1 = 475},
-              str(s_ta_title), BWindowLook::Titled, BWindowFeel::Normal,
-              BWindowFlag::NotZoomable) {
-  auto add = [](BView* parent, auto view) {
+    : Window(gfx::Rect{10, 10, 420, 475}, str(s_ta_title), WindowLook::titled,
+             WindowFeel::normal, WindowFlag::not_zoomable) {
+  auto add = [](View* parent, auto view) {
     auto* raw = view.get();
-    parent->AddChild(std::move(view));
+    parent->add_child(std::move(view));
     return raw;
   };
 
-  gfx::Rect bounds = Bounds();
+  gfx::Rect window_bounds = bounds();
   auto back_view =
-      std::make_unique<BevelView>(bounds, "AddOnWindow:BackView", bt_outset,
-                                  kFollowAll, BViewFlag::WillDraw);
+      std::make_unique<BevelView>(window_bounds, "AddOnWindow:BackView",
+                                  bt_outset, follow_all, ViewFlag::will_draw);
   back_view_ = back_view.get();
-  back_view_->SetViewColor(background_color);
-  AddChild(std::move(back_view));
+  back_view_->set_view_color(background_color);
+  add_child(std::move(back_view));
 
   // backViewMain will hold all controls that are to be shown when files/folders
   // are really selected otherwise it will be hidden and a message like "Drop
   // files here to archive" will be shown using the alternate Back View
-  back_view_main_ =
-      add(back_view_, std::make_unique<BevelView>(
-                          bounds.InsetByCopy(4, 2), "AddOnWindow:BackViewMain",
-                          bt_no_bevel, kFollowAll, BViewFlag::WillDraw));
-  back_view_main_->SetViewColor(background_color);
-  const float main_width = back_view_main_->Frame().Width();
+  back_view_main_ = add(back_view_, std::make_unique<BevelView>(
+                                        window_bounds.inset_by_copy(4, 2),
+                                        "AddOnWindow:BackViewMain", bt_no_bevel,
+                                        follow_all, ViewFlag::will_draw));
+  back_view_main_->set_view_color(background_color);
+  const float main_width = back_view_main_->frame().width();
 
   float divider = 0;
   for (const char* label :
        {str(s_ta_archive_name), str(s_ta_archive_type), str(s_ta_password)}) {
-    divider = std::max(divider, back_view_main_->StringWidth(label));
+    divider = std::max(divider, back_view_main_->string_width(label));
   }
   divider += 10;
 
-  auto file_name = std::make_unique<BTextControl>(
-      gfx::Rect{.x0 = ui_margin,
-                .y0 = 2 * ui_margin,
-                .x1 = main_width - ui_margin,
-                .y1 = (2 * ui_margin) + 1},
+  auto file_name = std::make_unique<widgets::TextField>(
+      gfx::Rect{ui_margin, 2 * ui_margin, main_width - ui_margin,
+                (2 * ui_margin) + 1},
       "AddOnWindow:fileName", str(s_ta_archive_name), "", nullptr,
       follow_left_right);
-  file_name->SetModificationMessage(
-      std::make_unique<BMessage>(msg_filename_changed));
-  file_name->ResizeToPreferred();
-  file_name->ResizeTo(main_width - (2 * ui_margin),
-                      file_name->Frame().Height());
-  file_name->SetDivider(divider);
+  file_name->set_modification_message(
+      std::make_unique<Message>(msg_filename_changed));
+  file_name->resize_to_preferred();
+  file_name->resize_to(main_width - (2 * ui_margin),
+                       file_name->frame().height());
+  file_name->set_divider(divider);
   for (const char character : {':', '*', '?'}) {
-    file_name->TextView()->DisallowChar(static_cast<uint8>(character));
+    file_name->text_view()->disallow_char(static_cast<uint8>(character));
   }
   file_name_ = add(back_view_main_, std::move(file_name));
 
   // The archive types; the default one from the preferences, else the last one
   // (NewGUI port: the window's own menu, whose items come to the window)
   ark_types_ = archive_types_and_extensions();
-  auto ark_type_pop_up = std::make_unique<BPopUpMenu>("");
+  auto ark_type_pop_up = std::make_unique<widgets::PopUpMenu>("");
   ark_type_pop_up_ = ark_type_pop_up.get();
   for (const auto& [type, extension] : ark_types_) {
-    auto click_msg = std::make_unique<BMessage>(msg_ark_type_selected);
-    (void)click_msg->AddString(text_field, extension);
-    ark_type_pop_up_->AddItem(
-        std::make_unique<BMenuItem>(type, std::move(click_msg)));
+    auto click_msg = std::make_unique<Message>(msg_ark_type_selected);
+    (void)click_msg->add_string(text_field, extension);
+    ark_type_pop_up_->add_item(
+        std::make_unique<widgets::MenuItem>(type, std::move(click_msg)));
   }
-  const float type_top = file_name_->Frame().y1 + ui_margin;
-  ark_type_field_ = add(back_view_main_,
-                        std::make_unique<BMenuField>(
-                            gfx::Rect{.x0 = ui_margin,
-                                      .y0 = type_top,
-                                      .x1 = main_width,
-                                      .y1 = type_top + 1},
-                            "AddOnWindow:ArkTypeField", str(s_ta_archive_type),
-                            std::move(ark_type_pop_up)));
-  ark_type_field_->ResizeToPreferred();
-  ark_type_field_->SetDivider(divider + 2);
+  const float type_top = file_name_->frame().y1 + ui_margin;
+  ark_type_field_ =
+      add(back_view_main_,
+          std::make_unique<widgets::MenuField>(
+              gfx::Rect{ui_margin, type_top, main_width, type_top + 1},
+              "AddOnWindow:ArkTypeField", str(s_ta_archive_type),
+              std::move(ark_type_pop_up)));
+  ark_type_field_->resize_to_preferred();
+  ark_type_field_->set_divider(divider + 2);
 
   if (!ark_types_.empty()) {
-    const std::string ark_type(prefs_misc().GetString(pf_default_ark, ""));
-    BMenuItem* item =
-        ark_type.empty() ? nullptr : ark_type_pop_up_->FindItem(ark_type);
+    const std::string ark_type(prefs_misc().get_string(pf_default_ark, ""));
+    widgets::MenuItem* item =
+        ark_type.empty() ? nullptr : ark_type_pop_up_->find_item(ark_type);
     if (item == nullptr) {
-      item = ark_type_pop_up_->ItemAt(ark_type_pop_up_->CountItems() - 1);
+      item = ark_type_pop_up_->item_at(ark_type_pop_up_->count_items() - 1);
     }
-    item->SetMarked(true);
-    file_name_->SetText(
-        ark_types_[static_cast<size_t>(ark_type_pop_up_->IndexOf(item))]
+    item->set_marked(true);
+    file_name_->set_text(
+        ark_types_[static_cast<size_t>(ark_type_pop_up_->index_of(item))]
             .second);
 
     // Interface headache! Calculate maximum width of labels of each archiver
     // listed in the ark types field, grr!!
     for (const auto& type : ark_types_) {
       str_width_of_ark_types_ = std::max(
-          str_width_of_ark_types_, back_view_main_->StringWidth(type.first));
+          str_width_of_ark_types_, back_view_main_->string_width(type.first));
     }
-    str_width_of_ark_types_ += ark_type_field_->Divider() + 2 * ui_margin + 35;
+    str_width_of_ark_types_ += ark_type_field_->divider() + 2 * ui_margin + 35;
   } else {
     // NewGUI port: the window stays, unable to create (Haiku's version closed
     // it)
     ready_mode_ = false;
-    (void)BAlert::Go(
-        std::make_unique<BAlert>("error", str(s_ta_fatal), str(s_ok), "", "",
-                                 BButtonWidth::AsUsual, BAlertType::Stop));
+    (void)widgets::Alert::go(std::make_unique<widgets::Alert>(
+        "error", str(s_ta_fatal), str(s_ok), "", "", ButtonWidth::as_usual,
+        widgets::AlertType::stop));
   }
 
-  const float password_top = ark_type_field_->Frame().y1 + ui_margin;
-  password_ = add(back_view_main_,
-                  std::make_unique<BTextControl>(
-                      gfx::Rect{.x0 = ui_margin,
-                                .y0 = password_top,
-                                .x1 = divider + (2 * ui_margin) + 80,
-                                .y1 = password_top + 1},
-                      "AddOnWindow:Password", str(s_ta_password), "", nullptr));
-  password_->ResizeToPreferred();
-  password_->ResizeTo(divider + ui_margin + 80, password_->Frame().Height());
-  password_->TextView()->HideTyping(true);
-  password_->SetDivider(divider);
+  const float password_top = ark_type_field_->frame().y1 + ui_margin;
+  password_ =
+      add(back_view_main_,
+          std::make_unique<widgets::TextField>(
+              gfx::Rect{ui_margin, password_top, divider + (2 * ui_margin) + 80,
+                        password_top + 1},
+              "AddOnWindow:Password", str(s_ta_password), "", nullptr));
+  password_->resize_to_preferred();
+  password_->resize_to(divider + ui_margin + 80, password_->frame().height());
+  password_->text_view()->hide_typing(true);
+  password_->set_divider(divider);
 
-  FontHeight fnt_ht{};
-  BFont::Plain().GetHeight(&fnt_ht);
+  text::FontHeight fnt_ht{};
+  text::Font::plain().get_height(&fnt_ht);
   const float font_height = fnt_ht.ascent + fnt_ht.descent + 1;
-  const float sep_top = bounds.y1 - font_height - 4;
+  const float sep_top = window_bounds.y1 - font_height - 4;
   auto* sep_view2 =
-      add(back_view_,
-          std::make_unique<BevelView>(
-              gfx::Rect{
-                  .x0 = -1, .y0 = sep_top, .x1 = bounds.x1, .y1 = sep_top + 1},
-              "AddOnWindow:sepView2", bt_inset, follow_left_right_bottom,
-              BViewFlag::WillDraw));
-  const float sep_bottom = sep_view2->Frame().y1;
+      add(back_view_, std::make_unique<BevelView>(
+                          gfx::Rect{-1, sep_top, window_bounds.x1, sep_top + 1},
+                          "AddOnWindow:sepView2", bt_inset,
+                          follow_left_right_bottom, ViewFlag::will_draw));
+  const float sep_bottom = sep_view2->frame().y1;
 
   help_btn_ =
       add(back_view_,
-          std::make_unique<BButton>(
-              gfx::Rect{.x0 = ui_margin,
-                        .y0 = sep_bottom - ui_margin - button_height - 4,
-                        .x1 = ui_margin + button_width,
-                        .y1 = sep_bottom - ui_margin - 4},
+          std::make_unique<widgets::Button>(
+              gfx::Rect{ui_margin, sep_bottom - ui_margin - button_height - 4,
+                        ui_margin + button_width, sep_bottom - ui_margin - 4},
               "AddOnWindow:HelpButton", str(s_ta_help),
-              std::make_unique<BMessage>(msg_addon_help), follow_left_bottom));
+              std::make_unique<Message>(msg_addon_help), follow_left_bottom));
   create_btn_ = add(
       back_view_,
-      std::make_unique<BButton>(
-          gfx::Rect{.x0 = bounds.x1 - ui_margin - 4 - button_width,
-                    .y0 = sep_bottom - ui_margin - button_height - 4,
-                    .x1 = bounds.x1 - ui_margin - 4,
-                    .y1 = sep_bottom - ui_margin - 4},
+      std::make_unique<widgets::Button>(
+          gfx::Rect{window_bounds.x1 - ui_margin - 4 - button_width,
+                    sep_bottom - ui_margin - button_height - 4,
+                    window_bounds.x1 - ui_margin - 4,
+                    sep_bottom - ui_margin - 4},
           "AddOnWindow:CreateBtn", str(s_ta_create),
-          std::make_unique<BMessage>(msg_addon_create), follow_right_bottom));
-  SetDefaultButton(create_btn_);
-  create_btn_->SetEnabled(false);
+          std::make_unique<Message>(msg_addon_create), follow_right_bottom));
+  set_default_button(create_btn_);
+  create_btn_->set_enabled(false);
 
   if (paths.empty()) {
     // No files yet: a prompt to drop them
     ready_mode_ = false;
-    back_view_main_->Hide();
+    back_view_main_->hide();
 
     const float alt_bottom =
-        bounds.y1 - 2 - (2 * ui_margin + button_height + 4 + font_height + 2);
-    back_view_alt_ = add(
-        back_view_,
-        std::make_unique<BevelView>(
-            gfx::Rect{.x0 = 2, .y0 = 2, .x1 = bounds.x1 - 2, .y1 = alt_bottom},
-            "AddOnWindow:BackViewAlt", bt_inset, kFollowAll,
-            BViewFlag::WillDraw));
-    back_view_alt_->SetViewColor(gfx::Color::FromRgba8(0, 0, 0, 255));
+        window_bounds.y1 - 2 -
+        (2 * ui_margin + button_height + 4 + font_height + 2);
+    back_view_alt_ =
+        add(back_view_, std::make_unique<BevelView>(
+                            gfx::Rect{2, 2, window_bounds.x1 - 2, alt_bottom},
+                            "AddOnWindow:BackViewAlt", bt_inset, follow_all,
+                            ViewFlag::will_draw));
+    back_view_alt_->set_view_color(gfx::Color::from_rgba8(0, 0, 0, 255));
 
     auto drop_str = std::make_unique<BeezerStringView>(
-        gfx::Rect{.x0 = 2 * ui_margin,
-                  .y0 = 4 * ui_margin,
-                  .x1 = (2 * ui_margin) + 1,
-                  .y1 = (4 * ui_margin) + 1},
+        gfx::Rect{2 * ui_margin, 4 * ui_margin, (2 * ui_margin) + 1,
+                  (4 * ui_margin) + 1},
         "AddOnWindow:DropStr", str(s_ta_prompt_drop));
-    BFont font = BFont::Bold();
-    font.SetSize(BFont::Plain().Size() + 4);
-    drop_str->SetFont(font);
+    text::Font font = text::Font::bold();
+    font.set_size(text::Font::plain().size() + 4);
+    drop_str->set_font(font);
     drop_str->set_high_color(startup_main_heading);
-    drop_str->ResizeToPreferred();
-    if (const std::shared_ptr<BBitmap> bmp =
+    drop_str->resize_to_preferred();
+    if (const std::shared_ptr<gfx::Bitmap> bmp =
             load_png(image_directory() / "Background.png")) {
-      back_view_alt_->SetViewBitmap(*bmp);
-      drop_str->SetViewBitmap(*bmp);
+      back_view_alt_->set_view_bitmap(*bmp);
+      drop_str->set_view_bitmap(*bmp);
     }
     BeezerStringView* drop = add(back_view_alt_, std::move(drop_str));
 
     // Resize window
-    ResizeTo(std::max(350.0F, drop->Frame().x1 + (2 * ui_margin) + 2),
-             Frame().Height());
+    resize_to(std::max(350.0F, drop->frame().x1 + (2 * ui_margin) + 2),
+              frame().height());
   }
 
-  bounds = Bounds();
-  status_str_ = add(back_view_,
-                    std::make_unique<BeezerStringView>(
-                        gfx::Rect{.x0 = ui_margin,
-                                  .y0 = bounds.y1 - 2 - font_height,
-                                  .x1 = bounds.x1 - ui_margin,
-                                  .y1 = bounds.y1 - 1},
-                        "AddOnWindow:StatusStr", "", follow_left_right_bottom));
-  status_str_->SetViewColor(background_color);
-  status_str_->SetFontSize(std::min(10.0F, BFont::Plain().Size() - 1));
-  const gfx::Rect status_frame = status_str_->Frame();
+  window_bounds = bounds();
+  status_str_ =
+      add(back_view_,
+          std::make_unique<BeezerStringView>(
+              gfx::Rect{ui_margin, window_bounds.y1 - 2 - font_height,
+                        window_bounds.x1 - ui_margin, window_bounds.y1 - 1},
+              "AddOnWindow:StatusStr", "", follow_left_right_bottom));
+  status_str_->set_view_color(background_color);
+  status_str_->set_font_size(std::min(10.0F, text::Font::plain().size() - 1));
+  const gfx::Rect status_frame = status_str_->frame();
   float width = 0.0F;
   float height = 0.0F;
-  status_str_->GetPreferredSize(&width, &height);
-  status_str_->MoveTo(
-      gfx::Point{.x = status_frame.x0, .y = bounds.y1 - height + 2});
-  status_str_->ResizeTo(status_frame.Width(), height - 2);
+  status_str_->get_preferred_size(&width, &height);
+  status_str_->move_to(
+      gfx::Point{status_frame.x0, window_bounds.y1 - height + 2});
+  status_str_->resize_to(status_frame.width(), height - 2);
   update_status(ready_mode_ ? str(s_ta_ready) : str(s_ta_not_ready));
 
   // The progress: a barber pole and the file being added, shown while creating
-  const float add_top = password_->Frame().y1 + ui_margin;
-  add_view_ = add(back_view_main_,
-                  std::make_unique<BevelView>(
-                      gfx::Rect{.x0 = ui_margin,
-                                .y0 = add_top,
-                                .x1 = back_view_main_->Bounds().x1 - ui_margin,
-                                .y1 = add_top + 1},
-                      "AddOnWindow:AddView", bt_inset, follow_left_right,
-                      BViewFlag::WillDraw));
+  const float add_top = password_->frame().y1 + ui_margin;
+  add_view_ =
+      add(back_view_main_,
+          std::make_unique<BevelView>(
+              gfx::Rect{ui_margin, add_top,
+                        back_view_main_->bounds().x1 - ui_margin, add_top + 1},
+              "AddOnWindow:AddView", bt_inset, follow_left_right,
+              ViewFlag::will_draw));
   barber_pole_ =
       add(add_view_, std::make_unique<BarberPole>(
-                         gfx::Rect{.x0 = ui_margin,
-                                   .y0 = ui_margin,
-                                   .x1 = ui_margin + 1,
-                                   .y1 = ui_margin + font_height + ui_margin},
+                         gfx::Rect{ui_margin, ui_margin, ui_margin + 1,
+                                   ui_margin + font_height + ui_margin},
                          "AddOnWindow:BarberPole"));
-  barber_pole_->ResizeToPreferred();
-  const gfx::Rect pole_frame = barber_pole_->Frame();
-  adding_file_str_ =
-      add(add_view_, std::make_unique<BStringView>(
-                         gfx::Rect{.x0 = pole_frame.x1 + ui_margin,
-                                   .y0 = ui_margin + 1,
-                                   .x1 = add_view_->Bounds().x1 - ui_margin,
-                                   .y1 = pole_frame.y1},
-                         "AddOnWindow:AddingFileStr", str(s_ta_adding),
-                         follow_left_right));
-  add_view_->ResizeTo(add_view_->Frame().Width(), pole_frame.y1 + ui_margin);
-  add_view_->Hide();
+  barber_pole_->resize_to_preferred();
+  const gfx::Rect pole_frame = barber_pole_->frame();
+  adding_file_str_ = add(
+      add_view_,
+      std::make_unique<widgets::Label>(
+          gfx::Rect{pole_frame.x1 + ui_margin, ui_margin + 1,
+                    add_view_->bounds().x1 - ui_margin, pole_frame.y1},
+          "AddOnWindow:AddingFileStr", str(s_ta_adding), follow_left_right));
+  add_view_->resize_to(add_view_->frame().width(), pole_frame.y1 + ui_margin);
+  add_view_->hide();
 
-  ResizeTo(Frame().Width(), password_->Frame().y1 + (3 * ui_margin) +
-                                button_height + status_str_->Frame().Height() +
-                                12);
+  resize_to(frame().width(), password_->frame().y1 + (3 * ui_margin) +
+                                 button_height + status_str_->frame().height() +
+                                 12);
 
   // Center window on-screen
-  CenterOnScreen();
+  center_on_screen();
 
   // Constrain the size of the window: as wide as the buttons need, the height
   // fixed (NewGUI has no B_NOT_V_RESIZABLE, the size limits keep it)
   const float w =
-      std::max((3 * ui_margin) + (2 * button_width) + 16, Bounds().Width());
-  SetSizeLimits(w, kSizeUnlimited, Bounds().Height(), Bounds().Height());
+      std::max((3 * ui_margin) + (2 * button_width) + 16, bounds().width());
+  set_size_limits(w, layout::size_unlimited, bounds().height(),
+                  bounds().height());
 
   if (!paths.empty() && !ark_types_.empty()) {
     set_paths(paths);
@@ -403,41 +385,43 @@ AddOnWindow::~AddOnWindow() {
     remove_directory(temp_dir_);
     delete temp_dir_;
   }
-  (void)AppMessenger().SendMessage(msg_close_addon);
+  (void)app_messenger().send_message(msg_close_addon);
 }
 
 std::string AddOnWindow::archive_path() const {
-  return std::string(file_name_->Text());
+  return std::string(file_name_->text());
 }
 
-bool AddOnWindow::QuitRequested() {
+bool AddOnWindow::quit_requested() {
   // NewGUI port: the question does not wait; the window closes when the archive
   // is done (or canceled)
   if (in_progress_) {
     if (!quit_now_) {
-      auto alert = std::make_unique<BAlert>(
+      auto alert = std::make_unique<widgets::Alert>(
           "Quit", str(s_force_addon_close_warning), str(s_dont_force_close),
-          str(s_force_close), "", BButtonWidth::AsUsual, BAlertType::Warning);
-      alert->SetShortcut(0L, keys::kEscape);
-      (void)BAlert::Go(std::move(alert),
-                       std::make_unique<BInvoker>(
-                           std::make_unique<BMessage>(msg_answer_force_close),
-                           BMessenger(this)));
+          str(s_force_close), "", ButtonWidth::as_usual,
+          widgets::AlertType::warning);
+      alert->set_shortcut(0L, keys::escape);
+      (void)widgets::Alert::go(
+          std::move(alert),
+          std::make_unique<Invoker>(
+              std::make_unique<Message>(msg_answer_force_close),
+              Messenger(this)));
       quit_now_ = true;
     }
     return false;
   }
 
-  return BWindow::QuitRequested();
+  return Window::quit_requested();
 }
 
-void AddOnWindow::MessageReceived(BMessage* message) {
+void AddOnWindow::message_received(Message* message) {
   switch (message->what) {
     case bzr_update_progress: {
       BString buf = str(s_ta_adding);
-      buf << std::string(message->GetString("text", "")).c_str();
-      adding_file_str_->SetText(buf.String());
-      (void)message->SendReply(BMessage('DUMB'));
+      buf << std::string(message->get_string("text", "")).c_str();
+      adding_file_str_->set_text(buf.String());
+      (void)message->send_reply(Message('DUMB'));
       break;
     }
 
@@ -452,7 +436,7 @@ void AddOnWindow::MessageReceived(BMessage* message) {
       } else {
         // Cancel: the window closes when the thread is done
         cancel_ = true;
-        create_btn_->SetEnabled(false);
+        create_btn_->set_enabled(false);
         quit_now_ = true;
       }
       break;
@@ -460,10 +444,10 @@ void AddOnWindow::MessageReceived(BMessage* message) {
 
     case msg_answer_force_close: {
       if (!in_progress_) {
-        (void)PostMessage(kQuitRequested);
-      } else if (message->GetInt32("which", 0) == 1L) {
+        (void)post_message(msg_quit_requested);
+      } else if (message->get_int32("which", 0) == 1L) {
         cancel_ = true;
-        create_btn_->SetEnabled(false);
+        create_btn_->set_enabled(false);
       }
       break;
     }
@@ -476,13 +460,13 @@ void AddOnWindow::MessageReceived(BMessage* message) {
     case msg_addon_help: {
       // A cry for help! we aren't very helpful but at least we can pass on the
       // message :)
-      (void)AppMessenger().SendMessage(*message);
+      (void)app_messenger().send_message(*message);
       break;
     }
 
     case msg_ark_type_selected: {
       replace_extension_with(
-          std::string(message->GetString(text_field, "")).c_str());
+          std::string(message->get_string(text_field, "")).c_str());
       create_archiver_and_menus();
       validate_data();
       break;
@@ -495,21 +479,21 @@ void AddOnWindow::MessageReceived(BMessage* message) {
       break;
     }
 
-    case kSimpleData: {
+    case msg_simple_data: {
       // Files dropped on the window, while it waits for them (NewGUI: their
       // paths in "paths")
       if (!ready_mode_ && !in_progress_ && !ark_types_.empty() &&
-          message->WasDropped() && message->HasData("paths")) {
+          message->was_dropped() && message->has_data("paths")) {
         std::vector<std::string> paths;
-        for (int32 i = 0; auto value = message->FindString("paths", i); i++) {
+        for (int32 i = 0; auto value = message->find_string("paths", i); i++) {
           paths.emplace_back(*value);
         }
         if (paths.empty()) {
           break;
         }
 
-        back_view_alt_->Hide();
-        back_view_main_->Show();
+        back_view_alt_->hide();
+        back_view_main_->show();
         set_paths(paths);
         create_archiver_and_menus();
         validate_data();
@@ -518,7 +502,7 @@ void AddOnWindow::MessageReceived(BMessage* message) {
     }
 
     default:
-      BWindow::MessageReceived(message);
+      Window::message_received(message);
       break;
   }
 }
@@ -530,20 +514,20 @@ void AddOnWindow::start_creating() {
 
   // The files relative to the folder they have in common
   const std::filesystem::path launch_dir = common_folder(paths_);
-  auto data = std::make_unique<BMessage>(msg_addon_create);
+  auto data = std::make_unique<Message>(msg_addon_create);
   for (const std::string& path : paths_) {
-    (void)data->AddString(
+    (void)data->add_string(
         path_field,
         std::filesystem::path(path).lexically_relative(launch_dir).string());
   }
-  (void)data->AddString(launch_dir_field, launch_dir.string());
-  (void)data->AddString(archive_field, archive_path());
-  (void)data->AddPointer(archiver_field, archiver_.get());
-  (void)data->AddPointer(cancel_flag_field, (const void*)&cancel_);
-  (void)data->AddMessenger(window_field, BMessenger(this));
+  (void)data->add_string(launch_dir_field, launch_dir.string());
+  (void)data->add_string(archive_field, archive_path());
+  (void)data->add_pointer(archiver_field, archiver_.get());
+  (void)data->add_pointer(cancel_flag_field, (const void*)&cancel_);
+  (void)data->add_messenger(window_field, Messenger(this));
 
-  if (password_->TextView()->TextLength() > 0) {
-    archiver_->set_password(std::string(password_->Text()).c_str());
+  if (password_->text_view()->text_length() > 0) {
+    archiver_->set_password(std::string(password_->text()).c_str());
   } else {
     archiver_->set_password("");
   }
@@ -555,7 +539,7 @@ void AddOnWindow::start_creating() {
   }
 
   cancel_ = false;
-  BMessage* thread_data = data.release();
+  Message* thread_data = data.release();
   const thread_id thread =
       spawn_thread(creator, "_creator", B_NORMAL_PRIORITY, thread_data);
   if (thread < 0) {
@@ -565,27 +549,27 @@ void AddOnWindow::start_creating() {
 
   in_progress_ = true;
   update_status(str(s_ta_busy));
-  create_btn_->SetLabel(str(s_cancel));
-  SetDefaultButton(nullptr);
+  create_btn_->set_label(str(s_cancel));
+  set_default_button(nullptr);
   enable_controls(false);
 
-  const float grow = add_view_->Frame().Height() + ui_margin;
-  SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
-  ResizeBy(0, grow);
-  SetSizeLimits(
-      std::max((3 * ui_margin) + (2 * button_width) + 16, Bounds().Width()),
-      kSizeUnlimited, Bounds().Height(), Bounds().Height());
-  adding_file_str_->SetText(str(s_ta_adding));
+  const float grow = add_view_->frame().height() + ui_margin;
+  set_size_limits(0, layout::size_unlimited, 0, layout::size_unlimited);
+  resize_by(0, grow);
+  set_size_limits(
+      std::max((3 * ui_margin) + (2 * button_width) + 16, bounds().width()),
+      layout::size_unlimited, bounds().height(), bounds().height());
+  adding_file_str_->set_text(str(s_ta_adding));
   barber_pole_->set_value(true, false);
-  add_view_->Show();
+  add_view_->show();
 
   resume_thread(thread);
 }
 
-void AddOnWindow::create_done(const BMessage* message) {
+void AddOnWindow::create_done(const Message* message) {
   in_progress_ = false;
   barber_pole_->set_value(false, false);
-  const status_t result = message->GetInt32(result_field, bzr_error);
+  const status_t result = message->get_int32(result_field, bzr_error);
 
   // Canceled: no half archive is left (an archive of that name was removed
   // before creating)
@@ -599,57 +583,57 @@ void AddOnWindow::create_done(const BMessage* message) {
   // NewGUI port: an error keeps the window open with the error in the status
   // line (Haiku's version closed it whatever came of it)
   if (result == bzr_done || cancel_ || quit_now_) {
-    (void)PostMessage(kQuitRequested);
+    (void)post_message(msg_quit_requested);
     return;
   }
 
-  add_view_->Hide();
-  const float shrink = add_view_->Frame().Height() + ui_margin;
-  SetSizeLimits(0, kSizeUnlimited, 0, kSizeUnlimited);
-  ResizeBy(0, -shrink);
-  SetSizeLimits(
-      std::max((3 * ui_margin) + (2 * button_width) + 16, Bounds().Width()),
-      kSizeUnlimited, Bounds().Height(), Bounds().Height());
-  create_btn_->SetLabel(str(s_ta_create));
-  create_btn_->SetEnabled(true);
-  SetDefaultButton(create_btn_);
+  add_view_->hide();
+  const float shrink = add_view_->frame().height() + ui_margin;
+  set_size_limits(0, layout::size_unlimited, 0, layout::size_unlimited);
+  resize_by(0, -shrink);
+  set_size_limits(
+      std::max((3 * ui_margin) + (2 * button_width) + 16, bounds().width()),
+      layout::size_unlimited, bounds().height(), bounds().height());
+  create_btn_->set_label(str(s_ta_create));
+  create_btn_->set_enabled(true);
+  set_default_button(create_btn_);
   enable_controls(true);
   if (archiver_ && !archiver_->supports_password()) {
-    password_->SetEnabled(false);
+    password_->set_enabled(false);
   }
   update_status(str(s_ta_error));
 }
 
 int32 AddOnWindow::creator(void* arg) {
   // Thread that creates the archive and tells the window
-  std::unique_ptr<BMessage> msg(static_cast<BMessage*>(arg));
+  std::unique_ptr<Message> msg(static_cast<Message*>(arg));
   auto* ark = message_pointer<Archiver>(*msg, archiver_field);
   volatile bool* cancel =
       message_pointer<volatile bool>(*msg, cancel_flag_field);
-  BMessenger window = msg->GetMessenger(window_field, BMessenger());
-  BPath archive_path(std::string(msg->GetString(archive_field, "")).c_str());
-  const std::string launch_dir(msg->GetString(launch_dir_field, ""));
+  Messenger window = msg->get_messenger(window_field, Messenger());
+  BPath archive_path(std::string(msg->get_string(archive_field, "")).c_str());
+  const std::string launch_dir(msg->get_string(launch_dir_field, ""));
 
-  BMessage newly_added_paths;
+  Message newly_added_paths;
   const status_t result =
       ark->create(&archive_path, launch_dir.c_str(), msg.get(),
                   &newly_added_paths, &window, cancel);
 
-  BMessage back_message(msg_create_done);
-  (void)back_message.AddInt32(result_field, result);
-  (void)window.SendMessage(back_message);
+  Message back_message(msg_create_done);
+  (void)back_message.add_int32(result_field, result);
+  (void)window.send_message(back_message);
   return result;
 }
 
 void AddOnWindow::enable_controls(bool enable) {
-  file_name_->SetEnabled(enable);
-  ark_type_field_->SetEnabled(enable);
+  file_name_->set_enabled(enable);
+  ark_type_field_->set_enabled(enable);
 
   if (ark_settings_menu_field_ != nullptr) {
-    ark_settings_menu_field_->SetEnabled(enable);
+    ark_settings_menu_field_->set_enabled(enable);
   }
 
-  password_->SetEnabled(enable);
+  password_->set_enabled(enable);
 }
 
 void AddOnWindow::create_archiver_and_menus() {
@@ -658,21 +642,21 @@ void AddOnWindow::create_archiver_and_menus() {
   }
 
   if (ark_settings_menu_field_ != nullptr) {
-    (void)back_view_main_->RemoveChild(ark_settings_menu_field_);
+    (void)back_view_main_->remove_child(ark_settings_menu_field_);
     ark_settings_menu_field_ = nullptr;
   }
   archiver_.reset();
 
-  BMenuItem* marked = ark_type_pop_up_->FindMarked();
+  widgets::MenuItem* marked = ark_type_pop_up_->find_marked();
   if (marked == nullptr) {
     return;
   }
 
   status_t result = 0;
-  archiver_.reset(new_archiver(marked->Label().c_str(), true, &result));
+  archiver_.reset(new_archiver(marked->label().c_str(), true, &result));
   if (result != bzr_done) {
     archiver_.reset();
-    password_->SetEnabled(false);
+    password_->set_enabled(false);
     return;
   }
 
@@ -688,37 +672,35 @@ void AddOnWindow::create_archiver_and_menus() {
 
   // The archiver's settings beside its type (NewGUI port: the field owns the
   // menu, the archiver still reads it)
-  if (std::unique_ptr<BMenu> settings_menu =
+  if (std::unique_ptr<widgets::Menu> settings_menu =
           archiver_->release_settings_menu()) {
-    const gfx::Rect type_frame = ark_type_field_->Frame();
-    auto field = std::make_unique<BMenuField>(
-        gfx::Rect{.x0 = str_width_of_ark_types_,
-                  .y0 = type_frame.y0,
-                  .x1 = back_view_main_->Bounds().x1 - ui_margin,
-                  .y1 = type_frame.y0 + 1},
+    const gfx::Rect type_frame = ark_type_field_->frame();
+    auto field = std::make_unique<widgets::MenuField>(
+        gfx::Rect{str_width_of_ark_types_, type_frame.y0,
+                  back_view_main_->bounds().x1 - ui_margin, type_frame.y0 + 1},
         "AddOnWindow:ArkSettingsMenuField", str(s_ta_settings),
         std::move(settings_menu));
-    field->ResizeToPreferred();
-    field->SetDivider(back_view_main_->StringWidth(str(s_ta_settings)) + 10);
+    field->resize_to_preferred();
+    field->set_divider(back_view_main_->string_width(str(s_ta_settings)) + 10);
     ark_settings_menu_field_ = field.get();
-    back_view_main_->AddChild(std::move(field));
+    back_view_main_->add_child(std::move(field));
   }
 
   if (archiver_->supports_password()) {
-    password_->SetEnabled(true);
+    password_->set_enabled(true);
   } else {
-    password_->SetEnabled(false);
-    password_->SetText("");
+    password_->set_enabled(false);
+    password_->set_text("");
   }
 }
 
 bool AddOnWindow::replace_extension_with(const char* new_ext) {
   int32 start = 0;
   int32 end = 0;
-  BTextView* file_name_view = file_name_->TextView();
-  file_name_view->GetSelection(&start, &end);
+  widgets::TextView* file_name_view = file_name_->text_view();
+  file_name_view->get_selection(&start, &end);
 
-  const std::string existing_name(file_name_->Text());
+  const std::string existing_name(file_name_->text());
   bool replaced_ext = false;
 
   // The longest extension the name ends with (".tar.gz" before ".gz")
@@ -740,8 +722,8 @@ bool AddOnWindow::replace_extension_with(const char* new_ext) {
     new_name += new_ext;
   }
 
-  file_name_->SetText(new_name);
-  file_name_view->Select(start, end);
+  file_name_->set_text(new_name);
+  file_name_view->select(start, end);
   return replaced_ext;
 }
 
@@ -802,7 +784,7 @@ void AddOnWindow::validate_data() {
     }
   }
 
-  create_btn_->SetEnabled(ready_mode_ && valid);
+  create_btn_->set_enabled(ready_mode_ && valid);
 }
 
 void AddOnWindow::set_paths(const std::vector<std::string>& paths) {
@@ -824,19 +806,19 @@ void AddOnWindow::set_paths(const std::vector<std::string>& paths) {
 
   // One file: its name with the extension; more: "Archive" in their folder
   if (paths_.size() == 1) {
-    file_name_->SetText(paths_.front());
+    file_name_->set_text(paths_.front());
   } else {
     BString buf = archive_dir_path_;
     if (buf != "/") {
       buf << "/";
     }
     buf << "Archive";
-    file_name_->SetText(buf.String());
+    file_name_->set_text(buf.String());
   }
 
-  BMenuItem* marked = ark_type_pop_up_->FindMarked();
+  widgets::MenuItem* marked = ark_type_pop_up_->find_marked();
   const int32 index =
-      (marked != nullptr) ? ark_type_pop_up_->IndexOf(marked) : 0;
+      (marked != nullptr) ? ark_type_pop_up_->index_of(marked) : 0;
   replace_extension_with(ark_types_[static_cast<size_t>(index)].second.c_str());
   ready_mode_ = true;
 }

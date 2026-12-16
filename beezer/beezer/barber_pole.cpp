@@ -34,103 +34,99 @@
 #include <beezer/bevel_view.hpp>
 #include <beezer/image_loader.hpp>
 
-#include <libngui/Clock.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/clock.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/view.hpp>
+#include <libngui/window.hpp>
 
 #include <chrono>
 
 namespace beezer_app {
 
 BarberPole::BarberPole(gfx::Rect frame, const char* name)
-    : BevelView(frame, name, bt_inset, kFollowLeftTop,
-                BViewFlag::WillDraw | BViewFlag::PulseNeeded),
+    : BevelView(frame, name, bt_inset, follow_left_top,
+                ViewFlag::will_draw | ViewFlag::pulse_needed),
       pole_image_(load_png(image_directory() / "BarberPole.png")) {
   if (pole_image_) {
-    image_width_ = pole_image_->Bounds().Width();
-    image_height_ = pole_image_->Bounds().Height();
+    image_width_ = pole_image_->bounds().width();
+    image_height_ = pole_image_->bounds().height();
   }
   edge_thickness_ = edge_thickness();
   y_ = edge_thickness_;
   animate_ = false;
-  Hide();
+  hide();
 }
 
-void BarberPole::Draw(DrawContext& context) {
+void BarberPole::draw(look::DrawContext& context) {
   // The stripes move up: the image is drawn m_y pixels higher each time
   if (pole_image_) {
-    const gfx::Rect bounds = Bounds();
-    context.canvas.Save();
-    context.canvas.ClipRect({.x0 = edge_thickness_,
-                             .y0 = edge_thickness_,
-                             .x1 = bounds.x1 - edge_thickness_,
-                             .y1 = bounds.y1 - edge_thickness_});
-    context.canvas.DrawImage(
-        pole_image_->Image(),
-        {.x0 = 0, .y0 = 0, .x1 = image_width_, .y1 = image_height_},
-        {.x0 = edge_thickness_,
-         .y0 = -y_,
-         .x1 = edge_thickness_ + image_width_,
-         .y1 = image_height_ - y_});
-    context.canvas.Restore();
+    const gfx::Rect view_bounds = bounds();
+    context.canvas.save();
+    context.canvas.clip_rect({edge_thickness_, edge_thickness_,
+                              view_bounds.x1 - edge_thickness_,
+                              view_bounds.y1 - edge_thickness_});
+    context.canvas.draw_image(
+        pole_image_->image(), {0, 0, image_width_, image_height_},
+        {edge_thickness_, -y_, edge_thickness_ + image_width_,
+         image_height_ - y_});
+    context.canvas.restore();
   }
 
-  BevelView::Draw(context);
+  BevelView::draw(context);
 }
 
-void BarberPole::Pulse() { animate(); }
+void BarberPole::pulse() { animate(); }
 
-void BarberPole::GetPreferredSize(float* width, float* height) {
+void BarberPole::get_preferred_size(float* width, float* height) {
   // Auto size the control (according to the bitmap we got)
   // The height is caller controllable - if zero we resize to half of bitmap
   // height
   *width = image_width_ + 2 * edge_thickness_;
-  if (Bounds().Height() == 0) {
+  if (bounds().height() == 0) {
     *height = (image_height_ / 2.0F) + edge_thickness_;
   } else {
-    *height = Bounds().Height();
+    *height = bounds().height();
   }
 }
 
 float BarberPole::width() const { return image_width_ + (2 * edge_thickness_); }
 
-void BarberPole::AttachedToWindow() {
-  ResizeToPreferred();
-  BevelView::AttachedToWindow();
+void BarberPole::attached_to_window() {
+  resize_to_preferred();
+  BevelView::attached_to_window();
 }
 
 void BarberPole::set_value(bool animate, bool adjust_pulse) {
   animate_ = animate;
   if (animate_) {
-    if (adjust_pulse && Window() != nullptr) {
-      Window()->SetPulseRate(Window()->PulseRate() > Clock::Time::zero()
-                                 ? Window()->PulseRate()
-                                 : barber_pole_pulse_rate);
+    if (adjust_pulse && window() != nullptr) {
+      window()->set_pulse_rate(window()->pulse_rate() > Clock::Time::zero()
+                                   ? window()->pulse_rate()
+                                   : barber_pole_pulse_rate);
     }
 
-    Show();
+    show();
   } else {
-    if (adjust_pulse && Window() != nullptr) {
-      Window()->SetPulseRate(Clock::Time::zero());
+    if (adjust_pulse && window() != nullptr) {
+      window()->set_pulse_rate(Clock::Time::zero());
     }
 
-    Hide();
+    hide();
   }
 }
 
 bool BarberPole::is_animating() const { return animate_; }
 
 void BarberPole::animate() {
-  if (y_ <= Bounds().y1 - 1 - 2 * edge_thickness_) {
+  if (y_ <= bounds().y1 - 1 - 2 * edge_thickness_) {
     y_++;
   } else {
     y_ = edge_thickness_ + 1;
   }
 
   if (animate_) {
-    Invalidate();
+    invalidate();
   }
 }
 

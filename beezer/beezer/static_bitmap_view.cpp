@@ -32,38 +32,37 @@
 
 #include <beezer/bitmap_pool.hpp>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
 
 #include <utility>
 
 namespace beezer_app {
 
 StaticBitmapView::StaticBitmapView(gfx::Rect frame, const char* name,
-                                   SharedBitmap bmp, BResizingMode resize_mask,
-                                   BViewFlags flags)
-    : BView(frame, name, resize_mask, flags | BViewFlag::WillDraw),
+                                   SharedBitmap bmp, ResizingMode resize_mask,
+                                   ViewFlags flags)
+    : View(frame, name, resize_mask, flags | ViewFlag::will_draw),
       bitmap_(std::move(bmp)) {
-  SetViewUIColor(BColorWhich::PanelBackground);
+  set_view_color(look::ColorRole::panel_background);
 }
 
-void StaticBitmapView::Draw(DrawContext& context) {
+void StaticBitmapView::draw(look::DrawContext& context) {
   if (!bitmap_) {
     return;
   }
 
-  const gfx::Rect pixels = bitmap_->Bounds();
-  context.canvas.DrawImage(
-      bitmap_->Image(),
-      {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()},
-      {.x0 = 0, .y0 = 0, .x1 = pixels.Width(), .y1 = pixels.Height()});
+  const gfx::Rect pixels = bitmap_->bounds();
+  context.canvas.draw_image(bitmap_->image(),
+                            {0, 0, pixels.width(), pixels.height()},
+                            {0, 0, pixels.width(), pixels.height()});
 }
 
-void StaticBitmapView::GetPreferredSize(float* width, float* height) {
-  *width = bitmap_ ? bitmap_->Bounds().Width() : 0;
-  *height = bitmap_ ? bitmap_->Bounds().Height() : 0;
+void StaticBitmapView::get_preferred_size(float* width, float* height) {
+  *width = bitmap_ ? bitmap_->bounds().width() : 0;
+  *height = bitmap_ ? bitmap_->bounds().height() : 0;
 }
 
 }  // namespace beezer_app

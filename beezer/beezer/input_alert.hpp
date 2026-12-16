@@ -33,8 +33,8 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 
@@ -49,26 +49,26 @@ inline constexpr const char* button_index_field = "button_index";
 // message to \a target with the button pressed (kButtonIndex, 0 for the first)
 // and the text (kInputText). The last button needs some text. Modal to \a
 // target's window when it is one; the caller shows it and hands it to
-// BLooper::Run().
-class InputAlert : public BWindow {
+// Looper::run().
+class InputAlert : public Window {
  public:
   InputAlert(const char* title, const char* text, const char* initial_text,
              bool hide_typing, const char* button1, const char* button2,
-             const char* button3, BMessenger target,
-             std::unique_ptr<BMessage> message);
+             const char* button3, Messenger target,
+             std::unique_ptr<Message> message);
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
 
   // Additional hooks
-  BTextControl* text_control() const;
+  widgets::TextField* text_control() const;
 
  private:
   // Private members
-  BTextControl* input_box_;
-  BButton* last_button_{nullptr};
-  BMessenger target_;
-  std::unique_ptr<BMessage> message_;
+  widgets::TextField* input_box_;
+  widgets::Button* last_button_{nullptr};
+  Messenger target_;
+  std::unique_ptr<Message> message_;
 };
 
 }  // namespace beezer_app

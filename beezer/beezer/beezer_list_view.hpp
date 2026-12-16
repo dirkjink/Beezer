@@ -33,7 +33,7 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/ColumnListView.hpp>
+#include <libngui/widgets/column_list_view.hpp>
 
 #include <array>
 #include <functional>
@@ -46,35 +46,35 @@ class ListEntry;
 
 namespace beezer_app {
 
-// NewGUI port: the list of an archive's entries is NewGUI's BColumnListView
+// NewGUI port: the list of an archive's entries is NewGUI's ColumnListView
 // (Haiku's version was built on the ColumnListView of Be's days). Its rows are
 // ListEntry objects, a folder's entries are its subrows. The list keeps
 // Beezer's way of working: the window hears of selection changes
 // (msg_selection_changed with the count and the bytes), Enter and double clicks
 // (msg_enter), Delete (msg_actions_delete) and gets the context menu with a
 // secondary click; folders can have their entries selected along. What
-// BColumnListView does itself (moving with the keys, expanding with left and
+// ColumnListView does itself (moving with the keys, expanding with left and
 // right) it does as NewGUI does it. Dragging rows asks the window
 // (set_drag_handler()), which extracts them and drags the files; files dropped
 // on the rows go to the window as msg_add with the folder they are dropped in
 // (kDropFolder).
-class BeezerListView : public BColumnListView {
+class BeezerListView : public widgets::ColumnListView {
  public:
   BeezerListView(const char* name);
 
   // Inherited hooks
-  void KeyDown(std::string_view bytes) override;
-  void SelectionChanged() override;
-  void ItemInvoked() override;
-  bool InitiateDrag(gfx::Point where, bool was_selected) override;
-  void MessageDropped(BMessage* message, gfx::Point where) override;
+  void key_down(std::string_view bytes) override;
+  void selection_changed() override;
+  void item_invoked() override;
+  bool initiate_drag(gfx::Point where, bool was_selected) override;
+  void message_dropped(Message* message, gfx::Point where) override;
 
   // Additional hooks
   void add_columns();
-  BColumn* column_for(int32 field) const;
+  widgets::Column* column_for(std::int32_t field) const;
   void send_selection_message(bool send);
-  void post_selection_message(int32 count, int64 bytes);
-  void set_context_menu(BPopUpMenu* menu);
+  void post_selection_message(std::int32_t count, std::int64_t bytes);
+  void set_context_menu(widgets::PopUpMenu* menu);
   void set_drag_handler(std::function<bool(gfx::Point)> handler);
   void show_context_menu();
 
@@ -91,29 +91,30 @@ class BeezerListView : public BColumnListView {
   void invert_selection();
   void select_all();
   void select_all_ex(bool super_items);
-  void DeselectAll();
+  void deselect_all();
   void toggle_all_super_items(bool expand);
   void toggle_selected_super_items(bool expand);
-  int32 selection_count() const;
+  std::int32_t selection_count() const;
   bool has_selection() const;
   void copy_to_clipboard(char column_separator);
-  std::string field_text(ListEntry* entry, int32 field) const;
-  int32 search(const BMessage* message, std::string& error_string);
-  void get_state(BMessage& msg) const;
-  void set_state(const BMessage* msg);
+  std::string field_text(ListEntry* entry, std::int32_t field) const;
+  std::int32_t search(const Message* message, std::string& error_string);
+  void get_state(Message& msg) const;
+  void set_state(const Message* msg);
 
  private:
-  void visible_rows(BRow* parent, std::vector<BRow*>& rows) const;
-  void all_rows(BRow* parent, std::vector<BRow*>& rows) const;
+  void visible_rows(widgets::Row* parent,
+                    std::vector<widgets::Row*>& rows) const;
+  void all_rows(widgets::Row* parent, std::vector<widgets::Row*>& rows) const;
   // The rows under parent, depth first in the order of the list; only those
   // of expanded rows if expanded_only
-  void rows_below(BRow* parent, bool expanded_only,
-                  std::vector<BRow*>& rows) const;
+  void rows_below(widgets::Row* parent, bool expanded_only,
+                  std::vector<widgets::Row*>& rows) const;
 
   // Private members
-  BPopUpMenu* context_menu_{nullptr};
+  widgets::PopUpMenu* context_menu_{nullptr};
   bool send_selection_message_{true};
-  std::array<BColumn*, 8> columns_{};
+  std::array<widgets::Column*, 8> columns_{};
   std::function<bool(gfx::Point)> drag_handler_;
 };
 

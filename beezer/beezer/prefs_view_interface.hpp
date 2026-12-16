@@ -33,7 +33,7 @@
 #include <beezer/namespaces.hpp>
 #include <beezer/prefs_view.hpp>
 
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
 
 namespace beezer_app {
 
@@ -45,21 +45,21 @@ class PrefsViewInterface : public PrefsView {
   void render() override;
   void save() override;
   void load() override;
-  void AttachedToWindow() override;
-  void MessageReceived(BMessage* message) override;
+  void attached_to_window() override;
+  void message_received(Message* message) override;
 
  private:
   // Private hooks
   void update_color_well();
-  void update_color_control(BMenuItem* item);
+  void update_color_control(widgets::MenuItem* item);
 
   // Private members
-  BCheckBox *full_length_bars_chk_{}, *toolbar_chk_{}, *infobar_chk_{},
+  widgets::CheckBox *full_length_bars_chk_{}, *toolbar_chk_{}, *infobar_chk_{},
       *action_log_chk_{};
-  BView* color_well_{};
-  BPopUpMenu *color_pop_up_{}, *folding_pop_up_{};
-  BMenuField *color_field_{}, *folding_field_{};
-  BColorControl* color_control_{};
+  View* color_well_{};
+  widgets::PopUpMenu *color_pop_up_{}, *folding_pop_up_{};
+  widgets::MenuField *color_field_{}, *folding_field_{};
+  widgets::ColorControl* color_control_{};
   gfx::Color act_fore_{}, act_back_{};
 };
 

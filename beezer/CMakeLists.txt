@@ -168,7 +168,7 @@ target_link_libraries(beezer_objects
 
 # The ID the desktop knows Beezer by: the names of its desktop file, AppStream
 # metadata and icon (data/desktop), and its windows' and notifications'
-# (Beezer::Beezer(), SetAppMetadata())
+# (Beezer::Beezer(), set_app_metadata())
 set(BEEZER_APP_ID "io.github.dirkjink.Beezer")
 target_compile_definitions(beezer_objects PUBLIC BEEZER_APP_ID="${BEEZER_APP_ID}")
 # The build date of the about window; string(TIMESTAMP) follows

@@ -24,17 +24,17 @@
 #include <SupportDefs.h>
 #include <gtest/gtest.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/GTest.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/text_field.hpp>
 
 #include <algorithm>
 #include <array>
@@ -88,9 +88,9 @@ class AddOnWindowTest : public testing::Test {
     for (Preferences* prefs :
          {&prefs_state(), &prefs_windows(), &prefs_extract(), &prefs_add(),
           &prefs_paths(), &prefs_misc(), &prefs_interface()}) {
-      prefs->MakeEmpty();
+      prefs->make_empty();
     }
-    (void)prefs_misc().SetString(pf_default_ark, "zip");
+    (void)prefs_misc().set_string(pf_default_ark, "zip");
     ASSERT_EQ(create_directory(temp_.child("settings").c_str(), 0755), B_OK);
     set_settings_directory(temp_.child("settings").c_str());
 
@@ -103,8 +103,8 @@ class AddOnWindowTest : public testing::Test {
   }
 
   void TearDown() override {
-    if (window_.IsValid()) {
-      (void)messenger_.SendMessage(kQuitRequested);
+    if (window_.is_valid()) {
+      (void)messenger_.send_message(msg_quit_requested);
       (void)details::wait_until_closed(window_);
     }
     set_settings_directory(nullptr);
@@ -112,15 +112,15 @@ class AddOnWindowTest : public testing::Test {
 
   void open(const std::vector<std::string>& paths) {
     auto window = std::make_unique<AddOnWindow>(paths);
-    window->Show();
-    messenger_ = *BLooper::Run(std::move(window));
-    window_ = driver_.Window(str(s_ta_title));
-    ASSERT_TRUE(window_.IsValid());
+    window->show();
+    messenger_ = *Looper::run(std::move(window));
+    window_ = driver_.window(str(s_ta_title));
+    ASSERT_TRUE(window_.is_valid());
   }
 
   bool wait_for(const std::function<bool()>& condition) {
     for (int i = 0; i < 1000; i++) {
-      (void)driver_.WaitForIdle();
+      (void)driver_.wait_for_idle();
       if (condition()) {
         return true;
       }
@@ -131,28 +131,28 @@ class AddOnWindowTest : public testing::Test {
 
   std::string file_name() {
     std::string name;
-    (void)window_.Find("AddOnWindow:fileName")
-        .With<BTextControl>([&name](BTextControl& control) {
-          name = std::string(control.Text());
+    (void)window_.find("AddOnWindow:fileName")
+        .with<widgets::TextField>([&name](widgets::TextField& control) {
+          name = std::string(control.text());
           return true;
         });
     return name;
   }
 
   void set_file_name(const std::string& name) {
-    (void)window_.Find("AddOnWindow:fileName")
-        .With<BTextControl>([&name](BTextControl& control) {
-          control.SetText(name);
+    (void)window_.find("AddOnWindow:fileName")
+        .with<widgets::TextField>([&name](widgets::TextField& control) {
+          control.set_text(name);
           return true;
         });
-    ASSERT_TRUE(messenger_.SendMessage(msg_filename_changed).has_value());
-    (void)driver_.WaitForIdle();
+    ASSERT_TRUE(messenger_.send_message(msg_filename_changed).has_value());
+    (void)driver_.wait_for_idle();
   }
 
   std::string status() {
     std::string text;
-    (void)window_.Find("AddOnWindow:StatusStr")
-        .With<BeezerStringView>([&text](BeezerStringView& view) {
+    (void)window_.find("AddOnWindow:StatusStr")
+        .with<BeezerStringView>([&text](BeezerStringView& view) {
           text = view.text();
           return true;
         });
@@ -162,7 +162,7 @@ class AddOnWindowTest : public testing::Test {
   // Creates the archive and waits until the window is gone.
   void create() {
     ASSERT_TRUE(
-        driver_.Click(window_.Find("AddOnWindow:CreateBtn")).has_value());
+        driver_.click(window_.find("AddOnWindow:CreateBtn")).has_value());
     ASSERT_TRUE(details::wait_until_closed(window_)) << status();
   }
 
@@ -170,7 +170,7 @@ class AddOnWindowTest : public testing::Test {
   RecordingApp app_;
   Driver driver_{app_};
   details::TempDirectory temp_;
-  BMessenger messenger_;
+  Messenger messenger_;
   WindowRef window_;
 };
 
@@ -193,7 +193,8 @@ TEST_F(AddOnWindowTest, CreatesAnArchiveOfTheFilesInTheirFolder) {
 
   // the window, with a name that is the same everywhere
   set_file_name("/Archive.zip");
-  EXPECT_IMAGE_SNAPSHOT(window_, "AddOnWindow", details::window_snapshot());
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window_, "AddOnWindow",
+                                details::window_snapshot());
   set_file_name(temp_.child("source/Archive.zip"));
 
   create();
@@ -238,18 +239,18 @@ TEST_F(AddOnWindowTest, NamesTheArchiveOfOneFileAfterItAndItsType) {
   EXPECT_EQ(file_name(), temp_.child("source/one.txt.zip"));
 
   // another type replaces the extension
-  (void)window_.Find("AddOnWindow:ArkTypeField")
-      .With<BMenuField>([](BMenuField& field) {
-        BMenuItem* tar = field.Menu()->FindItem("tar");
+  (void)window_.find("AddOnWindow:ArkTypeField")
+      .with<widgets::MenuField>([](widgets::MenuField& field) {
+        widgets::MenuItem* tar = field.menu()->find_item("tar");
         if (tar == nullptr) {
           return false;
         }
-        tar->SetMarked(true);
+        tar->set_marked(true);
         return true;
       });
-  BMessage tar(msg_ark_type_selected);
-  (void)tar.AddString(text_field, ".tar");
-  ASSERT_TRUE(messenger_.SendMessage(tar).has_value());
+  Message tar(msg_ark_type_selected);
+  (void)tar.add_string(text_field, ".tar");
+  ASSERT_TRUE(messenger_.send_message(tar).has_value());
   ASSERT_TRUE(wait_for([this]() {
     return file_name() == temp_.child("source/one.txt.tar");
   })) << file_name();
@@ -268,16 +269,16 @@ TEST_F(AddOnWindowTest, TellsOfAMissingFolderAndAnArchiveToBeOverwritten) {
   //   able to start an archive that cannot be written; the new archive must
   //   take the old file's place.
   open({temp_.child("source/one.txt")});
-  ASSERT_TRUE(window_.Find("AddOnWindow:CreateBtn").IsEnabled());
+  ASSERT_TRUE(window_.find("AddOnWindow:CreateBtn").is_enabled());
 
   set_file_name(temp_.child("missing/one.zip"));
   EXPECT_EQ(status(), str(s_ta_dir_missing));
-  EXPECT_FALSE(window_.Find("AddOnWindow:CreateBtn").IsEnabled());
+  EXPECT_FALSE(window_.find("AddOnWindow:CreateBtn").is_enabled());
 
   std::ofstream(temp_.child("source/old.zip")) << "old";
   set_file_name(temp_.child("source/old.zip"));
   EXPECT_EQ(status(), str(s_ta_overwrite));
-  EXPECT_TRUE(window_.Find("AddOnWindow:CreateBtn").IsEnabled());
+  EXPECT_TRUE(window_.find("AddOnWindow:CreateBtn").is_enabled());
 
   // the old file goes, the archive takes its place
   create();
@@ -300,23 +301,23 @@ TEST_F(AddOnWindowTest, WaitsForDroppedFiles) {
   //   would leave the window useless.
   open({});
   EXPECT_EQ(status(), str(s_ta_not_ready));
-  EXPECT_FALSE(window_.Find("AddOnWindow:CreateBtn").IsEnabled());
-  EXPECT_IMAGE_SNAPSHOT(window_, "AddOnWindowWaiting",
-                        details::window_snapshot());
+  EXPECT_FALSE(window_.find("AddOnWindow:CreateBtn").is_enabled());
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(window_, "AddOnWindowWaiting",
+                                details::window_snapshot());
 
   // files from the file manager, dropped on the window
   auto event = [&](uint32 what, const char* path = nullptr) {
-    BMessage message(what);
-    (void)message.AddPoint("where", gfx::Point{.x = 100, .y = 40});
+    Message message(what);
+    (void)message.add_point("where", gfx::Point{100, 40});
     if (path != nullptr) {
-      (void)message.AddString("path", path);
+      (void)message.add_string("path", path);
     }
-    ASSERT_TRUE(messenger_.SendMessage(message).has_value());
+    ASSERT_TRUE(messenger_.send_message(message).has_value());
   };
-  event(kDropBegin);
-  event(kDropPosition);
-  event(kDropFile, temp_.child("source/two.txt").c_str());
-  event(kDropComplete);
+  event(msg_drop_begin);
+  event(msg_drop_position);
+  event(msg_drop_file, temp_.child("source/two.txt").c_str());
+  event(msg_drop_complete);
   ASSERT_TRUE(wait_for([this]() {
     return file_name() == temp_.child("source/two.txt.zip");
   })) << file_name();
@@ -356,20 +357,20 @@ TEST(BeezerAppArgumentsTest, CreateOpensQuickCreateAndQuitsWithIt) {
     auto argv =
         std::to_array<char*>({program.data(), create.data(), file.data()});
     Beezer app(3, argv.data());
-    (void)prefs_misc().SetString(pf_default_ark, "zip");
+    (void)prefs_misc().set_string(pf_default_ark, "zip");
     Driver driver(app);
-    (void)driver.WaitForIdle();
+    (void)driver.wait_for_idle();
 
-    const WindowRef window = driver.Window(str(s_ta_title));
-    ASSERT_TRUE(window.IsValid());
-    EXPECT_FALSE(driver.Window(app_title).IsValid()) << "no startup window";
+    const WindowRef window = driver.window(str(s_ta_title));
+    ASSERT_TRUE(window.is_valid());
+    EXPECT_FALSE(driver.window(app_title).is_valid()) << "no startup window";
 
     // closing it quits the application
-    ASSERT_TRUE(driver.Click(window.Find("AddOnWindow:CreateBtn")).has_value());
+    ASSERT_TRUE(driver.click(window.find("AddOnWindow:CreateBtn")).has_value());
     EXPECT_TRUE(details::wait_until_closed(window));
     bool quit = false;
     for (int i = 0; i < 500 && !quit; i++) {
-      quit = !AppMessenger().IsValid();
+      quit = !app_messenger().is_valid();
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     EXPECT_TRUE(quit) << "the application quits with its only window";
@@ -406,14 +407,14 @@ TEST(BeezerAppArgumentsTest, OpensEveryArchiveNamed) {
         std::to_array<char*>({program.data(), first.data(), second.data()});
     Beezer app(3, argv.data());
     Driver driver(app);
-    (void)driver.WaitForIdle();
+    (void)driver.wait_for_idle();
     EXPECT_EQ(app.count_main_windows(), 2)
         << "the first argument is an archive, not the program";
 
-    const WindowRef first_window = driver.Window("first.zip");
-    const WindowRef second_window = driver.Window("second.zip");
-    EXPECT_FALSE(driver.Window(app_title).IsValid()) << "no startup window";
-    ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
+    const WindowRef first_window = driver.window("first.zip");
+    const WindowRef second_window = driver.window("second.zip");
+    EXPECT_FALSE(driver.window(app_title).is_valid()) << "no startup window";
+    ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
     EXPECT_TRUE(details::wait_until_closed(first_window));
     EXPECT_TRUE(details::wait_until_closed(second_window));
   }

@@ -47,7 +47,7 @@ class PrefsViewState : public PrefsView {
 
  private:
   // Private members
-  BCheckBox *store_ui_chk_{}, *store_ark_chk_{}, *restore_ui_chk_{},
+  widgets::CheckBox *store_ui_chk_{}, *store_ark_chk_{}, *restore_ui_chk_{},
       *restore_ark_chk_{};
 };
 

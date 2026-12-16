@@ -45,10 +45,10 @@
 #include <fs_attr.h>
 #include <libbeezer/newgui.hpp>
 #include <libbeezer/shared.hpp>
-#include <libngui/Autolock.hpp>
-#include <libngui/Locker.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/autolock.hpp>
+#include <libngui/locker.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 #include <algorithm>
 #include <array>
@@ -73,8 +73,8 @@ using StatStruct = struct stat;
 namespace {
 
 // Serializes the operations on files and folders
-BLocker& fs_utils_locker() {
-  static BLocker locker("_fs_utils_lock");
+Locker& fs_utils_locker() {
+  static Locker locker("_fs_utils_lock");
   return locker;
 }
 
@@ -84,9 +84,9 @@ BLocker& fs_utils_locker() {
 // keep the read position of each folder, which a BDirectory loses when copied
 // NOLINTNEXTLINE(misc-no-recursion)
 status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
-                        BMessenger* progress, volatile bool* cancel) {
-  const BAutolock auto_locker(&fs_utils_locker());
-  if (!auto_locker.IsLocked()) {
+                        Messenger* progress, volatile bool* cancel) {
+  const Autolock auto_locker(&fs_utils_locker());
+  if (!auto_locker.is_locked()) {
     return B_ERROR;
   }
 
@@ -135,8 +135,8 @@ status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
 
 void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
                         off_t& total_size, const volatile bool* cancel) {
-  const BAutolock auto_locker(&fs_utils_locker());
-  if (!auto_locker.IsLocked()) {
+  const Autolock auto_locker(&fs_utils_locker());
+  if (!auto_locker.is_locked()) {
     return;
   }
 
@@ -172,8 +172,8 @@ void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
 }
 
 void remove_directory(BDirectory* dir) {
-  const BAutolock auto_locker(&fs_utils_locker());
-  if (!auto_locker.IsLocked()) {
+  const Autolock auto_locker(&fs_utils_locker());
+  if (!auto_locker.is_locked()) {
     return;
   }
 
@@ -191,8 +191,8 @@ void remove_directory(BDirectory* dir) {
 
 BString create_temp_directory(const char* prefix, BDirectory** created_dir,
                               bool create_now) {
-  const BAutolock autolocker(&fs_utils_locker());
-  if (!autolocker.IsLocked()) {
+  const Autolock autolocker(&fs_utils_locker());
+  if (!autolocker.is_locked()) {
     return nullptr;
   }
 
@@ -248,15 +248,15 @@ size_t copy_buffer_size(off_t file_size) {
 }
 
 // Tells the progress window, if any, of a step
-void send_progress(BMessenger* progress, const char* text, float delta) {
+void send_progress(Messenger* progress, const char* text, float delta) {
   if (progress == nullptr) {
     return;
   }
-  BMessage update_message(bzr_update_progress);
-  BMessage reply('DUMB');
-  (void)update_message.AddString("text", text);
-  (void)update_message.AddFloat("delta", delta);
-  (void)progress->SendMessage(update_message, &reply);
+  Message update_message(bzr_update_progress);
+  Message reply('DUMB');
+  (void)update_message.add_string("text", text);
+  (void)update_message.add_float("delta", delta);
+  (void)progress->send_message(update_message, &reply);
 }
 
 // Removes the entry name of dest_dir: the part of a canceled copy
@@ -285,7 +285,7 @@ status_t copy_symlink(BEntry* src_entry, BDirectory* dest_dir,
 // *cancel is set, B_ERROR when a write fails. With a progress window, each
 // write is reported under progress_text.
 status_t copy_data(BFile& src_file, BFile& dest_file, std::vector<char>& buffer,
-                   uint64 max_bytes, BMessenger* progress,
+                   uint64 max_bytes, Messenger* progress,
                    const volatile bool* cancel,
                    const char* progress_text = nullptr) {
   uint64 bytes_written = 0;
@@ -334,10 +334,10 @@ int number_width(uint16 fragment_count) {
 
 }  // namespace
 
-status_t copy_file(BEntry* src_entry, BDirectory* dest_dir,
-                   BMessenger* progress, const volatile bool* cancel) {
-  const BAutolock auto_locker(&fs_utils_locker());
-  if (!auto_locker.IsLocked()) {
+status_t copy_file(BEntry* src_entry, BDirectory* dest_dir, Messenger* progress,
+                   const volatile bool* cancel) {
+  const Autolock auto_locker(&fs_utils_locker());
+  if (!auto_locker.is_locked()) {
     return B_ERROR;
   }
 
@@ -409,11 +409,11 @@ void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
 }
 
 status_t split_file(BEntry* src_entry, BDirectory* dest_dir,
-                    BMessenger* progress, uint64 fragment_size,
+                    Messenger* progress, uint64 fragment_size,
                     uint16 fragment_count, const char* sep_string,
                     BString& first_chunk_name, const volatile bool* cancel) {
-  const BAutolock auto_locker(&fs_utils_locker());
-  if (!auto_locker.IsLocked()) {
+  const Autolock auto_locker(&fs_utils_locker());
+  if (!auto_locker.is_locked()) {
     return B_ERROR;
   }
 

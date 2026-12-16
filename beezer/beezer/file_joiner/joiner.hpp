@@ -45,7 +45,7 @@ namespace beezer_app {
 // NewGUI port: the pieces of a split file ("name<separator>001" ...) and
 // joining them.
 status_t join_file(const char* first_chunk_path_str, const char* output_dir,
-                   const char* separator, BMessenger* progress,
+                   const char* separator, Messenger* progress,
                    const volatile bool* cancel);
 void find_chunks(const char* first_chunk_path_str, const char* separator,
                  int32& file_count, off_t& total_size,

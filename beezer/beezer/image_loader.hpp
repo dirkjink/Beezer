@@ -18,7 +18,7 @@ namespace beezer_app {
 // not read image files). The PNGs are files now (data/images, extracted from
 // Beezer.rdef), read with libpng into a bitmap with alpha (RGBA, not
 // premultiplied); nullptr if the file is missing or no PNG.
-std::shared_ptr<BBitmap> load_png(const std::filesystem::path& path);
+std::shared_ptr<gfx::Bitmap> load_png(const std::filesystem::path& path);
 
 // The directory of the pictures: "images" beside the executable, or what
 // set_image_directory() set

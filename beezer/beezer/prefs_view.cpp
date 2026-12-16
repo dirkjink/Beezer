@@ -35,12 +35,12 @@
 #include <beezer/lang_strings.hpp>
 #include <beezer/ui_constants.hpp>
 
-#include <libngui/Button.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Control.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/message.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/button.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/control.hpp>
 
 #include <memory>
 #include <utility>
@@ -49,36 +49,35 @@ namespace beezer_app {
 
 PrefsView::PrefsView(gfx::Rect frame, const char* title,
                      const char* description)
-    : BevelView(frame, "", bt_inset, kFollowLeftTop, BViewFlag::WillDraw),
+    : BevelView(frame, "", bt_inset, follow_left_top, ViewFlag::will_draw),
       // For use in inherited classes - to provide consistency among them we
       // give these member functions which they are supposed to use when needed
       margin_(ui_margin + 2),
 
       title_str_(title),
       description_str_(description) {
-  SetViewColor(background_color);
-  section_font_ = BFont::Bold();
+  set_view_color(background_color);
+  section_font_ = text::Font::bold();
 }
 
 const char* PrefsView::description() const { return description_str_.String(); }
 
 const char* PrefsView::title() const { return title_str_.String(); }
 
-bool PrefsView::is_checked(BCheckBox* chk_box) const {
+bool PrefsView::is_checked(widgets::CheckBox* chk_box) const {
   // Convert checkbox's value as a bool
-  return chk_box->Value() == kControlOn;
+  return chk_box->value() == widgets::control_on;
 }
 
 void PrefsView::add_revert_button() {
-  const gfx::Rect bounds = Bounds();
-  revert_btn_ = add(std::make_unique<BButton>(
-      gfx::Rect{.x0 = bounds.x1 - margin_ - button_width,
-                .y0 = bounds.y1 - margin_ - button_height - 1,
-                .x1 = bounds.x1 - margin_,
-                .y1 = bounds.y1 - margin_ - 1},
+  const gfx::Rect view_bounds = bounds();
+  revert_btn_ = add(std::make_unique<widgets::Button>(
+      gfx::Rect{view_bounds.x1 - margin_ - button_width,
+                view_bounds.y1 - margin_ - button_height - 1,
+                view_bounds.x1 - margin_, view_bounds.y1 - margin_ - 1},
       "PrefsView:defaultBtn", str(s_revert),
-      std::make_unique<BMessage>(msg_revert), kFollowLeftTop,
-      BViewFlag::WillDraw | BViewFlag::Navigable));
+      std::make_unique<Message>(msg_revert), follow_left_top,
+      ViewFlag::will_draw | ViewFlag::navigable));
 }
 
 void PrefsView::set_bitmap(SharedBitmap bmp) { bitmap_ = std::move(bmp); }

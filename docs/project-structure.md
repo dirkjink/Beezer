@@ -56,7 +56,7 @@ Beezer/
   program `beezer` on `libbeezer`.
 - **Includes always with the package prefix**, also inside the package:
   `#include <libbeezer/archiver.hpp>`, `#include <beezer/main_window.hpp>`,
-  `#include <libngui/Window.hpp>`. Haiku's code keeps its own paths
+  `#include <libngui/window.hpp>`. Haiku's code keeps its own paths
   (`#include <Entry.h>`), so that it stays comparable with Haiku.
 - **File sets decide visibility:** public headers in `FILE_SET HEADERS`,
   generated ones (`libbeezer/export.hpp`, `libbeezer/version.hpp`) in

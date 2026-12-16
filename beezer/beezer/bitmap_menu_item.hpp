@@ -33,8 +33,8 @@
 #include <beezer/bitmap_pool.hpp>
 #include <beezer/namespaces.hpp>
 
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <memory>
 
@@ -42,13 +42,13 @@ namespace beezer_app {
 
 // A menu item that shows a bitmap instead of a label (Beezer's system menu with
 // the app icon)
-class BitmapMenuItem : public BMenuItem {
+class BitmapMenuItem : public widgets::MenuItem {
  public:
-  BitmapMenuItem(std::unique_ptr<BMenu> sub_menu, SharedBitmap bitmap);
+  BitmapMenuItem(std::unique_ptr<widgets::Menu> sub_menu, SharedBitmap bitmap);
 
   // Inherited hooks
-  void DrawContent(DrawContext& context) override;
-  void GetContentSize(float* width, float* height) override;
+  void draw_content(look::DrawContext& context) override;
+  void get_content_size(float* width, float* height) override;
 
  private:
   SharedBitmap bitmap_;

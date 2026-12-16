@@ -43,21 +43,21 @@
 #include <String.h>
 #include <SupportDefs.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/ControlLook.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Point.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/message.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
+#include <libngui/window.hpp>
 
 #include <cmath>
 #include <memory>
@@ -68,26 +68,27 @@ namespace beezer_app {
 
 HeadingView::HeadingView(const char* name, const char* text,
                          const gfx::Color& color)
-    : BView(name, BViewFlag::WillDraw), text_(text), color_(color) {
-  SetFont(BFont::Bold());
-  SetViewUIColor(BColorWhich::PanelBackground);
+    : View(name, ViewFlag::will_draw), text_(text), color_(color) {
+  set_font(text::Font::bold());
+  set_view_color(look::ColorRole::panel_background);
 }
 
-void HeadingView::Draw(DrawContext& context) {
-  FontHeight height{};
-  GetFontHeight(&height);
+void HeadingView::draw(look::DrawContext& context) {
+  text::FontHeight height{};
+  get_font_height(&height);
   const float y = std::floor(
-      ((Bounds().Height() - (height.ascent + height.descent)) / 2.0F) +
+      ((bounds().height() - (height.ascent + height.descent)) / 2.0F) +
       height.ascent);
-  Look().DrawLabel(context, text_,
-                   Palette::Current().Get(BColorWhich::PanelBackground), {},
-                   gfx::Point{.x = 0, .y = y}, &color_);
+  look().draw_label(
+      context, text_,
+      look::Palette::current().get(look::ColorRole::panel_background), {},
+      gfx::Point{0, y}, &color_);
 }
 
-void HeadingView::GetPreferredSize(float* width, float* height) {
-  FontHeight font_height{};
-  GetFontHeight(&font_height);
-  *width = std::ceil(StringWidth(text_));
+void HeadingView::get_preferred_size(float* width, float* height) {
+  text::FontHeight font_height{};
+  get_font_height(&font_height);
+  *width = std::ceil(string_width(text_));
   *height =
       std::ceil(font_height.ascent + font_height.descent + font_height.leading);
 }
@@ -97,31 +98,31 @@ const std::string& HeadingView::text() const { return text_; }
 namespace {
 
 // A line one pixel high in \a color, across the window
-std::unique_ptr<BView> separator_line(const char* name,
-                                      const gfx::Color& color) {
-  auto view = std::make_unique<BView>(name, BViewFlag::WillDraw);
-  view->SetViewColor(color);
-  view->SetExplicitMinSize({.w = 0, .h = 1});
-  view->SetExplicitMaxSize({.w = kSizeUnlimited, .h = 1});
+std::unique_ptr<View> separator_line(const char* name,
+                                     const gfx::Color& color) {
+  auto view = std::make_unique<View>(name, ViewFlag::will_draw);
+  view->set_view_color(color);
+  view->set_explicit_min_size({0, 1});
+  view->set_explicit_max_size({layout::size_unlimited, 1});
   return view;
 }
 
 }  // namespace
 
 StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
-    : BWindow(gfx::Rect{.x0 = 10, .y0 = 10, .x1 = 11, .y1 = 101}, app_title,
-              BWindowLook::Titled,
-              BWindowFlag::NotResizable | BWindowFlag::NotZoomable |
-                  BWindowFlag::AutoUpdateSizeLimits),
+    : Window(gfx::Rect{10, 10, 11, 101}, app_title, WindowLook::titled,
+             WindowFlag::not_resizable | WindowFlag::not_zoomable |
+                 WindowFlag::auto_update_size_limits),
       recent_mgr_(recent_mgr) {
   auto heading = std::make_unique<HeadingView>(
       "StartupWindow:HeadingView", str(s_welcome_to), startup_main_heading);
   heading_view_ = heading.get();
 
   const gfx::Color background =
-      Palette::Current().Get(BColorWhich::PanelBackground);
-  auto sep_view_lite_edge = separator_line("StartupWindow:SepViewLiteEdge",
-                                           TintColor(background, kDarken2Tint));
+      look::Palette::current().get(look::ColorRole::panel_background);
+  auto sep_view_lite_edge =
+      separator_line("StartupWindow:SepViewLiteEdge",
+                     look::tint_color(background, look::darken2_tint));
   auto sep_view_dark_edge =
       separator_line("StartupWindow:SepViewDarkEdge", white_color);
 
@@ -130,14 +131,14 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
                     uint32 command) {
     auto created = std::make_unique<ImageButton>(
         name, str(text), std::move(icon), nullptr,
-        std::make_unique<BMessage>(command), false, background, below_icon,
+        std::make_unique<Message>(command), false, background, below_icon,
         false, true, true);
     // NewGUI port: at least the toolbar's width, more if the label needs it
     float width = 0.0F;
     float height = 0.0F;
-    created->GetPreferredSize(&width, &height);
-    created->SetExplicitMinSize(
-        {.w = std::fmax(toolbar_width, width), .h = kSizeUnset});
+    created->get_preferred_size(&width, &height);
+    created->set_explicit_min_size(
+        {std::fmax(toolbar_width, width), layout::size_unset});
     return created;
   };
   auto create_btn = button("StartupWindow:New", s_toolbar_new,
@@ -157,46 +158,46 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
   tools_btn_ = tools_btn.get();
   prefs_btn_ = prefs_btn.get();
 
-  BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
-      .AddStrut(5)
-      .AddGroup(BOrientation::Horizontal)
-      .AddGlue()
-      .Add(std::move(heading))
-      .AddGlue()
-      .End()
-      .AddStrut(5)
-      .Add(std::move(sep_view_lite_edge), 0)
-      .Add(std::move(sep_view_dark_edge), 0)
-      .AddStrut(5)
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(create_btn))
-      .Add(std::move(open_btn))
-      .Add(std::move(open_recent_btn))
-      .Add(std::move(tools_btn))
-      .Add(std::move(prefs_btn))
-      .SetInsets(5, 5, 5, 5)
-      .End();
+  layout::builder::Group<>(this, layout::Orientation::vertical, 0)
+      .add_strut(5)
+      .add_group(layout::Orientation::horizontal)
+      .add_glue()
+      .add(std::move(heading))
+      .add_glue()
+      .end()
+      .add_strut(5)
+      .add(std::move(sep_view_lite_edge), 0)
+      .add(std::move(sep_view_dark_edge), 0)
+      .add_strut(5)
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(create_btn))
+      .add(std::move(open_btn))
+      .add(std::move(open_recent_btn))
+      .add(std::move(tools_btn))
+      .add(std::move(prefs_btn))
+      .set_insets(5, 5, 5, 5)
+      .end();
 
   // Setup the tooltips
-  create_btn_->SetToolTip(str(s_bubblehelp_new));
-  open_btn_->SetToolTip(str(s_bubblehelp_open));
-  open_recent_btn_->SetToolTip(str(s_bubblehelp_open_recent));
-  prefs_btn_->SetToolTip(str(s_bubblehelp_prefs));
-  tools_btn_->SetToolTip(str(s_bubblehelp_tools));
+  create_btn_->set_tool_tip(str(s_bubblehelp_new));
+  open_btn_->set_tool_tip(str(s_bubblehelp_open));
+  open_recent_btn_->set_tool_tip(str(s_bubblehelp_open_recent));
+  prefs_btn_->set_tool_tip(str(s_bubblehelp_prefs));
+  tools_btn_->set_tool_tip(str(s_bubblehelp_tools));
 
   // NewGUI port: the window starts at the size the layout prefers (Haiku's grew
   // from its tiny frame to the buttons' explicit minimum width, which is less
   // than "Preferences" needs)
-  ResizeToPreferred();
+  resize_to_preferred();
 
   // Center window on-screen
-  CenterOnScreen();
+  center_on_screen();
 
   // Restore from prefs
   if (prefs_windows().find_bool_def(pf_welcome_wnd, true)) {
-    if (auto frame = prefs_windows().FindRect(pf_welcome_wnd_frame)) {
-      MoveTo({.x = frame->x0, .y = frame->y0});
-      ResizeTo(frame->Width(), frame->Height());
+    if (auto frame = prefs_windows().find_rect(pf_welcome_wnd_frame)) {
+      move_to({frame->x0, frame->y0});
+      resize_to(frame->width(), frame->height());
     }
   }
 
@@ -204,60 +205,60 @@ StartupWindow::StartupWindow(RecentMgr* recent_mgr, bool startup)
   if (startup_action == 0 || !startup) {
     wants_to_show_ = true;
   } else if (startup_action == 1) {
-    (void)AppMessenger().SendMessage(msg_file_new);
+    (void)app_messenger().send_message(msg_file_new);
   } else if (startup_action == 2) {
-    (void)AppMessenger().SendMessage(msg_file_open);
+    (void)app_messenger().send_message(msg_file_open);
   }
 }
 
 bool StartupWindow::wants_to_show() const { return wants_to_show_; }
 
-bool StartupWindow::QuitRequested() {
+bool StartupWindow::quit_requested() {
   if (prefs_windows().find_bool_def(pf_welcome_wnd, true)) {
-    (void)prefs_windows().SetRect(pf_welcome_wnd_frame, Frame());
+    (void)prefs_windows().set_rect(pf_welcome_wnd_frame, frame());
   }
 
-  return BWindow::QuitRequested();
+  return Window::quit_requested();
 }
 
 StartupWindow::~StartupWindow() {
-  (void)AppMessenger().SendMessage(msg_close_startup);
+  (void)app_messenger().send_message(msg_close_startup);
 }
 
-void StartupWindow::show_menu_below(std::unique_ptr<BPopUpMenu> menu,
+void StartupWindow::show_menu_below(std::unique_ptr<widgets::PopUpMenu> menu,
                                     ImageButton* button) {
   // At the left bottom corner of the button; the menu is destroyed when it
   // closed
-  const gfx::Rect frame = button->Frame();
+  const gfx::Rect frame = button->frame();
   const gfx::Point screen_pt =
-      ConvertToScreen(gfx::Point{.x = frame.x0, .y = frame.y1});
-  BPopUpMenu::GoOptions options;
-  options.autoInvoke = true;
-  (void)BPopUpMenu::Go(std::move(menu), screen_pt, options);
+      convert_to_screen(gfx::Point{frame.x0, frame.y1});
+  widgets::PopUpMenu::GoOptions options;
+  options.auto_invoke = true;
+  (void)widgets::PopUpMenu::go(std::move(menu), screen_pt, options);
 }
 
-void StartupWindow::MessageReceived(BMessage* message) {
+void StartupWindow::message_received(Message* message) {
   switch (message->what) {
     case msg_file_open:
     case msg_file_new:
     case msg_edit_preferences: {
-      (void)AppMessenger().SendMessage(*message);
+      (void)app_messenger().send_message(*message);
       break;
     }
 
-    case kSimpleData: {
+    case msg_simple_data: {
       // Files dropped on the window are opened (NewGUI: their paths in "paths")
-      if (message->WasDropped() && message->HasData("paths")) {
-        BMessage refs(*message);
-        refs.what = kRefsReceived;
-        (void)AppMessenger().SendMessage(refs);
+      if (message->was_dropped() && message->has_data("paths")) {
+        Message refs(*message);
+        refs.what = msg_refs_received;
+        (void)app_messenger().send_message(refs);
       }
       break;
     }
 
     case msg_file_open_recent: {
       show_menu_below(
-          recent_mgr_->build_pop_up_menu(nullptr, "refs", AppMessenger()),
+          recent_mgr_->build_pop_up_menu(nullptr, "refs", app_messenger()),
           open_recent_btn_);
       break;
     }
@@ -274,12 +275,12 @@ void StartupWindow::MessageReceived(BMessage* message) {
       // we will need to update it every time a change is made, this is
       // completely useless for the time being -- but its better implemented
       // this way If this need to be implemented also see
-      // Beezer::MessageReceived()'s msg_update_recent case.
+      // Beezer::message_received()'s msg_update_recent case.
       break;
     }
 
     default:
-      BWindow::MessageReceived(message);
+      Window::message_received(message);
   }
 }
 

@@ -22,12 +22,12 @@
 #include <String.h>
 #include <SupportDefs.h>
 #include <gtest/gtest.h>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <array>
 #include <cstdlib>
@@ -89,20 +89,20 @@ std::string read_file(const std::string& path) {
 }
 
 // Receives the archivers' progress messages, as Beezer's progress window.
-class ProgressLooper : public BLooper {
+class ProgressLooper : public Looper {
  public:
   explicit ProgressLooper(std::shared_ptr<std::vector<std::string>> texts)
-      : BLooper("progress"), texts_(std::move(texts)) {}
+      : Looper("progress"), texts_(std::move(texts)) {}
 
-  void MessageReceived(BMessage* message) override {
+  void message_received(Message* message) override {
     if (message->what == bzr_update_progress) {
       static std::mutex lock;
       const std::lock_guard<std::mutex> locker(lock);
-      texts_->emplace_back(message->GetString("text", ""));
-      (void)message->SendReply(BMessage('DUMB'));
+      texts_->emplace_back(message->get_string("text", ""));
+      (void)message->send_reply(Message('DUMB'));
       return;
     }
-    BLooper::MessageReceived(message);
+    Looper::message_received(message);
   }
 
  private:
@@ -161,7 +161,7 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
   // archiver that cannot make archives (lha with lhasa) gets the ready-made one
   // of libbeezer/tests/data, with the same files and dates, and the test is
   // skipped without one.
-  void create(BMessenger* progress = nullptr) {
+  void create(Messenger* progress = nullptr) {
     if (!archiver_->can_create_archives()) {
       const std::string ready =
           std::string(BEEZER_TEST_DATA_DIR) + "/archive" + GetParam().extension;
@@ -172,16 +172,16 @@ class ArchiverTest : public testing::TestWithParam<ArchiverCase> {
       return;
     }
 
-    BMessage files;
-    (void)files.AddString(path_field, "a.txt");
-    (void)files.AddString(path_field, "dir");
-    BMessage added;
+    Message files;
+    (void)files.add_string(path_field, "a.txt");
+    (void)files.add_string(path_field, "dir");
+    Message added;
     BPath archive_path(archive_path_.c_str());
     ASSERT_EQ(archiver_->create(&archive_path, temp_.child("source").c_str(),
                                 &files, &added, progress, nullptr),
               bzr_done);
     EXPECT_TRUE(BEntry(archive_path_.c_str()).Exists());
-    EXPECT_GE(added.GetInfo(path_field).value_or(BFieldInfo{}).count, 3)
+    EXPECT_GE(added.get_info(path_field).value_or(FieldInfo{}).count, 3)
         << "the paths the program reported as added";
   }
 
@@ -311,7 +311,7 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting) {
   // programs; an option Haiku's
   //   program had and the Linux one has not (unzip, for one) would make every
   //   extraction with that setting fail.
-  BMenu* menu = archiver_->settings_menu();
+  widgets::Menu* menu = archiver_->settings_menu();
   if (menu == nullptr) {
     GTEST_SKIP() << GetParam().type << " has no settings";
   }
@@ -322,16 +322,16 @@ TEST_P(ArchiverTest, ExtractsWithEverySetting) {
 
   // every item that is not in a radio menu turned the other way (Haiku's unzip
   // had options Linux' has not)
-  std::vector<BMenu*> menus = {menu};
+  std::vector<widgets::Menu*> menus = {menu};
   while (!menus.empty()) {
-    BMenu* current = menus.back();
+    widgets::Menu* current = menus.back();
     menus.pop_back();
-    for (int32 i = 0; i < current->CountItems(); i++) {
-      BMenuItem* item = current->ItemAt(i);
-      if (item->Submenu() != nullptr) {
-        menus.push_back(item->Submenu());
-      } else if (!current->IsRadioMode()) {
-        item->SetMarked(!item->IsMarked());
+    for (int32 i = 0; i < current->count_items(); i++) {
+      widgets::MenuItem* item = current->item_at(i);
+      if (item->submenu() != nullptr) {
+        menus.push_back(item->submenu());
+      } else if (!current->is_radio_mode()) {
+        item->set_marked(!item->is_marked());
       }
     }
   }
@@ -366,9 +366,9 @@ TEST_P(ArchiverTest, ExtractsManyFilesWithoutProgress) {
                            std::to_string(i)),
                "x");
   }
-  BMessage files;
-  BMessage added;
-  (void)files.AddString(path_field, "files");
+  Message files;
+  Message added;
+  (void)files.add_string(path_field, "files");
   BPath archive_path(archive_path_.c_str());
   ASSERT_EQ(archiver_->create(&archive_path, temp_.child("many").c_str(),
                               &files, &added, nullptr, nullptr),
@@ -403,7 +403,7 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
   }
 
   auto texts = std::make_shared<std::vector<std::string>>();
-  BMessenger progress = *BLooper::Run(std::make_unique<ProgressLooper>(texts));
+  Messenger progress = *Looper::run(std::make_unique<ProgressLooper>(texts));
 
   ASSERT_EQ(create_directory(temp_.child("out").c_str(), 0755), B_OK);
   entry_ref archive_ref;
@@ -411,14 +411,14 @@ TEST_P(ArchiverTest, ExtractsSelectedFilesWithProgress) {
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(get_ref_for_path(temp_.child("out").c_str(), &out_ref), B_OK);
   ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
-  BMessage selection;
-  (void)selection.AddString(path_field, "dir/b.c");
+  Message selection;
+  (void)selection.add_string(path_field, "dir/b.c");
   volatile bool cancel = false;
   EXPECT_EQ(archiver_->extract(&out_ref, &selection, &progress, &cancel),
             bzr_done);
 
-  (void)progress.SendMessage(kQuitRequested);
-  progress.WaitForLooperQuit();
+  (void)progress.send_message(msg_quit_requested);
+  EXPECT_TRUE(progress.wait_for_looper_quit().has_value());
 
   EXPECT_EQ(*texts, std::vector<std::string>{"b.c"});
   EXPECT_EQ(read_file(temp_.child("out/dir/b.c")), "int b;\n");
@@ -449,8 +449,8 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
   entry_ref archive_ref;
   ASSERT_EQ(get_ref_for_path(archive_path_.c_str(), &archive_ref), B_OK);
   ASSERT_EQ(archiver_->open(&archive_ref), bzr_done);
-  BMessage doomed;
-  (void)doomed.AddString(path_field, "a.txt");
+  Message doomed;
+  (void)doomed.add_string(path_field, "a.txt");
   char* output = nullptr;
   EXPECT_EQ(archiver_->delete_files(output, &doomed, nullptr, nullptr),
             bzr_done);
@@ -458,13 +458,13 @@ TEST_P(ArchiverTest, DeletesAndAdds) {
   EXPECT_EQ(list(), (std::set<std::string>{"dir/b.c", "dir/sub/c.png"}));
 
   write_file(temp_.child("source/new.txt"), "new\n");
-  BMessage files;
-  (void)files.AddString(path_field, "new.txt");
-  BMessage added;
+  Message files;
+  (void)files.add_string(path_field, "new.txt");
+  Message added;
   EXPECT_EQ(archiver_->add(false, temp_.child("source").c_str(), &files, &added,
                            nullptr, nullptr),
             bzr_done);
-  EXPECT_EQ(added.GetString(path_field, ""), "new.txt");
+  EXPECT_EQ(added.get_string(path_field, ""), "new.txt");
   EXPECT_EQ(list(),
             (std::set<std::string>{"dir/b.c", "dir/sub/c.png", "new.txt"}));
 }
@@ -508,38 +508,38 @@ TEST_P(ArchiverTest, KeepsItsSettings) {
   // level, options) must
   //   survive a restart; two marked levels would give the program contradicting
   //   options.
-  BMenu* menu = archiver_->settings_menu();
+  widgets::Menu* menu = archiver_->settings_menu();
   if (menu == nullptr) {
     GTEST_SKIP() << GetParam().type << " has no settings";
   }
 
   // an item that is not marked, one of a radio menu (the compression levels)
   // and, if there are any, one that is checked by itself
-  BMenuItem* chosen = nullptr;
-  BMenuItem* toggled = nullptr;
-  std::vector<BMenu*> menus = {menu};
+  widgets::MenuItem* chosen = nullptr;
+  widgets::MenuItem* toggled = nullptr;
+  std::vector<widgets::Menu*> menus = {menu};
   while (!menus.empty()) {
-    BMenu* current = menus.back();
+    widgets::Menu* current = menus.back();
     menus.pop_back();
-    for (int32 i = 0; i < current->CountItems(); i++) {
-      BMenuItem* item = current->ItemAt(i);
-      if (item->Submenu() != nullptr) {
-        menus.push_back(item->Submenu());
-      } else if (item->IsMarked()) {
+    for (int32 i = 0; i < current->count_items(); i++) {
+      widgets::MenuItem* item = current->item_at(i);
+      if (item->submenu() != nullptr) {
+        menus.push_back(item->submenu());
+      } else if (item->is_marked()) {
         continue;
-      } else if (current->IsRadioMode() && chosen == nullptr) {
+      } else if (current->is_radio_mode() && chosen == nullptr) {
         chosen = item;
-      } else if (!current->IsRadioMode() && toggled == nullptr) {
+      } else if (!current->is_radio_mode() && toggled == nullptr) {
         toggled = item;
       }
     }
   }
   ASSERT_TRUE(chosen != nullptr || toggled != nullptr);
   std::vector<std::string> labels;
-  for (BMenuItem* item : {chosen, toggled}) {
+  for (widgets::MenuItem* item : {chosen, toggled}) {
     if (item != nullptr) {
-      item->SetMarked(true);
-      labels.push_back(item->Label());
+      item->set_marked(true);
+      labels.push_back(item->label());
     }
   }
   ASSERT_EQ(create_directory(temp_.child("settings").c_str(), 0755), B_OK);
@@ -550,15 +550,16 @@ TEST_P(ArchiverTest, KeepsItsSettings) {
   again->load_settings_menu();
   ASSERT_NE(again->settings_menu(), nullptr);
   for (const std::string& label : labels) {
-    ASSERT_NE(again->settings_menu()->FindItem(label), nullptr);
-    EXPECT_TRUE(again->settings_menu()->FindItem(label)->IsMarked()) << label;
+    ASSERT_NE(again->settings_menu()->find_item(label), nullptr);
+    EXPECT_TRUE(again->settings_menu()->find_item(label)->is_marked()) << label;
   }
   if (chosen != nullptr) {
     // the radio menu has one mark
-    BMenu* radio = again->settings_menu()->FindItem(labels.front())->Menu();
+    widgets::Menu* radio =
+        again->settings_menu()->find_item(labels.front())->menu();
     int32 marked = 0;
-    for (int32 i = 0; i < radio->CountItems(); i++) {
-      marked += radio->ItemAt(i)->IsMarked() ? 1 : 0;
+    for (int32 i = 0; i < radio->count_items(); i++) {
+      marked += radio->item_at(i)->is_marked() ? 1 : 0;
     }
     EXPECT_EQ(marked, 1);
   }
@@ -706,9 +707,9 @@ TEST(Archivers, ZipKeepsComments) {
   write_file(temp.child("a.txt"), "alpha\n");
   const std::string archive = temp.child("we\"ird $(touch pwned).zip");
   BPath archive_path(archive.c_str());
-  BMessage files;
-  BMessage added;
-  (void)files.AddString(path_field, "a.txt");
+  Message files;
+  Message added;
+  (void)files.add_string(path_field, "a.txt");
   ASSERT_EQ(zip->create(&archive_path, temp.path().c_str(), &files, &added,
                         nullptr, nullptr),
             bzr_done);

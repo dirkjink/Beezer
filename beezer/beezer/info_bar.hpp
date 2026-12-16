@@ -34,8 +34,8 @@
 
 #include <List.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/view.hpp>
 
 namespace beezer_app {
 
@@ -46,14 +46,14 @@ class BeezerStringView;
 // (Haiku's version took 32-bit ones and showed archives over 4 GiB wrongly),
 // the height to restore is the bar's own (it was a static shared by all
 // windows). The unused list of slot positions is gone.
-class InfoBar : public BView {
+class InfoBar : public View {
  public:
   InfoBar(gfx::Rect frame, const char* name, const gfx::Color& back_color);
 
   // Inherited hooks
-  void Draw(DrawContext& context) override;
-  void AttachedToWindow() override;
-  void MouseDown(gfx::Point point) override;
+  void draw(look::DrawContext& context) override;
+  void attached_to_window() override;
+  void mouse_down(gfx::Point point) override;
 
   // Additional hooks
   virtual void redraw();
@@ -75,10 +75,10 @@ class InfoBar : public BView {
   // Protected members
   void render_edges(gfx::Canvas& canvas);
   void add_separator_item(float wherex, bool final_separator);
-  BView* add_separator_view(float x, float top, float bottom_inset,
-                            const gfx::Color& color, const char* name);
+  View* add_separator_view(float x, float top, float bottom_inset,
+                           const gfx::Color& color, const char* name);
 
-  BView *final_sep_{nullptr}, *final_sep_edge_{nullptr};
+  View *final_sep_{nullptr}, *final_sep_edge_{nullptr};
   BeezerStringView *files_str_{nullptr}, *bytes_str_{nullptr};
   BarberPole* barber_pole_{nullptr};
   bool is_hidden_{false};

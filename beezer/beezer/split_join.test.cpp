@@ -18,17 +18,17 @@
 #include <Errors.h>
 #include <gtest/gtest.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/CheckBox.hpp>
-#include <libngui/Control.hpp>
-#include <libngui/Looper.hpp>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuField.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/TextControl.hpp>
-#include <libngui/test/Driver.hpp>
-#include <libngui/test/GTest.hpp>
+#include <libngui/looper.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/test/driver.hpp>
+#include <libngui/test/gtest.hpp>
+#include <libngui/widgets/check_box.hpp>
+#include <libngui/widgets/control.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_field.hpp>
+#include <libngui/widgets/menu_item.hpp>
+#include <libngui/widgets/text_field.hpp>
 
 #include <chrono>
 #include <cstdio>
@@ -72,7 +72,7 @@ class SplitJoinTest : public testing::Test {
 
   bool wait_for(const std::function<bool()>& condition) {
     for (int i = 0; i < 1000; i++) {
-      (void)driver_.WaitForIdle();
+      (void)driver_.wait_for_idle();
       if (condition()) {
         return true;
       }
@@ -83,15 +83,16 @@ class SplitJoinTest : public testing::Test {
 
   static void set_text(WindowRef& window, const char* name,
                        const std::string& text) {
-    (void)window.Find(name).With<BTextControl>([&text](BTextControl& control) {
-      control.SetText(text);
-      return true;
-    });
+    (void)window.find(name).with<widgets::TextField>(
+        [&text](widgets::TextField& control) {
+          control.set_text(text);
+          return true;
+        });
   }
 
   static void uncheck(WindowRef& window, const char* name) {
-    (void)window.Find(name).With<BCheckBox>([](BCheckBox& box) {
-      box.SetValue(kControlOff);
+    (void)window.find(name).with<widgets::CheckBox>([](widgets::CheckBox& box) {
+      box.set_value(widgets::control_off);
       return true;
     });
   }
@@ -100,12 +101,12 @@ class SplitJoinTest : public testing::Test {
   bool answer(const char* title, const char* label) {
     WindowRef alert;
     if (!wait_for([&]() {
-          alert = driver_.Window(title);
-          return alert.IsValid();
+          alert = driver_.window(title);
+          return alert.is_valid();
         })) {
       return false;
     }
-    return driver_.Click(alert.FindByLabel(label)).has_value();
+    return driver_.click(alert.find_by_label(label)).has_value();
   }
 
   UiEnvironment environment_;
@@ -134,36 +135,36 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
   // Split: the file, the folder for the pieces, 300 bytes each, with the
   // joining script
   auto splitter = std::make_unique<FileSplitterWindow>(&files_, &dirs_);
-  splitter->Show();
-  const BMessenger split_messenger = *BLooper::Run(std::move(splitter));
-  WindowRef split = driver_.Window(str(s_file_splitter_title));
-  ASSERT_TRUE(split.IsValid());
-  EXPECT_IMAGE_SNAPSHOT(split, "FileSplitterWindow",
-                        details::window_snapshot());
+  splitter->show();
+  const Messenger split_messenger = *Looper::run(std::move(splitter));
+  WindowRef split = driver_.window(str(s_file_splitter_title));
+  ASSERT_TRUE(split.is_valid());
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(split, "FileSplitterWindow",
+                                details::window_snapshot());
 
-  BMessage file(msg_tools_file_splitter);
-  (void)file.AddString("paths", temp_.child("data.bin"));
-  ASSERT_TRUE(split_messenger.SendMessage(file).has_value());
+  Message file(msg_tools_file_splitter);
+  (void)file.add_string("paths", temp_.child("data.bin"));
+  ASSERT_TRUE(split_messenger.send_message(file).has_value());
   set_text(split, "FileSplitterView:FolderPathView", temp_.child("pieces"));
-  (void)split.Find("FileSplitterWindow:PrefixView")
-      .With<BMenuField>([](BMenuField& field) {
-        field.Menu()->ItemAt(0)->SetMarked(true);  // bytes
+  (void)split.find("FileSplitterWindow:PrefixView")
+      .with<widgets::MenuField>([](widgets::MenuField& field) {
+        field.menu()->item_at(0)->set_marked(true);  // bytes
         return true;
       });
   set_text(split, "FileSplitterWindow:CustomSizeView", "300");
   uncheck(split, "FileSplitterWindow:OpenDirChk");
-  (void)split.Find("FileSplitterWindow:CreateChk")
-      .With<BCheckBox>([](BCheckBox& box) {
-        box.SetValue(kControlOn);
+  (void)split.find("FileSplitterWindow:CreateChk")
+      .with<widgets::CheckBox>([](widgets::CheckBox& box) {
+        box.set_value(widgets::control_on);
         return true;
       });
-  ASSERT_TRUE(split_messenger.SendMessage(FileSplitterWindow::msg_update_data)
+  ASSERT_TRUE(split_messenger.send_message(FileSplitterWindow::msg_update_data)
                   .has_value());
   ASSERT_TRUE(wait_for([&]() {
-    return split.Find("FileSplitterWindow:SizeStr").Text() != "-";
+    return split.find("FileSplitterWindow:SizeStr").text() != "-";
   }));
   ASSERT_TRUE(
-      driver_.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
+      driver_.click(split.find("FileSplitterWindow:SplitBtn")).has_value());
   ASSERT_TRUE(answer("Done", str(s_ok)));
   EXPECT_TRUE(details::wait_until_closed(split)) << "it closes after splitting";
 
@@ -185,21 +186,22 @@ TEST_F(SplitJoinTest, SplitsWithAScriptAndJoinsElsewhere) {
 
   // Join: the first piece, into another folder
   auto joiner = std::make_unique<FileJoinerWindow>(&dirs_);
-  joiner->Show();
-  const BMessenger join_messenger = *BLooper::Run(std::move(joiner));
-  WindowRef join = driver_.Window(str(s_file_joiner_title));
-  ASSERT_TRUE(join.IsValid());
-  EXPECT_IMAGE_SNAPSHOT(join, "FileJoinerWindow", details::window_snapshot());
-  BMessage first(FileJoinerWindow::msg_join_file_selected);
-  (void)first.AddString("paths", temp_.child("pieces/data.bin_01"));
-  ASSERT_TRUE(join_messenger.SendMessage(first).has_value());
+  joiner->show();
+  const Messenger join_messenger = *Looper::run(std::move(joiner));
+  WindowRef join = driver_.window(str(s_file_joiner_title));
+  ASSERT_TRUE(join.is_valid());
+  LIBNGUI_EXPECT_IMAGE_SNAPSHOT(join, "FileJoinerWindow",
+                                details::window_snapshot());
+  Message first(FileJoinerWindow::msg_join_file_selected);
+  (void)first.add_string("paths", temp_.child("pieces/data.bin_01"));
+  ASSERT_TRUE(join_messenger.send_message(first).has_value());
   ASSERT_TRUE(wait_for(
-      [&]() { return join.Find("FileJoinerWindow:SizeStr").Text() != "-"; }));
+      [&]() { return join.find("FileJoinerWindow:SizeStr").text() != "-"; }));
   set_text(join, "FileJoinerWindow:FolderPathView", temp_.child("joined"));
   uncheck(join, "FileJoinerwindow:OpenChk");
-  ASSERT_TRUE(join_messenger.SendMessage(FileJoinerWindow::msg_update_data)
+  ASSERT_TRUE(join_messenger.send_message(FileJoinerWindow::msg_update_data)
                   .has_value());
-  ASSERT_TRUE(driver_.Click(join.Find("FileJoinerWindow:JoinBtn")).has_value());
+  ASSERT_TRUE(driver_.click(join.find("FileJoinerWindow:JoinBtn")).has_value());
   ASSERT_TRUE(answer("Done", str(s_ok)));
   EXPECT_TRUE(details::wait_until_closed(join));
   EXPECT_EQ(read_file(temp_.child("joined/data.bin")), content_);
@@ -222,32 +224,32 @@ TEST_F(SplitJoinTest, ScriptTakesHostileNamesAsNames) {
   std::ofstream(temp_.child("pieces/" + name), std::ios::binary) << content_;
 
   auto splitter = std::make_unique<FileSplitterWindow>(&files_, &dirs_);
-  splitter->Show();
-  const BMessenger split_messenger = *BLooper::Run(std::move(splitter));
-  WindowRef split = driver_.Window(str(s_file_splitter_title));
-  ASSERT_TRUE(split.IsValid());
-  BMessage file(msg_tools_file_splitter);
-  (void)file.AddString("paths", temp_.child("pieces/" + name));
-  ASSERT_TRUE(split_messenger.SendMessage(file).has_value());
-  (void)split.Find("FileSplitterWindow:PrefixView")
-      .With<BMenuField>([](BMenuField& field) {
-        field.Menu()->ItemAt(0)->SetMarked(true);  // bytes
+  splitter->show();
+  const Messenger split_messenger = *Looper::run(std::move(splitter));
+  WindowRef split = driver_.window(str(s_file_splitter_title));
+  ASSERT_TRUE(split.is_valid());
+  Message file(msg_tools_file_splitter);
+  (void)file.add_string("paths", temp_.child("pieces/" + name));
+  ASSERT_TRUE(split_messenger.send_message(file).has_value());
+  (void)split.find("FileSplitterWindow:PrefixView")
+      .with<widgets::MenuField>([](widgets::MenuField& field) {
+        field.menu()->item_at(0)->set_marked(true);  // bytes
         return true;
       });
   set_text(split, "FileSplitterWindow:CustomSizeView", "300");
   uncheck(split, "FileSplitterWindow:OpenDirChk");
-  (void)split.Find("FileSplitterWindow:CreateChk")
-      .With<BCheckBox>([](BCheckBox& box) {
-        box.SetValue(kControlOn);
+  (void)split.find("FileSplitterWindow:CreateChk")
+      .with<widgets::CheckBox>([](widgets::CheckBox& box) {
+        box.set_value(widgets::control_on);
         return true;
       });
-  ASSERT_TRUE(split_messenger.SendMessage(FileSplitterWindow::msg_update_data)
+  ASSERT_TRUE(split_messenger.send_message(FileSplitterWindow::msg_update_data)
                   .has_value());
   ASSERT_TRUE(wait_for([&]() {
-    return split.Find("FileSplitterWindow:SizeStr").Text() != "-";
+    return split.find("FileSplitterWindow:SizeStr").text() != "-";
   }));
   ASSERT_TRUE(
-      driver_.Click(split.Find("FileSplitterWindow:SplitBtn")).has_value());
+      driver_.click(split.find("FileSplitterWindow:SplitBtn")).has_value());
   ASSERT_TRUE(answer("Done", str(s_ok)));
   EXPECT_TRUE(details::wait_until_closed(split));
 

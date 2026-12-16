@@ -46,10 +46,10 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <array>
 #include <cstdio>
@@ -92,7 +92,7 @@ BZipArchiver::BZipArchiver() : TarArchiver(true) {
   }
 }
 
-status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
+status_t BZipArchiver::open(entry_ref* ref, Message* file_list) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
@@ -168,8 +168,8 @@ status_t BZipArchiver::open(entry_ref* ref, BMessage* file_list) {
   return bzr_done;
 }
 
-status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
-                               BMessenger* progress, volatile bool* cancel) {
+status_t BZipArchiver::extract(entry_ref* ref_to_dir, Message* message,
+                               Messenger* progress, volatile bool* cancel) {
   if (!tar_ark_) {
     const BPath dest_path(ref_to_dir);
     if (strcmp(dest_path.Path(), temp_directory_path()) == 0) {
@@ -200,7 +200,7 @@ status_t BZipArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   return exit_code;
 }
 
-status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
+status_t BZipArchiver::test(char*& output_str, Messenger* progress,
                             volatile bool* /*cancel*/) {
   // Setup the archive testing process
   const BEntry archive_entry(archive_path_.Path(), true);
@@ -244,8 +244,8 @@ status_t BZipArchiver::test(char*& output_str, BMessenger* progress,
 }
 
 status_t BZipArchiver::add(bool create_mode, const char* relative_path,
-                           BMessage* message, BMessage* added_paths,
-                           BMessenger* progress, volatile bool* cancel) {
+                           Message* message, Message* added_paths,
+                           Messenger* progress, volatile bool* cancel) {
   if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
     const status_t exit_code = TarArchiver::add(
@@ -258,8 +258,8 @@ status_t BZipArchiver::add(bool create_mode, const char* relative_path,
   return bzr_not_supported;
 }
 
-status_t BZipArchiver::delete_files(char*& output_str, BMessage* message,
-                                    BMessenger* progress,
+status_t BZipArchiver::delete_files(char*& output_str, Message* message,
+                                    Messenger* progress,
                                     volatile bool* cancel) {
   if (tar_ark_) {
     archive_path_ = tar_file_path_.data();
@@ -274,8 +274,8 @@ status_t BZipArchiver::delete_files(char*& output_str, BMessage* message,
 }
 
 status_t BZipArchiver::create(BPath* archive_path, const char* rel_path,
-                              BMessage* file_list, BMessage* added_paths,
-                              BMessenger* progress, volatile bool* cancel) {
+                              Message* file_list, Message* added_paths,
+                              Messenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
   archive_path_.SetTo(archive_path->Path(), nullptr, true);
@@ -303,26 +303,35 @@ status_t BZipArchiver::create(BPath* archive_path, const char* rel_path,
 bool BZipArchiver::needs_temp_directory() const { return true; }
 
 void BZipArchiver::build_default_menu() {
-  set_settings_menu(std::make_unique<BMenu>(type_str_));
+  set_settings_menu(std::make_unique<widgets::Menu>(type_str_));
 
   // Build the compression-level sub-menu
-  auto ratio_menu = std::make_unique<BMenu>(compression_level_label);
-  ratio_menu->SetRadioMode(true);
+  auto ratio_menu = std::make_unique<widgets::Menu>(compression_level_label);
+  ratio_menu->set_radio_mode(true);
 
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level1_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level2_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level3_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level4_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level5_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level6_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level7_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level8_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level9_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level1_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level2_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level3_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level4_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level5_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level6_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level7_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level8_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level9_label, nullptr));
 
-  ratio_menu->FindItem(level6_label)->SetMarked(true);
+  ratio_menu->find_item(level6_label)->set_marked(true);
 
   // Add sub-menus to settings menu
-  settings_menu_->AddItem(std::move(ratio_menu));
+  settings_menu_->add_item(std::move(ratio_menu));
 }
 
 BString BZipArchiver::output_file_name(const char* full_file_name) {
@@ -364,9 +373,9 @@ std::vector<int32> BZipArchiver::hidden_columns() const {
 
 void BZipArchiver::compress_from_temp() {
   // Get the compression ratio from the settings menu
-  BMenu* ratio_menu = settings_menu_->FindItem(level1_label)->Menu();
+  widgets::Menu* ratio_menu = settings_menu_->find_item(level1_label)->menu();
   const std::string level =
-      std::format("-{}", 1 + ratio_menu->FindMarkedIndex());
+      std::format("-{}", 1 + ratio_menu->find_marked_index());
 
   // Re-compress file, from .tar in temp to gzip
   // NewGUI port: the program's output goes into the file directly; Haiku's
@@ -387,16 +396,16 @@ BString BZipArchiver::init_tar_file_path(const char* leaf) {
   return dest_path;
 }
 
-void BZipArchiver::send_progress_message(BMessenger* progress) {
+void BZipArchiver::send_progress_message(Messenger* progress) {
   // the bar moves one step, without a text
   if (progress == nullptr) {
     return;
   }
 
-  BMessage update_message(bzr_update_progress);
-  BMessage reply('DUMB');
-  (void)update_message.AddFloat("delta", 1.0F);
-  (void)progress->SendMessage(update_message, &reply);
+  Message update_message(bzr_update_progress);
+  Message reply('DUMB');
+  (void)update_message.add_float("delta", 1.0F);
+  (void)progress->send_message(update_message, &reply);
 }
 
 bool BZipArchiver::can_add_files() const {

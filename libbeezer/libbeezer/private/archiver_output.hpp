@@ -104,7 +104,7 @@ class ArchiverProbe : public ArchiverType {
 // a deletion (new[]), the paths of added files.
 struct ReaderResults {
   char* output = nullptr;
-  BMessage added_paths;
+  Message added_paths;
   volatile bool cancel = false;
 
   ReaderResults() = default;

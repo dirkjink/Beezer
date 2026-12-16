@@ -19,12 +19,12 @@
 #include <Errors.h>
 #include <gtest/gtest.h>
 #include <libbeezer/msg_constants.hpp>
-#include <libngui/AppDefs.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/platform/HeadlessPlatform.hpp>
-#include <libngui/platform/Platform.hpp>
-#include <libngui/test/Driver.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/application.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/platform/extension/platform.hpp>
+#include <libngui/platform/headless_platform.hpp>
+#include <libngui/test/driver.hpp>
 
 #include <algorithm>
 #include <array>
@@ -77,11 +77,11 @@ TEST(BeezerAppTest, NamesItselfToTheDesktop) {
   setenv("XDG_CONFIG_HOME", temp.child("config").c_str(), 1);
   details::set_up_new_gui();
 
-  platform::AppMetadata metadata;
+  platform::extension::AppMetadata metadata;
   {
     Beezer app;
     const Driver driver(app);
-    metadata = driver.Platform().AppMetadata();
+    metadata = driver.platform().app_metadata();
   }
 
   EXPECT_EQ(metadata.name, "Beezer");
@@ -112,14 +112,14 @@ TEST(BeezerAppTest, WritesItsSettingsWhenItGoes) {
   {
     Beezer app;
     Driver driver(app);
-    ASSERT_TRUE(driver.WaitForIdle().has_value());
-    (void)prefs_misc().SetString("test", "kept");
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
+    (void)prefs_misc().set_string("test", "kept");
   }
 
   EXPECT_EQ(prefs_misc().location(), nullptr);
   EXPECT_EQ(prefs_windows().location(), nullptr);
   Preferences written(temp.child("config/Beezer").c_str(), "misc_settings");
-  EXPECT_EQ(written.GetString("test", ""), "kept");
+  EXPECT_EQ(written.get_string("test", ""), "kept");
   written.set_location("");
   unsetenv("XDG_CONFIG_HOME");
 }
@@ -155,35 +155,35 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
   details::set_up_new_gui();
 
   std::mutex lock;
-  std::vector<platform::FileDialogSpec> dialogs;
+  std::vector<platform::extension::FileDialogSpec> dialogs;
   {
     Beezer app;
-    (void)prefs_misc().SetString(pf_default_ark, "zip");
-    (void)prefs_extract().SetBool(pf_open, false);
+    (void)prefs_misc().set_string(pf_default_ark, "zip");
+    (void)prefs_extract().set_bool(pf_open, false);
     Driver driver(app);
-    driver.Platform().SetFileDialogAnswer(
-        [&](const platform::FileDialogSpec& spec)
-            -> platform::FileDialogResult {
+    driver.platform().set_file_dialog_answer(
+        [&](const platform::extension::FileDialogSpec& spec)
+            -> platform::extension::FileDialogResult {
           const std::lock_guard<std::mutex> locker(lock);
           dialogs.push_back(spec);
-          if (spec.kind == platform::FileDialogSpec::Kind::Save) {
+          if (spec.kind == platform::extension::FileDialogSpec::Kind::save) {
             return std::vector<std::string>{temp.child("backup")};
           }
           return std::vector<std::string>{temp.child("source/one.txt"),
                                           temp.child("source/two.txt")};
         });
-    ASSERT_TRUE(driver.WaitForIdle().has_value());
+    ASSERT_TRUE(driver.wait_for_idle().has_value());
 
     // When: New, as the startup window's button and the menu ask for it
-    ASSERT_TRUE(AppMessenger().SendMessage(msg_file_new).has_value());
+    ASSERT_TRUE(app_messenger().send_message(msg_file_new).has_value());
 
     // Then: the archive has the files, its window shows them under its name
     bool created = false;
     for (int i = 0; i < 1000 && !created; i++) {
-      (void)driver.WaitForIdle();
+      (void)driver.wait_for_idle();
       created = shell("unzip -Z1 '" + temp.child("backup.zip") + "'")
                         .find("two.txt") != std::string::npos &&
-                driver.Window("backup.zip").IsValid();
+                driver.window("backup.zip").is_valid();
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
     EXPECT_TRUE(created);
@@ -196,14 +196,14 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
 
     // the application quits with its window, which must be gone before the
     // driver
-    const WindowRef window = driver.Window("backup.zip");
-    ASSERT_TRUE(AppMessenger().SendMessage(kQuitRequested).has_value());
+    const WindowRef window = driver.window("backup.zip");
+    ASSERT_TRUE(app_messenger().send_message(msg_quit_requested).has_value());
     EXPECT_TRUE(details::wait_until_closed(window));
   }
 
   const std::lock_guard<std::mutex> locker(lock);
   ASSERT_EQ(dialogs.size(), 2U);
-  EXPECT_EQ(dialogs[0].kind, platform::FileDialogSpec::Kind::Save);
+  EXPECT_EQ(dialogs[0].kind, platform::extension::FileDialogSpec::Kind::save);
   EXPECT_EQ(dialogs[0].title, str(s_create_panel_title));
   EXPECT_NE(dialogs[0].location.find("Untitled.zip"), std::string::npos)
       << dialogs[0].location;
@@ -219,7 +219,7 @@ TEST(BeezerAppTest, CreatesAnArchiveFromTheDialogs) {
   EXPECT_TRUE(std::ranges::any_of(dialogs[0].filters, [](const auto& filter) {
     return filter.second == "zip";
   }));
-  EXPECT_EQ(dialogs[1].kind, platform::FileDialogSpec::Kind::Open);
+  EXPECT_EQ(dialogs[1].kind, platform::extension::FileDialogSpec::Kind::open);
   EXPECT_TRUE(dialogs[1].many);
   unsetenv("XDG_CONFIG_HOME");
 }

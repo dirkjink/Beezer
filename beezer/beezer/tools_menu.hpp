@@ -16,7 +16,7 @@ namespace beezer_app {
 // application that windows copied with Beezer::BuildToolsMenu() (by archiving
 // it); windows build it themselves now (NewGUI has neither a be_app to ask nor
 // menu archiving). Its items send to the application.
-std::unique_ptr<BMenu> build_tools_menu();
-std::unique_ptr<BPopUpMenu> build_tools_pop_up_menu();
+std::unique_ptr<widgets::Menu> build_tools_menu();
+std::unique_ptr<widgets::PopUpMenu> build_tools_pop_up_menu();
 
 }  // namespace beezer_app

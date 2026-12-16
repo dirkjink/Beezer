@@ -32,19 +32,19 @@
 #include <beezer/draw_utils.hpp>
 #include <beezer/ui_constants.hpp>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/Palette.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Canvas.hpp>
-#include <libngui/gfx/Color.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/canvas.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/look/palette.hpp>
+#include <libngui/view.hpp>
 
 namespace beezer_app {
 
 BevelView::BevelView(gfx::Rect frame, const char* name, BevelType bevel_mode,
-                     BResizingMode resize_mask, BViewFlags flags)
-    : BView(frame, name, resize_mask,
-            flags | BViewFlag::WillDraw | BViewFlag::FrameEvents),
+                     ResizingMode resize_mask, ViewFlags flags)
+    : View(frame, name, resize_mask,
+           flags | ViewFlag::will_draw | ViewFlag::frame_events),
       bevel_type_(bevel_mode) {
   set_colors(background_color);
 }
@@ -54,8 +54,8 @@ void BevelView::set_colors(const gfx::Color& back_color) {
   switch (bevel_type_) {
     case bt_deep:
     case bt_inset:
-      dark_edge1_ = TintColor(back_color, kDarken2Tint);
-      dark_edge2_ = TintColor(back_color, kDarken3Tint);
+      dark_edge1_ = look::tint_color(back_color, look::darken2_tint);
+      dark_edge2_ = look::tint_color(back_color, look::darken3_tint);
       light_edge_ = white_color;
       edge_thickness_ =
           bevel_type_ == bt_inset ? bt_inset_thickness : bt_deep_thickness;
@@ -63,15 +63,15 @@ void BevelView::set_colors(const gfx::Color& back_color) {
 
     case bt_outset:
       dark_edge1_ = white_color;
-      dark_edge2_ = TintColor(back_color, kDarken3Tint);
-      light_edge_ = TintColor(back_color, kDarken2Tint);
+      dark_edge2_ = look::tint_color(back_color, look::darken3_tint);
+      light_edge_ = look::tint_color(back_color, look::darken2_tint);
       edge_thickness_ = bt_outset_thickness;
       break;
 
     case bt_bulge:
-      light_edge_ = TintColor(back_color, kDarken3Tint);
-      dark_edge2_ = TintColor(back_color, kDarken2Tint);
-      dark_edge1_ = TintColor(back_color, kLighten1Tint);
+      light_edge_ = look::tint_color(back_color, look::darken3_tint);
+      dark_edge2_ = look::tint_color(back_color, look::darken2_tint);
+      dark_edge1_ = look::tint_color(back_color, look::lighten1_tint);
       edge_thickness_ = bt_bulge_thickness;
       break;
 
@@ -80,11 +80,11 @@ void BevelView::set_colors(const gfx::Color& back_color) {
   }
 }
 
-void BevelView::Draw(DrawContext& context) {
+void BevelView::draw(look::DrawContext& context) {
   gfx::Canvas& canvas = context.canvas;
-  const gfx::Rect bounds = Bounds();
-  const float right = bounds.x1 - 1;
-  const float bottom = bounds.y1 - 1;
+  const gfx::Rect view_bounds = bounds();
+  const float right = view_bounds.x1 - 1;
+  const float bottom = view_bounds.y1 - 1;
 
   // Draw the edges based on the type of edge specified
   switch (bevel_type_) {
@@ -113,23 +113,23 @@ void BevelView::Draw(DrawContext& context) {
   }
 }
 
-void BevelView::FrameResized(float new_width, float new_height) {
+void BevelView::frame_resized(float new_width, float new_height) {
   // The edges move with the size
-  Invalidate();
-  BView::FrameResized(new_width, new_height);
+  invalidate();
+  View::frame_resized(new_width, new_height);
 }
 
 float BevelView::edge_thickness() const { return edge_thickness_; }
 
-void BevelView::AttachedToWindow() {
-  if (Parent() != nullptr) {
+void BevelView::attached_to_window() {
+  if (parent() != nullptr) {
     const gfx::Color parent_color =
-        Parent()->ViewColor().value_or(background_color);
-    SetViewColor(parent_color);
+        parent()->view_color().value_or(background_color);
+    set_view_color(parent_color);
     set_colors(parent_color);
   }
 
-  BView::AttachedToWindow();
+  View::attached_to_window();
 }
 
 }  // namespace beezer_app

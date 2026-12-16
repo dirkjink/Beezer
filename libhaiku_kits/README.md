@@ -19,11 +19,13 @@ original. The first commit contains the unchanged copy.
 ## Scope
 
 Only what Beezer needs. Not included are node monitoring, queries, the MIME database,
-`BAppFileInfo`, `BResources` and disk devices. `BMessage`, `BBitmap`, `BMimeType`, `BLocker`,
-`BMessenger`, `BLooper` and `BHandler` come from NewGUI (namespace `ngui`). The kits' headers
-therefore declare none of these classes, not even forward: Beezer's namespaces take in `ngui`
-with `using namespace ngui`, and a second global declaration would make every name ambiguous.
-`libhaiku_kits/tests/CoexistenceTest.cpp` checks this.
+`BAppFileInfo`, `BResources` and disk devices. Haiku's `BMessage`, `BBitmap`, `BMimeType`,
+`BLocker`, `BMessenger`, `BLooper` and `BHandler` are left out as well: Beezer uses NewGUI's
+counterparts (`ngui::Message`, `ngui::gfx::Bitmap`, `ngui::MimeType`, `ngui::Locker`,
+`ngui::Messenger`, `ngui::Looper`, `ngui::Handler`). The kits' headers therefore declare none of
+these classes, not even forward. Beezer's namespaces take in `ngui` with `using namespace ngui`;
+`libhaiku_kits/tests/CoexistenceTest.cpp` checks that the kits' names and NewGUI's then stay
+unambiguous and that the kits' `int32` and the like are the standard's types NewGUI's API uses.
 
 ## Usage
 
@@ -60,7 +62,7 @@ Every deviation is commented with `Beezer:` in the code.
   `<signal.h>`). `get_system_info()` returns memory and processors. The semaphores (`sem.cpp`)
   stay Haiku's dummies for a single thread; Beezer needs none.
 - **Icons:** `BNodeInfo` no longer has `GetIcon()`, `SetIcon()` and `GetTrackerIcon()`, `Mime.h`
-  no `get_device_icon()` for a `BBitmap`. Icons come from NewGUI's `BIconUtils`.
+  no `get_device_icon()` for a `BBitmap`. Icons come from NewGUI's `gfx::IconUtils`.
 - **Headers without the Interface/App Kit:** `Path.h` and `NodeInfo.h` no longer include
   `Message.h`, only `TypeConstants.h`, which is what they needed from it. `Mime.h` no longer
   includes `MimeType.h`; `app_verb` is now there. `NodeMonitor.h` no longer declares

@@ -42,9 +42,9 @@ class BString;
 namespace beezer_app {
 
 status_t copy_directory(BEntry* src_dir, BDirectory* dest_dir,
-                        BMessenger* progress, volatile bool* cancel);
+                        Messenger* progress, volatile bool* cancel);
 
-status_t copy_file(BEntry* src, BDirectory* dest_dir, BMessenger* progress,
+status_t copy_file(BEntry* src, BDirectory* dest_dir, Messenger* progress,
                    const volatile bool* cancel);
 
 void get_directory_info(BEntry* src_dir, int32& file_count, int32& folder_count,
@@ -58,7 +58,7 @@ void copy_attributes(BNode* src_node, BNode* dest_node, void* buffer,
 
 void remove_directory(BDirectory* dir);
 
-status_t split_file(BEntry* src, BDirectory* dest_dir, BMessenger* progress,
+status_t split_file(BEntry* src, BDirectory* dest_dir, Messenger* progress,
                     uint64 fragment_size, uint16 fragment_count,
                     const char* sep_string, BString& first_chunk_name,
                     const volatile bool* cancel);

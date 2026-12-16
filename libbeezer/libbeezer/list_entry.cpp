@@ -30,9 +30,9 @@
 #include <libbeezer/list_entry.hpp>
 
 #include <SupportDefs.h>
-#include <libngui/Bitmap.hpp>
-#include <libngui/ColumnListView.hpp>
-#include <libngui/ColumnTypes.hpp>
+#include <libngui/gfx/bitmap.hpp>
+#include <libngui/widgets/column_list_view.hpp>
+#include <libngui/widgets/column_types.hpp>
 
 #include <cstdlib>
 #include <ctime>
@@ -42,29 +42,29 @@
 namespace beezer {
 
 ListEntryNameField::ListEntryNameField(const char* name,
-                                       std::shared_ptr<const BBitmap> icon,
+                                       std::shared_ptr<const gfx::Bitmap> icon,
                                        bool folder)
-    : BStringField(name != nullptr ? name : ""),
+    : widgets::StringField(name != nullptr ? name : ""),
       icon_(std::move(icon)),
       folder_(folder) {}
 
 bool ListEntryNameField::is_folder() const { return folder_; }
 
-const BBitmap* ListEntryNameField::icon() const { return icon_.get(); }
+const gfx::Bitmap* ListEntryNameField::icon() const { return icon_.get(); }
 
 ListEntry::ListEntry(uint32 level, bool superitem, bool expanded,
-                     std::shared_ptr<const BBitmap> icon, const char* name,
+                     std::shared_ptr<const gfx::Bitmap> icon, const char* name,
                      const char* ratio, const char* directory,
                      const char* method, const char* crc, const char* full,
                      int64 length, int64 packed, time_t timestamp)
-    : BRow(list_entry_height),
+    : widgets::Row(list_entry_height),
       m_length(length),
       m_packed(packed),
       time_value(timestamp),
       level_(level),
       super_item_(superitem),
       expanded_(expanded) {
-  SetField(
+  set_field(
       std::make_unique<ListEntryNameField>(name, std::move(icon), superitem),
       field_name);
 
@@ -90,17 +90,22 @@ void ListEntry::set_file_fields(const char* ratio, const char* directory,
   method_str_ = method;
   crc_str_ = crc;
 
-  SetField(std::make_unique<BSizeField>((uint64)(m_length > 0 ? m_length : 0)),
-           field_size);
-  SetField(std::make_unique<BSizeField>((uint64)(m_packed > 0 ? m_packed : 0)),
-           field_packed);
-  SetField(std::make_unique<BStringField>(ratio_str_.String()), field_ratio);
-  SetField(
-      std::make_unique<BStringField>(directory != nullptr ? directory : ""),
-      field_path);
-  SetField(std::make_unique<BDateField>(time_value), field_date);
-  SetField(std::make_unique<BStringField>(method_str_.String()), field_method);
-  SetField(std::make_unique<BStringField>(crc_str_.String()), field_crc);
+  set_field(std::make_unique<widgets::SizeField>(
+                (uint64)(m_length > 0 ? m_length : 0)),
+            field_size);
+  set_field(std::make_unique<widgets::SizeField>(
+                (uint64)(m_packed > 0 ? m_packed : 0)),
+            field_packed);
+  set_field(std::make_unique<widgets::StringField>(ratio_str_.String()),
+            field_ratio);
+  set_field(std::make_unique<widgets::StringField>(
+                directory != nullptr ? directory : ""),
+            field_path);
+  set_field(std::make_unique<widgets::DateField>(time_value), field_date);
+  set_field(std::make_unique<widgets::StringField>(method_str_.String()),
+            field_method);
+  set_field(std::make_unique<widgets::StringField>(crc_str_.String()),
+            field_crc);
 }
 
 void ListEntry::update(ListEntry* new_item) {
@@ -127,8 +132,9 @@ uint32 ListEntry::outline_level() const { return level_; }
 bool ListEntry::starts_expanded() const { return expanded_; }
 
 const char* ListEntry::name() const {
-  const auto* field = dynamic_cast<const BStringField*>(GetField(field_name));
-  return field != nullptr ? field->String().data() : "";
+  const auto* field =
+      dynamic_cast<const widgets::StringField*>(get_field(field_name));
+  return field != nullptr ? field->string().data() : "";
 }
 
 }  // namespace beezer

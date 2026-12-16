@@ -34,10 +34,10 @@
 
 #include <SupportDefs.h>
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/PopUpMenu.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
 #include <memory>
 #include <string>
@@ -55,42 +55,43 @@ const float context_width = 14;
 
 enum TextPosition { right_of_icon, below_icon };
 
-class ImageButton : public BView {
+class ImageButton : public View {
  public:
   ImageButton(gfx::Rect frame, const char* name, const char* text,
               SharedBitmap small_icon, SharedBitmap disabled,
-              std::unique_ptr<BMessage> message, bool pop_up_menu,
+              std::unique_ptr<Message> message, bool pop_up_menu,
               const gfx::Color& bg_color, TextPosition text_pos = below_icon,
               bool borders = true, bool small_font = true,
               bool hover_highlight = true,
-              BResizingMode resize_mask = kFollowLeftTop,
-              BViewFlags flags = BViewFlag::WillDraw);
-  // For layouts: the size comes from GetPreferredSize() (Haiku's version had a
-  // frame only)
+              ResizingMode resize_mask = follow_left_top,
+              ViewFlags flags = ViewFlag::will_draw);
+  // For layouts: the size comes from get_preferred_size() (Haiku's version had
+  // a frame only)
   ImageButton(const char* name, const char* text, SharedBitmap small_icon,
-              SharedBitmap disabled, std::unique_ptr<BMessage> message,
+              SharedBitmap disabled, std::unique_ptr<Message> message,
               bool pop_up_menu, const gfx::Color& bg_color,
               TextPosition text_pos = below_icon, bool borders = true,
               bool small_font = true, bool hover_highlight = true);
 
   // Inherited hooks
-  void Draw(DrawContext& context) override;
-  void MouseMoved(gfx::Point point, BMouseTransit transit,
-                  const BMessage* drag_info) override;
-  void MouseDown(gfx::Point point) override;
-  void MouseUp(gfx::Point point) override;
-  void GetPreferredSize(float* width, float* height) override;
-  void WindowActivated(bool state) override;
+  void draw(look::DrawContext& context) override;
+  void mouse_moved(gfx::Point point, MouseTransit transit,
+                   const Message* drag_info) override;
+  void mouse_down(gfx::Point point) override;
+  void mouse_up(gfx::Point point) override;
+  void get_preferred_size(float* width, float* height) override;
+  void window_activated(bool state) override;
 
   // Additional hooks
-  virtual void set_target(const BHandler* handler);
-  virtual void set_context_menu(std::unique_ptr<BPopUpMenu> context_menu);
+  virtual void set_target(const Handler* handler);
+  virtual void set_context_menu(
+      std::unique_ptr<widgets::PopUpMenu> context_menu);
   virtual void set_border_padding(float horizontal, float vertical);
   virtual void get_border_padding(float* horizontal, float* vertical);
   virtual void set_enabled(bool enable);
   [[nodiscard]] virtual bool is_enabled() const;
-  virtual void set_message(std::unique_ptr<BMessage> msg);
-  [[nodiscard]] virtual BMessage* message() const;
+  virtual void set_message(std::unique_ptr<Message> msg);
+  [[nodiscard]] virtual Message* message() const;
   virtual void set_clickable(bool clickable);
   [[nodiscard]] virtual bool is_clickable() const;
   virtual status_t set_margin(float width, float height);
@@ -107,16 +108,17 @@ class ImageButton : public BView {
   [[nodiscard]] gfx::Rect triangle_rect() const;
   // The parts of Draw(): shift moves the content of a pressed button
   void draw_icon(gfx::Canvas& canvas, float content_width, float shift) const;
-  void draw_label(DrawContext& context, float content_width, float shift) const;
+  void draw_label(look::DrawContext& context, float content_width,
+                  float shift) const;
   void draw_pushed_shade(gfx::Canvas& canvas, const gfx::Rect& bounds) const;
   void init_object();
 
   // Protected members
   std::string button_text_;
-  const BHandler* handler_;
+  const Handler* handler_;
   SharedBitmap click_bitmap_, disabled_bitmap_;
-  std::unique_ptr<BMessage> click_message_;
-  std::unique_ptr<BPopUpMenu> context_menu_;
+  std::unique_ptr<Message> click_message_;
+  std::unique_ptr<widgets::PopUpMenu> context_menu_;
   gfx::Color back_color_, dark_edge1_{}, dark_edge2_{}, light_edge_{},
       light_edge2_{};
   bool drawing_triangle_, pop_up_menu_, is_pushed_, is_enabled_, is_clickable_,

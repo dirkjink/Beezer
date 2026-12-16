@@ -48,8 +48,8 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
 
 #include <array>
 #include <cstdio>
@@ -176,7 +176,7 @@ status_t TarArchiver::read_open(FILE* fp) {
   return bzr_done;
 }
 
-status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
+status_t TarArchiver::open(entry_ref* ref, Message* /*fileList*/) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
@@ -216,8 +216,8 @@ status_t TarArchiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   return exit_code;
 }
 
-status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
-                              BMessenger* progress, volatile bool* cancel) {
+status_t TarArchiver::extract(entry_ref* ref_to_dir, Message* message,
+                              Messenger* progress, volatile bool* cancel) {
   // The folder is checked only for an extraction, which has a messenger
   int32 count = 0;
   const status_t check =
@@ -280,7 +280,7 @@ status_t TarArchiver::extract(entry_ref* ref_to_dir, BMessage* message,
   return exit_code;
 }
 
-status_t TarArchiver::read_extract(FILE* fp, BMessenger* progress,
+status_t TarArchiver::read_extract(FILE* fp, Messenger* progress,
                                    const volatile bool* cancel) {
   // Reads output while extracting files and updates progress window (thru
   // messenger)
@@ -301,14 +301,14 @@ status_t TarArchiver::read_extract(FILE* fp, BMessenger* progress,
   return bzr_done;
 }
 
-status_t TarArchiver::test(char*& /*outputStr*/, BMessenger* /*progress*/,
+status_t TarArchiver::test(char*& /*outputStr*/, Messenger* /*progress*/,
                            volatile bool* /*cancel*/) {
   return bzr_not_supported;
 }
 
 status_t TarArchiver::add(bool create_mode, const char* relative_path,
-                          BMessage* message, BMessage* added_paths,
-                          BMessenger* progress, volatile bool* cancel) {
+                          Message* message, Message* added_paths,
+                          Messenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
   if (!create_mode) {
     const BEntry archive_entry(&archive_ref_, true);
@@ -374,8 +374,8 @@ status_t TarArchiver::add(bool create_mode, const char* relative_path,
   return exit_code;
 }
 
-status_t TarArchiver::read_add(FILE* fp, BMessage* added_paths,
-                               BMessenger* progress,
+status_t TarArchiver::read_add(FILE* fp, Message* added_paths,
+                               Messenger* progress,
                                const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = bzr_done;
@@ -396,15 +396,14 @@ status_t TarArchiver::read_add(FILE* fp, BMessage* added_paths,
       send_progress(progress, file_name);
     }
 
-    (void)added_paths->AddString(path_field, line_string.data());
+    (void)added_paths->add_string(path_field, line_string.data());
   }
 
   return exit_code;
 }
 
-status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
-                                   BMessenger* progress,
-                                   volatile bool* cancel) {
+status_t TarArchiver::delete_files(char*& output_str, Message* message,
+                                   Messenger* progress, volatile bool* cancel) {
   // Setup deleting process
   const BEntry archive_entry(&archive_ref_, true);
   if (!archive_entry.Exists()) {
@@ -468,7 +467,7 @@ status_t TarArchiver::delete_files(char*& output_str, BMessage* message,
 }
 
 status_t TarArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
-                                  BMessenger* /*progress*/,
+                                  Messenger* /*progress*/,
                                   volatile bool* /*cancel*/) {
   std::array<char, 999> line_string{};
   while ((feof(fp) == 0) && (fgets(line_string.data(), 998, fp) != nullptr)) {
@@ -479,8 +478,8 @@ status_t TarArchiver::read_delete(FILE* fp, char*& /*outputStr*/,
 }
 
 status_t TarArchiver::create(BPath* archive_path, const char* rel_path,
-                             BMessage* file_list, BMessage* added_paths,
-                             BMessenger* progress, volatile bool* cancel) {
+                             Message* file_list, Message* added_paths,
+                             Messenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
   archive_path_.SetTo(archive_path->Path(), nullptr, true);

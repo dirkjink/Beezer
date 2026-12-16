@@ -49,10 +49,10 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/Menu.hpp>
-#include <libngui/MenuItem.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/widgets/menu.hpp>
+#include <libngui/widgets/menu_item.hpp>
 
 #include <algorithm>
 #include <array>
@@ -194,7 +194,7 @@ status_t Z7Archiver::read_open(FILE* fp) {
   return bzr_done;
 }
 
-status_t Z7Archiver::open(entry_ref* ref, BMessage* /*fileList*/) {
+status_t Z7Archiver::open(entry_ref* ref, Message* /*fileList*/) {
   archive_ref_ = *ref;
   archive_path_.SetTo(ref);
 
@@ -230,8 +230,8 @@ status_t Z7Archiver::open(entry_ref* ref, BMessage* /*fileList*/) {
   return exit_code;
 }
 
-status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
-                             BMessenger* progress, volatile bool* cancel) {
+status_t Z7Archiver::extract(entry_ref* ref_to_dir, Message* message,
+                             Messenger* progress, volatile bool* cancel) {
   // The folder is checked only for an extraction, which has a messenger
   int32 count = 0;
   const status_t check =
@@ -320,7 +320,7 @@ status_t Z7Archiver::extract(entry_ref* ref_to_dir, BMessage* message,
   return exit_code;
 }
 
-status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
+status_t Z7Archiver::read_extract(FILE* fp, Messenger* progress,
                                   const volatile bool* cancel) {
   status_t exit_code = bzr_done;
 
@@ -368,7 +368,7 @@ status_t Z7Archiver::read_extract(FILE* fp, BMessenger* progress,
   return exit_code;
 }
 
-status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
+status_t Z7Archiver::test(char*& output_str, Messenger* progress,
                           volatile bool* cancel) {
   // Setup the archive testing process
   const BEntry archive_entry(&archive_ref_, true);
@@ -422,8 +422,7 @@ status_t Z7Archiver::test(char*& output_str, BMessenger* progress,
   return exit_code;
 }
 
-status_t Z7Archiver::read_test(FILE* fp, char*& output_str,
-                               BMessenger* progress,
+status_t Z7Archiver::read_test(FILE* fp, char*& output_str, Messenger* progress,
                                const volatile bool* cancel) {
   // Simply read the entire output of the test process and dump it to the error
   // window (though it need not be an error, it will simply report the output of
@@ -523,8 +522,8 @@ bool Z7Archiver::can_partially_open() const {
 bool Z7Archiver::supports_password() const { return true; }
 
 status_t Z7Archiver::add(bool create_mode, const char* relative_path,
-                         BMessage* message, BMessage* added_paths,
-                         BMessenger* progress, volatile bool* cancel) {
+                         Message* message, Message* added_paths,
+                         Messenger* progress, volatile bool* cancel) {
   // Don't check if archive exists in createMode, otherwise check
   if (!create_mode) {
     const BEntry archive_entry(&archive_ref_, true);
@@ -535,9 +534,9 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
 
   pipe_mgr_.flush_args();
 
-  BMenu* ratio_menu = settings_menu_->FindItem(level0_label)->Menu();
+  widgets::Menu* ratio_menu = settings_menu_->find_item(level0_label)->menu();
   const std::string level =
-      std::format("-mx{:.1}", ratio_menu->FindMarked()->Label());
+      std::format("-mx{:.1}", ratio_menu->find_marked()->label());
   pipe_mgr_ << z7_path_.data() << "a" << "-bb1" << level.c_str();
 
   if (is_marked(multi_threaded_label)) {
@@ -613,14 +612,14 @@ status_t Z7Archiver::add(bool create_mode, const char* relative_path,
   return exit_code;
 }
 
-status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
-                              BMessenger* progress,
+status_t Z7Archiver::read_add(FILE* fp, Message* added_paths,
+                              Messenger* progress,
                               const volatile bool* cancel) {
   // Read output while adding files to archive
   status_t exit_code = bzr_done;
-  BMessage update_message(bzr_update_progress);
-  const BMessage reply('DUMB');
-  (void)update_message.AddFloat("delta", 1.0);
+  Message update_message(bzr_update_progress);
+  const Message reply('DUMB');
+  (void)update_message.add_float("delta", 1.0);
 
   std::array<char, 999> line_string{};
   bool no_error = false;
@@ -645,7 +644,7 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
         send_progress(progress, file_name);
       }
 
-      (void)added_paths->AddString(path_field, file_path.String());
+      (void)added_paths->add_string(path_field, file_path.String());
     } else if (strncmp(line_string.data(), "Everything is Ok", 16) == 0) {
       no_error = true;
     }
@@ -756,8 +755,8 @@ status_t Z7Archiver::read_add(FILE* fp, BMessage* added_paths,
   return exit_code;
 }
 
-status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
-                                  BMessenger* progress, volatile bool* cancel) {
+status_t Z7Archiver::delete_files(char*& output_str, Message* message,
+                                  Messenger* progress, volatile bool* cancel) {
   // WARNING! 7z currently can't delete/update specific files in solid block,
   // and will return
   //    error when trying to delete such file
@@ -822,7 +821,7 @@ status_t Z7Archiver::delete_files(char*& output_str, BMessage* message,
 }
 
 status_t Z7Archiver::read_delete(FILE* fp, char*& output_str,
-                                 BMessenger* /*progress*/,
+                                 Messenger* /*progress*/,
                                  const volatile bool* cancel) {
   status_t exit_code = B_ERROR;
   BString full_output_str;
@@ -853,8 +852,8 @@ status_t Z7Archiver::read_delete(FILE* fp, char*& output_str,
 }
 
 status_t Z7Archiver::create(BPath* archive_path, const char* rel_path,
-                            BMessage* file_list, BMessage* added_paths,
-                            BMessenger* progress, volatile bool* cancel) {
+                            Message* file_list, Message* added_paths,
+                            Messenger* progress, volatile bool* cancel) {
   // true=>normalize path, which means everything otherthan the leaf must exist,
   // meaning we have everything ready and only need to create the leaf (by add)
   archive_path_.SetTo(archive_path->Path(), nullptr, true);
@@ -877,55 +876,60 @@ status_t Z7Archiver::create(BPath* archive_path, const char* rel_path,
 }
 
 void Z7Archiver::build_default_menu() {
-  std::unique_ptr<BMenuItem> item;
+  std::unique_ptr<widgets::MenuItem> item;
 
-  set_settings_menu(std::make_unique<BMenu>(type_str_));
+  set_settings_menu(std::make_unique<widgets::Menu>(type_str_));
 
   // Build the header-level sub-menu
-  auto ratio_menu = std::make_unique<BMenu>(compression_level_label);
-  ratio_menu->SetRadioMode(true);
+  auto ratio_menu = std::make_unique<widgets::Menu>(compression_level_label);
+  ratio_menu->set_radio_mode(true);
 
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level0_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level1_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level5_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level7_label, nullptr));
-  ratio_menu->AddItem(std::make_unique<BMenuItem>(level9_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level0_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level1_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level5_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level7_label, nullptr));
+  ratio_menu->add_item(
+      std::make_unique<widgets::MenuItem>(level9_label, nullptr));
 
-  ratio_menu->FindItem(level5_label)->SetMarked(true);
+  ratio_menu->find_item(level5_label)->set_marked(true);
 
   // Build the "While adding" sub-menu
-  auto add_menu = std::make_unique<BMenu>(adding_label);
-  add_menu->SetRadioMode(false);
+  auto add_menu = std::make_unique<widgets::Menu>(adding_label);
+  add_menu->set_radio_mode(false);
 
-  item = std::make_unique<BMenuItem>(
-      use_solid_blocks_label,
-      std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(false);
-  add_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      use_solid_blocks_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(false);
+  add_menu->add_item(std::move(item));
 
-  item = std::make_unique<BMenuItem>(
-      multi_threaded_label, std::make_unique<BMessage>(bzr_menuitem_selected));
-  item->SetMarked(true);
-  add_menu->AddItem(std::move(item));
+  item = std::make_unique<widgets::MenuItem>(
+      multi_threaded_label, std::make_unique<Message>(bzr_menuitem_selected));
+  item->set_marked(true);
+  add_menu->add_item(std::move(item));
 
   // Build the "While extracting" sub-menu
-  auto extract_menu = std::make_unique<BMenu>(extracting_label);
-  extract_menu->SetRadioMode(true);
+  auto extract_menu = std::make_unique<widgets::Menu>(extracting_label);
+  extract_menu->set_radio_mode(true);
 
-  extract_menu->AddItem(std::make_unique<BMenuItem>(overwrite_label, nullptr));
-  extract_menu->AddItem(
-      std::make_unique<BMenuItem>(no_overwrite_label, nullptr));
-  extract_menu->AddItem(
-      std::make_unique<BMenuItem>(rename_existing_label, nullptr));
-  extract_menu->AddItem(
-      std::make_unique<BMenuItem>(rename_extracted_label, nullptr));
+  extract_menu->add_item(
+      std::make_unique<widgets::MenuItem>(overwrite_label, nullptr));
+  extract_menu->add_item(
+      std::make_unique<widgets::MenuItem>(no_overwrite_label, nullptr));
+  extract_menu->add_item(
+      std::make_unique<widgets::MenuItem>(rename_existing_label, nullptr));
+  extract_menu->add_item(
+      std::make_unique<widgets::MenuItem>(rename_extracted_label, nullptr));
 
-  extract_menu->FindItem(overwrite_label)->SetMarked(true);
+  extract_menu->find_item(overwrite_label)->set_marked(true);
 
   // Add sub-menus to settings menu
-  settings_menu_->AddItem(std::move(ratio_menu));
-  settings_menu_->AddItem(std::move(add_menu));
-  settings_menu_->AddItem(std::move(extract_menu));
+  settings_menu_->add_item(std::move(ratio_menu));
+  settings_menu_->add_item(std::move(add_menu));
+  settings_menu_->add_item(std::move(extract_menu));
 }
 
 void Z7Archiver::set_mime_type() {

@@ -33,8 +33,8 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/MenuBar.hpp>
-#include <libngui/PopUpMenu.hpp>
+#include <libngui/widgets/menu_bar.hpp>
+#include <libngui/widgets/pop_up_menu.hpp>
 
 #include <memory>
 
@@ -46,24 +46,24 @@ class BitmapMenuItem;
 // the members point into it. The "extract to" and "extract selected" menus come
 // in a pair from the caller (Haiku's version copied one into the other by
 // archiving it).
-class MainMenu : public BMenuBar {
+class MainMenu : public widgets::MenuBar {
  public:
   MainMenu(gfx::Rect frame);
 
   // Public hooks
-  void set_recent_menu(std::unique_ptr<BMenu> menu);
-  void set_extract_paths_menus(std::unique_ptr<BMenu> extract_to,
-                               std::unique_ptr<BMenu> extract_selected);
-  [[nodiscard]] BMenu* recent_menu_accessor() const;
-  [[nodiscard]] BMenu* extract_paths_menu_accessor() const;
+  void set_recent_menu(std::unique_ptr<widgets::Menu> menu);
+  void set_extract_paths_menus(std::unique_ptr<widgets::Menu> extract_to,
+                               std::unique_ptr<widgets::Menu> extract_selected);
+  [[nodiscard]] widgets::Menu* recent_menu_accessor() const;
+  [[nodiscard]] widgets::Menu* extract_paths_menu_accessor() const;
 
   // Public members
-  BMenu *file_menu, *recent_menu{nullptr}, *extract_paths_menu{nullptr},
+  widgets::Menu *file_menu, *recent_menu{nullptr}, *extract_paths_menu{nullptr},
       *extract_sel_paths_menu{nullptr}, *edit_menu, *select_all_menu,
       *actions_menu, *columns_sub_menu, *sort_by_sub_menu{nullptr},
       *sort_order_sub_menu{nullptr}, *folding_menu, *tools_menu, *windows_menu,
       *settings_menu;
-  std::unique_ptr<BPopUpMenu> archive_context_menu, log_context_menu;
+  std::unique_ptr<widgets::PopUpMenu> archive_context_menu, log_context_menu;
   BitmapMenuItem* system_menu;
 };
 

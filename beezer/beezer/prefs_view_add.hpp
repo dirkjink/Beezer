@@ -40,8 +40,8 @@ class PrefsViewAdd : public PrefsView {
   PrefsViewAdd(gfx::Rect frame);
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
-  void AttachedToWindow() override;
+  void message_received(Message* message) override;
+  void attached_to_window() override;
   void render() override;
   void save() override;
   void load() override;
@@ -50,10 +50,10 @@ class PrefsViewAdd : public PrefsView {
   void toggle_mb_view(bool enable);
 
   // Private members
-  BPopUpMenu* replace_menu_{};
-  BMenuField* replace_field_{};
-  BCheckBox *warn_mb_chk_{}, *drop_chk_{}, *sort_chk_{};
-  BTextControl* mb_view_{};
+  widgets::PopUpMenu* replace_menu_{};
+  widgets::MenuField* replace_field_{};
+  widgets::CheckBox *warn_mb_chk_{}, *drop_chk_{}, *sort_chk_{};
+  widgets::TextField* mb_view_{};
 };
 
 }  // namespace beezer_app

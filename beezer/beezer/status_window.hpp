@@ -33,8 +33,8 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/window.hpp>
 
 namespace beezer_app {
 
@@ -42,14 +42,14 @@ class BarberPole;
 
 // NewGUI port: the window that makes it modal comes as a messenger (Haiku's
 // version took the BWindow*); the caller shows it and hands it to
-// BLooper::Run(), then talks to it with messages (msg_close ends it).
-class StatusWindow : public BWindow {
+// Looper::run(), then talks to it with messages (msg_close ends it).
+class StatusWindow : public Window {
  public:
-  StatusWindow(const char* title, const BMessenger& caller_window,
+  StatusWindow(const char* title, const Messenger& caller_window,
                const char* text, volatile bool* cancel);
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
+  void message_received(Message* message) override;
 
  private:
   BarberPole* barber_pole_;

@@ -33,8 +33,8 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Application.hpp>
-#include <libngui/Messenger.hpp>
+#include <libngui/application.hpp>
+#include <libngui/messenger.hpp>
 
 #include <map>
 #include <memory>
@@ -54,7 +54,7 @@ class WindowMgr;
 // their paths. A new archive's type comes from the name chosen in the save
 // dialog (the system's dialog has no menu of types). Not ported: the Tracker
 // add-on window and registering the file types (Haiku's MIME database).
-class Beezer : public BApplication {
+class Beezer : public Application {
  public:
   Beezer(int argc = 0, char** argv = nullptr);
   ~Beezer() override;
@@ -64,27 +64,27 @@ class Beezer : public BApplication {
   Beezer& operator=(Beezer&&) = delete;
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
-  void RefsReceived(BMessage* message) override;
-  void ArgvReceived(std::span<const std::string> arguments) override;
-  void ReadyToRun() override;
-  bool QuitRequested() override;
+  void message_received(Message* message) override;
+  void refs_received(Message* message) override;
+  void argv_received(std::span<const std::string> arguments) override;
+  void ready_to_run() override;
+  bool quit_requested() override;
 
   // Additional hooks
-  BMessenger register_window(const char* path = nullptr);
+  Messenger register_window(const char* path = nullptr);
   void un_register_window();
-  int32 count_main_windows() const;
-  BMessenger window_for_path(const char* path) const;
+  std::int32_t count_main_windows() const;
+  Messenger window_for_path(const char* path) const;
 
  private:
-  // The handlers of MessageReceived()'s messages
+  // The handlers of message_received()'s messages
   void on_edit_preferences();
-  void on_tools_file_splitter(BMessage* message);
-  void on_launch_tracker_addon(BMessage* message);
+  void on_tools_file_splitter(Message* message);
+  void on_launch_tracker_addon(Message* message);
   void on_close_addon();
   void on_tools_file_joiner();
   void on_file_about();
-  void on_ngui(BMessage* message);
+  void on_ngui(Message* message);
   void on_close_startup();
   void on_file_help();
 
@@ -92,27 +92,27 @@ class Beezer : public BApplication {
   void init_paths();
   void init_prefs();
   static void close_prefs();
-  BMessenger create_window(const char* path);
+  Messenger create_window(const char* path);
   void show_startup_window(bool startup);
   void show_open_panel();
   void show_create_panel();
-  void create_archive(const BMessage* message);
-  void open_paths(const BMessage* message, const char* field);
+  void create_archive(const Message* message);
+  void open_paths(const Message* message, const char* field);
   void show_add_on_window(const std::vector<std::string>& paths);
 
-  BMessenger about_wnd_, startup_wnd_, prefs_wnd_, split_wnd_, join_wnd_,
+  Messenger about_wnd_, startup_wnd_, prefs_wnd_, split_wnd_, join_wnd_,
       add_on_wnd_;
-  uint32 n_windows_{0L};
+  std::uint32_t n_windows_{0L};
   bool quitting_{false};
   gfx::Rect default_window_rect_{}, new_window_rect_{};
   std::string settings_path_, docs_path_;
-  std::unique_ptr<BFilePanel> open_file_panel_, create_file_panel_;
+  std::unique_ptr<widgets::FilePanel> open_file_panel_, create_file_panel_;
   std::unique_ptr<BitmapPool> bitmap_pool_;
   std::unique_ptr<WindowMgr> window_mgr_;
   std::unique_ptr<RecentMgr> recent_mgr_, extract_mgr_, split_files_mgr_,
       split_dirs_mgr_;
   std::unique_ptr<RuleMgr> rule_mgr_;
-  std::map<std::string, BMessenger> window_paths_;
+  std::map<std::string, Messenger> window_paths_;
 };
 
 }  // namespace beezer_app

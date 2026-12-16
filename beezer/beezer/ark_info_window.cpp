@@ -46,16 +46,16 @@
 #include <libbeezer/archiver.hpp>
 #include <libbeezer/hash_table.hpp>
 #include <libbeezer/list_entry.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/GridLayout.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/LayoutUtils.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/StatusBar.hpp>
-#include <libngui/StringView.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/grid_layout.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/layout/layout_utils.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/widgets/label.hpp>
+#include <libngui/widgets/status_bar.hpp>
+#include <libngui/window.hpp>
 
 #include <array>
 #include <cstdio>
@@ -72,48 +72,47 @@ namespace beezer_app {
 namespace {
 
 // A label of the left column (right aligned) and its value
-std::unique_ptr<BStringView> label(const char* name, const char* text,
-                                   bool right_aligned) {
-  auto view = std::make_unique<BStringView>(name, text);
+std::unique_ptr<widgets::Label> label(const char* name, const char* text,
+                                      bool right_aligned) {
+  auto view = std::make_unique<widgets::Label>(name, text);
   if (right_aligned) {
-    view->SetAlignment(BHorizontalAlignment::Right);
+    view->set_alignment(layout::HorizontalAlignment::right);
   }
-  view->SetExplicitMaxSize({.w = kSizeUnlimited, .h = kSizeUnset});
+  view->set_explicit_max_size({layout::size_unlimited, layout::size_unset});
   return view;
 }
 
 }  // namespace
 
-ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
-                             Archiver* archiver, const BEntry* entry)
-    : BWindow(gfx::Rect{.x0 = 30, .y0 = 30, .x1 = 441, .y1 = 281},
-              str(s_ark_info_window_title), BWindowLook::Floating,
-              caller_window.IsValid() ? BWindowFeel::ModalSubset
-                                      : BWindowFeel::Normal,
-              BWindowFlag::NotZoomable | BWindowFlag::AutoUpdateSizeLimits),
+ArkInfoWindow::ArkInfoWindow(const Messenger& caller_window, Archiver* archiver,
+                             const BEntry* entry)
+    : Window(gfx::Rect{30, 30, 441, 281}, str(s_ark_info_window_title),
+             WindowLook::floating,
+             caller_window.is_valid() ? WindowFeel::modal_subset
+                                      : WindowFeel::normal,
+             WindowFlag::not_zoomable | WindowFlag::auto_update_size_limits),
       entry_(*entry) {
-  if (caller_window.IsValid()) {
-    (void)AddToSubset(caller_window);
+  if (caller_window.is_valid()) {
+    (void)add_to_subset(caller_window);
   }
 
   const SharedBitmap info_bmp =
       BitmapPool::load_app_vector("Img:ArchiveInfo", 32, 32);
   auto info_bmp_view = std::make_unique<StaticBitmapView>(
-      gfx::Rect{.x0 = 0, .y0 = 0, .x1 = 32, .y1 = 32}, "ArkInfoWindow:iconView",
-      info_bmp);
+      gfx::Rect{0, 0, 32, 32}, "ArkInfoWindow:iconView", info_bmp);
 
   // Add the file name string view (align it vertically with the icon view)
   auto file_name_str =
-      std::make_unique<BStringView>("ArkInfoWindow:FileNameView", "");
+      std::make_unique<widgets::Label>("ArkInfoWindow:FileNameView", "");
   file_name_str_ = file_name_str.get();
-  file_name_str_->SetFont(BFont::Bold());
+  file_name_str_->set_font(text::Font::bold());
 
-  auto compress_ratio_bar = std::make_unique<BStatusBar>(
+  auto compress_ratio_bar = std::make_unique<widgets::StatusBar>(
       "ArkInfoWindow:CompressRatioBar", str(s_compression_ratio), "");
   compress_ratio_bar_ = compress_ratio_bar.get();
-  compress_ratio_bar_->SetBarHeight(progressbar_height);
-  compress_ratio_bar_->SetBarColor(progress_color);
-  compress_ratio_bar_->SetMaxValue(100);
+  compress_ratio_bar_->set_bar_height(progressbar_height);
+  compress_ratio_bar_->set_bar_color(progress_color);
+  compress_ratio_bar_->set_max_value(100);
 
   auto compressed_size =
       label("ArkInfoWindow:CompressedSizeStr", "0 MiB (0 bytes)", false);
@@ -138,76 +137,77 @@ ArkInfoWindow::ArkInfoWindow(const BMessenger& caller_window,
   auto modified = label("ArkInfoWindow:ModifiedStr", "-", false);
   modified_str_ = modified.get();
 
-  BGridLayout* info_layout = nullptr;
-  BGridLayout* detail_layout = nullptr;
-  BLayoutBuilder::Group<>(this, BOrientation::Vertical, 0)
-      .AddGroup(BOrientation::Horizontal)
-      .Add(std::move(info_bmp_view), 0.0F)
-      .Add(std::move(file_name_str), 1.0F)
-      .AddGlue()
-      .SetInsets(ui_margin, ui_margin, ui_margin, ui_margin)
-      .End()
-      .Add(std::move(compress_ratio_bar))
-      .AddGrid(kUseDefaultSpacing, 5)
-      .GetLayout(&info_layout)
-      .Add(label("ArkInfoWindow:_CompressedSizeStr", str(s_compressed_size),
+  layout::GridLayout* info_layout = nullptr;
+  layout::GridLayout* detail_layout = nullptr;
+  layout::builder::Group<>(this, layout::Orientation::vertical, 0)
+      .add_group(layout::Orientation::horizontal)
+      .add(std::move(info_bmp_view), 0.0F)
+      .add(std::move(file_name_str), 1.0F)
+      .add_glue()
+      .set_insets(ui_margin, ui_margin, ui_margin, ui_margin)
+      .end()
+      .add(std::move(compress_ratio_bar))
+      .add_grid(layout::use_default_spacing, 5)
+      .get_layout(&info_layout)
+      .add(label("ArkInfoWindow:_CompressedSizeStr", str(s_compressed_size),
                  true),
            0, 0)
-      .Add(std::move(compressed_size), 1, 0)
-      .Add(label("ArkInfoWindow:_OriginalSizeStr", str(s_original_size), true),
+      .add(std::move(compressed_size), 1, 0)
+      .add(label("ArkInfoWindow:_OriginalSizeStr", str(s_original_size), true),
            0, 1)
-      .Add(std::move(original_size), 1, 1)
-      .Add(label("ArkInfoWindow:_FileCountStr", str(s_number_of_files), true),
+      .add(std::move(original_size), 1, 1)
+      .add(label("ArkInfoWindow:_FileCountStr", str(s_number_of_files), true),
            0, 2)
-      .Add(std::move(file_count), 1, 2)
-      .Add(label("ArkInfoWindow:_FolderCountStr", str(s_number_of_folders),
+      .add(std::move(file_count), 1, 2)
+      .add(label("ArkInfoWindow:_FolderCountStr", str(s_number_of_folders),
                  true),
            0, 3)
-      .Add(std::move(folder_count), 1, 3)
-      .Add(label("ArkInfoWindow:_TotalCountStr", str(s_total_entries), true), 0,
+      .add(std::move(folder_count), 1, 3)
+      .add(label("ArkInfoWindow:_TotalCountStr", str(s_total_entries), true), 0,
            4)
-      .Add(std::move(total_count), 1, 4)
-      .End()
-      .AddStrut(10)
-      .AddGrid(kUseDefaultSpacing, 5)
-      .GetLayout(&detail_layout)
-      .Add(label("ArkInfoWindow:_TypeStr", str(s_type), true), 0, 0)
-      .Add(std::move(type), 1, 0)
-      .Add(label("ArkInfoWindow:_PathStr", str(s_path), true), 0, 1)
-      .Add(std::move(path), 1, 1)
-      .Add(label("ArkInfoWindow:_CreatedStr", str(s_created), true), 0, 2)
-      .Add(std::move(created), 1, 2)
-      .Add(label("ArkInfoWindow:_ModifiedStr", str(s_modified), true), 0, 3)
-      .Add(std::move(modified), 1, 3)
-      .End()
-      .SetInsets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
+      .add(std::move(total_count), 1, 4)
+      .end()
+      .add_strut(10)
+      .add_grid(layout::use_default_spacing, 5)
+      .get_layout(&detail_layout)
+      .add(label("ArkInfoWindow:_TypeStr", str(s_type), true), 0, 0)
+      .add(std::move(type), 1, 0)
+      .add(label("ArkInfoWindow:_PathStr", str(s_path), true), 0, 1)
+      .add(std::move(path), 1, 1)
+      .add(label("ArkInfoWindow:_CreatedStr", str(s_created), true), 0, 2)
+      .add(std::move(created), 1, 2)
+      .add(label("ArkInfoWindow:_ModifiedStr", str(s_modified), true), 0, 3)
+      .add(std::move(modified), 1, 3)
+      .end()
+      .set_insets(4 * ui_margin, 2 * ui_margin, 4 * ui_margin, 2 * ui_margin);
 
-  info_layout->SetColumnWeight(0, 0);
-  detail_layout->SetColumnWeight(0, 0);
-  detail_layout->AlignLayoutWith(info_layout, BOrientation::Horizontal);
+  info_layout->set_column_weight(0, 0);
+  detail_layout->set_column_weight(0, 0);
+  detail_layout->align_layout_with(info_layout,
+                                   layout::Orientation::horizontal);
 
   // Now that we have done w/ placing the cntrls, we will getinfo about the
   // archive & write it to the cntrls
   fill_details(archiver);
 
   // Center window on-screen
-  CenterOnScreen();
+  center_on_screen();
 
   // Restore position from prefs (not size)
   if (prefs_windows().find_bool_def(pf_ark_info_wnd, true)) {
-    if (auto point = prefs_windows().FindPoint(pf_ark_info_wnd_frame)) {
-      MoveTo(*point);
+    if (auto point = prefs_windows().find_point(pf_ark_info_wnd_frame)) {
+      move_to(*point);
     }
   }
 }
 
-bool ArkInfoWindow::QuitRequested() {
+bool ArkInfoWindow::quit_requested() {
   if (prefs_windows().find_bool_def(pf_ark_info_wnd, true)) {
-    (void)prefs_windows().SetPoint(pf_ark_info_wnd_frame,
-                                   {.x = Frame().x0, .y = Frame().y0});
+    (void)prefs_windows().set_point(pf_ark_info_wnd_frame,
+                                    {frame().x0, frame().y0});
   }
 
-  return BWindow::QuitRequested();
+  return Window::quit_requested();
 }
 
 bool ArkInfoWindow::is_valid() const { return valid_; }
@@ -226,30 +226,30 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
 
   std::array<char, B_FILE_NAME_LENGTH> name_buf{};
   entry_.GetName(name_buf.data());
-  file_name_str_->SetText(name_buf.data());
+  file_name_str_->set_text(name_buf.data());
 
   BString buf;
   buf = "";
   buf << dir_list->CountItems();
-  folder_count_str_->SetText(buf.String());
+  folder_count_str_->set_text(buf.String());
 
   buf = "";
   buf << file_list->CountItems();
-  file_count_str_->SetText(buf.String());
+  file_count_str_->set_text(buf.String());
 
   buf = "";
   buf << file_list->CountItems() + dir_list->CountItems();
-  total_count_str_->SetText(buf.String());
+  total_count_str_->set_text(buf.String());
 
   buf = "";
   buf << archiver->archive_type() << " " << str(s_archive);
-  type_str_->SetText(buf.String());
+  type_str_->set_text(buf.String());
 
   BEntry parent;
   BPath parent_path;
   entry_.GetParent(&parent);
   parent.GetPath(&parent_path);
-  path_str_->SetText(parent_path.Path());
+  path_str_->set_text(parent_path.Path());
 
   // NewGUI port: Linux file systems may not know when a file was created; then
   // it is its last status change, which is what Haiku's storage kit gives there
@@ -263,9 +263,9 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   localtime_r(&cr_time, &cr_tm);
   std::array<char, 256> date_time_buf{};
   strftime(date_time_buf.data(), 256, "%A, %B %d %Y, %I:%M:%S %p", &mod_tm);
-  modified_str_->SetText(date_time_buf.data());
+  modified_str_->set_text(date_time_buf.data());
   strftime(date_time_buf.data(), 256, "%A, %B %d %Y, %I:%M:%S %p", &cr_tm);
-  created_str_->SetText(date_time_buf.data());
+  created_str_->set_text(date_time_buf.data());
 
   off_t compressed_size = 0;
   entry_.GetSize(&compressed_size);
@@ -273,7 +273,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   if (compressed_size >= 1024LL) {
     buf << " (" << comma_format_string(compressed_size) << " bytes)";
   }
-  compressed_size_str_->SetText(buf.String());
+  compressed_size_str_->set_text(buf.String());
 
   // Compute the inflated size from archive entries
   const int32 count = file_list->CountItems();
@@ -290,7 +290,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   if (original_size >= 1024LL) {
     buf << " (" << comma_format_string(original_size) << " bytes)";
   }
-  original_size_str_->SetText(buf.String());
+  original_size_str_->set_text(buf.String());
 
   // Compute compression ratio (NewGUI port: none for an empty archive, Haiku's
   // divided by 0)
@@ -306,7 +306,7 @@ void ArkInfoWindow::fill_details(Archiver* archiver) {
   } else {
     buf = std::format("{:.1f}%", ratio).c_str();
   }
-  compress_ratio_bar_->Update(ratio > 0 ? ratio : 0, std::nullopt,
+  compress_ratio_bar_->update(ratio > 0 ? ratio : 0, std::nullopt,
                               std::string_view(buf.String()));
 }
 

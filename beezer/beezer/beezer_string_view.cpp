@@ -32,69 +32,69 @@
 
 #include <beezer/ui_constants.hpp>
 
-#include <libngui/ControlLook.hpp>
-#include <libngui/TextSystem.hpp>
-#include <libngui/View.hpp>
-#include <libngui/gfx/Point.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/gfx/point.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/look/control_look.hpp>
+#include <libngui/text/text_system.hpp>
+#include <libngui/view.hpp>
 
 #include <cmath>
 
 namespace beezer_app {
 
 BeezerStringView::BeezerStringView(gfx::Rect frame, const char* name,
-                                   const char* label, BResizingMode rmask,
-                                   BViewFlags flags)
-    : BView(frame, name, rmask, flags | BViewFlag::WillDraw),
+                                   const char* label, ResizingMode rmask,
+                                   ViewFlags flags)
+    : View(frame, name, rmask, flags | ViewFlag::will_draw),
 
       text_(label != nullptr ? label : ""),
       foreground_(black_color) {}
 
-void BeezerStringView::Draw(DrawContext& context) {
+void BeezerStringView::draw(look::DrawContext& context) {
   // The baseline three pixels above the bottom, three right of the left edge
-  const gfx::Rect bounds = Bounds();
-  Look().DrawLabel(context, text_, ViewColor().value_or(background_color), {},
-                   gfx::Point{.x = 3, .y = bounds.y1 - 1 - 3}, &foreground_);
+  const gfx::Rect view_bounds = bounds();
+  look().draw_label(context, text_, view_color().value_or(background_color), {},
+                    gfx::Point{3, view_bounds.y1 - 1 - 3}, &foreground_);
 }
 
 void BeezerStringView::set_text(const char* text) {
   text_ = text != nullptr ? text : "";
-  Invalidate();
+  invalidate();
 }
 
 const char* BeezerStringView::text() const { return text_.c_str(); }
 
-void BeezerStringView::AttachedToWindow() {
+void BeezerStringView::attached_to_window() {
   // The background of the parent
-  if (Parent() != nullptr) {
-    SetViewColor(Parent()->ViewColor());
+  if (parent() != nullptr) {
+    set_view_color(parent()->view_color());
   }
 
-  BView::AttachedToWindow();
+  View::attached_to_window();
 }
 
 void BeezerStringView::set_high_color(const gfx::Color& color) {
   foreground_ = color;
-  Invalidate();
+  invalidate();
 }
 
-void BeezerStringView::GetPreferredSize(float* width, float* height) {
-  FontHeight fnt_ht{};
-  GetFontHeight(&fnt_ht);
+void BeezerStringView::get_preferred_size(float* width, float* height) {
+  text::FontHeight fnt_ht{};
+  get_font_height(&fnt_ht);
   *height = std::ceil(6 + fnt_ht.ascent + fnt_ht.descent) + 1;
-  *width = std::ceil(6 + StringWidth(text_)) + 1;
+  *width = std::ceil(6 + string_width(text_)) + 1;
 }
 
-void BeezerStringView::send_mouse_events_to(BView* view) {
+void BeezerStringView::send_mouse_events_to(View* view) {
   mouse_target_view_ = view;
 }
 
-void BeezerStringView::MouseDown(gfx::Point point) {
+void BeezerStringView::mouse_down(gfx::Point point) {
   if (mouse_target_view_ != nullptr) {
-    mouse_target_view_->MouseDown(point);
+    mouse_target_view_->mouse_down(point);
   }
 
-  BView::MouseDown(point);
+  View::mouse_down(point);
 }
 
 }  // namespace beezer_app

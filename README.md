@@ -16,7 +16,7 @@ It extracts 7zip, bzip2, gzip, lha, rar, tar, xz and zip files and creates 7zip,
 Beezer is being ported from Haiku to [NewGUI](https://github.com/dirkjink/NewGUI), a
 cross-platform UI toolkit modeled on Haiku's Interface Kit, starting with Linux.
 The Haiku build is gone, and so is what only it needed: Beezer's old `ColumnListView` (now
-NewGUI's `BColumnListView`), `SplitPane` (`BSplitView`), `URLView`, the `JoinerStub`, the
+NewGUI's `ColumnListView`), `SplitPane` (`SplitView`), `URLView`, the `JoinerStub`, the
 resource file `Beezer.rdef` and the Tracker add-on (now `beezer --create`); Haiku's version stays
 in the Git history.
 
@@ -32,7 +32,7 @@ installs on its own or together with the others. The rules are in [CONVENTION.md
 | `external/NewGUI` | the toolkit, as a git submodule; Beezer builds its package `libngui` along |
 | [`libhaiku_kits`](libhaiku_kits/README.md) | Haiku's Storage Kit and `BString`/`BList`, as Haiku builds them on Linux, plus threads and teams (`haiku_kits::haiku_kits`); Haiku's tree unchanged, so that it stays comparable with Haiku |
 | `libbeezer` | the core without windows (`beezer::beezer`): `Archiver`, `PipeMgr`, lists and the archivers for 7z, bzip2, gzip, lha, rar, tar, xz and zip (`libbeezer/archivers`), linked in instead of add-ons; plus their fuzz targets |
-| `beezer` | the program: application, startup, about and main window with the archive list (NewGUI's `BColumnListView`), tool bar and info bar, log, progress and status windows |
+| `beezer` | the program: application, startup, about and main window with the archive list (NewGUI's `ColumnListView`), tool bar and info bar, log, progress and status windows |
 | `beezer/data/icons/beezer` | Beezer's icons as SVG, converted from the Icon-O-Matic files in `beezer/data/icons/iom` ([README](beezer/data/icons/beezer/README.md)) |
 | `beezer/data/images` | the images that Haiku's version kept as PNG resources in `Beezer.rdef` |
 | `beezer/tests/snapshots` | reference images of the windows (NewGUI's test kit, headless with Skia); `--update-snapshots` renews them |
@@ -164,16 +164,16 @@ here and, once decided, goes to NewGUI as a PR.
 |---|---|
 | The test kit exists only with NewGUI's own tests | option `NGUI_BUILD_TESTKIT` (today `LIBNGUI_BUILD_TESTKIT`), [NewGUI#233](https://github.com/dirkjink/NewGUI/pull/233) |
 | No loading of image files (Haiku's `BTranslationUtils::GetBitmap()`) | open; for now, Beezer reads PNGs itself with libpng (`ImageLoader`) |
-| `BStringView` without its own text color (Haiku's `SetHighColor()`) | open; Beezer has a heading view of its own |
+| `Label` (Haiku's `BStringView`) without its own text color (Haiku's `SetHighColor()`) | open; Beezer has a heading view of its own |
 | No `B_NOT_MINIMIZABLE` | open; Beezer's about window is modal and does not need it |
-| Children that a view creates in `AttachedToWindow()` were attached twice (assertion) | fixed in NewGUI ([NewGUI#235](https://github.com/dirkjink/NewGUI/pull/235)) |
-| `BColumnListView` without Haiku's `InitiateDrag()`/`MessageDropped()` | added, [NewGUI#245](https://github.com/dirkjink/NewGUI/pull/245) |
+| Children that a view creates in `attached_to_window()` were attached twice (assertion) | fixed in NewGUI ([NewGUI#235](https://github.com/dirkjink/NewGUI/pull/235)) |
+| `ColumnListView` without Haiku's `InitiateDrag()`/`MessageDropped()` | added, [NewGUI#245](https://github.com/dirkjink/NewGUI/pull/245) |
 | No `B_NOT_V_RESIZABLE` | open; Beezer's progress window can be resized vertically |
-| No `BScreen` | open; new windows take Haiku's size for large screens, `MoveOnScreen()` keeps them on small ones |
-| The test kit's `ViewRef::IsEnabled()` knows only `BControl`s | open; the tests ask Beezer's `ImageButton` directly |
-| No app ID for the desktop (Wayland's `app_id`, X11's `WM_CLASS`); SDL took the program name, and Beezer called SDL itself for it | added, [NewGUI#296](https://github.com/dirkjink/NewGUI/pull/296): `BApplication::SetAppMetadata()`, also for notifications (`desktop-entry`); Beezer no longer uses SDL itself |
+| No `BScreen` | open; new windows take Haiku's size for large screens, `move_on_screen()` keeps them on small ones |
+| The test kit's `ViewRef::is_enabled()` knows only `Control`s | open; the tests ask Beezer's `ImageButton` directly |
+| No app ID for the desktop (Wayland's `app_id`, X11's `WM_CLASS`); SDL took the program name, and Beezer called SDL itself for it | added, [NewGUI#296](https://github.com/dirkjink/NewGUI/pull/296): `Application::set_app_metadata()`, also for notifications (`desktop-entry`); Beezer no longer uses SDL itself |
 | The icon converter did not read HVIF, the format of Beezer's program icon | added, [NewGUI#273](https://github.com/dirkjink/NewGUI/pull/273) |
 | Items of a submenu could not be chosen with the mouse on X11 and Wayland: leaving a menu popup counted as a position on the menu bar | fixed in NewGUI ([NewGUI#276](https://github.com/dirkjink/NewGUI/pull/276)); Beezer's test chooses "Extract to" through the menus with the window system's events |
 | On GNOME, a drop from Nautilus did not reach Beezer (Beezer runs there as an X11 program): Mutter sends an `XdndLeave` right after `XdndDrop`, which canceled the drop | fixed in NewGUI ([NewGUI#294](https://github.com/dirkjink/NewGUI/pull/294)) with an X11 test in Mutter's order |
 | On X11, Beezer crashed when dragging out of a window (`BadWindow`): its own drag image under the pointer counted as the target and was closed a moment later | fixed in NewGUI ([NewGUI#295](https://github.com/dirkjink/NewGUI/pull/295)): its own popups are no target, and a vanished window no longer ends the program |
-| `BFilePanel` accepted filter patterns that SDL's dialogs reject (`*.zip`); the dialog silently failed | fixed in Beezer (#25) and NewGUI ([NewGUI#292](https://github.com/dirkjink/NewGUI/pull/292)): `Show()` rejects them |
+| `FilePanel` accepted filter patterns that SDL's dialogs reject (`*.zip`); the dialog silently failed | fixed in Beezer (#25) and NewGUI ([NewGUI#292](https://github.com/dirkjink/NewGUI/pull/292)): `show()` rejects them |

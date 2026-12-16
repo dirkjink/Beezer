@@ -33,44 +33,44 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/gfx/Color.hpp>
+#include <libngui/gfx/color.hpp>
 
 namespace beezer_app {
 
 // NewGUI port: NewGUI's colors (gfx::Color) instead of Haiku's rgb_color
 inline constexpr gfx::Color background_color =
-    gfx::Color::FromRgba8(216, 216, 216, 255);
+    gfx::Color::from_rgba8(216, 216, 216, 255);
 inline constexpr gfx::Color toolbar_back_color =
-    gfx::Color::FromRgba8(222, 222, 222, 255);
+    gfx::Color::from_rgba8(222, 222, 222, 255);
 inline constexpr gfx::Color highlight_gray =
-    gfx::Color::FromRgba8(225, 225, 225, 255);
+    gfx::Color::from_rgba8(225, 225, 225, 255);
 inline constexpr gfx::Color dark_gray_color =
-    gfx::Color::FromRgba8(107, 107, 107, 255);
+    gfx::Color::from_rgba8(107, 107, 107, 255);
 inline constexpr gfx::Color active_select_color =
-    gfx::Color::FromRgba8(215, 230, 255, 255);
+    gfx::Color::from_rgba8(215, 230, 255, 255);
 inline constexpr gfx::Color active_fore_color =
-    gfx::Color::FromRgba8(0, 0, 0, 255);
+    gfx::Color::from_rgba8(0, 0, 0, 255);
 inline constexpr gfx::Color inactive_select_color =
-    gfx::Color::FromRgba8(215, 230, 255, 255);
+    gfx::Color::from_rgba8(215, 230, 255, 255);
 inline constexpr gfx::Color inactive_fore_color =
-    gfx::Color::FromRgba8(0, 0, 0, 255);
+    gfx::Color::from_rgba8(0, 0, 0, 255);
 inline constexpr gfx::Color white_color =
-    gfx::Color::FromRgba8(255, 255, 255, 255);
-inline constexpr gfx::Color black_color = gfx::Color::FromRgba8(0, 0, 0, 255);
+    gfx::Color::from_rgba8(255, 255, 255, 255);
+inline constexpr gfx::Color black_color = gfx::Color::from_rgba8(0, 0, 0, 255);
 inline constexpr gfx::Color startup_main_heading =
-    gfx::Color::FromRgba8(60, 80, 180, 255);
+    gfx::Color::from_rgba8(60, 80, 180, 255);
 inline constexpr gfx::Color about_main_heading =
-    gfx::Color::FromRgba8(0, 0, 192, 255);
+    gfx::Color::from_rgba8(0, 0, 192, 255);
 inline constexpr gfx::Color about_sub_heading =
-    gfx::Color::FromRgba8(152, 0, 0, 255);
+    gfx::Color::from_rgba8(152, 0, 0, 255);
 inline constexpr gfx::Color progress_color =
-    gfx::Color::FromRgba8(95, 140, 206, 255);
+    gfx::Color::from_rgba8(95, 140, 206, 255);
 inline constexpr gfx::Color deep_blue_color =
-    gfx::Color::FromRgba8(0, 0, 180, 255);
+    gfx::Color::from_rgba8(0, 0, 180, 255);
 inline constexpr gfx::Color orange_color =
-    gfx::Color::FromRgba8(255, 190, 0, 255);
+    gfx::Color::from_rgba8(255, 190, 0, 255);
 inline constexpr gfx::Color deep_red_color =
-    gfx::Color::FromRgba8(180, 0, 0, 255);
+    gfx::Color::from_rgba8(180, 0, 0, 255);
 
 const float ui_margin = 5, toolbar_width = 44, infobar_height = 25,
             button_height = 25, button_width = 76, progressbar_height = 15;

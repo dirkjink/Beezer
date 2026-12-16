@@ -45,7 +45,7 @@
 #include <StorageDefs.h>
 #include <String.h>
 #include <SupportDefs.h>
-#include <libngui/MimeType.hpp>
+#include <libngui/mime_type.hpp>
 
 #include <array>
 #include <cstring>
@@ -165,9 +165,9 @@ BString RuleMgr::validate_file_type(BPath* file_path) const {
     }
   }
 
-  const BMimeType guessed = BMimeType::GuessMimeType(file_name.String());
-  if (guessed.IsValid()) {
-    return {guessed.Type().c_str()};
+  const MimeType guessed = MimeType::guess_mime_type(file_name.String());
+  if (guessed.is_valid()) {
+    return {guessed.type().c_str()};
   }
 
   // No type or extension matched

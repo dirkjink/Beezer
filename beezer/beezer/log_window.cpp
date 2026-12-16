@@ -33,68 +33,67 @@
 #include <beezer/preferences.hpp>
 #include <beezer/prefs_fields.hpp>
 
-#include <libngui/AppDefs.hpp>
-#include <libngui/Font.hpp>
-#include <libngui/InterfaceDefs.hpp>
-#include <libngui/LayoutBuilder.hpp>
-#include <libngui/Message.hpp>
-#include <libngui/Messenger.hpp>
-#include <libngui/ScrollView.hpp>
-#include <libngui/TextView.hpp>
-#include <libngui/View.hpp>
-#include <libngui/Window.hpp>
-#include <libngui/gfx/Rect.hpp>
+#include <libngui/app_defs.hpp>
+#include <libngui/gfx/rect.hpp>
+#include <libngui/interface_defs.hpp>
+#include <libngui/layout/layout_builder.hpp>
+#include <libngui/message.hpp>
+#include <libngui/messenger.hpp>
+#include <libngui/text/font.hpp>
+#include <libngui/view.hpp>
+#include <libngui/widgets/scroll_view.hpp>
+#include <libngui/widgets/text_view.hpp>
+#include <libngui/window.hpp>
 
 #include <memory>
 #include <utility>
 
 namespace beezer_app {
 
-LogWindow::LogWindow(const BMessenger& caller_window, const char* title,
-                     const char* log_text, const BFont* display_font)
-    : BWindow(gfx::Rect{.x0 = 80, .y0 = 140, .x1 = 606, .y1 = 356}, title,
-              BWindowLook::Floating,
-              caller_window.IsValid() ? BWindowFeel::ModalSubset
-                                      : BWindowFeel::ModalApp,
-              BWindowFlag::AutoUpdateSizeLimits) {
-  if (caller_window.IsValid()) {
-    (void)AddToSubset(caller_window);
+LogWindow::LogWindow(const Messenger& caller_window, const char* title,
+                     const char* log_text, const text::Font* display_font)
+    : Window(gfx::Rect{80, 140, 606, 356}, title, WindowLook::floating,
+             caller_window.is_valid() ? WindowFeel::modal_subset
+                                      : WindowFeel::modal_app,
+             WindowFlag::auto_update_size_limits) {
+  if (caller_window.is_valid()) {
+    (void)add_to_subset(caller_window);
   }
 
-  auto text_view =
-      std::make_unique<BTextView>("LogWindow:TextView", display_font, nullptr,
-                                  BViewFlag::WillDraw | BViewFlag::FrameEvents);
-  BTextView* text = text_view.get();
-  text->SetText(log_text != nullptr ? log_text : "");
-  text->SetWordWrap(false);
-  text->MakeEditable(false);
-  auto scroll_view = std::make_unique<BScrollView>(
-      "LogWindow:ScrollView", std::move(text_view), BViewFlag::WillDraw, true,
-      true, BBorderStyle::Plain);
-  BLayoutBuilder::Group<>(this, BOrientation::Vertical)
-      .Add(std::move(scroll_view));
+  auto text_view = std::make_unique<widgets::TextView>(
+      "LogWindow:TextView", display_font, nullptr,
+      ViewFlag::will_draw | ViewFlag::frame_events);
+  widgets::TextView* text = text_view.get();
+  text->set_text(log_text != nullptr ? log_text : "");
+  text->set_word_wrap(false);
+  text->make_editable(false);
+  auto scroll_view = std::make_unique<widgets::ScrollView>(
+      "LogWindow:ScrollView", std::move(text_view), ViewFlag::will_draw, true,
+      true, BorderStyle::plain);
+  layout::builder::Group<>(this, layout::Orientation::vertical)
+      .add(std::move(scroll_view));
 
-  AddShortcut('w', BModifier::Command,
-              std::make_unique<BMessage>(kQuitRequested));
+  add_shortcut('w', Modifier::command,
+               std::make_unique<Message>(msg_quit_requested));
 
   // Center window on-screen
-  CenterOnScreen();
+  center_on_screen();
 
   // Load from prefs if it allows
   if (prefs_windows().find_bool_def(pf_log_wnd, true)) {
-    if (auto frame = prefs_windows().FindRect(pf_log_wnd_frame)) {
-      MoveTo({.x = frame->x0, .y = frame->y0});
-      ResizeTo(frame->Width(), frame->Height());
+    if (auto frame = prefs_windows().find_rect(pf_log_wnd_frame)) {
+      move_to({frame->x0, frame->y0});
+      resize_to(frame->width(), frame->height());
     }
   }
 }
 
-bool LogWindow::QuitRequested() {
+bool LogWindow::quit_requested() {
   if (prefs_windows().find_bool_def(pf_log_wnd, true)) {
-    (void)prefs_windows().SetRect(pf_log_wnd_frame, Frame());
+    (void)prefs_windows().set_rect(pf_log_wnd_frame, frame());
   }
 
-  return BWindow::QuitRequested();
+  return Window::quit_requested();
 }
 
 }  // namespace beezer_app

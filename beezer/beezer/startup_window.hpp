@@ -33,7 +33,7 @@
 #include <beezer/namespaces.hpp>
 
 #include <libbeezer/newgui.hpp>
-#include <libngui/Window.hpp>
+#include <libngui/window.hpp>
 
 #include <string>
 
@@ -42,16 +42,16 @@ namespace beezer_app {
 class ImageButton;
 class RecentMgr;
 
-constexpr uint32 msg_close_startup = 'stcl';
+constexpr std::uint32_t msg_close_startup = 'stcl';
 
 // A label in a color of its own (Haiku's version set the high color of a
-// BStringView, which NewGUI's has not)
-class HeadingView : public BView {
+// BStringView, which NewGUI's Label has not)
+class HeadingView : public View {
  public:
   HeadingView(const char* name, const char* text, const gfx::Color& color);
 
-  void Draw(DrawContext& context) override;
-  void GetPreferredSize(float* width, float* height) override;
+  void draw(look::DrawContext& context) override;
+  void get_preferred_size(float* width, float* height) override;
   [[nodiscard]] const std::string& text() const;
 
  private:
@@ -59,10 +59,10 @@ class HeadingView : public BView {
   gfx::Color color_;
 };
 
-class StartupWindow : public BWindow {
+class StartupWindow : public Window {
  public:
-  // NewGUI port: the window shows itself only when Show() is called (after
-  // BLooper::Run()); Haiku's showed itself in the constructor. wants_to_show()
+  // NewGUI port: the window shows itself only when show() is called (after
+  // Looper::run()); Haiku's showed itself in the constructor. wants_to_show()
   // says whether the preferences want it shown (startup action 0), else the
   // constructor asked the application for a new or opened archive instead.
   StartupWindow(RecentMgr* recent_mgr, bool startup);
@@ -75,13 +75,14 @@ class StartupWindow : public BWindow {
   StartupWindow& operator=(StartupWindow&&) = delete;
 
   // Inherited hooks
-  void MessageReceived(BMessage* message) override;
-  bool QuitRequested() override;
+  void message_received(Message* message) override;
+  bool quit_requested() override;
 
   bool wants_to_show() const;
 
  protected:
-  void show_menu_below(std::unique_ptr<BPopUpMenu> menu, ImageButton* button);
+  void show_menu_below(std::unique_ptr<widgets::PopUpMenu> menu,
+                       ImageButton* button);
 
   // Protected members
   HeadingView* heading_view_;

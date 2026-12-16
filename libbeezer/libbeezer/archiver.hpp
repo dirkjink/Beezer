@@ -38,7 +38,7 @@
 #include <List.h>
 #include <Path.h>
 #include <String.h>
-#include <libngui/Message.hpp>
+#include <libngui/message.hpp>
 
 #include <initializer_list>
 #include <memory>
@@ -72,7 +72,7 @@ class HashEntry;
         The operations return bzr_done, or another code of shared.hpp
         (bzr_cancel_archiver, bzr_errstream_found with ErrorMessage() …), or
         B_ERROR if the program could not be started. Those that take a
-        BMessenger report each file to it (bzr_update_progress) and stop when
+        Messenger report each file to it (bzr_update_progress) and stop when
         \a cancel becomes true; without a messenger they run quietly.
 */
 class LIBBEEZER_EXPORT Archiver {
@@ -90,7 +90,8 @@ class LIBBEEZER_EXPORT Archiver {
   //! The icons of the rows, in the order of the main app's icon list: folder,
   //! binary, html, text, source, audio, archive, package, pdf, image. A missing
   //! one is NULL.
-  void set_icon_list(const std::vector<std::shared_ptr<const BBitmap>>& list);
+  void set_icon_list(
+      const std::vector<std::shared_ptr<const gfx::Bitmap>>& list);
   //! Which folders fill_lists() opens: 0 none, 1 the top level, 2 two levels, 3
   //! all.
   void set_folding_level(int8 level);
@@ -105,7 +106,7 @@ class LIBBEEZER_EXPORT Archiver {
   [[nodiscard]] const BList* mime_type_list() const;
   //! The details of the last error: the program's error output in the field
   //! kErrorString.
-  [[nodiscard]] const BMessage* error_message() const;
+  [[nodiscard]] const Message* error_message() const;
   //! Sets the name of the format ("zip").
   void set_archive_type(const char* type);
   //! The name of the format ("zip").
@@ -124,13 +125,13 @@ class LIBBEEZER_EXPORT Archiver {
   //! afresh.
   void fill_lists(BList* files = nullptr, BList* dirs = nullptr);
   //! The menu of the format's settings, or NULL for none.
-  [[nodiscard]] BMenu* settings_menu() const;
+  [[nodiscard]] widgets::Menu* settings_menu() const;
   //! Takes \a menu as the menu of the format's settings.
-  void set_settings_menu(std::unique_ptr<BMenu> menu);
+  void set_settings_menu(std::unique_ptr<widgets::Menu> menu);
   //! The archiver owns its settings menu until the window takes it into a menu
   //! of its own (a menu owns its submenus); settings_menu() stays valid after
   //! that.
-  std::unique_ptr<BMenu> release_settings_menu();
+  std::unique_ptr<widgets::Menu> release_settings_menu();
   //! Saves which items of the settings menu are marked, in the settings
   //! directory.
   void save_settings_menu();
@@ -140,10 +141,10 @@ class LIBBEEZER_EXPORT Archiver {
   //! Which items of the settings menu are marked, by label (NewGUI port: the
   //! windows keep them in the archive's attribute, where Haiku's version kept
   //! the archived menu).
-  void get_settings_state(BMessage& state) const;
+  void get_settings_state(Message& state) const;
   //! Marks the items of the settings menu as \a state says (see
   //! get_settings_state()).
-  void set_settings_state(const BMessage& state);
+  void set_settings_state(const Message& state);
   //! The temporary directory, for archivers that need one
   //! (needs_temp_directory()).
   void set_temp_directory_path(const char* path);
@@ -216,35 +217,33 @@ class LIBBEEZER_EXPORT Archiver {
 
   //! Lists the archive \a ref into the entries fill_lists() takes; only the
   //! paths in the field kPath of \a fileList, if given.
-  virtual status_t open(entry_ref* ref, BMessage* file_list = nullptr) = 0;
+  virtual status_t open(entry_ref* ref, Message* file_list = nullptr) = 0;
   //! Tests the archive; \a output receives the program's report (new[], the
   //! caller deletes it).
-  virtual status_t test(char*& output, BMessenger* progress_msngr,
+  virtual status_t test(char*& output, Messenger* progress_msngr,
                         volatile bool* cancel) = 0;
   //! Creates the archive \a archivePath with the files of \a fileList (field
   //! kPath, relative to \a relativePath); the paths added go into \a
   //! addedPaths.
   virtual status_t create(BPath* archive_path, const char* relative_path,
-                          BMessage* file_list, BMessage* added_paths,
-                          BMessenger* progress_msngr,
-                          volatile bool* cancel) = 0;
+                          Message* file_list, Message* added_paths,
+                          Messenger* progress_msngr, volatile bool* cancel) = 0;
   //! Adds the files of \a fileList (field kPath, relative to \a relativePath)
   //! to the archive; the paths added go into \a addedPaths. \a createMode: the
   //! archive does not exist yet (create()).
   virtual status_t add(bool create_mode, const char* relative_path,
-                       BMessage* file_list, BMessage* added_paths,
-                       BMessenger* progress_msngr, volatile bool* cancel) = 0;
+                       Message* file_list, Message* added_paths,
+                       Messenger* progress_msngr, volatile bool* cancel) = 0;
   //! Deletes the paths in the field kPath of \a files from the archive; \a
   //! output receives the program's output (new[], the caller deletes it).
-  virtual status_t delete_files(char*& output, BMessage* files,
-                                BMessenger* progress,
-                                volatile bool* cancel) = 0;
+  virtual status_t delete_files(char*& output, Message* files,
+                                Messenger* progress, volatile bool* cancel) = 0;
   //! Extracts into \a destDir the paths in the field kPath of \a fileList, or
   //! everything without it. With a messenger, the folders and the overwrite
   //! settings of the menu count; without one (for viewing a file) the program
   //! runs quietly.
-  virtual status_t extract(entry_ref* dest_dir, BMessage* file_list,
-                           BMessenger* progress_msngr,
+  virtual status_t extract(entry_ref* dest_dir, Message* file_list,
+                           Messenger* progress_msngr,
                            volatile bool* cancel) = 0;
 
  protected:
@@ -267,18 +266,18 @@ class LIBBEEZER_EXPORT Archiver {
   bool is_marked(const char* label) const;
   //! Reports one file (\a text) to \a progress and waits for the reply; nothing
   //! without a messenger.
-  static void send_progress(BMessenger* progress, const char* text,
+  static void send_progress(Messenger* progress, const char* text,
                             const char* error = nullptr);
   //! The number of paths in the field kPath of \a message: 0 without the field
   //! or message, -1 if the field holds something else.
-  static int32 count_paths(BMessage* message);
+  static int32 count_paths(Message* message);
   //! The path \a index of the field kPath, or NULL.
-  static const char* path_at(BMessage* message, int32 index);
+  static const char* path_at(Message* message, int32 index);
   //! Checks an extraction into \a ref_to_dir: the folder must exist if \a
   //! check_dir (an extraction, not a view), the archive too, and \a message
   //! must hold paths only. bzr_done and the number of paths in \a count, or
   //! the error the extraction returns.
-  status_t check_extract(entry_ref* ref_to_dir, BMessage* message,
+  status_t check_extract(entry_ref* ref_to_dir, Message* message,
                          bool check_dir, int32* count) const;
   //! Removes the spaces at the end of \a str.
   static void trim_trailing_spaces(BString& str);
@@ -295,9 +294,9 @@ class LIBBEEZER_EXPORT Archiver {
   status_t error_{};               //!< See InitCheck().
   entry_ref archive_ref_;          //!< The archive.
   BPath archive_path_;             //!< The path of the archive.
-  BMessage error_details_;         //!< See error_message().
-  BMenu* settings_menu_{nullptr};  //!< See settings_menu().
-  PipeMgr pipe_mgr_;               //!< Runs the programs.
+  Message error_details_;          //!< See error_message().
+  widgets::Menu* settings_menu_{nullptr};  //!< See settings_menu().
+  PipeMgr pipe_mgr_;                       //!< Runs the programs.
 
  private:
   // Private functions
@@ -311,7 +310,8 @@ class LIBBEEZER_EXPORT Archiver {
   void add_folder_entries(BList* dir_list);
   [[nodiscard]] bool is_folded_open(uint32 level) const;
   void reset_cache();
-  std::shared_ptr<const BBitmap> bitmap_for_extension(const char* str) const;
+  std::shared_ptr<const gfx::Bitmap> bitmap_for_extension(
+      const char* str) const;
   void mark_settings_item(const char* label, bool marked);
 
   // Private members
@@ -319,9 +319,10 @@ class LIBBEEZER_EXPORT Archiver {
   BString password_;
   char* cached_path_{nullptr};  // Owned, from strdup()
   BList file_list_, folder_list_;
-  std::shared_ptr<const BBitmap> folder_bmp_, binary_bmp_, html_bmp_, text_bmp_,
-      source_bmp_, audio_bmp_, archive_bmp_, package_bmp_, pdf_bmp_, image_bmp_;
-  std::unique_ptr<BMenu> owned_settings_menu_;
+  std::shared_ptr<const gfx::Bitmap> folder_bmp_, binary_bmp_, html_bmp_,
+      text_bmp_, source_bmp_, audio_bmp_, archive_bmp_, package_bmp_, pdf_bmp_,
+      image_bmp_;
+  std::unique_ptr<widgets::Menu> owned_settings_menu_;
   int8 folding_level_{3};
 };
 
