@@ -117,9 +117,9 @@ TEST_F(AboutWindowTest, ClickCloses) {
   //   be told it is gone so that it can show it again.
   open();
   const WindowRef window = driver_.window(str(s_about_title));
-  // the window closes when the button goes down, so the release that follows
-  // may find it gone already (then click_at() reports an error)
-  (void)Driver::click_at(window, {160, 60});
+  // (the window closes when the button goes down; the driver takes the
+  // release that then goes nowhere as done)
+  EXPECT_TRUE(Driver::click_at(window, {160, 60}).has_value());
   ASSERT_TRUE(driver_.wait_for_idle().has_value());
 
   EXPECT_TRUE(details::wait_until_closed(window));
