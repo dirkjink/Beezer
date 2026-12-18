@@ -12,6 +12,7 @@
 #include <libngui/gfx/backend_registry.hpp>
 #include <libngui/gfx/icon_utils.hpp>
 #include <libngui/gfx/skia_backend.hpp>
+#include <libngui/look/palette.hpp>
 #include <libngui/message.hpp>
 #include <libngui/svg/lunasvg_renderer.hpp>
 #include <libngui/test/driver.hpp>
@@ -35,7 +36,7 @@ namespace {
 void set_up_once() {
   static std::once_flag once;
   std::call_once(once, []() {
-    ngui::gfx::SkiaBackend::add_to_registry(
+    (void)ngui::gfx::SkiaBackend::add_to_registry(
         ngui::gfx::BackendRegistry::get_default());
 
     // for the life of the process, as in Beezer's main()
@@ -58,6 +59,8 @@ void set_up_new_gui() { set_up_once(); }
 ngui::test::SnapshotOptions window_snapshot() {
   ngui::test::SnapshotOptions options;
   options.look = "be";
+  // NewGUI keeps a look's references per color scheme (be/light/, be/dark/)
+  options.scheme = ngui::look::Palette::current().is_dark() ? "dark" : "light";
   options.backend = "skia";
   options.tolerance = ngui::test::Tolerance::text();
   return options;

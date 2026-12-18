@@ -257,8 +257,8 @@ MainWindow::MainWindow(gfx::Rect frame, WindowMgr* window_mgr,
       .add(std::unique_ptr<View>(tool_bar_))
       .add(std::unique_ptr<View>(info_bar_))
       .add(std::move(split_view));
-  split_view_->add_child(std::unique_ptr<View>(list_view_), 62);
-  split_view_->add_child(std::unique_ptr<View>(output_back_view_), 38);
+  split_view_->add_view(std::unique_ptr<View>(list_view_), 62);
+  split_view_->add_view(std::unique_ptr<View>(output_back_view_), 38);
   split_view_->set_collapsible(0, false);
   split_view_->set_collapsible(1, true);
   log_text_view_->set_context_menu(main_menu_->log_context_menu.get());
@@ -4166,7 +4166,7 @@ void MainWindow::empty_list_view_if_needed() {
         static_cast<HashEntry*>(list->ItemAtFast(i))->clv_item = nullptr;
       }
     }
-    list_view_->clear();
+    list_view_->make_empty();
     archive_size_ = 0;
   }
 }

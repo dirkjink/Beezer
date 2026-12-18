@@ -279,9 +279,9 @@ void PrefsViewInterface::message_received(Message* message) {
       }
 
       if (item->label() == str(s_prefs_interface_actfore)) {
-        act_fore_ = color_control_->value_as_color();
+        act_fore_ = color_control_->color();
       } else if (item->label() == str(s_prefs_interface_actback)) {
-        act_back_ = color_control_->value_as_color();
+        act_back_ = color_control_->color();
       }
       update_color_well();
       break;
@@ -303,15 +303,15 @@ void PrefsViewInterface::message_received(Message* message) {
 }
 
 void PrefsViewInterface::update_color_well() {
-  color_well_->set_view_color(color_control_->value_as_color());
+  color_well_->set_view_color(color_control_->color());
   color_well_->invalidate();
 }
 
 void PrefsViewInterface::update_color_control(widgets::MenuItem* item) {
   if (item->label() == str(s_prefs_interface_actfore)) {
-    color_control_->set_value(act_fore_);
+    color_control_->set_color(act_fore_);
   } else if (item->label() == str(s_prefs_interface_actback)) {
-    color_control_->set_value(act_back_);
+    color_control_->set_color(act_back_);
   }
   update_color_well();
 }

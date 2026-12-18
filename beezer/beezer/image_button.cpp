@@ -121,14 +121,12 @@ void ImageButton::init_object() {
   margin_width_ = 5;
   margin_height_ = 4;
 
-  text::Font font;
-  get_font(&font);
+  text::Font font = View::font();
   if (font.size() > 10.0F) {
     font.set_size(10.0F);
     set_font(font);
   }
-  text::FontHeight font_height{};
-  get_font_height(&font_height);
+  const text::FontHeight font_height = View::font_height();
   font_placement_ = std::ceil(font_height.ascent + font_height.descent) - 1;
 
   // Calculate the tinted colors for our edges

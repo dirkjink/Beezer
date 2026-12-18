@@ -16,7 +16,8 @@ of several files need is in `<package>/tests/`.
 
 The windows run headless with NewGUI's test kit (`ngui::testkit`): `Driver` operates the
 application and its windows, `LIBNGUI_EXPECT_IMAGE_SNAPSHOT` compares a rendered window with its reference
-in `beezer/tests/snapshots/` (look `be`, backend Skia, tolerance for text). New or changed
+in `beezer/tests/snapshots/be/<scheme>/` (look `be` in the application's color scheme, light in the
+tests, backend Skia, tolerance for text). New or changed
 references are created with `--update-snapshots` when calling a test program (or
 `NGUI_UPDATE_SNAPSHOTS=1 ctest --preset <preset>`); a failed comparison puts its report in
 `build/<preset>/snapshot-report/`, in the CI as the artifact `snapshot-report-<job>`.

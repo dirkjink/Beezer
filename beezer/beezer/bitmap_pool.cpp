@@ -48,6 +48,7 @@
 #include <iterator>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -241,7 +242,7 @@ SharedBitmap BitmapPool::load_system_vector(const char* mimestring, int width,
   }
 
   auto icon = new_icon(width, height);
-  if (!gfx::IconUtils::get_type_icon(mime, icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_type_icon(mime, *icon).has_value()) {
     return nullptr;
   }
   return icon;
@@ -269,7 +270,8 @@ SharedBitmap BitmapPool::load_app_vector(const char* resource, int width,
                                 std::istreambuf_iterator<char>());
 
   auto icon = new_icon(width, height);
-  if (!gfx::IconUtils::get_vector_icon(data, icon.get()).has_value()) {
+  if (!gfx::IconUtils::get_vector_icon(std::as_bytes(std::span(data)), *icon)
+           .has_value()) {
     return nullptr;
   }
   return icon;

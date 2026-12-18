@@ -269,7 +269,7 @@ SearchWindow::SearchWindow(
 
   set_default_button(search_btn_);
   if (sel_entries_opt_->value() == widgets::control_on) {
-    post_message(msg_selected_entries);
+    (void)post_message(msg_selected_entries);
   }
   search_text_control_->make_focus(true);
 

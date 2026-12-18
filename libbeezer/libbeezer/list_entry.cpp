@@ -64,7 +64,7 @@ ListEntry::ListEntry(uint32 level, bool superitem, bool expanded,
       level_(level),
       super_item_(superitem),
       expanded_(expanded) {
-  set_field(
+  (void)set_field(
       std::make_unique<ListEntryNameField>(name, std::move(icon), superitem),
       field_name);
 
@@ -90,22 +90,22 @@ void ListEntry::set_file_fields(const char* ratio, const char* directory,
   method_str_ = method;
   crc_str_ = crc;
 
-  set_field(std::make_unique<widgets::SizeField>(
-                (uint64)(m_length > 0 ? m_length : 0)),
-            field_size);
-  set_field(std::make_unique<widgets::SizeField>(
-                (uint64)(m_packed > 0 ? m_packed : 0)),
-            field_packed);
-  set_field(std::make_unique<widgets::StringField>(ratio_str_.String()),
-            field_ratio);
-  set_field(std::make_unique<widgets::StringField>(
-                directory != nullptr ? directory : ""),
-            field_path);
-  set_field(std::make_unique<widgets::DateField>(time_value), field_date);
-  set_field(std::make_unique<widgets::StringField>(method_str_.String()),
-            field_method);
-  set_field(std::make_unique<widgets::StringField>(crc_str_.String()),
-            field_crc);
+  (void)set_field(std::make_unique<widgets::SizeField>(
+                      (uint64)(m_length > 0 ? m_length : 0)),
+                  field_size);
+  (void)set_field(std::make_unique<widgets::SizeField>(
+                      (uint64)(m_packed > 0 ? m_packed : 0)),
+                  field_packed);
+  (void)set_field(std::make_unique<widgets::StringField>(ratio_str_.String()),
+                  field_ratio);
+  (void)set_field(std::make_unique<widgets::StringField>(
+                      directory != nullptr ? directory : ""),
+                  field_path);
+  (void)set_field(std::make_unique<widgets::DateField>(time_value), field_date);
+  (void)set_field(std::make_unique<widgets::StringField>(method_str_.String()),
+                  field_method);
+  (void)set_field(std::make_unique<widgets::StringField>(crc_str_.String()),
+                  field_crc);
 }
 
 void ListEntry::update(ListEntry* new_item) {

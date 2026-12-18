@@ -28,7 +28,7 @@
 int main(int argc, char** argv) {
   using namespace beezer_app;
 
-  gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
+  (void)gfx::SkiaBackend::add_to_registry(gfx::BackendRegistry::get_default());
 
   auto fonts = text::FontTextSystem::create(text::system_font_source());
   if (!fonts.has_value()) {
