@@ -126,13 +126,12 @@ FileSplitterWindow::FileSplitterWindow(RecentMgr* files, RecentMgr* dirs)
   back_view_->set_view_color(background_color);
   add_child(std::move(back_view));
 
-  text::FontHeight fnt_ht{};
-  text::Font::plain().get_height(&fnt_ht);
+  const text::FontHeight fnt_ht = text::Font::plain().height();
   const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
-  text::Font::bold().get_height(&fnt_ht);
+  const text::FontHeight bold_fnt_ht = text::Font::bold().height();
   const float total_font_height =
-      fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
+      bold_fnt_ht.ascent + bold_fnt_ht.descent + bold_fnt_ht.leading + 2.0F;
   auto add = [](View* parent, auto view) {
     auto* raw = view.get();
     parent->add_child(std::move(view));

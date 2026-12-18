@@ -74,8 +74,7 @@ HeadingView::HeadingView(const char* name, const char* text,
 }
 
 void HeadingView::draw(look::DrawContext& context) {
-  text::FontHeight height{};
-  get_font_height(&height);
+  const text::FontHeight height = font_height();
   const float y = std::floor(
       ((bounds().height() - (height.ascent + height.descent)) / 2.0F) +
       height.ascent);
@@ -86,8 +85,7 @@ void HeadingView::draw(look::DrawContext& context) {
 }
 
 void HeadingView::get_preferred_size(float* width, float* height) {
-  text::FontHeight font_height{};
-  get_font_height(&font_height);
+  const text::FontHeight font_height = View::font_height();
   *width = std::ceil(string_width(text_));
   *height =
       std::ceil(font_height.ascent + font_height.descent + font_height.leading);

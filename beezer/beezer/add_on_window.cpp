@@ -246,8 +246,7 @@ AddOnWindow::AddOnWindow(const std::vector<std::string>& paths)
   password_->text_view()->hide_typing(true);
   password_->set_divider(divider);
 
-  text::FontHeight fnt_ht{};
-  text::Font::plain().get_height(&fnt_ht);
+  const text::FontHeight fnt_ht = text::Font::plain().height();
   const float font_height = fnt_ht.ascent + fnt_ht.descent + 1;
   const float sep_top = window_bounds.y1 - font_height - 4;
   auto* sep_view2 =

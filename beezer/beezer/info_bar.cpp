@@ -95,8 +95,7 @@ void InfoBar::attached_to_window() {
   barber_pole_ = barber_pole.get();
   add_child(std::move(barber_pole));
 
-  text::FontHeight fnt_ht{};
-  get_font_height(&fnt_ht);
+  const text::FontHeight fnt_ht = font_height();
   const float norm_font_height =
       fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading + 2.0F;
 

@@ -156,9 +156,7 @@ BeezerListView::BeezerListView(const char* name)
           return FilterResult::dispatch;
         }
 
-        gfx::Point where{};
-        uint32 buttons = 0;
-        scroll_view()->get_mouse(&where, &buttons);
+        const gfx::Point where = scroll_view()->mouse().location;
         widgets::Row* row = row_at(where);
         if (row == nullptr) {
           return FilterResult::skip;
@@ -333,9 +331,7 @@ void BeezerListView::show_context_menu() {
     open_with_item->set_enabled(enabler);
   }
 
-  gfx::Point where{};
-  uint32 buttons = 0;
-  scroll_view()->get_mouse(&where, &buttons);
+  const gfx::Point where = scroll_view()->mouse().location;
   const Messenger target(window());
   const widgets::PopUpMenu::GoOptions options;
   (void)context_menu_->go(
@@ -393,7 +389,7 @@ std::vector<ListEntry*> BeezerListView::selection() const {
 }
 
 ListEntry* BeezerListView::first_selected() const {
-  return as_entry(current_selection());
+  return as_entry(next_selected());
 }
 
 ListEntry* BeezerListView::superitem(const ListEntry* item) const {
@@ -591,7 +587,7 @@ int32 BeezerListView::selection_count() const {
 }
 
 bool BeezerListView::has_selection() const {
-  return current_selection() != nullptr;
+  return next_selected() != nullptr;
 }
 
 void BeezerListView::copy_to_clipboard(char column_separator) {
@@ -714,7 +710,7 @@ int32 BeezerListView::search(const Message* message,
     }
   }
 
-  if (widgets::Row* first = current_selection()) {
+  if (widgets::Row* first = next_selected()) {
     scroll_to(first);
   }
 

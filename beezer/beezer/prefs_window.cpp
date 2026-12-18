@@ -223,10 +223,8 @@ void PrefsWindow::add_controls() {
   const float margin = ui_margin + 2;
   const float max_width = 140;
   const gfx::Rect window_bounds = bounds();
-  text::FontHeight fnt_ht{};
-  text::FontHeight bold_fnt_ht{};
-  text::Font::plain().get_height(&fnt_ht);
-  text::Font::bold().get_height(&bold_fnt_ht);
+  const text::FontHeight fnt_ht = text::Font::plain().height();
+  const text::FontHeight bold_fnt_ht = text::Font::bold().height();
   const float total_height = fnt_ht.ascent + fnt_ht.descent + fnt_ht.leading +
                              bold_fnt_ht.ascent + bold_fnt_ht.descent +
                              bold_fnt_ht.leading + 8;
